@@ -244,21 +244,38 @@ CREATE TABLE IF NOT EXISTS "pressure_history" (
 
 -- 11. Water Consumption table for tracking water usage
 CREATE TABLE IF NOT EXISTS "water_consumption" (
-  "id" SERIAL PRIMARY KEY,
   "region" VARCHAR(100),
   "circle" VARCHAR(100),
   "division" VARCHAR(100),
   "sub_division" VARCHAR(100),
   "block" VARCHAR(100),
-  "scheme_id" VARCHAR(100),
+  "scheme_id" VARCHAR(50),
   "scheme_name" VARCHAR(255),
   "village_name" VARCHAR(255),
-  "date" VARCHAR(15) NOT NULL,
-  "consumption_value" DECIMAL,
-  "uploaded_at" TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-  "upload_batch_id" VARCHAR(50),
+  "esr_name" VARCHAR(255),
+  "flow_rate_m3" NUMERIC,
+  "flow_meter_connected" VARCHAR(50),
+  "online_status" VARCHAR(20),
+  "time_duration" VARCHAR(50),
+  "esr_capacity" NUMERIC,
+  "water_value_day1" NUMERIC,
+  "water_value_day2" NUMERIC,
+  "water_value_day3" NUMERIC,
+  "water_value_day4" NUMERIC,
+  "water_value_day5" NUMERIC,
+  "water_value_day6" NUMERIC,
+  "water_value_day7" NUMERIC,
+  "water_date_day1" VARCHAR(15),
+  "water_date_day2" VARCHAR(15),
+  "water_date_day3" VARCHAR(15),
+  "water_date_day4" VARCHAR(15),
+  "water_date_day5" VARCHAR(15),
+  "water_date_day6" VARCHAR(15),
+  "water_date_day7" VARCHAR(15),
+  "consistent_zero_consumption" INTEGER,
+  "percentage_consumption_previous_day" NUMERIC,
   "dashboard_url" TEXT,
-  UNIQUE("scheme_id", "village_name", "date", "uploaded_at")
+  PRIMARY KEY ("scheme_id", "village_name", "esr_name")
 );
 
 -- 12. Report Files table for managing uploaded reports
