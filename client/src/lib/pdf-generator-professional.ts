@@ -1109,15 +1109,19 @@ export async function generateProfessionalSchemePDF(
       }),
     );
 
+    // In the chart generation section, update the ESR chart calls:
+
     for (const esr of village.esrs) {
       const esrKey = `${village.village_name}_${esr.esr_name}`;
       chartPromises.push(
-        generateChlorineChart(esr.chlorine, esr.esr_name).then((img) => {
+        generateChlorineChart(esr.chlorine, esr.esr_name, true).then((img) => {
+          // Added true for isESR
           if (!esrCharts[esrKey])
             esrCharts[esrKey] = { chlorine: "", pressure: "" };
           esrCharts[esrKey].chlorine = img;
         }),
-        generatePressureChart(esr.pressure, esr.esr_name).then((img) => {
+        generatePressureChart(esr.pressure, esr.esr_name, true).then((img) => {
+          // Added true for isESR
           if (!esrCharts[esrKey])
             esrCharts[esrKey] = { chlorine: "", pressure: "" };
           esrCharts[esrKey].pressure = img;
@@ -1130,6 +1134,7 @@ export async function generateProfessionalSchemePDF(
           generateWaterConsumptionChart(
             esr.water_consumption,
             esr.esr_name,
+            true, // Added true for isESR
           ).then((img) => {
             if (!esrCharts[esrKey])
               esrCharts[esrKey] = { chlorine: "", pressure: "", water: "" };
@@ -1197,13 +1202,6 @@ export async function generateProfessionalSchemePDF(
               font: "PTSerif",
               color: "black",
             },
-            {
-              text: `Total ESR Capacity: ${calculateTotalESRCapacity(villagesData).toFixed(2)} LL | Total Number of ESR: ${schemeInfo.total_esr} | Total Number of Villages: ${schemeInfo.total_villages}`,
-              fontSize: 10,
-              margin: [0, 0, 0, 4],
-              font: "PTSerif",
-              color: "black",
-            },
           ],
         },
         {
@@ -1214,7 +1212,6 @@ export async function generateProfessionalSchemePDF(
               fontSize: 9,
               bold: true,
               alignment: "left",
-              margin: [0, 0, 0, 0],
               color: "black",
             },
             {
@@ -1245,12 +1242,20 @@ export async function generateProfessionalSchemePDF(
     // Main Metrics Table - 2x6 layout matching image
     {
       table: {
-        widths: ["15%", "15%", "15%", "15%", "15%", "15%"],
+        widths: ["15%", "15%", "15%", "15%", "15%", "15%", "15%"],
         body: [
           // First row - Headers
           [
             {
-              text: "Integrated\nVillages",
+              text: "Total No. Of ESR",
+              fontSize: 9,
+              bold: true,
+              color: "black",
+              alignment: "center",
+              margin: [2, 2, 2, 2],
+            },
+            {
+              text: "Total ESR Capacity",
               fontSize: 9,
               bold: true,
               color: "black",
@@ -1259,6 +1264,22 @@ export async function generateProfessionalSchemePDF(
             },
             {
               text: "Integrated\nESRs",
+              fontSize: 9,
+              bold: true,
+              color: "black",
+              alignment: "center",
+              margin: [2, 2, 2, 2],
+            },
+            {
+              text: "Total No. Of\nVillages",
+              fontSize: 9,
+              bold: true,
+              color: "black",
+              alignment: "center",
+              margin: [2, 2, 2, 2],
+            },
+            {
+              text: "Integrated\nVillages",
               fontSize: 9,
               bold: true,
               color: "black",
@@ -1281,27 +1302,19 @@ export async function generateProfessionalSchemePDF(
               alignment: "center",
               margin: [2, 2, 2, 2],
             },
-            {
-              text: "No.Of Villages\nnot Achieving\n55 LPCD",
-              fontSize: 9,
-              bold: true,
-              color: "black",
-              alignment: "center",
-              margin: [2, 2, 2, 2],
-            },
-            {
-              text: "Weekly Peak\nLPCD",
-              fontSize: 9,
-              bold: true,
-              color: "black",
-              alignment: "center",
-              margin: [2, 2, 2, 2],
-            },
           ],
           // Second row - Values
           [
             {
-              text: schemeInfo.total_villages.toString(),
+              text: `${schemeInfo.total_esr.toString()}`,
+              fontSize: 9,
+              bold: true,
+              color: "black",
+              alignment: "center",
+              margin: [2, 2, 2, 4],
+            },
+            {
+              text: `${calculateTotalESRCapacity(villagesData).toFixed(2)} LL`,
               fontSize: 9,
               bold: true,
               color: "black",
@@ -1310,6 +1323,22 @@ export async function generateProfessionalSchemePDF(
             },
             {
               text: schemeInfo.total_esr.toString(),
+              fontSize: 9,
+              bold: true,
+              color: "black",
+              alignment: "center",
+              margin: [2, 2, 2, 4],
+            },
+            {
+              text: `${schemeInfo.total_villages}`,
+              fontSize: 9,
+              bold: true,
+              color: "black",
+              alignment: "center",
+              margin: [2, 2, 2, 4],
+            },
+            {
+              text: schemeInfo.total_villages.toString(),
               fontSize: 9,
               bold: true,
               color: "black",
@@ -1332,22 +1361,6 @@ export async function generateProfessionalSchemePDF(
               alignment: "center",
               margin: [2, 2, 2, 4],
             },
-            {
-              text: schemeData.villagesNotAchieving55.toString(),
-              fontSize: 9,
-              bold: true,
-              color: "black",
-              alignment: "center",
-              margin: [2, 2, 2, 4],
-            },
-            {
-              text: `${schemeData.weeklyPeakLpcd.toFixed(2)} L`,
-              fontSize: 9,
-              bold: true,
-              color: "black",
-              alignment: "center",
-              margin: [2, 2, 2, 4],
-            },
           ],
         ],
       },
@@ -1362,10 +1375,26 @@ export async function generateProfessionalSchemePDF(
     // Second Metrics Table - 2x5 layout
     {
       table: {
-        widths: ["15%", "15%", "15%", "15%", "15%"],
+        widths: ["15%", "15%", "15%", "15%", "15%", "15%"],
         body: [
           // First row - Headers
           [
+            {
+              text: "No.Of Villages\nnot Achieving\n55 LPCD",
+              fontSize: 9,
+              bold: true,
+              color: "black",
+              alignment: "center",
+              margin: [2, 2, 2, 2],
+            },
+            {
+              text: "Weekly Peak\nLPCD",
+              fontSize: 9,
+              bold: true,
+              color: "black",
+              alignment: "center",
+              margin: [2, 2, 2, 2],
+            },
             {
               text: "Weekly Low\nLPCD",
               fontSize: 9,
@@ -1401,6 +1430,22 @@ export async function generateProfessionalSchemePDF(
           ],
           // Second row - Values
           [
+            {
+              text: schemeData.villagesNotAchieving55.toString(),
+              fontSize: 9,
+              bold: true,
+              color: "black",
+              alignment: "center",
+              margin: [2, 2, 2, 4],
+            },
+            {
+              text: `${schemeData.weeklyPeakLpcd.toFixed(2)} L`,
+              fontSize: 9,
+              bold: true,
+              color: "black",
+              alignment: "center",
+              margin: [2, 2, 2, 4],
+            },
             {
               text: `${schemeData.weeklyLowLpcd.toFixed(2)} L`,
               fontSize: 9,
@@ -1656,33 +1701,34 @@ export async function generateProfessionalSchemePDF(
                     ],
                   },
                   layout: "noBorders",
-                  margin: [0, 10, 0, 0],
+                  margin: [0, 20, 0, 0],
                 },
                 // Dynamic triangle indicator based on weekly average LPCD
-                {
-                  canvas: [
-                    {
-                      type: "polygon",
-                      points: [
-                        { x: trianglePosition - 8, y: 0 }, // Left point at top
-                        { x: trianglePosition, y: 8 }, // Bottom center point (pointing down)
-                        { x: trianglePosition + 8, y: 0 }, // Right point at top
-                      ],
-                      color: "#1e40af", // Dark blue color for better visibility
-                      lineColor: "#1e40af",
-                      lineWidth: 2,
-                    },
-                  ],
-                  margin: [0, -8, 0, 0],
-                },
+                // {
+                //   canvas: [
+                //     {
+                //       type: "polygon",
+                //       points: [
+                //         { x: trianglePosition - 8, y: 0 }, // Left point at top
+                //         { x: trianglePosition, y: 8 }, // Bottom center point (pointing down)
+                //         { x: trianglePosition + 8, y: 0 }, // Right point at top
+                //       ],
+                //       color: "#000000ff", // Dark blue color for better visibility
+                //       lineColor: "#000000ff",
+                //       lineWidth: 2,
+                //     },
+                //   ],
+                //   margin: [0, -8, 0, 0],
+                // },
+
                 // Range indicator label
                 {
                   text: `^`,
-                  fontSize: 20,
+                  fontSize: 30,
                   bold: true,
                   alignment: "center",
-                  margin: [0, 10, 0, 0],
-                  color: "#000000ff",
+                  margin: [0, 0, 0, 0],
+                  color: "black",
                 },
               ],
             },
@@ -1710,12 +1756,31 @@ export async function generateProfessionalSchemePDF(
       margin: [0, 0, 0, 0],
     },
     {
-      text: "VILLAGE PERFORMANCE COMPARISON",
-      fontSize: 15,
-      bold: true,
-      color: "white",
+      stack: [
+        {
+          text: "VILLAGE PERFORMANCE COMPARISON",
+          fontSize: 15,
+          bold: true,
+          color: "white",
+          alignment: "center",
+          margin: [0, -24, 0, 4], // Adjusted margin for spacing above underline
+        },
+        {
+          canvas: [
+            {
+              type: "line",
+              x1: 0, // starting x-position (adjust as needed)
+              y1: 0,
+              x2: 285, // ending x-position (adjust as needed)
+              y2: 0,
+              lineWidth: 2,
+              lineColor: "white",
+            },
+          ],
+          margin: [0, -4, 0, 22], // space below underline
+        },
+      ],
       alignment: "center",
-      margin: [0, -24, 0, 18], // Adjusted margin for reduced height
     },
   );
 
@@ -1767,15 +1832,6 @@ export async function generateProfessionalSchemePDF(
       },
       {
         text: "Time (Hrs)",
-        fillColor: "#5b6471",
-        color: "white",
-        bold: true,
-        fontSize: 9,
-        alignment: "center",
-        margin: [3, 6, 3, 6],
-      },
-      {
-        text: "ESRs",
         fillColor: "#5b6471",
         color: "white",
         bold: true,
@@ -1843,13 +1899,6 @@ export async function generateProfessionalSchemePDF(
         fillColor: rowColor,
         margin: [3, 6, 3, 6],
       },
-      {
-        text: village.esrs.length.toString(),
-        alignment: "center",
-        fontSize: 9,
-        fillColor: rowColor,
-        margin: [3, 6, 3, 6],
-      },
     ]);
   });
 
@@ -1857,7 +1906,7 @@ export async function generateProfessionalSchemePDF(
     {
       table: {
         headerRows: 1,
-        widths: [40, "*", 70, 55, 60, 50, 40],
+        widths: [40, "*", 70, 55, 60, 50],
         body: comparisonTableBody,
       },
       layout: {
@@ -1870,7 +1919,7 @@ export async function generateProfessionalSchemePDF(
         paddingTop: () => 0,
         paddingBottom: () => 0,
       },
-      margin: [0, 0, 0, 0],
+      margin: [0, 0, 0, 18],
     },
     // { text: '', pageBreak: 'after' }
   );
@@ -1910,7 +1959,7 @@ export async function generateProfessionalSchemePDF(
       bold: true,
       fontSize: 8,
       alignment: "center",
-      margin: [2, 5, 2, 5],
+      margin: [5, 5, 5, 5],
     },
     {
       text: "Village",
@@ -1918,7 +1967,7 @@ export async function generateProfessionalSchemePDF(
       color: "white",
       bold: true,
       fontSize: 8,
-      margin: [2, 5, 2, 5],
+      margin: [5, 5, 5, 5],
     },
     {
       text: "ESR",
@@ -1926,7 +1975,7 @@ export async function generateProfessionalSchemePDF(
       color: "white",
       bold: true,
       fontSize: 8,
-      margin: [2, 5, 2, 5],
+      margin: [5, 5, 5, 5],
     },
     {
       text: "ESR Outlet",
@@ -1934,7 +1983,7 @@ export async function generateProfessionalSchemePDF(
       color: "white",
       bold: true,
       fontSize: 7,
-      margin: [2, 5, 2, 5],
+      margin: [5, 5, 5, 5],
     },
     {
       text: "Flow Meter",
@@ -1943,7 +1992,7 @@ export async function generateProfessionalSchemePDF(
       bold: true,
       fontSize: 7,
       alignment: "center",
-      margin: [2, 5, 2, 5],
+      margin: [5, 5, 5, 5],
     },
     {
       text: "Chlorine",
@@ -1952,7 +2001,7 @@ export async function generateProfessionalSchemePDF(
       bold: true,
       fontSize: 7,
       alignment: "center",
-      margin: [2, 5, 2, 5],
+      margin: [5, 5, 5, 5],
     },
     {
       text: "Pressure",
@@ -1961,34 +2010,34 @@ export async function generateProfessionalSchemePDF(
       bold: true,
       fontSize: 7,
       alignment: "center",
-      margin: [2, 5, 2, 5],
+      margin: [5, 5, 5, 5],
     },
     {
-      text: "Flow Value",
+      text: "Flow Value (m3/hr)",
       fillColor: "#5b6471",
       color: "white",
       bold: true,
       fontSize: 7,
       alignment: "center",
-      margin: [2, 5, 2, 5],
+      margin: [5, 5, 5, 5],
     },
     {
-      text: "Chlorine Value",
+      text: "Chlorine Value (mg/L)",
       fillColor: "#5b6471",
       color: "white",
       bold: true,
       fontSize: 7,
       alignment: "center",
-      margin: [2, 5, 2, 5],
+      margin: [5, 5, 5, 5],
     },
     {
-      text: "Pressure Value",
+      text: "Pressure Value (bar)",
       fillColor: "#5b6471",
       color: "white",
       bold: true,
       fontSize: 7,
       alignment: "center",
-      margin: [2, 5, 2, 5],
+      margin: [5, 5, 5, 5],
     },
     {
       text: "Time (Hrs)",
@@ -1997,7 +2046,7 @@ export async function generateProfessionalSchemePDF(
       bold: true,
       fontSize: 7,
       alignment: "center",
-      margin: [2, 5, 2, 5],
+      margin: [5, 5, 5, 5],
     },
   ]);
 
@@ -2012,74 +2061,74 @@ export async function generateProfessionalSchemePDF(
           alignment: "center",
           fontSize: 8,
           fillColor: rowColor,
-          margin: [2, 5, 2, 5],
+          margin: [5, 5, 5, 5],
         },
         {
           text: village.village_name,
           fontSize: 8,
           fillColor: rowColor,
-          margin: [2, 5, 2, 5],
+          margin: [5, 5, 5, 5],
         },
         {
           text: "No ESR",
           fontSize: 7,
           fillColor: rowColor,
-          margin: [2, 5, 2, 5],
+          margin: [5, 5, 5, 5],
         },
         {
           text: "N/A",
           fontSize: 7,
           fillColor: rowColor,
-          margin: [2, 5, 2, 5],
-        },
-        {
-          text: "N/A",
-          alignment: "center",
-          fontSize: 7,
-          fillColor: rowColor,
-          margin: [2, 5, 2, 5],
+          margin: [5, 5, 5, 5],
         },
         {
           text: "N/A",
           alignment: "center",
           fontSize: 7,
           fillColor: rowColor,
-          margin: [2, 5, 2, 5],
+          margin: [5, 5, 5, 5],
         },
         {
           text: "N/A",
           alignment: "center",
           fontSize: 7,
           fillColor: rowColor,
-          margin: [2, 5, 2, 5],
+          margin: [5, 5, 5, 5],
         },
         {
           text: "N/A",
           alignment: "center",
           fontSize: 7,
           fillColor: rowColor,
-          margin: [2, 5, 2, 5],
+          margin: [5, 5, 5, 5],
         },
         {
           text: "N/A",
           alignment: "center",
           fontSize: 7,
           fillColor: rowColor,
-          margin: [2, 5, 2, 5],
+          margin: [5, 5, 5, 5],
         },
         {
           text: "N/A",
           alignment: "center",
           fontSize: 7,
           fillColor: rowColor,
-          margin: [2, 5, 2, 5],
+          margin: [5, 5, 5, 5],
         },
         {
           text: "N/A",
           alignment: "center",
           fontSize: 7,
           fillColor: rowColor,
-          margin: [2, 5, 2, 5],
+          margin: [5, 5, 5, 5],
+        },
+        {
+          text: "N/A",
+          alignment: "center",
+          fontSize: 7,
+          fillColor: rowColor,
+          margin: [5, 5, 5, 5],
         },
       ]);
       srNo++;
@@ -2111,74 +2160,74 @@ export async function generateProfessionalSchemePDF(
             alignment: "center",
             fontSize: 8,
             fillColor: esrRowColor,
-            margin: [2, 5, 2, 5],
+            margin: [5, 5, 5, 5],
           },
           {
             text: esrIndex === 0 ? village.village_name : "",
             fontSize: 8,
             fillColor: esrRowColor,
-            margin: [2, 5, 2, 5],
+            margin: [5, 5, 5, 5],
           },
           {
             text: esrBaseName,
             fontSize: 7,
             fillColor: esrRowColor,
-            margin: [2, 5, 2, 5],
+            margin: [5, 5, 5, 5],
           },
           {
             text: esrOutletInfo,
             fontSize: 7,
             fillColor: esrRowColor,
-            margin: [2, 5, 2, 5],
+            margin: [5, 5, 5, 5],
           },
           {
             text: flowMeterStatus,
             alignment: "center",
             fontSize: 7,
             fillColor: esrRowColor,
-            margin: [2, 5, 2, 5],
+            margin: [5, 5, 5, 5],
           },
           {
             text: chlorineStatus,
             alignment: "center",
             fontSize: 7,
             fillColor: esrRowColor,
-            margin: [2, 5, 2, 5],
+            margin: [5, 5, 5, 5],
           },
           {
             text: pressureStatus,
             alignment: "center",
             fontSize: 7,
             fillColor: esrRowColor,
-            margin: [2, 5, 2, 5],
+            margin: [5, 5, 5, 5],
           },
           {
             text: flowValue,
             alignment: "center",
             fontSize: 7,
             fillColor: esrRowColor,
-            margin: [2, 5, 2, 5],
+            margin: [5, 5, 5, 5],
           },
           {
             text: chlorineValue,
             alignment: "center",
             fontSize: 7,
             fillColor: esrRowColor,
-            margin: [2, 5, 2, 5],
+            margin: [5, 5, 5, 5],
           },
           {
             text: pressureValue,
             alignment: "center",
             fontSize: 7,
             fillColor: esrRowColor,
-            margin: [2, 5, 2, 5],
+            margin: [5, 5, 5, 5],
           },
           {
             text: timeDuration,
             alignment: "center",
             fontSize: 7,
             fillColor: esrRowColor,
-            margin: [2, 5, 2, 5],
+            margin: [5, 5, 5, 5],
           },
         ]);
         srNo++;
@@ -2190,7 +2239,7 @@ export async function generateProfessionalSchemePDF(
     {
       table: {
         headerRows: 1,
-        widths: [20, 55, 40, 65, 35, 35, 35, 35, 40, 40, 35],
+        widths: [42, 48, 45, 50, 48, 48, 48, 48, 48, 48, 48],
         body: detailedTableBody,
       },
       layout: {
@@ -2204,7 +2253,7 @@ export async function generateProfessionalSchemePDF(
         paddingBottom: () => 0,
       },
       fontSize: 8,
-      margin: [0, 0, 0, 0],
+      margin: [0, 0, 0, 18],
     },
     // { text: '', pageBreak: 'after' }
   );
@@ -2218,14 +2267,22 @@ export async function generateProfessionalSchemePDF(
       const avgWater =
         (safeParseNumber(village.water_consumption.day1) +
           safeParseNumber(village.water_consumption.day2) +
-          safeParseNumber(village.water_consumption.day3)) /
-        3;
+          safeParseNumber(village.water_consumption.day3) +
+          safeParseNumber(village.water_consumption.day4) +
+          safeParseNumber(village.water_consumption.day5) +
+          safeParseNumber(village.water_consumption.day6) +
+          safeParseNumber(village.water_consumption.day7)) /
+        7;
 
       const avgLPCD =
         (safeParseNumber(village.lpcd.day1) +
           safeParseNumber(village.lpcd.day2) +
-          safeParseNumber(village.lpcd.day3)) /
-        3;
+          safeParseNumber(village.lpcd.day3) +
+          safeParseNumber(village.lpcd.day4) +
+          safeParseNumber(village.lpcd.day5) +
+          safeParseNumber(village.lpcd.day6) +
+          safeParseNumber(village.lpcd.day7)) /
+        7;
 
       content.push(
         {
@@ -2275,7 +2332,7 @@ export async function generateProfessionalSchemePDF(
           columnGap: 20,
           margin: [0, 0, 0, 15],
         },
-        // Summary Cards Below Charts - Creative Addition
+        // Summary Cards Below Charts - Compact Version
         {
           columns: [
             {
@@ -2288,29 +2345,30 @@ export async function generateProfessionalSchemePDF(
                       stack: [
                         {
                           text: "Average Water Consumption",
-                          fontSize: 8,
+                          fontSize: 7, // Reduced from 8
                           color: "#64748b",
                           alignment: "center",
-                          margin: [0, 0, 0, 3],
+                          margin: [0, 0, 0, 2], // Reduced margin
                         },
                         {
                           text: avgWater.toFixed(1) + " LL",
-                          fontSize: 16,
+                          fontSize: 14, // Reduced from 16
                           bold: true,
                           color: "#1e40af",
                           alignment: "center",
+                          margin: [0, 0, 0, 0], // Remove margin
                         },
                         {
-                          text: "Past 3 Days Average",
-                          fontSize: 7,
+                          text: "Past 7 Days Average",
+                          fontSize: 6, // Reduced from 7
                           color: "#94a3b8",
                           alignment: "center",
-                          margin: [0, 3, 0, 0],
+                          margin: [0, 2, 0, 0], // Reduced margin
                         },
                       ],
                       fillColor: "#f8fafc",
                       border: [true, true, true, true],
-                      margin: [8, 8, 8, 8],
+                      margin: [4, 4, 4, 4], // Reduced from [8,8,8,8]
                     },
                   ],
                 ],
@@ -2331,32 +2389,33 @@ export async function generateProfessionalSchemePDF(
                     {
                       stack: [
                         {
-                          text: "Average LPCD",
-                          fontSize: 8,
+                          text: "Average LPCD (Last 7 Days)",
+                          fontSize: 7, // Reduced from 8
                           color: "#64748b",
                           alignment: "center",
-                          margin: [0, 0, 0, 3],
+                          margin: [0, 0, 0, 2], // Reduced margin
                         },
                         {
                           text: avgLPCD.toFixed(1) + " L",
-                          fontSize: 16,
+                          fontSize: 14, // Reduced from 16
                           bold: true,
                           color: avgLPCD >= 55 ? "#059669" : "#f97316",
                           alignment: "center",
+                          margin: [0, 0, 0, 0], // Remove margin
                         },
                         {
                           text:
                             avgLPCD >= 55 ? "OPTIMAL RANGE" : "BELOW THRESHOLD",
-                          fontSize: 7,
+                          fontSize: 6, // Reduced from 7
                           color: avgLPCD >= 55 ? "#059669" : "#f97316",
                           alignment: "center",
                           bold: true,
-                          margin: [0, 3, 0, 0],
+                          margin: [0, 2, 0, 0], // Reduced margin
                         },
                       ],
                       fillColor: avgLPCD >= 55 ? "#d1fae5" : "#fef3c7",
                       border: [true, true, true, true],
-                      margin: [8, 8, 8, 8],
+                      margin: [4, 4, 4, 4], // Reduced from [8,8,8,8]
                     },
                   ],
                 ],
@@ -2369,8 +2428,8 @@ export async function generateProfessionalSchemePDF(
               },
             },
           ],
-          columnGap: 10,
-          margin: [0, 0, 0, 15],
+          columnGap: 8, // Reduced from 10
+          margin: [0, 0, 0, 12], // Reduced bottom margin
         },
       );
 
@@ -2448,6 +2507,7 @@ export async function generateProfessionalSchemePDF(
 
       if (esrChartsForVillage.length > 0) {
         content.push(
+          { text: "", pageBreak: "before" }, // Page break before ESR Monitoring Data
           {
             canvas: [
               {
@@ -2480,13 +2540,15 @@ export async function generateProfessionalSchemePDF(
               margin: [0, 4, 0, 4],
             });
 
+            // In the ESR charts layout section, update the image widths:
+
             // Add water consumption chart if available and flow meter connected
             if (esrItem.charts.water && esrItem.flowConnected) {
               content.push({
                 image: esrItem.charts.water,
-                width: 500,
+                width: 220, // Reduced from 220
                 alignment: "center",
-                margin: [0, 0, 0, 12],
+                margin: [0, 0, 0, 10], // Reduced margin
               });
             }
 
@@ -2499,7 +2561,7 @@ export async function generateProfessionalSchemePDF(
                 stack: [
                   {
                     image: esrItem.charts.chlorine,
-                    width: esrItem.pressureConnected ? 245 : 500,
+                    width: 220, // Reduced from 220
                     alignment: "center",
                   },
                 ],
@@ -2512,7 +2574,7 @@ export async function generateProfessionalSchemePDF(
                 stack: [
                   {
                     image: esrItem.charts.pressure,
-                    width: esrItem.chlorineConnected ? 245 : 500,
+                    width: 220, // Reduced from 220
                     alignment: "center",
                   },
                 ],
@@ -2528,7 +2590,7 @@ export async function generateProfessionalSchemePDF(
               });
             }
 
-            // Enhanced ESR Summary Cards with Statistics - only show if sensors are connected
+            // Enhanced ESR Summary Cards with Statistics - Compact Version
             const summaryColumns: any[] = [];
 
             if (esrItem.chlorineConnected) {
@@ -2542,27 +2604,28 @@ export async function generateProfessionalSchemePDF(
                         stack: [
                           {
                             text: "Current",
-                            fontSize: 7,
+                            fontSize: 6, // Reduced from 7
                             color: "#64748b",
                             alignment: "center",
-                            margin: [0, 0, 0, 2],
+                            margin: [0, 0, 0, 1], // Reduced margin
                           },
                           {
                             text: esrItem.chlorine.toFixed(2),
-                            fontSize: 13,
+                            fontSize: 11, // Reduced from 13
                             bold: true,
                             color:
                               esrItem.chlorine >= 0.2 && esrItem.chlorine <= 0.5
                                 ? "#059669"
                                 : "#f97316",
                             alignment: "center",
+                            margin: [0, 0, 0, 0], // Remove margin
                           },
                           {
                             text: "mg/L",
-                            fontSize: 6,
+                            fontSize: 5, // Reduced from 6
                             color: "#94a3b8",
                             alignment: "center",
-                            margin: [0, 1, 0, 0],
+                            margin: [0, 1, 0, 0], // Reduced margin
                           },
                         ],
                         fillColor:
@@ -2570,63 +2633,65 @@ export async function generateProfessionalSchemePDF(
                             ? "#d1fae5"
                             : "#fef3c7",
                         border: [true, true, false, true],
-                        margin: [4, 5, 4, 5],
+                        margin: [2, 3, 2, 3], // Reduced from [4,5,4,5]
                       },
                       {
                         stack: [
                           {
                             text: "Peak",
-                            fontSize: 7,
+                            fontSize: 6, // Reduced from 7
                             color: "#64748b",
                             alignment: "center",
-                            margin: [0, 0, 0, 2],
+                            margin: [0, 0, 0, 1], // Reduced margin
                           },
                           {
                             text: esrItem.chlorinePeak.toFixed(2),
-                            fontSize: 13,
+                            fontSize: 11, // Reduced from 13
                             bold: true,
                             color: "#1e40af",
                             alignment: "center",
+                            margin: [0, 0, 0, 0], // Remove margin
                           },
                           {
                             text: "7-Day",
-                            fontSize: 6,
+                            fontSize: 5, // Reduced from 6
                             color: "#94a3b8",
                             alignment: "center",
-                            margin: [0, 1, 0, 0],
+                            margin: [0, 1, 0, 0], // Reduced margin
                           },
                         ],
                         fillColor: "#f8fafc",
                         border: [false, true, false, true],
-                        margin: [4, 5, 4, 5],
+                        margin: [2, 3, 2, 3], // Reduced from [4,5,4,5]
                       },
                       {
                         stack: [
                           {
                             text: "Min",
-                            fontSize: 7,
+                            fontSize: 6, // Reduced from 7
                             color: "#64748b",
                             alignment: "center",
-                            margin: [0, 0, 0, 2],
+                            margin: [0, 0, 0, 1], // Reduced margin
                           },
                           {
                             text: esrItem.chlorineMin.toFixed(2),
-                            fontSize: 13,
+                            fontSize: 11, // Reduced from 13
                             bold: true,
                             color: "#1e40af",
                             alignment: "center",
+                            margin: [0, 0, 0, 0], // Remove margin
                           },
                           {
                             text: "7-Day",
-                            fontSize: 6,
+                            fontSize: 5, // Reduced from 6
                             color: "#94a3b8",
                             alignment: "center",
-                            margin: [0, 1, 0, 0],
+                            margin: [0, 1, 0, 0], // Reduced margin
                           },
                         ],
                         fillColor: "#f8fafc",
                         border: [false, true, true, true],
-                        margin: [4, 5, 4, 5],
+                        margin: [2, 3, 2, 3], // Reduced from [4,5,4,5]
                       },
                     ],
                     [
@@ -2634,23 +2699,24 @@ export async function generateProfessionalSchemePDF(
                         stack: [
                           {
                             text: "Chlorine Quality (mg/L)",
-                            fontSize: 8,
+                            fontSize: 7, // Reduced from 8
                             bold: true,
                             color: "#1e293b",
                             alignment: "center",
+                            margin: [0, 0, 0, 0], // Remove margin
                           },
                           {
                             text: `Average: ${esrItem.chlorineAvg.toFixed(2)} mg/L`,
-                            fontSize: 7,
+                            fontSize: 6, // Reduced from 7
                             color: "#64748b",
                             alignment: "center",
-                            margin: [0, 2, 0, 0],
+                            margin: [0, 1, 0, 0], // Reduced margin
                           },
                         ],
                         fillColor: "#ffffff",
                         border: [true, false, true, true],
                         colSpan: 3,
-                        margin: [4, 4, 4, 5],
+                        margin: [2, 2, 2, 3], // Reduced from [4,4,4,5]
                       },
                     ],
                   ],
@@ -2675,27 +2741,28 @@ export async function generateProfessionalSchemePDF(
                         stack: [
                           {
                             text: "Current",
-                            fontSize: 7,
+                            fontSize: 6, // Reduced from 7
                             color: "#64748b",
                             alignment: "center",
-                            margin: [0, 0, 0, 2],
+                            margin: [0, 0, 0, 1], // Reduced margin
                           },
                           {
                             text: esrItem.pressure.toFixed(2),
-                            fontSize: 13,
+                            fontSize: 11, // Reduced from 13
                             bold: true,
                             color:
                               esrItem.pressure >= 0.2 && esrItem.pressure <= 0.7
                                 ? "#059669"
                                 : "#f97316",
                             alignment: "center",
+                            margin: [0, 0, 0, 0], // Remove margin
                           },
                           {
                             text: "Bar",
-                            fontSize: 6,
+                            fontSize: 5, // Reduced from 6
                             color: "#94a3b8",
                             alignment: "center",
-                            margin: [0, 1, 0, 0],
+                            margin: [0, 1, 0, 0], // Reduced margin
                           },
                         ],
                         fillColor:
@@ -2703,63 +2770,65 @@ export async function generateProfessionalSchemePDF(
                             ? "#d1fae5"
                             : "#fef3c7",
                         border: [true, true, false, true],
-                        margin: [4, 5, 4, 5],
+                        margin: [2, 3, 2, 3], // Reduced from [4,5,4,5]
                       },
                       {
                         stack: [
                           {
                             text: "Peak",
-                            fontSize: 7,
+                            fontSize: 6, // Reduced from 7
                             color: "#64748b",
                             alignment: "center",
-                            margin: [0, 0, 0, 2],
+                            margin: [0, 0, 0, 1], // Reduced margin
                           },
                           {
                             text: esrItem.pressurePeak.toFixed(2),
-                            fontSize: 13,
+                            fontSize: 11, // Reduced from 13
                             bold: true,
                             color: "#1e40af",
                             alignment: "center",
+                            margin: [0, 0, 0, 0], // Remove margin
                           },
                           {
                             text: "7-Day",
-                            fontSize: 6,
+                            fontSize: 5, // Reduced from 6
                             color: "#94a3b8",
                             alignment: "center",
-                            margin: [0, 1, 0, 0],
+                            margin: [0, 1, 0, 0], // Reduced margin
                           },
                         ],
                         fillColor: "#f8fafc",
                         border: [false, true, false, true],
-                        margin: [4, 5, 4, 5],
+                        margin: [2, 3, 2, 3], // Reduced from [4,5,4,5]
                       },
                       {
                         stack: [
                           {
                             text: "Min",
-                            fontSize: 7,
+                            fontSize: 6, // Reduced from 7
                             color: "#64748b",
                             alignment: "center",
-                            margin: [0, 0, 0, 2],
+                            margin: [0, 0, 0, 1], // Reduced margin
                           },
                           {
                             text: esrItem.pressureMin.toFixed(2),
-                            fontSize: 13,
+                            fontSize: 11, // Reduced from 13
                             bold: true,
                             color: "#1e40af",
                             alignment: "center",
+                            margin: [0, 0, 0, 0], // Remove margin
                           },
                           {
                             text: "7-Day",
-                            fontSize: 6,
+                            fontSize: 5, // Reduced from 6
                             color: "#94a3b8",
                             alignment: "center",
-                            margin: [0, 1, 0, 0],
+                            margin: [0, 1, 0, 0], // Reduced margin
                           },
                         ],
                         fillColor: "#f8fafc",
                         border: [false, true, true, true],
-                        margin: [4, 5, 4, 5],
+                        margin: [2, 3, 2, 3], // Reduced from [4,5,4,5]
                       },
                     ],
                     [
@@ -2767,23 +2836,24 @@ export async function generateProfessionalSchemePDF(
                         stack: [
                           {
                             text: "Pressure Monitoring (Bar)",
-                            fontSize: 8,
+                            fontSize: 7, // Reduced from 8
                             bold: true,
                             color: "#1e293b",
                             alignment: "center",
+                            margin: [0, 0, 0, 0], // Remove margin
                           },
                           {
                             text: `Average: ${esrItem.pressureAvg.toFixed(2)} Bar`,
-                            fontSize: 7,
+                            fontSize: 6, // Reduced from 7
                             color: "#64748b",
                             alignment: "center",
-                            margin: [0, 2, 0, 0],
+                            margin: [0, 1, 0, 0], // Reduced margin
                           },
                         ],
                         fillColor: "#ffffff",
                         border: [true, false, true, true],
                         colSpan: 3,
-                        margin: [4, 4, 4, 5],
+                        margin: [2, 2, 2, 3], // Reduced from [4,4,4,5]
                       },
                     ],
                   ],
@@ -2800,8 +2870,8 @@ export async function generateProfessionalSchemePDF(
             if (summaryColumns.length > 0) {
               content.push({
                 columns: summaryColumns,
-                columnGap: 10,
-                margin: [0, 0, 0, 18],
+                columnGap: 8, // Reduced from 10
+                margin: [0, 0, 0, 12], // Reduced bottom margin
               });
             }
           }
