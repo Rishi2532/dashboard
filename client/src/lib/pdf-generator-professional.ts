@@ -1721,14 +1721,30 @@ export async function generateProfessionalSchemePDF(
                 //   margin: [0, -8, 0, 0],
                 // },
 
-                // Range indicator label
+                // Droplet indicator pointing to the LPCD range
                 {
-                  text: `^`,
-                  fontSize: 30,
-                  bold: true,
-                  alignment: "center",
-                  margin: [0, 0, 0, 0],
-                  color: "black",
+                  canvas: [
+                    {
+                      type: "ellipse",
+                      x: 105,
+                      y: 10,
+                      r1: 6,
+                      r2: 8,
+                      color: "#1e40af",
+                    },
+                    {
+                      type: "polyline",
+                      lineWidth: 0,
+                      closePath: true,
+                      points: [
+                        { x: 105, y: 0 },
+                        { x: 99, y: 10 },
+                        { x: 111, y: 10 },
+                      ],
+                      color: "#1e40af",
+                    },
+                  ],
+                  margin: [0, -2, 0, 0],
                 },
               ],
             },
