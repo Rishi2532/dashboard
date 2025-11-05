@@ -2071,8 +2071,8 @@ export async function generateProfessionalSchemePDF(
     const trimmed = esrName.trim();
     
     const outletPatterns = [
-      /\s+Outlet[-\s]+\d+[-\s]*P?\d*/i,
-      /\s+Outlet[-\s]+[A-Z]\d*/i,
+      /[-\s]+Outlet[-\s]+\d+[-\s]*P?\d*/i,
+      /[-\s]+Outlet[-\s]+[A-Z]\d*/i,
       /[-\s]+P\d+$/i,
       /[-\s]+[A-Z]\d+$/,
     ];

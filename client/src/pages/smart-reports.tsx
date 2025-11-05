@@ -121,8 +121,8 @@ function parseESRName(esrName: string): { baseName: string; outlet: string } {
   const trimmed = esrName.trim();
   
   const outletPatterns = [
-    /\s+Outlet[-\s]+\d+[-\s]*P?\d*/i,
-    /\s+Outlet[-\s]+[A-Z]\d*/i,
+    /[-\s]+Outlet[-\s]+\d+[-\s]*P?\d*/i,
+    /[-\s]+Outlet[-\s]+[A-Z]\d*/i,
     /[-\s]+P\d+$/i,
     /[-\s]+[A-Z]\d+$/,
   ];
