@@ -101,3 +101,4 @@ externalPort = 6800
 
 [agent]
 integrations = ["javascript_openai:1.0.0", "javascript_database:1.0.0", "resend:1.0.0"]
+expertMode = true
