@@ -1,12 +1,26 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Search, FileText, Download, Loader2, BarChart3, Droplets, Activity } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import DashboardLayout from '@/components/dashboard/dashboard-layout';
-import { useToast } from '@/hooks/use-toast';
-import { generateProfessionalSchemePDF } from '@/lib/pdf-generator-professional';
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Search,
+  FileText,
+  Download,
+  Loader2,
+  BarChart3,
+  Droplets,
+  Activity,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import DashboardLayout from "@/components/dashboard/dashboard-layout";
+import { useToast } from "@/hooks/use-toast";
+import { generateProfessionalSchemePDF } from "@/lib/pdf-generator-professional";
 
 interface SchemeSearchResult {
   scheme_id: string;
@@ -104,36 +118,44 @@ interface SchemeReportData {
 }
 
 export default function SmartReportsPage() {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedScheme, setSelectedScheme] = useState<SchemeSearchResult | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedScheme, setSelectedScheme] =
+    useState<SchemeSearchResult | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const { toast } = useToast();
 
   // Search schemes
-  const { data: searchResults, isLoading: isSearching } = useQuery<SchemeSearchResult[]>({
-    queryKey: ['/api/smart-reports/search', searchQuery],
+  const { data: searchResults, isLoading: isSearching } = useQuery<
+    SchemeSearchResult[]
+  >({
+    queryKey: ["/api/smart-reports/search", searchQuery],
     queryFn: async () => {
-      const response = await fetch(`/api/smart-reports/search?query=${encodeURIComponent(searchQuery)}`);
-      if (!response.ok) throw new Error('Failed to search schemes');
+      const response = await fetch(
+        `/api/smart-reports/search?query=${encodeURIComponent(searchQuery)}`,
+      );
+      if (!response.ok) throw new Error("Failed to search schemes");
       return response.json();
     },
     enabled: searchQuery.length >= 2,
   });
 
   // Fetch scheme data for report
-  const { data: schemeData, isLoading: isLoadingScheme } = useQuery<SchemeReportData>({
-    queryKey: ['/api/smart-reports/scheme', selectedScheme?.scheme_id],
-    queryFn: async () => {
-      const response = await fetch(`/api/smart-reports/scheme/${selectedScheme?.scheme_id}`);
-      if (!response.ok) throw new Error('Failed to fetch scheme data');
-      return response.json();
-    },
-    enabled: !!selectedScheme?.scheme_id,
-  });
+  const { data: schemeData, isLoading: isLoadingScheme } =
+    useQuery<SchemeReportData>({
+      queryKey: ["/api/smart-reports/scheme", selectedScheme?.scheme_id],
+      queryFn: async () => {
+        const response = await fetch(
+          `/api/smart-reports/scheme/${selectedScheme?.scheme_id}`,
+        );
+        if (!response.ok) throw new Error("Failed to fetch scheme data");
+        return response.json();
+      },
+      enabled: !!selectedScheme?.scheme_id,
+    });
 
   const handleSchemeSelect = (scheme: SchemeSearchResult) => {
     setSelectedScheme(scheme);
-    setSearchQuery('');
+    setSearchQuery("");
   };
 
   const handleGeneratePDF = async () => {
@@ -151,7 +173,8 @@ export default function SmartReportsPage() {
       await generateProfessionalSchemePDF(schemeData);
       toast({
         title: "Success",
-        description: "Professional PDF report with analytics generated successfully",
+        description:
+          "Professional PDF report with analytics generated successfully",
       });
     } catch (error) {
       console.error("Error generating PDF:", error);
@@ -176,7 +199,8 @@ export default function SmartReportsPage() {
               Smart Reports
             </h1>
             <p className="text-gray-600 dark:text-gray-400 mt-2">
-              Generate comprehensive scheme-level PDF reports with water consumption, LPCD, chlorine, and pressure data
+              Generate comprehensive scheme-level PDF reports with water
+              consumption, LPCD, chlorine, and pressure data
             </p>
           </div>
         </div>
@@ -207,30 +231,33 @@ export default function SmartReportsPage() {
             </div>
 
             {/* Search Results */}
-            {searchQuery.length >= 2 && searchResults && searchResults.length > 0 && (
-              <div className="mt-4 space-y-2">
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Found {searchResults.length} scheme(s)
-                </p>
-                <div className="border rounded-lg divide-y dark:border-gray-700">
-                  {searchResults.map((scheme) => (
-                    <button
-                      key={scheme.scheme_id}
-                      data-testid={`button-select-scheme-${scheme.scheme_id}`}
-                      onClick={() => handleSchemeSelect(scheme)}
-                      className="w-full p-4 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                    >
-                      <div className="font-semibold text-gray-900 dark:text-white">
-                        {scheme.scheme_name}
-                      </div>
-                      <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                        ID: {scheme.scheme_id} | {scheme.region} - {scheme.division} - {scheme.block}
-                      </div>
-                    </button>
-                  ))}
+            {searchQuery.length >= 2 &&
+              searchResults &&
+              searchResults.length > 0 && (
+                <div className="mt-4 space-y-2">
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Found {searchResults.length} scheme(s)
+                  </p>
+                  <div className="border rounded-lg divide-y dark:border-gray-700">
+                    {searchResults.map((scheme) => (
+                      <button
+                        key={scheme.scheme_id}
+                        data-testid={`button-select-scheme-${scheme.scheme_id}`}
+                        onClick={() => handleSchemeSelect(scheme)}
+                        className="w-full p-4 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                      >
+                        <div className="font-semibold text-gray-900 dark:text-white">
+                          {scheme.scheme_name}
+                        </div>
+                        <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                          ID: {scheme.scheme_id} | {scheme.region} -{" "}
+                          {scheme.division} - {scheme.block}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
             {searchQuery.length >= 2 && searchResults?.length === 0 && (
               <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
@@ -257,25 +284,33 @@ export default function SmartReportsPage() {
                   </h3>
                   <div className="mt-2 grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
                     <div>
-                      <span className="text-gray-600 dark:text-gray-400">Scheme ID:</span>
+                      <span className="text-gray-600 dark:text-gray-400">
+                        Scheme ID:
+                      </span>
                       <span className="ml-2 font-medium text-gray-900 dark:text-white">
                         {selectedScheme.scheme_id}
                       </span>
                     </div>
                     <div>
-                      <span className="text-gray-600 dark:text-gray-400">Region:</span>
+                      <span className="text-gray-600 dark:text-gray-400">
+                        Region:
+                      </span>
                       <span className="ml-2 font-medium text-gray-900 dark:text-white">
                         {selectedScheme.region}
                       </span>
                     </div>
                     <div>
-                      <span className="text-gray-600 dark:text-gray-400">Division:</span>
+                      <span className="text-gray-600 dark:text-gray-400">
+                        Division:
+                      </span>
                       <span className="ml-2 font-medium text-gray-900 dark:text-white">
                         {selectedScheme.division}
                       </span>
                     </div>
                     <div>
-                      <span className="text-gray-600 dark:text-gray-400">Block:</span>
+                      <span className="text-gray-600 dark:text-gray-400">
+                        Block:
+                      </span>
                       <span className="ml-2 font-medium text-gray-900 dark:text-white">
                         {selectedScheme.block}
                       </span>
@@ -286,7 +321,9 @@ export default function SmartReportsPage() {
                 {isLoadingScheme ? (
                   <div className="flex items-center justify-center py-8">
                     <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-                    <span className="ml-3 text-gray-600 dark:text-gray-400">Loading scheme data...</span>
+                    <span className="ml-3 text-gray-600 dark:text-gray-400">
+                      Loading scheme data...
+                    </span>
                   </div>
                 ) : schemeData ? (
                   <>
@@ -296,25 +333,36 @@ export default function SmartReportsPage() {
                         <div className="text-2xl font-bold text-green-600 dark:text-green-400">
                           {schemeData.schemeInfo.total_villages}
                         </div>
-                        <div className="text-sm text-gray-600 dark:text-gray-400">Total Villages</div>
+                        <div className="text-sm text-gray-600 dark:text-gray-400">
+                          Total Villages
+                        </div>
                       </div>
                       <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
                         <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
                           {schemeData.schemeInfo.total_esr}
                         </div>
-                        <div className="text-sm text-gray-600 dark:text-gray-400">Total ESRs</div>
+                        <div className="text-sm text-gray-600 dark:text-gray-400">
+                          Total ESRs
+                        </div>
                       </div>
                       <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg">
                         <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">
                           {schemeData.villagesData.length}
                         </div>
-                        <div className="text-sm text-gray-600 dark:text-gray-400">Villages with Data</div>
+                        <div className="text-sm text-gray-600 dark:text-gray-400">
+                          Villages with Data
+                        </div>
                       </div>
                       <div className="bg-orange-50 dark:bg-orange-900/20 p-4 rounded-lg">
                         <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">
-                          {schemeData.villagesData.reduce((sum, v) => sum + v.esrs.length, 0)}
+                          {schemeData.villagesData.reduce(
+                            (sum, v) => sum + v.esrs.length,
+                            0,
+                          )}
                         </div>
-                        <div className="text-sm text-gray-600 dark:text-gray-400">ESRs with Data</div>
+                        <div className="text-sm text-gray-600 dark:text-gray-400">
+                          ESRs with Data
+                        </div>
                       </div>
                     </div>
 
@@ -355,7 +403,9 @@ export default function SmartReportsPage() {
               <div className="flex items-start gap-3">
                 <Droplets className="h-5 w-5 text-blue-600 mt-1" />
                 <div>
-                  <h4 className="font-semibold text-gray-900 dark:text-white">Water Consumption</h4>
+                  <h4 className="font-semibold text-gray-900 dark:text-white">
+                    Water Consumption
+                  </h4>
                   <p className="text-sm text-gray-600 dark:text-gray-400">
                     Village-level daily water consumption data with totals
                   </p>
@@ -364,7 +414,9 @@ export default function SmartReportsPage() {
               <div className="flex items-start gap-3">
                 <Activity className="h-5 w-5 text-green-600 mt-1" />
                 <div>
-                  <h4 className="font-semibold text-gray-900 dark:text-white">LPCD Analysis</h4>
+                  <h4 className="font-semibold text-gray-900 dark:text-white">
+                    LPCD Analysis
+                  </h4>
                   <p className="text-sm text-gray-600 dark:text-gray-400">
                     Liters per capita daily calculations for each village
                   </p>
@@ -373,9 +425,12 @@ export default function SmartReportsPage() {
               <div className="flex items-start gap-3">
                 <BarChart3 className="h-5 w-5 text-purple-600 mt-1" />
                 <div>
-                  <h4 className="font-semibold text-gray-900 dark:text-white">ESR Monitoring</h4>
+                  <h4 className="font-semibold text-gray-900 dark:text-white">
+                    ESR Monitoring
+                  </h4>
                   <p className="text-sm text-gray-600 dark:text-gray-400">
-                    Chlorine and pressure data for each ESR with color-coded status
+                    Chlorine and pressure data for each ESR with color-coded
+                    status
                   </p>
                 </div>
               </div>
