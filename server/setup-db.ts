@@ -715,6 +715,7 @@ export async function initializeTables(db: any) {
         "flow_rate_m3" NUMERIC,
         "flow_meter_connected" VARCHAR(50),
         "online_status" VARCHAR(20),
+        "time_duration" VARCHAR(50),
         "esr_capacity" NUMERIC,
         "water_value_day1" NUMERIC,
         "water_value_day2" NUMERIC,
@@ -812,6 +813,25 @@ export async function initializeTables(db: any) {
       }
 
       console.log("Water consumption table schema check completed");
+
+      // Check if time_duration column exists in water_consumption, add if missing
+      const timeDurationResult = await db.execute(`
+        SELECT column_name 
+        FROM information_schema.columns 
+        WHERE table_name = 'water_consumption' AND column_name = 'time_duration';
+      `);
+
+      if (timeDurationResult.rows.length === 0) {
+        console.log(
+          "Adding missing time_duration column to water_consumption table...",
+        );
+        await db.execute(
+          `ALTER TABLE "water_consumption" ADD COLUMN "time_duration" VARCHAR(50);`,
+        );
+        console.log(
+          "Successfully added time_duration column to water_consumption table",
+        );
+      }
 
       // Check if dashboard_url column exists in water_consumption, add if missing
       const dashboardResult = await db.execute(`
