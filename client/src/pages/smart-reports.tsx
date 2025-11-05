@@ -117,6 +117,41 @@ interface SchemeReportData {
   villagesData: VillageData[];
 }
 
+function parseESRName(esrName: string): { baseName: string; outlet: string } {
+  const trimmed = esrName.trim();
+  
+  const outletPatterns = [
+    /\s+Outlet[-\s]+\d+[-\s]*P?\d*/i,
+    /\s+Outlet[-\s]+[A-Z]\d*/i,
+    /[-\s]+P\d+$/i,
+    /[-\s]+[A-Z]\d+$/,
+  ];
+  
+  for (const pattern of outletPatterns) {
+    const match = trimmed.match(pattern);
+    if (match) {
+      const baseName = trimmed.substring(0, match.index).trim();
+      const outlet = match[0].trim().replace(/^[-\s]+/, '');
+      return { baseName, outlet };
+    }
+  }
+  
+  return { baseName: trimmed, outlet: '' };
+}
+
+function countUniqueESRs(villagesData: VillageData[]): number {
+  const uniqueESRs = new Set<string>();
+  
+  villagesData.forEach(village => {
+    village.esrs.forEach(esr => {
+      const { baseName } = parseESRName(esr.esr_name);
+      uniqueESRs.add(baseName);
+    });
+  });
+  
+  return uniqueESRs.size;
+}
+
 export default function SmartReportsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedScheme, setSelectedScheme] =
@@ -355,10 +390,7 @@ export default function SmartReportsPage() {
                       </div>
                       <div className="bg-orange-50 dark:bg-orange-900/20 p-4 rounded-lg">
                         <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">
-                          {schemeData.villagesData.reduce(
-                            (sum, v) => sum + v.esrs.length,
-                            0,
-                          )}
+                          {countUniqueESRs(schemeData.villagesData)}
                         </div>
                         <div className="text-sm text-gray-600 dark:text-gray-400">
                           ESRs with Data

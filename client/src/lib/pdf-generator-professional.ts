@@ -2121,15 +2121,15 @@ export async function generateProfessionalSchemePDF(
     };
   });
 
-  let srNo = 1;
+  let villageSerialNo = 1;
   villageGroups.forEach((villageGroup) => {
     const { village, esrGroups, totalESRCount } = villageGroup;
-    const rowColor = srNo % 2 === 0 ? "#ffffff" : "#f8fafc";
+    const rowColor = villageSerialNo % 2 === 0 ? "#ffffff" : "#f8fafc";
 
     if (totalESRCount === 0) {
       detailedTableBody.push([
         {
-          text: srNo.toString(),
+          text: villageSerialNo.toString(),
           alignment: "center",
           fontSize: 8,
           fillColor: rowColor,
@@ -2203,7 +2203,7 @@ export async function generateProfessionalSchemePDF(
           margin: [5, 5, 5, 5],
         },
       ]);
-      srNo++;
+      villageSerialNo++;
     } else {
       let isFirstRowOfVillage = true;
       
@@ -2212,7 +2212,7 @@ export async function generateProfessionalSchemePDF(
         
         outlets.forEach((processedESR, outletIndex) => {
           const { esr, outlet } = processedESR;
-          const esrRowColor = srNo % 2 === 0 ? "#ffffff" : "#f8fafc";
+          const esrRowColor = villageSerialNo % 2 === 0 ? "#ffffff" : "#f8fafc";
 
           const flowMeterStatus =
             esr.flow_meter_connected === "Connected" ? "Connected" : "Not";
@@ -2226,26 +2226,28 @@ export async function generateProfessionalSchemePDF(
           const pressureValue = esr.pressure.value_7 || "--";
           const timeDuration = esr.time_duration || "0";
 
-          const row: any[] = [
-            {
-              text: srNo.toString(),
+          const row: any[] = [];
+
+          if (isFirstRowOfVillage) {
+            row.push({
+              text: villageSerialNo.toString(),
               alignment: "center",
               fontSize: 8,
               fillColor: esrRowColor,
               margin: [5, 5, 5, 5],
-            },
-          ];
-
-          if (isFirstRowOfVillage) {
+              rowSpan: totalESRCount,
+            });
             row.push({
               text: village.village_name,
               fontSize: 8,
               fillColor: esrRowColor,
               margin: [5, 5, 5, 5],
               rowSpan: totalESRCount,
+              alignment: "center",
             });
             isFirstRowOfVillage = false;
           } else {
+            row.push({});
             row.push({});
           }
 
@@ -2256,6 +2258,7 @@ export async function generateProfessionalSchemePDF(
               fillColor: esrRowColor,
               margin: [5, 5, 5, 5],
               rowSpan: outlets.length,
+              alignment: "center",
             });
           } else {
             row.push({});
@@ -2320,9 +2323,9 @@ export async function generateProfessionalSchemePDF(
           );
 
           detailedTableBody.push(row);
-          srNo++;
         });
       });
+      villageSerialNo++;
     }
   });
 
