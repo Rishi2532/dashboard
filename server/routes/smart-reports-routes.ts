@@ -12,6 +12,125 @@ import { eq, sql, and, or, ilike } from "drizzle-orm";
 
 const router = Router();
 
+/**
+ * Utility function to extract base ESR name by removing outlets and pressure point suffixes
+ * Examples:
+ * "Existing 5.5 LL ESR Outlet-1" => "Existing 5.5 LL ESR"
+ * "Existing 5.5 LL ESR Outlet-1-P2" => "Existing 5.5 LL ESR"
+ * "Existing 7.5 LL ESR-P2" => "Existing 7.5 LL ESR"
+ */
+function getBaseESRName(esrName: string): string {
+  if (!esrName) return esrName;
+  
+  // Remove outlet patterns: " Outlet-1", " Outlet-2", etc.
+  let baseName = esrName.replace(/\s+Outlet-\d+/i, '');
+  
+  // Remove pressure point suffixes: "-P2", "-P3", etc. (but only at the end)
+  baseName = baseName.replace(/-P\d+$/i, '');
+  
+  return baseName;
+}
+
+/**
+ * Group ESR data by base ESR name, combining outlets and pressure points
+ */
+function groupESRsByBase(esrs: any[]): any[] {
+  const groupedMap = new Map<string, any>();
+  
+  for (const esr of esrs) {
+    const baseESRName = getBaseESRName(esr.esr_name);
+    
+    if (!groupedMap.has(baseESRName)) {
+      // First occurrence of this base ESR
+      groupedMap.set(baseESRName, {
+        ...esr,
+        esr_name: baseESRName,
+        original_esr_names: [esr.esr_name], // Track all source ESRs
+        outlet_count: 1,
+      });
+    } else {
+      // Merge data with existing base ESR
+      const existing = groupedMap.get(baseESRName)!;
+      existing.original_esr_names.push(esr.esr_name);
+      existing.outlet_count++;
+      
+      // Aggregate time_duration (sum of all outlets/pressure points)
+      if (esr.time_duration) {
+        const currentDuration = parseFloat(existing.time_duration?.toString() || '0');
+        const newDuration = parseFloat(esr.time_duration.toString());
+        existing.time_duration = (currentDuration + newDuration).toString();
+      }
+      
+      // Use maximum ESR capacity
+      if (esr.esr_capacity) {
+        const currentCapacity = parseFloat(existing.esr_capacity?.toString() || '0');
+        const newCapacity = parseFloat(esr.esr_capacity.toString());
+        if (newCapacity > currentCapacity) {
+          existing.esr_capacity = esr.esr_capacity;
+        }
+      }
+      
+      // Aggregate water consumption (sum across all outlets)
+      if (esr.water_consumption) {
+        for (let i = 1; i <= 7; i++) {
+          const dayKey = `day${i}` as keyof typeof esr.water_consumption;
+          if (esr.water_consumption[dayKey]) {
+            const currentValue = parseFloat(existing.water_consumption?.[dayKey]?.toString() || '0');
+            const newValue = parseFloat(esr.water_consumption[dayKey]!.toString());
+            existing.water_consumption[dayKey] = (currentValue + newValue).toString();
+          }
+        }
+      }
+      
+      // Aggregate chlorine values (average across outlets)
+      if (esr.chlorine) {
+        for (let i = 1; i <= 7; i++) {
+          const valueKey = `value_${i}` as keyof typeof esr.chlorine;
+          if (esr.chlorine[valueKey]) {
+            const currentValue = parseFloat(existing.chlorine?.[valueKey]?.toString() || '0');
+            const newValue = parseFloat(esr.chlorine[valueKey]!.toString());
+            // Calculate running average
+            existing.chlorine[valueKey] = ((currentValue * (existing.outlet_count - 1) + newValue) / existing.outlet_count).toFixed(2);
+          }
+        }
+      }
+      
+      // Aggregate pressure values (average across outlets)
+      if (esr.pressure) {
+        for (let i = 1; i <= 7; i++) {
+          const valueKey = `value_${i}` as keyof typeof esr.pressure;
+          if (esr.pressure[valueKey]) {
+            const currentValue = parseFloat(existing.pressure?.[valueKey]?.toString() || '0');
+            const newValue = parseFloat(esr.pressure[valueKey]!.toString());
+            // Calculate running average
+            existing.pressure[valueKey] = ((currentValue * (existing.outlet_count - 1) + newValue) / existing.outlet_count).toFixed(2);
+          }
+        }
+      }
+      
+      // Sum flow rates
+      if (esr.flow_rate_m3) {
+        const currentFlow = parseFloat(existing.flow_rate_m3?.toString() || '0');
+        const newFlow = parseFloat(esr.flow_rate_m3.toString());
+        existing.flow_rate_m3 = (currentFlow + newFlow).toString();
+      }
+      
+      // If any outlet is connected, mark as connected
+      if (esr.flow_meter_connected) {
+        existing.flow_meter_connected = existing.flow_meter_connected || esr.flow_meter_connected;
+      }
+      if (esr.chlorine_connected) {
+        existing.chlorine_connected = existing.chlorine_connected || esr.chlorine_connected;
+      }
+      if (esr.pressure_connected) {
+        existing.pressure_connected = existing.pressure_connected || esr.pressure_connected;
+      }
+    }
+  }
+  
+  return Array.from(groupedMap.values());
+}
+
 // Search schemes by name or ID
 router.get("/search", async (req, res) => {
   try {
@@ -338,6 +457,9 @@ router.get("/scheme/:schemeId", async (req, res) => {
             };
           });
 
+        // Group ESRs by base name (combining outlets and pressure points)
+        const groupedESRs = groupESRsByBase(esrs);
+
         return {
           village_name: village.village_name,
           population: village.population,
@@ -365,7 +487,7 @@ router.get("/scheme/:schemeId", async (req, res) => {
             date2: village.lpcd_date_day2,
             date3: village.lpcd_date_day3,
           },
-          esrs: esrs,
+          esrs: groupedESRs,
         };
       }),
     };
