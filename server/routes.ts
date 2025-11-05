@@ -158,7 +158,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const db = await getDB();
       const region = req.query.region as string;
-      
+
       if (region) {
         // Get vendors for specific region
         const regionVendors = await db
@@ -183,7 +183,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const topicId = req.params.topic;
       const sensorType = req.query.sensor_type as string;
       const chlorineType = req.query.chlorine_type as string;
-      
+
       if (!topicId) {
         return res.status(400).json({ message: "Topic ID is required" });
       }
@@ -193,10 +193,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const topicStatus = await mqttService.getTopicStatus(topicId);
-      
+
       // Determine communication status based on sensor type
       let isCommunicating = false;
-      
+
       // For flow meter and chlorine, status is PURELY based on Flow_Error and Cl_Error (not time-based)
       // For pressure, use time-based status
       if (sensorType === "pressure") {
@@ -206,16 +206,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Flow Meter and Chlorine: Determine status from Flow_Error and Cl_Error
         try {
           const lastValue = JSON.parse(topicStatus.last_value);
-          const flowError = lastValue.Flow_Error !== undefined ? String(lastValue.Flow_Error) : null;
-          const clError = lastValue.Cl_Error !== undefined ? String(lastValue.Cl_Error) : null;
-          
+          const flowError =
+            lastValue.Flow_Error !== undefined
+              ? String(lastValue.Flow_Error)
+              : null;
+          const clError =
+            lastValue.Cl_Error !== undefined
+              ? String(lastValue.Cl_Error)
+              : null;
+
           if (sensorType === "flow_meter") {
             // Flow Meter: Communicating if Flow_Error=0 AND Cl_Error=1
             isCommunicating = flowError === "0" && clError === "1";
           } else if (sensorType === "chlorine") {
             if (chlorineType === "4-20mA") {
               // Chlorine (4-20mA): Communicating if (Flow_Error=1 AND Cl_Error=0) OR (both errors=1)
-              isCommunicating = (flowError === "1" && clError === "0") || (flowError === "1" && clError === "1");
+              isCommunicating =
+                (flowError === "1" && clError === "0") ||
+                (flowError === "1" && clError === "1");
             } else {
               // Chlorine (Rs 485 or blank): Communicating if Flow_Error=1 AND Cl_Error=0 (both=1 means not communicating)
               isCommunicating = flowError === "1" && clError === "0";
@@ -230,11 +238,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // No last_value data available, topic is not communicating
         isCommunicating = false;
       }
-      
+
       // Return the result with the updated status
       res.json({
         ...topicStatus,
-        status: isCommunicating ? "communicating" : "not communicated"
+        status: isCommunicating ? "communicating" : "not communicated",
       });
     } catch (error) {
       console.error("Error checking topic status:", error);
@@ -246,20 +254,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/topic-status/:topicId", async (req, res) => {
     try {
       const topicId = req.params.topicId;
-      
+
       if (!topicId) {
         return res.status(400).json({ message: "Topic ID is required" });
       }
 
       const topicStatus = await mqttService.getTopicStatus(topicId);
-      
+
       // Convert to format expected by frontend
       const response = {
         isOnline: topicStatus.status === "communicating",
         lastValue: topicStatus.last_value,
         lastSeen: topicStatus.last_seen,
       };
-      
+
       res.json(response);
     } catch (error) {
       console.error("Error checking topic status:", error);
@@ -287,143 +295,175 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Excel Upload for MQTT Topic Configuration (Admin only)
   // Supports Excel files with 6 sheets: Amravati, Nashik, Konkan, Pune, CS, and Nagpur
-  app.post("/api/mqtt-topic-config/upload-csv", requireAdmin, upload.single("file"), async (req, res) => {
-    try {
-      if (!req.file) {
-        return res.status(400).json({ message: "No file uploaded" });
-      }
-
-      const ExcelJS = await import('exceljs');
-      const Workbook = ExcelJS.default.Workbook;
-      const workbook = new Workbook();
-      await workbook.xlsx.load(req.file.buffer);
-      
-      const db = await getDB();
-      
-      // Clear existing data
-      await db.delete(mqttTopicConfigurations);
-      
-      // Expected sheet names
-      const sheetNames = ['Amravati', 'Nashik', 'Konkan', 'Pune', 'CS', 'Nagpur'];
-      
-      let totalImported = 0;
-      const importStats: Record<string, number> = {};
-      
-      // Process each sheet
-      for (const sheetName of sheetNames) {
-        const worksheet = workbook.getWorksheet(sheetName);
-        if (!worksheet) {
-          console.log(`Sheet ${sheetName} not found, skipping...`);
-          importStats[sheetName] = 0;
-          continue;
+  app.post(
+    "/api/mqtt-topic-config/upload-csv",
+    requireAdmin,
+    upload.single("file"),
+    async (req, res) => {
+      try {
+        if (!req.file) {
+          return res.status(400).json({ message: "No file uploaded" });
         }
-        
-        let sheetImported = 0;
-        const rows = worksheet.getSheetValues();
-        
-        // Skip header row (row 1)
-        for (let i = 2; i < rows.length; i++) {
-          const row: any = rows[i];
-          if (!row || row.length === 0) continue;
-          
-          // Map columns to database fields (assuming same structure as before)
-          const record: any = {
-            server: sheetName, // Add server/sheet name
-            sr_no: row[1] ? parseInt(String(row[1])) : null,
-            region: row[2] ? String(row[2]) : null,
-            circle: row[3] ? String(row[3]) : null,
-            division: row[4] ? String(row[4]) : null,
-            sub_division: row[5] ? String(row[5]) : null,
-            block: row[6] ? String(row[6]) : null,
-            scheme_id_name: row[7] ? String(row[7]) : null,
-            vendor: row[8] ? String(row[8]) : null,
-            village: row[9] ? String(row[9]) : null,
-            reservoir: row[10] ? String(row[10]) : null,
-            message_type: row[11] ? String(row[11]) : null,
-            topic_for_flow_meter: row[12] ? String(row[12]) : null,
-            topic_for_cl: row[13] ? String(row[13]) : null,
-            type_of_cl: row[14] ? String(row[14]) : null,
-            topic_for_pressure: row[15] ? String(row[15]) : null,
-            received_date: row[16] ? String(row[16]) : null,
-            date_of_integration: row[17] ? String(row[17]) : null,
-          };
-          
-          // Skip empty rows
-          if (!record.region && !record.scheme_id_name && !record.village) {
+
+        const ExcelJS = await import("exceljs");
+        const Workbook = ExcelJS.default.Workbook;
+        const workbook = new Workbook();
+        await workbook.xlsx.load(req.file.buffer);
+
+        const db = await getDB();
+
+        // Clear existing data
+        await db.delete(mqttTopicConfigurations);
+
+        // Expected sheet names
+        const sheetNames = [
+          "Amravati",
+          "Nashik",
+          "Konkan",
+          "Pune",
+          "CS",
+          "Nagpur",
+        ];
+
+        let totalImported = 0;
+        const importStats: Record<string, number> = {};
+
+        // Process each sheet
+        for (const sheetName of sheetNames) {
+          const worksheet = workbook.getWorksheet(sheetName);
+          if (!worksheet) {
+            console.log(`Sheet ${sheetName} not found, skipping...`);
+            importStats[sheetName] = 0;
             continue;
           }
-          
-          await db.insert(mqttTopicConfigurations).values(record);
-          sheetImported++;
-          totalImported++;
+
+          let sheetImported = 0;
+          const rows = worksheet.getSheetValues();
+
+          // Skip header row (row 1)
+          for (let i = 2; i < rows.length; i++) {
+            const row: any = rows[i];
+            if (!row || row.length === 0) continue;
+
+            // Map columns to database fields (assuming same structure as before)
+            const record: any = {
+              server: sheetName, // Add server/sheet name
+              sr_no: row[1] ? parseInt(String(row[1])) : null,
+              region: row[2] ? String(row[2]) : null,
+              circle: row[3] ? String(row[3]) : null,
+              division: row[4] ? String(row[4]) : null,
+              sub_division: row[5] ? String(row[5]) : null,
+              block: row[6] ? String(row[6]) : null,
+              scheme_id_name: row[7] ? String(row[7]) : null,
+              vendor: row[8] ? String(row[8]) : null,
+              village: row[9] ? String(row[9]) : null,
+              reservoir: row[10] ? String(row[10]) : null,
+              message_type: row[11] ? String(row[11]) : null,
+              topic_for_flow_meter: row[12] ? String(row[12]) : null,
+              topic_for_cl: row[13] ? String(row[13]) : null,
+              type_of_cl: row[14] ? String(row[14]) : null,
+              topic_for_pressure: row[15] ? String(row[15]) : null,
+              received_date: row[16] ? String(row[16]) : null,
+              date_of_integration: row[17] ? String(row[17]) : null,
+            };
+
+            // Skip empty rows
+            if (!record.region && !record.scheme_id_name && !record.village) {
+              continue;
+            }
+
+            await db.insert(mqttTopicConfigurations).values(record);
+            sheetImported++;
+            totalImported++;
+          }
+
+          importStats[sheetName] = sheetImported;
         }
-        
-        importStats[sheetName] = sheetImported;
+
+        res.json({
+          success: true,
+          message: `Successfully imported ${totalImported} MQTT topic configurations from ${Object.keys(importStats).length} sheets`,
+          count: totalImported,
+          details: importStats,
+        });
+      } catch (error) {
+        console.error("Error importing MQTT topic configurations:", error);
+        res.status(500).json({
+          success: false,
+          message: "Failed to import MQTT topic configurations",
+          error: error instanceof Error ? error.message : "Unknown error",
+        });
       }
-      
-      res.json({
-        success: true,
-        message: `Successfully imported ${totalImported} MQTT topic configurations from ${Object.keys(importStats).length} sheets`,
-        count: totalImported,
-        details: importStats
-      });
-    } catch (error) {
-      console.error("Error importing MQTT topic configurations:", error);
-      res.status(500).json({
-        success: false,
-        message: "Failed to import MQTT topic configurations",
-        error: error instanceof Error ? error.message : "Unknown error"
-      });
-    }
-  });
+    },
+  );
 
   // Excel export endpoint for MQTT Topic Configuration (Admin only)
   // Creates Summary sheet (by broker server) + 6 region sheets (Amravati, Nashik, Konkan, Pune, CS, Nagpur) with broker server column
   app.get("/api/mqtt-topic-config/export", requireAdmin, async (req, res) => {
     try {
-      const ExcelJS = await import('exceljs');
+      const ExcelJS = await import("exceljs");
       const Workbook = ExcelJS.default.Workbook;
       const db = await getDB();
       const configurations = await db.select().from(mqttTopicConfigurations);
-      
+
       // Create a new workbook
       const workbook = new Workbook();
-      
+
       // Define region names
-      const serverNames = ['Amravati', 'Nashik', 'Konkan', 'Pune', 'CS', 'Nagpur'];
-      
+      const serverNames = [
+        "Amravati",
+        "Nashik",
+        "Konkan",
+        "Pune",
+        "CS",
+        "Nagpur",
+      ];
+
       // Define broker servers
       const brokerServers = [
-        { name: 'Primary Server', ip: '14.99.99.166' },
-        { name: 'Secondary Server', ip: '49.50.99.188' }
+        { name: "Primary Server", ip: "14.99.99.166" },
+        { name: "Secondary Server", ip: "49.50.99.188" },
       ];
-      
+
       // Helper function to check if a topic meets communication criteria
       // For flow meter and chlorine: status is PURELY based on Flow_Error and Cl_Error (not time-based)
       // For pressure: uses time-based status
-      const checkTopicCommunication = (topicStatus: any, sensorType: 'flow_meter' | 'chlorine' | 'pressure', chlorineType?: string): boolean => {
+      const checkTopicCommunication = (
+        topicStatus: any,
+        sensorType: "flow_meter" | "chlorine" | "pressure",
+        chlorineType?: string,
+      ): boolean => {
         // Pressure uses time-based status
         if (sensorType === "pressure") {
           return topicStatus.status === "communicating";
         }
-        
+
         // Flow meter and chlorine require last_value with Flow_Error and Cl_Error
         if (!topicStatus.last_value) {
           return false;
         }
-        
+
         try {
           const lastValue = JSON.parse(topicStatus.last_value);
-          const flowError = lastValue.Flow_Error !== undefined ? String(lastValue.Flow_Error) : null;
-          const clError = lastValue.Cl_Error !== undefined ? String(lastValue.Cl_Error) : null;
-          
+          const flowError =
+            lastValue.Flow_Error !== undefined
+              ? String(lastValue.Flow_Error)
+              : null;
+          const clError =
+            lastValue.Cl_Error !== undefined
+              ? String(lastValue.Cl_Error)
+              : null;
+
           if (sensorType === "flow_meter") {
             // Flow Meter: Communicating if Flow_Error=0 AND Cl_Error=1
             return flowError === "0" && clError === "1";
           } else if (sensorType === "chlorine") {
             if (chlorineType === "4-20mA") {
               // Chlorine (4-20mA): Communicating if (Flow_Error=1 AND Cl_Error=0) OR (both errors=1)
-              return (flowError === "1" && clError === "0") || (flowError === "1" && clError === "1");
+              return (
+                (flowError === "1" && clError === "0") ||
+                (flowError === "1" && clError === "1")
+              );
             } else {
               // Chlorine (Rs 485 or blank): Communicating if Flow_Error=1 AND Cl_Error=0 (both=1 means not communicating)
               return flowError === "1" && clError === "0";
@@ -432,47 +472,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
         } catch (parseError) {
           return false;
         }
-        
+
         return false;
       };
-      
+
       // Calculate summary statistics by MQTT broker server
-      const summaryData: { server: string; flowMeter: number; cl: number; pressure: number; total: number }[] = [];
-      
+      const summaryData: {
+        server: string;
+        flowMeter: number;
+        cl: number;
+        pressure: number;
+        total: number;
+      }[] = [];
+
       for (const broker of brokerServers) {
         let flowMeterActive = 0;
         let clActive = 0;
         let pressureActive = 0;
-        
+
         // Check all topics across all configurations
         for (const config of configurations) {
           if (config.topic_for_flow_meter) {
             try {
-              const topicStatus = await mqttService.getTopicStatus(config.topic_for_flow_meter);
-              if (checkTopicCommunication(topicStatus, 'flow_meter') && topicStatus.broker_server === broker.name) {
+              const topicStatus = await mqttService.getTopicStatus(
+                config.topic_for_flow_meter,
+              );
+              if (
+                checkTopicCommunication(topicStatus, "flow_meter") &&
+                topicStatus.broker_server === broker.name
+              ) {
                 flowMeterActive++;
               }
             } catch (error) {
               // Topic not active
             }
           }
-          
+
           if (config.topic_for_cl) {
             try {
-              const topicStatus = await mqttService.getTopicStatus(config.topic_for_cl);
-              const chlorineType = config.type_of_cl || 'other';
-              if (checkTopicCommunication(topicStatus, 'chlorine', chlorineType) && topicStatus.broker_server === broker.name) {
+              const topicStatus = await mqttService.getTopicStatus(
+                config.topic_for_cl,
+              );
+              const chlorineType = config.type_of_cl || "other";
+              if (
+                checkTopicCommunication(
+                  topicStatus,
+                  "chlorine",
+                  chlorineType,
+                ) &&
+                topicStatus.broker_server === broker.name
+              ) {
                 clActive++;
               }
             } catch (error) {
               // Topic not active
             }
           }
-          
+
           if (config.topic_for_pressure) {
             try {
-              const topicStatus = await mqttService.getTopicStatus(config.topic_for_pressure);
-              if (checkTopicCommunication(topicStatus, 'pressure') && topicStatus.broker_server === broker.name) {
+              const topicStatus = await mqttService.getTopicStatus(
+                config.topic_for_pressure,
+              );
+              if (
+                checkTopicCommunication(topicStatus, "pressure") &&
+                topicStatus.broker_server === broker.name
+              ) {
                 pressureActive++;
               }
             } catch (error) {
@@ -480,191 +545,246 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           }
         }
-        
+
         const total = flowMeterActive + clActive + pressureActive;
         summaryData.push({
           server: `${broker.name} (${broker.ip})`,
           flowMeter: flowMeterActive,
           cl: clActive,
           pressure: pressureActive,
-          total
+          total,
         });
       }
-      
+
       // Create Summary sheet
-      const summarySheet = workbook.addWorksheet('Summary');
+      const summarySheet = workbook.addWorksheet("Summary");
       summarySheet.columns = [
-        { header: 'Server', key: 'server', width: 35 },
-        { header: 'Flow Active', key: 'flowMeter', width: 15 },
-        { header: 'CL Active', key: 'cl', width: 15 },
-        { header: 'Pressure Active', key: 'pressure', width: 18 },
-        { header: 'Total', key: 'total', width: 12 }
+        { header: "Server", key: "server", width: 35 },
+        { header: "Flow Active", key: "flowMeter", width: 15 },
+        { header: "CL Active", key: "cl", width: 15 },
+        { header: "Pressure Active", key: "pressure", width: 18 },
+        { header: "Total", key: "total", width: 12 },
       ];
-      
+
       // Style summary header
       summarySheet.getRow(1).font = { bold: true };
       summarySheet.getRow(1).fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: 'FF4472C4' }
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FF4472C4" },
       };
-      summarySheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-      
+      summarySheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+
       // Add summary data rows
       for (const data of summaryData) {
         summarySheet.addRow(data);
       }
-      
+
       // Add borders to summary sheet
       summarySheet.eachRow((row, rowNumber) => {
         row.eachCell((cell) => {
           cell.border = {
-            top: { style: 'thin' },
-            left: { style: 'thin' },
-            bottom: { style: 'thin' },
-            right: { style: 'thin' }
+            top: { style: "thin" },
+            left: { style: "thin" },
+            bottom: { style: "thin" },
+            right: { style: "thin" },
           };
         });
       });
-      
+
       // Define columns for region sheets (now includes Broker Server column)
       const columns = [
-        { header: 'Sr.No', key: 'sr_no', width: 8 },
-        { header: 'Region', key: 'region', width: 15 },
-        { header: 'Circle', key: 'circle', width: 15 },
-        { header: 'Division', key: 'division', width: 15 },
-        { header: 'Sub Division', key: 'sub_division', width: 15 },
-        { header: 'Block', key: 'block', width: 15 },
-        { header: 'Scheme ID Name', key: 'scheme_id_name', width: 25 },
-        { header: 'Vendor', key: 'vendor', width: 15 },
-        { header: 'Village', key: 'village', width: 20 },
-        { header: 'Reservoir', key: 'reservoir', width: 20 },
-        { header: 'Message Type', key: 'message_type', width: 15 },
-        { header: 'Topic For Flow Meter', key: 'topic_for_flow_meter', width: 30 },
-        { header: 'Broker Server (Flow)', key: 'broker_server_flow', width: 30 },
-        { header: 'Topic For CL', key: 'topic_for_cl', width: 30 },
-        { header: 'Broker Server (CL)', key: 'broker_server_cl', width: 30 },
-        { header: 'Type of CL', key: 'type_of_cl', width: 12 },
-        { header: 'Topic For Pressure', key: 'topic_for_pressure', width: 30 },
-        { header: 'Broker Server (Pressure)', key: 'broker_server_pressure', width: 30 },
-        { header: 'Received Date', key: 'received_date', width: 15 },
-        { header: 'Date of Integration', key: 'date_of_integration', width: 15 }
+        { header: "Sr.No", key: "sr_no", width: 8 },
+        { header: "Region", key: "region", width: 15 },
+        { header: "Circle", key: "circle", width: 15 },
+        { header: "Division", key: "division", width: 15 },
+        { header: "Sub Division", key: "sub_division", width: 15 },
+        { header: "Block", key: "block", width: 15 },
+        { header: "Scheme ID Name", key: "scheme_id_name", width: 25 },
+        { header: "Vendor", key: "vendor", width: 15 },
+        { header: "Village", key: "village", width: 20 },
+        { header: "Reservoir", key: "reservoir", width: 20 },
+        { header: "Message Type", key: "message_type", width: 15 },
+        {
+          header: "Topic For Flow Meter",
+          key: "topic_for_flow_meter",
+          width: 30,
+        },
+        {
+          header: "Broker Server (Flow)",
+          key: "broker_server_flow",
+          width: 30,
+        },
+        { header: "Topic For CL", key: "topic_for_cl", width: 30 },
+        { header: "Broker Server (CL)", key: "broker_server_cl", width: 30 },
+        { header: "Type of CL", key: "type_of_cl", width: 12 },
+        { header: "Topic For Pressure", key: "topic_for_pressure", width: 30 },
+        {
+          header: "Broker Server (Pressure)",
+          key: "broker_server_pressure",
+          width: 30,
+        },
+        { header: "Received Date", key: "received_date", width: 15 },
+        {
+          header: "Date of Integration",
+          key: "date_of_integration",
+          width: 15,
+        },
       ];
-      
+
       // Create a sheet for each region
       for (const serverName of serverNames) {
         const worksheet = workbook.addWorksheet(serverName);
         worksheet.columns = columns;
-        
+
         // Style the header row
         worksheet.getRow(1).font = { bold: true };
         worksheet.getRow(1).fill = {
-          type: 'pattern',
-          pattern: 'solid',
-          fgColor: { argb: 'FF4472C4' }
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FF4472C4" },
         };
-        worksheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-        
+        worksheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+
         // Filter configurations for this region
-        const serverConfigs = configurations.filter(c => c.server === serverName);
-        
+        const serverConfigs = configurations.filter(
+          (c) => c.server === serverName,
+        );
+
         // Add data rows with broker server information (only for topics meeting communication criteria)
         for (const config of serverConfigs) {
           // Get broker server for each topic (only if it meets communication criteria)
-          let brokerServerFlow = '';
-          let brokerServerCl = '';
-          let brokerServerPressure = '';
-          
+          let brokerServerFlow = "";
+          let brokerServerCl = "";
+          let brokerServerPressure = "";
+
           if (config.topic_for_flow_meter) {
             try {
-              const topicStatus = await mqttService.getTopicStatus(config.topic_for_flow_meter);
+              const topicStatus = await mqttService.getTopicStatus(
+                config.topic_for_flow_meter,
+              );
               // Only show server if topic meets communication criteria
-              if (checkTopicCommunication(topicStatus, 'flow_meter') && topicStatus.broker_server) {
-                const broker = brokerServers.find(b => b.name === topicStatus.broker_server);
-                brokerServerFlow = broker ? `${broker.name} (${broker.ip})` : topicStatus.broker_server;
+              if (
+                checkTopicCommunication(topicStatus, "flow_meter") &&
+                topicStatus.broker_server
+              ) {
+                const broker = brokerServers.find(
+                  (b) => b.name === topicStatus.broker_server,
+                );
+                brokerServerFlow = broker
+                  ? `${broker.name} (${broker.ip})`
+                  : topicStatus.broker_server;
               }
             } catch (error) {
               // Topic not found
             }
           }
-          
+
           if (config.topic_for_cl) {
             try {
-              const topicStatus = await mqttService.getTopicStatus(config.topic_for_cl);
-              const chlorineType = config.type_of_cl || 'other';
+              const topicStatus = await mqttService.getTopicStatus(
+                config.topic_for_cl,
+              );
+              const chlorineType = config.type_of_cl || "other";
               // Only show server if topic meets communication criteria
-              if (checkTopicCommunication(topicStatus, 'chlorine', chlorineType) && topicStatus.broker_server) {
-                const broker = brokerServers.find(b => b.name === topicStatus.broker_server);
-                brokerServerCl = broker ? `${broker.name} (${broker.ip})` : topicStatus.broker_server;
+              if (
+                checkTopicCommunication(
+                  topicStatus,
+                  "chlorine",
+                  chlorineType,
+                ) &&
+                topicStatus.broker_server
+              ) {
+                const broker = brokerServers.find(
+                  (b) => b.name === topicStatus.broker_server,
+                );
+                brokerServerCl = broker
+                  ? `${broker.name} (${broker.ip})`
+                  : topicStatus.broker_server;
               }
             } catch (error) {
               // Topic not found
             }
           }
-          
+
           if (config.topic_for_pressure) {
             try {
-              const topicStatus = await mqttService.getTopicStatus(config.topic_for_pressure);
+              const topicStatus = await mqttService.getTopicStatus(
+                config.topic_for_pressure,
+              );
               // Only show server if topic meets communication criteria
-              if (checkTopicCommunication(topicStatus, 'pressure') && topicStatus.broker_server) {
-                const broker = brokerServers.find(b => b.name === topicStatus.broker_server);
-                brokerServerPressure = broker ? `${broker.name} (${broker.ip})` : topicStatus.broker_server;
+              if (
+                checkTopicCommunication(topicStatus, "pressure") &&
+                topicStatus.broker_server
+              ) {
+                const broker = brokerServers.find(
+                  (b) => b.name === topicStatus.broker_server,
+                );
+                brokerServerPressure = broker
+                  ? `${broker.name} (${broker.ip})`
+                  : topicStatus.broker_server;
               }
             } catch (error) {
               // Topic not found
             }
           }
-          
+
           const rowData = {
-            sr_no: config.sr_no || '',
-            region: config.region || '',
-            circle: config.circle || '',
-            division: config.division || '',
-            sub_division: config.sub_division || '',
-            block: config.block || '',
-            scheme_id_name: config.scheme_id_name || '',
-            vendor: config.vendor || '',
-            village: config.village || '',
-            reservoir: config.reservoir || '',
-            message_type: config.message_type || '',
-            topic_for_flow_meter: config.topic_for_flow_meter || '',
+            sr_no: config.sr_no || "",
+            region: config.region || "",
+            circle: config.circle || "",
+            division: config.division || "",
+            sub_division: config.sub_division || "",
+            block: config.block || "",
+            scheme_id_name: config.scheme_id_name || "",
+            vendor: config.vendor || "",
+            village: config.village || "",
+            reservoir: config.reservoir || "",
+            message_type: config.message_type || "",
+            topic_for_flow_meter: config.topic_for_flow_meter || "",
             broker_server_flow: brokerServerFlow,
-            topic_for_cl: config.topic_for_cl || '',
+            topic_for_cl: config.topic_for_cl || "",
             broker_server_cl: brokerServerCl,
-            type_of_cl: config.type_of_cl || '',
-            topic_for_pressure: config.topic_for_pressure || '',
+            type_of_cl: config.type_of_cl || "",
+            topic_for_pressure: config.topic_for_pressure || "",
             broker_server_pressure: brokerServerPressure,
-            received_date: config.received_date || '',
-            date_of_integration: config.date_of_integration || ''
+            received_date: config.received_date || "",
+            date_of_integration: config.date_of_integration || "",
           };
-          
+
           worksheet.addRow(rowData);
         }
-        
+
         // Add borders to all cells
         worksheet.eachRow((row, rowNumber) => {
           row.eachCell((cell) => {
             cell.border = {
-              top: { style: 'thin' },
-              left: { style: 'thin' },
-              bottom: { style: 'thin' },
-              right: { style: 'thin' }
+              top: { style: "thin" },
+              left: { style: "thin" },
+              bottom: { style: "thin" },
+              right: { style: "thin" },
             };
           });
         });
       }
-      
+
       // Generate Excel file
       const buffer = await workbook.xlsx.writeBuffer();
-      
+
       // Set response headers for file download
-      const timestamp = new Date().toISOString().split('T')[0];
+      const timestamp = new Date().toISOString().split("T")[0];
       const filename = `mqtt-topic-configurations-${timestamp}.xlsx`;
-      
-      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-      res.setHeader('Content-Length', buffer.length);
-      
+
+      res.setHeader(
+        "Content-Type",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      );
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${filename}"`,
+      );
+      res.setHeader("Content-Length", buffer.length);
+
       res.send(buffer);
     } catch (error) {
       console.error("Error generating Excel export:", error);
@@ -1154,15 +1274,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/schemes/counts", async (req, res) => {
     try {
       const regionName = req.query.region as string;
-      
+
       let filteredSchemeCount = 0;
       let totalSchemeCount = 0;
-      
+
       if (regionName && regionName !== "all") {
         // Get filtered scheme count from scheme_status table for specific region
-        const schemes = await storage.getConsolidatedSchemesByRegion(regionName);
+        const schemes =
+          await storage.getConsolidatedSchemesByRegion(regionName);
         filteredSchemeCount = schemes.length;
-        
+
         // Get total scheme count from regions table
         const region = await storage.getRegionByName(regionName);
         totalSchemeCount = region?.total_schemes_integrated || 0;
@@ -1170,16 +1291,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Get all schemes count from scheme_status table
         const schemes = await storage.getConsolidatedSchemes();
         filteredSchemeCount = schemes.length;
-        
+
         // Get total scheme count from all regions
         const allRegions = await storage.getAllRegions();
-        totalSchemeCount = allRegions.reduce((sum, region) => sum + (region.total_schemes_integrated || 0), 0);
+        totalSchemeCount = allRegions.reduce(
+          (sum, region) => sum + (region.total_schemes_integrated || 0),
+          0,
+        );
       }
-      
+
       res.json({
         filteredCount: filteredSchemeCount,
         totalCount: totalSchemeCount,
-        region: regionName || "all"
+        region: regionName || "all",
       });
     } catch (error) {
       console.error("Error fetching scheme counts:", error);
@@ -1237,22 +1361,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Fetch water scheme data for the scheme
-      const waterData = await storage.getWaterSchemeDataByScheme(schemeId, block);
+      const waterData = await storage.getWaterSchemeDataByScheme(
+        schemeId,
+        block,
+      );
 
       // Fetch village completion status data for the scheme
-      const villageCompletionData = await storage.getVillagesByScheme(schemeId, block);
-      
+      const villageCompletionData = await storage.getVillagesByScheme(
+        schemeId,
+        block,
+      );
+
       // Create a lookup map for village completion status
       const villageCompletionMap = new Map();
-      villageCompletionData.forEach(village => {
+      villageCompletionData.forEach((village) => {
         const key = `${village.village_name}`;
         villageCompletionMap.set(key, village.fully_completion_village_status);
       });
 
       // Merge completion status into water data
-      const enrichedWaterData = waterData.map(waterRecord => ({
+      const enrichedWaterData = waterData.map((waterRecord) => ({
         ...waterRecord,
-        fully_completion_village_status: villageCompletionMap.get(waterRecord.village_name) || null
+        fully_completion_village_status:
+          villageCompletionMap.get(waterRecord.village_name) || null,
       }));
 
       res.json(enrichedWaterData);
@@ -1273,10 +1404,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Fetch chlorine data for the scheme
-      const chlorineData = await storage.getChlorineDataByScheme(schemeId, block);
-      
-      // Fetch pressure data for the scheme  
-      const pressureData = await storage.getPressureDataByScheme(schemeId, block);
+      const chlorineData = await storage.getChlorineDataByScheme(
+        schemeId,
+        block,
+      );
+
+      // Fetch pressure data for the scheme
+      const pressureData = await storage.getPressureDataByScheme(
+        schemeId,
+        block,
+      );
 
       // Combine the data by ESR
       const esrMap = new Map();
@@ -1292,7 +1429,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             scheme_name: item.scheme_name,
           });
         }
-        
+
         const esr = esrMap.get(key);
         // Get the most recent chlorine value (including 0 values)
         const allChlorineValues = [
@@ -1304,7 +1441,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           item.chlorine_value_2,
           item.chlorine_value_1,
         ];
-        
+
         // Find the most recent non-null value (including 0)
         let recentChlorine = null;
         for (const val of allChlorineValues) {
@@ -1316,7 +1453,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           }
         }
-        
+
         esr.chlorine_value = recentChlorine;
       });
 
@@ -1331,7 +1468,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             scheme_name: item.scheme_name,
           });
         }
-        
+
         const esr = esrMap.get(key);
         // Get the most recent pressure value
         const pressureValues = [
@@ -1342,9 +1479,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
           item.pressure_value_3,
           item.pressure_value_2,
           item.pressure_value_1,
-        ].map(val => val !== null && val !== undefined ? parseFloat(val.toString()) : null).filter(val => val !== null && !isNaN(val) && val > 0);
-        
-        esr.pressure_value = pressureValues.length > 0 ? pressureValues[0] : null;
+        ]
+          .map((val) =>
+            val !== null && val !== undefined
+              ? parseFloat(val.toString())
+              : null,
+          )
+          .filter((val) => val !== null && !isNaN(val) && val > 0);
+
+        esr.pressure_value =
+          pressureValues.length > 0 ? pressureValues[0] : null;
       });
 
       const result = Array.from(esrMap.values());
@@ -4702,9 +4846,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Skip HTTPS setup on Replit as port 443 is restricted
   const isReplit = process.env.REPL_ID || process.env.REPLIT;
-  
+
   if (isReplit) {
-    console.log("Replit environment detected - skipping HTTPS server setup (port 443 is restricted)");
+    console.log(
+      "Replit environment detected - skipping HTTPS server setup (port 443 is restricted)",
+    );
     console.log("Using HTTP server only on port 5000");
   } else if (fs.existsSync(sslKeyPath) && fs.existsSync(sslCertPath)) {
     console.log("SSL certificates found, creating HTTPS server");

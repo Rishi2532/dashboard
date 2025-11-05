@@ -14,7 +14,8 @@ export async function importCsvHandler(req: Request, res: Response) {
     }
 
     // Extract parameters from request body
-    let { columnMappings, regionName, tableName, delimiter, hasHeader } = req.body;
+    let { columnMappings, regionName, tableName, delimiter, hasHeader } =
+      req.body;
 
     if (!columnMappings || !tableName) {
       return res.status(400).json({
@@ -35,14 +36,16 @@ export async function importCsvHandler(req: Request, res: Response) {
     // Read CSV data from the uploaded file
     const csvData = req.file.buffer.toString("utf-8");
 
-    console.log(`Importing CSV with delimiter: '${delimiter}', hasHeader: ${hasHeader}, tableName: ${tableName}`);
+    console.log(
+      `Importing CSV with delimiter: '${delimiter}', hasHeader: ${hasHeader}, tableName: ${tableName}`,
+    );
 
     // Parse CSV data according to mappings and options
     const parsedData = parseCsvData(
-      csvData, 
-      JSON.parse(columnMappings), 
-      delimiter, 
-      hasHeader
+      csvData,
+      JSON.parse(columnMappings),
+      delimiter,
+      hasHeader,
     );
 
     // Update database records based on the table name
@@ -139,35 +142,38 @@ function parseFieldValue(fieldName: string, value: string): any {
     fieldName === "implementing_agency"
   ) {
     return String(value).trim();
-  } else if (fieldName === "fully_completion_scheme_status" || fieldName === "scheme_functional_status") {
+  } else if (
+    fieldName === "fully_completion_scheme_status" ||
+    fieldName === "scheme_functional_status"
+  ) {
     // Handle status fields specially - keep the original text values
     const trimmedValue = String(value).trim();
     const lowerValue = trimmedValue.toLowerCase();
 
     // Map common status values to standardized ones
     const statusMap: Record<string, string> = {
-      "completed": "Fully Completed",
+      completed: "Fully Completed",
       "fully completed": "Fully Completed",
       "fully-completed": "Fully Completed",
-      "complete": "Fully Completed",
-      "yes": "Fully Completed",
-      "true": "Fully Completed",
+      complete: "Fully Completed",
+      yes: "Fully Completed",
+      true: "Fully Completed",
       "1": "Fully Completed",
-      "y": "Fully Completed",
-      "partial": "Partial",
+      y: "Fully Completed",
+      partial: "Partial",
       "in progress": "In Progress",
       "in-progress": "In Progress",
-      "no": "In Progress",
-      "false": "In Progress",
+      no: "In Progress",
+      false: "In Progress",
       "0": "In Progress",
-      "n": "In Progress",
-      "functional": "Functional",
+      n: "In Progress",
+      functional: "Functional",
       "non functional": "Non Functional",
       "non-functional": "Non Functional",
       "not functional": "Non Functional",
       "not connected": "Not-Connected",
       "not-connected": "Not-Connected",
-      "disconnected": "Not-Connected",
+      disconnected: "Not-Connected",
     };
 
     // Special handling for functional status field
@@ -175,14 +181,14 @@ function parseFieldValue(fieldName: string, value: string): any {
       // Ensure correct mapping for functional status
       const functionalStatusMap: Record<string, string> = {
         ...statusMap,
-        "complete": "Functional", // Override for functional status
-        "completed": "Functional",
+        complete: "Functional", // Override for functional status
+        completed: "Functional",
         "fully completed": "Functional",
         "fully-completed": "Functional",
-        "yes": "Functional",
-        "true": "Functional",
+        yes: "Functional",
+        true: "Functional",
         "1": "Functional",
-        "y": "Functional"
+        y: "Functional",
       };
       return functionalStatusMap[lowerValue] || trimmedValue;
     }
@@ -195,7 +201,6 @@ function parseFieldValue(fieldName: string, value: string): any {
   } else if (fieldName === "mjp_fully_completed") {
     // For MJP columns, use exactly the values from the CSV without normalizing
     return String(value).trim();
-  
   } else if (fieldName.includes("date")) {
     // Try to parse as date if it looks like a date
     const dateValue = new Date(value);
@@ -235,12 +240,12 @@ function parseBoolean(value: string): boolean {
  */
 function parseNumber(value: string): number | null {
   // Handle null, undefined, or empty values
-  if (value === null || value === undefined || value === '') {
+  if (value === null || value === undefined || value === "") {
     return null;
   }
 
   const trimmedValue = String(value).trim();
-  
+
   // Skip values that clearly aren't numbers (contain letters other than 'e' for scientific notation)
   if (/[a-df-zA-DF-Z]/.test(trimmedValue)) {
     return null;
@@ -272,14 +277,17 @@ async function updateDatabaseRecords(
   regionName?: string,
 ): Promise<{ updatedCount: number; details: string }> {
   let details = "";
-  
+
   if (data.length === 0) {
     return { updatedCount: 0, details: "No data to process" };
   }
 
   console.log(`Processing ${data.length} records for table: ${tableName}`);
 
-  if (tableName === "fully_completion_scheme_status" || tableName === "scheme_status") {
+  if (
+    tableName === "fully_completion_scheme_status" ||
+    tableName === "scheme_status"
+  ) {
     // Process scheme status updates using batch operations
     const schemesToUpsert: InsertSchemeStatus[] = [];
     let skippedCount = 0;
@@ -324,27 +332,68 @@ async function updateDatabaseRecords(
           scheme_id: String(item.scheme_id),
           scheme_name: item.scheme_name || `Scheme ${item.scheme_id}`,
           region: item.region || item.region_name,
-          sr_no: typeof item.sr_no === 'number' ? item.sr_no : null,
+          sr_no: typeof item.sr_no === "number" ? item.sr_no : null,
           circle: item.circle || null,
           division: item.division || null,
           sub_division: item.sub_division || null,
           block: item.block || null,
           agency: item.agency || null,
-          number_of_village: typeof item.number_of_village === 'number' ? item.number_of_village : 0,
-          total_villages_integrated: typeof item.total_villages_integrated === 'number' ? item.total_villages_integrated : 0,
-          no_of_functional_village: typeof item.no_of_functional_village === 'number' ? item.no_of_functional_village : 0,
-          no_of_partial_village: typeof item.no_of_partial_village === 'number' ? item.no_of_partial_village : 0,
-          no_of_non_functional_village: typeof item.no_of_non_functional_village === 'number' ? item.no_of_non_functional_village : 0,
-          fully_completed_villages: typeof item.fully_completed_villages === 'number' ? item.fully_completed_villages : 0,
-          total_number_of_esr: typeof item.total_number_of_esr === 'number' ? item.total_number_of_esr : 0,
-          scheme_functional_status: item.scheme_functional_status || "Functional",
-          total_esr_integrated: typeof item.total_esr_integrated === 'number' ? item.total_esr_integrated : 0,
-          no_fully_completed_esr: typeof item.no_fully_completed_esr === 'number' ? item.no_fully_completed_esr : 0,
-          balance_to_complete_esr: typeof item.balance_to_complete_esr === 'number' ? item.balance_to_complete_esr : 0,
-          flow_meters_connected: typeof item.flow_meters_connected === 'number' ? item.flow_meters_connected : 0,
-          pressure_transmitter_connected: typeof item.pressure_transmitter_connected === 'number' ? item.pressure_transmitter_connected : 0,
-          residual_chlorine_analyzer_connected: typeof item.residual_chlorine_analyzer_connected === 'number' ? item.residual_chlorine_analyzer_connected : 0,
-          fully_completion_scheme_status: item.fully_completion_scheme_status || "In Progress",
+          number_of_village:
+            typeof item.number_of_village === "number"
+              ? item.number_of_village
+              : 0,
+          total_villages_integrated:
+            typeof item.total_villages_integrated === "number"
+              ? item.total_villages_integrated
+              : 0,
+          no_of_functional_village:
+            typeof item.no_of_functional_village === "number"
+              ? item.no_of_functional_village
+              : 0,
+          no_of_partial_village:
+            typeof item.no_of_partial_village === "number"
+              ? item.no_of_partial_village
+              : 0,
+          no_of_non_functional_village:
+            typeof item.no_of_non_functional_village === "number"
+              ? item.no_of_non_functional_village
+              : 0,
+          fully_completed_villages:
+            typeof item.fully_completed_villages === "number"
+              ? item.fully_completed_villages
+              : 0,
+          total_number_of_esr:
+            typeof item.total_number_of_esr === "number"
+              ? item.total_number_of_esr
+              : 0,
+          scheme_functional_status:
+            item.scheme_functional_status || "Functional",
+          total_esr_integrated:
+            typeof item.total_esr_integrated === "number"
+              ? item.total_esr_integrated
+              : 0,
+          no_fully_completed_esr:
+            typeof item.no_fully_completed_esr === "number"
+              ? item.no_fully_completed_esr
+              : 0,
+          balance_to_complete_esr:
+            typeof item.balance_to_complete_esr === "number"
+              ? item.balance_to_complete_esr
+              : 0,
+          flow_meters_connected:
+            typeof item.flow_meters_connected === "number"
+              ? item.flow_meters_connected
+              : 0,
+          pressure_transmitter_connected:
+            typeof item.pressure_transmitter_connected === "number"
+              ? item.pressure_transmitter_connected
+              : 0,
+          residual_chlorine_analyzer_connected:
+            typeof item.residual_chlorine_analyzer_connected === "number"
+              ? item.residual_chlorine_analyzer_connected
+              : 0,
+          fully_completion_scheme_status:
+            item.fully_completion_scheme_status || "In Progress",
           mjp_commissioned: item.mjp_commissioned || "",
           mjp_fully_completed: item.mjp_fully_completed || "",
           dashboard_url: item.dashboard_url || null,
@@ -364,11 +413,11 @@ async function updateDatabaseRecords(
         console.log(`Batch upserting ${schemesToUpsert.length} schemes...`);
         const batchResult = await storage.batchUpsertSchemes(schemesToUpsert);
         details += `Batch processed ${schemesToUpsert.length} schemes (${batchResult.inserted} inserted, ${batchResult.updated} updated)\n`;
-        
+
         if (skippedCount > 0) {
           details += `Skipped ${skippedCount} invalid records\n`;
         }
-        
+
         return { updatedCount: schemesToUpsert.length, details };
       } catch (batchError) {
         console.error("Batch upsert failed:", batchError);
@@ -376,9 +425,11 @@ async function updateDatabaseRecords(
         return { updatedCount: 0, details };
       }
     } else {
-      return { updatedCount: 0, details: details || "No valid schemes to process" };
+      return {
+        updatedCount: 0,
+        details: details || "No valid schemes to process",
+      };
     }
-    
   } else if (tableName === "region") {
     // Process region updates using batch operations
     const regionsToUpsert: InsertRegion[] = [];
@@ -397,16 +448,44 @@ async function updateDatabaseRecords(
         // Prepare region data for batch upsert
         const regionData: InsertRegion = {
           region_name: item.region_name,
-          total_esr_integrated: typeof item.total_esr_integrated === 'number' ? item.total_esr_integrated : null,
-          fully_completed_esr: typeof item.fully_completed_esr === 'number' ? item.fully_completed_esr : null,
-          partial_esr: typeof item.partial_esr === 'number' ? item.partial_esr : null,
-          total_villages_integrated: typeof item.total_villages_integrated === 'number' ? item.total_villages_integrated : null,
-          fully_completed_villages: typeof item.fully_completed_villages === 'number' ? item.fully_completed_villages : null,
-          total_schemes_integrated: typeof item.total_schemes_integrated === 'number' ? item.total_schemes_integrated : null,
-          fully_completed_schemes: typeof item.fully_completed_schemes === 'number' ? item.fully_completed_schemes : null,
-          flow_meter_integrated: typeof item.flow_meter_integrated === 'number' ? item.flow_meter_integrated : null,
-          rca_integrated: typeof item.rca_integrated === 'number' ? item.rca_integrated : null,
-          pressure_transmitter_integrated: typeof item.pressure_transmitter_integrated === 'number' ? item.pressure_transmitter_integrated : null,
+          total_esr_integrated:
+            typeof item.total_esr_integrated === "number"
+              ? item.total_esr_integrated
+              : null,
+          fully_completed_esr:
+            typeof item.fully_completed_esr === "number"
+              ? item.fully_completed_esr
+              : null,
+          partial_esr:
+            typeof item.partial_esr === "number" ? item.partial_esr : null,
+          total_villages_integrated:
+            typeof item.total_villages_integrated === "number"
+              ? item.total_villages_integrated
+              : null,
+          fully_completed_villages:
+            typeof item.fully_completed_villages === "number"
+              ? item.fully_completed_villages
+              : null,
+          total_schemes_integrated:
+            typeof item.total_schemes_integrated === "number"
+              ? item.total_schemes_integrated
+              : null,
+          fully_completed_schemes:
+            typeof item.fully_completed_schemes === "number"
+              ? item.fully_completed_schemes
+              : null,
+          flow_meter_integrated:
+            typeof item.flow_meter_integrated === "number"
+              ? item.flow_meter_integrated
+              : null,
+          rca_integrated:
+            typeof item.rca_integrated === "number"
+              ? item.rca_integrated
+              : null,
+          pressure_transmitter_integrated:
+            typeof item.pressure_transmitter_integrated === "number"
+              ? item.pressure_transmitter_integrated
+              : null,
         };
 
         regionsToUpsert.push(regionData);
@@ -423,11 +502,11 @@ async function updateDatabaseRecords(
         console.log(`Batch upserting ${regionsToUpsert.length} regions...`);
         const batchResult = await storage.batchUpsertRegions(regionsToUpsert);
         details += `Batch processed ${regionsToUpsert.length} regions (${batchResult.inserted} inserted, ${batchResult.updated} updated)\n`;
-        
+
         if (skippedCount > 0) {
           details += `Skipped ${skippedCount} invalid records\n`;
         }
-        
+
         return { updatedCount: regionsToUpsert.length, details };
       } catch (batchError) {
         console.error("Batch upsert failed:", batchError);
@@ -435,9 +514,11 @@ async function updateDatabaseRecords(
         return { updatedCount: 0, details };
       }
     } else {
-      return { updatedCount: 0, details: details || "No valid regions to process" };
+      return {
+        updatedCount: 0,
+        details: details || "No valid regions to process",
+      };
     }
-    
   } else {
     throw new Error(`Unsupported table name: ${tableName}`);
   }

@@ -396,26 +396,30 @@ function countDaysBelow(values: (string | null)[], threshold: number): number {
   }).length;
 }
 
-function parseTimeDurationToDecimal(timeDuration: string | null | undefined): number {
+function parseTimeDurationToDecimal(
+  timeDuration: string | null | undefined,
+): number {
   if (!timeDuration || timeDuration === "0" || timeDuration === "--") return 0;
   const parsed = parseFloat(timeDuration);
   if (isNaN(parsed)) return 0;
   const hours = Math.floor(parsed);
   const minutes = Math.round((parsed - hours) * 100);
-  return hours + (minutes / 60);
+  return hours + minutes / 60;
 }
 
 function formatDecimalToTimeDuration(decimalHours: number): string {
   if (decimalHours === 0) return "0";
   const hours = Math.floor(decimalHours);
   const minutes = Math.round((decimalHours - hours) * 60);
-  return `${hours}.${minutes.toString().padStart(2, '0')}`;
+  return `${hours}.${minutes.toString().padStart(2, "0")}`;
 }
 
 function calculateAverageTimeDuration(esrs: ESRData[]): string {
   if (esrs.length === 0) return "0";
-  const decimalHours = esrs.map(esr => parseTimeDurationToDecimal(esr.time_duration));
-  const validHours = decimalHours.filter(h => h > 0);
+  const decimalHours = esrs.map((esr) =>
+    parseTimeDurationToDecimal(esr.time_duration),
+  );
+  const validHours = decimalHours.filter((h) => h > 0);
   if (validHours.length === 0) return "0";
   const average = validHours.reduce((sum, h) => sum + h, 0) / validHours.length;
   return formatDecimalToTimeDuration(average);
@@ -423,8 +427,8 @@ function calculateAverageTimeDuration(esrs: ESRData[]): string {
 
 function calculateTotalESRCapacity(villagesData: VillageData[]): number {
   let total = 0;
-  villagesData.forEach(village => {
-    village.esrs.forEach(esr => {
+  villagesData.forEach((village) => {
+    village.esrs.forEach((esr) => {
       const capacity = safeParseNumber(esr.esr_capacity);
       total += capacity;
     });
@@ -3079,7 +3083,7 @@ export async function generateProfessionalSchemePDF(
   };
 
   // Generate PDF
-  const docDefinition: any = { 
+  const docDefinition: any = {
     content,
     styles,
     pageSize: "A4",

@@ -159,7 +159,9 @@ export interface IStorage {
   getRegionSummary(regionName?: string): Promise<any>;
   createRegion(region: InsertRegion): Promise<Region>;
   updateRegion(region: Region): Promise<Region>;
-  batchUpsertRegions(regions: InsertRegion[]): Promise<{inserted: number, updated: number}>;
+  batchUpsertRegions(
+    regions: InsertRegion[],
+  ): Promise<{ inserted: number; updated: number }>;
 
   // Scheme operations
   getAllSchemes(
@@ -178,11 +180,15 @@ export interface IStorage {
   ): Promise<SchemeStatus | undefined>;
   getSchemesByName(schemeName: string): Promise<SchemeStatus[]>;
   getBlocksByScheme(schemeName: string): Promise<string[]>;
-  getSchemeBlockDashboards(schemeId: string): Promise<Array<{block: string, dashboard_url: string}>>;
+  getSchemeBlockDashboards(
+    schemeId: string,
+  ): Promise<Array<{ block: string; dashboard_url: string }>>;
   createScheme(scheme: InsertSchemeStatus): Promise<SchemeStatus>;
   updateScheme(scheme: SchemeStatus): Promise<SchemeStatus>;
   deleteScheme(schemeId: string): Promise<boolean>;
-  batchUpsertSchemes(schemes: InsertSchemeStatus[]): Promise<{inserted: number, updated: number}>;
+  batchUpsertSchemes(
+    schemes: InsertSchemeStatus[],
+  ): Promise<{ inserted: number; updated: number }>;
 
   // Updates operations
   getTodayUpdates(): Promise<any[]>;
@@ -194,7 +200,10 @@ export interface IStorage {
   getWaterSchemeDataById(
     schemeId: string,
   ): Promise<WaterSchemeData | undefined>;
-  getWaterSchemeDataByScheme(schemeId: string, block?: string): Promise<WaterSchemeData[]>;
+  getWaterSchemeDataByScheme(
+    schemeId: string,
+    block?: string,
+  ): Promise<WaterSchemeData[]>;
   createWaterSchemeData(data: InsertWaterSchemeData): Promise<WaterSchemeData>;
   updateWaterSchemeData(
     schemeId: string,
@@ -216,7 +225,10 @@ export interface IStorage {
 
   // Chlorine Data operations
   getAllChlorineData(filter?: ChlorineDataFilter): Promise<ChlorineData[]>;
-  getChlorineDataByScheme(schemeId: string, block?: string): Promise<ChlorineData[]>;
+  getChlorineDataByScheme(
+    schemeId: string,
+    block?: string,
+  ): Promise<ChlorineData[]>;
   getHistoricalChlorineData(filter: {
     startDate: string;
     endDate: string;
@@ -319,7 +331,10 @@ export interface IStorage {
 
   // Pressure Data operations
   getAllPressureData(filter?: PressureDataFilter): Promise<PressureData[]>;
-  getPressureDataByScheme(schemeId: string, block?: string): Promise<PressureData[]>;
+  getPressureDataByScheme(
+    schemeId: string,
+    block?: string,
+  ): Promise<PressureData[]>;
   getHistoricalPressureData(filter: {
     startDate: string;
     endDate: string;
@@ -417,13 +432,18 @@ export interface IStorage {
   // Water Consumption operations
   getAllWaterConsumption(): Promise<WaterConsumption[]>;
   getAllWaterConsumptionWithSchemeStatus(): Promise<any[]>;
-  getWaterConsumptionByScheme(schemeId: string, block?: string): Promise<WaterConsumption[]>;
+  getWaterConsumptionByScheme(
+    schemeId: string,
+    block?: string,
+  ): Promise<WaterConsumption[]>;
   getWaterConsumptionByCompositeKey(
     schemeId: string,
     villageName: string,
     esrName: string,
   ): Promise<WaterConsumption | undefined>;
-  createWaterConsumption(data: InsertWaterConsumption): Promise<WaterConsumption>;
+  createWaterConsumption(
+    data: InsertWaterConsumption,
+  ): Promise<WaterConsumption>;
   updateWaterConsumption(
     schemeId: string,
     villageName: string,
@@ -505,7 +525,9 @@ export interface IStorage {
     villageName: string,
     block: string,
   ): Promise<Village | undefined>;
-  insertOrUpdateVillage(data: InsertVillage): Promise<{ inserted: boolean; updated: boolean }>;
+  insertOrUpdateVillage(
+    data: InsertVillage,
+  ): Promise<{ inserted: boolean; updated: boolean }>;
   clearVillageData(): Promise<void>;
 
   // Database access method
@@ -530,9 +552,13 @@ export interface IStorage {
   ): Promise<RegionPopulationTracking[]>;
 
   // MQTT Topic Configuration operations
-  createMqttTopicConfiguration(data: InsertMqttTopicConfiguration): Promise<MqttTopicConfiguration>;
+  createMqttTopicConfiguration(
+    data: InsertMqttTopicConfiguration,
+  ): Promise<MqttTopicConfiguration>;
   getMqttTopicConfigurations(): Promise<MqttTopicConfiguration[]>;
-  getMqttTopicConfigurationById(id: number): Promise<MqttTopicConfiguration | undefined>;
+  getMqttTopicConfigurationById(
+    id: number,
+  ): Promise<MqttTopicConfiguration | undefined>;
 }
 
 // PostgreSQL implementation
@@ -549,8 +575,6 @@ export class PostgresStorage implements IStorage {
     esr_name: "esr_name",
     "ESR ID": "esr_name",
     ESR_ID: "esr_name",
-
-
 
     // Chlorine value fields
     "Chlorine Value Day 1": "chlorine_value_1",
@@ -1224,7 +1248,12 @@ export class PostgresStorage implements IStorage {
     scheme: SchemeStatus | InsertSchemeStatus,
   ): string | null {
     // If dashboard_url is already present in the scheme and we're not forcing regeneration, return it
-    if (scheme && typeof scheme === 'object' && 'dashboard_url' in scheme && scheme.dashboard_url) {
+    if (
+      scheme &&
+      typeof scheme === "object" &&
+      "dashboard_url" in scheme &&
+      scheme.dashboard_url
+    ) {
       return scheme.dashboard_url;
     }
 
@@ -1517,21 +1546,31 @@ export class PostgresStorage implements IStorage {
     }
   }
 
-  async getChlorineDataByScheme(schemeId: string, block?: string): Promise<ChlorineData[]> {
+  async getChlorineDataByScheme(
+    schemeId: string,
+    block?: string,
+  ): Promise<ChlorineData[]> {
     await this.initialized;
     const db = await this.ensureInitialized();
 
     try {
-      console.log(`🔍 Fetching chlorine data for scheme: ${schemeId}, block: ${block || 'all blocks'}`);
-      
+      console.log(
+        `🔍 Fetching chlorine data for scheme: ${schemeId}, block: ${block || "all blocks"}`,
+      );
+
       let whereCondition = eq(chlorineData.scheme_id, schemeId);
       if (block) {
         whereCondition = and(whereCondition, eq(chlorineData.block, block));
       }
 
-      const results = await db.select().from(chlorineData).where(whereCondition);
-      console.log(`✅ Found ${results.length} chlorine data records for scheme ${schemeId}`);
-      
+      const results = await db
+        .select()
+        .from(chlorineData)
+        .where(whereCondition);
+      console.log(
+        `✅ Found ${results.length} chlorine data records for scheme ${schemeId}`,
+      );
+
       return results;
     } catch (error) {
       console.error("Error fetching chlorine data by scheme:", error);
@@ -2791,9 +2830,10 @@ export class PostgresStorage implements IStorage {
       console.log("Finding chlorine sensors with no water...");
 
       // Base SQL query to match chlorine sensors with water consumption data
-      const baseConditions = regionName && regionName !== "all" 
-        ? sql`cs.region = ${regionName}` 
-        : sql`1 = 1`;
+      const baseConditions =
+        regionName && regionName !== "all"
+          ? sql`cs.region = ${regionName}`
+          : sql`1 = 1`;
 
       const query = sql`
         SELECT 
@@ -2834,11 +2874,13 @@ export class PostgresStorage implements IStorage {
       `;
 
       const result = await db.execute(query);
-      
-      console.log(`Found ${result.rows ? result.rows.length : 0} chlorine sensors with no water`);
-      
+
+      console.log(
+        `Found ${result.rows ? result.rows.length : 0} chlorine sensors with no water`,
+      );
+
       const resultRows = result.rows || [];
-      
+
       return {
         totalNoWaterSensors: resultRows.length,
         noWaterSensors: resultRows.map((row: any) => ({
@@ -2852,16 +2894,18 @@ export class PostgresStorage implements IStorage {
           village_name: row.village_name,
           esr_name: row.esr_name,
           water_date_day7: row.water_date_day7,
-          water_value_day7: row.water_value_day7 ? Number(row.water_value_day7) : null,
-          chlorine_connected: row.chlorine_connected
-        }))
+          water_value_day7: row.water_value_day7
+            ? Number(row.water_value_day7)
+            : null,
+          chlorine_connected: row.chlorine_connected,
+        })),
       };
     } catch (error) {
       console.error("Error getting chlorine sensors with no water:", error);
       // Return empty result instead of throwing to allow dashboard to continue
       return {
         totalNoWaterSensors: 0,
-        noWaterSensors: []
+        noWaterSensors: [],
       };
     }
   }
@@ -2890,9 +2934,10 @@ export class PostgresStorage implements IStorage {
       console.log("Finding chlorine sensors with water...");
 
       // Base SQL query to match chlorine sensors with water consumption data
-      const baseConditions = regionName && regionName !== "all" 
-        ? sql`cs.region = ${regionName}` 
-        : sql`1 = 1`;
+      const baseConditions =
+        regionName && regionName !== "all"
+          ? sql`cs.region = ${regionName}`
+          : sql`1 = 1`;
 
       const query = sql`
         SELECT 
@@ -2931,11 +2976,13 @@ export class PostgresStorage implements IStorage {
       `;
 
       const result = await db.execute(query);
-      
-      console.log(`Found ${result.rows ? result.rows.length : 0} chlorine sensors with water`);
-      
+
+      console.log(
+        `Found ${result.rows ? result.rows.length : 0} chlorine sensors with water`,
+      );
+
       const resultRows = result.rows || [];
-      
+
       return {
         totalWithWaterSensors: resultRows.length,
         withWaterSensors: resultRows.map((row: any) => ({
@@ -2949,16 +2996,18 @@ export class PostgresStorage implements IStorage {
           village_name: row.village_name,
           esr_name: row.esr_name,
           water_date_day7: row.water_date_day7,
-          water_value_day7: row.water_value_day7 ? Number(row.water_value_day7) : null,
-          chlorine_connected: row.chlorine_connected
-        }))
+          water_value_day7: row.water_value_day7
+            ? Number(row.water_value_day7)
+            : null,
+          chlorine_connected: row.chlorine_connected,
+        })),
       };
     } catch (error) {
       console.error("Error getting chlorine sensors with water:", error);
       // Return empty result instead of throwing to allow dashboard to continue
       return {
         totalWithWaterSensors: 0,
-        withWaterSensors: []
+        withWaterSensors: [],
       };
     }
   }
@@ -2988,9 +3037,10 @@ export class PostgresStorage implements IStorage {
       console.log("Finding pressure sensors with no water...");
 
       // Base SQL query to match pressure sensors with water consumption data
-      const baseConditions = regionName && regionName !== "all" 
-        ? sql`cs.region = ${regionName}` 
-        : sql`1 = 1`;
+      const baseConditions =
+        regionName && regionName !== "all"
+          ? sql`cs.region = ${regionName}`
+          : sql`1 = 1`;
 
       const query = sql`
         SELECT 
@@ -3031,11 +3081,13 @@ export class PostgresStorage implements IStorage {
       `;
 
       const result = await db.execute(query);
-      
-      console.log(`Found ${result.rows ? result.rows.length : 0} pressure sensors with no water`);
-      
+
+      console.log(
+        `Found ${result.rows ? result.rows.length : 0} pressure sensors with no water`,
+      );
+
       const resultRows = result.rows || [];
-      
+
       return {
         totalNoWaterSensors: resultRows.length,
         noWaterSensors: resultRows.map((row: any) => ({
@@ -3049,16 +3101,18 @@ export class PostgresStorage implements IStorage {
           village_name: row.village_name,
           esr_name: row.esr_name,
           water_date_day7: row.water_date_day7,
-          water_value_day7: row.water_value_day7 ? Number(row.water_value_day7) : null,
-          pressure_connected: row.pressure_connected
-        }))
+          water_value_day7: row.water_value_day7
+            ? Number(row.water_value_day7)
+            : null,
+          pressure_connected: row.pressure_connected,
+        })),
       };
     } catch (error) {
       console.error("Error getting pressure sensors with no water:", error);
       // Return empty result instead of throwing to allow dashboard to continue
       return {
         totalNoWaterSensors: 0,
-        noWaterSensors: []
+        noWaterSensors: [],
       };
     }
   }
@@ -3087,9 +3141,10 @@ export class PostgresStorage implements IStorage {
       console.log("Finding pressure sensors with water...");
 
       // Base SQL query to match pressure sensors with water consumption data
-      const baseConditions = regionName && regionName !== "all" 
-        ? sql`cs.region = ${regionName}` 
-        : sql`1 = 1`;
+      const baseConditions =
+        regionName && regionName !== "all"
+          ? sql`cs.region = ${regionName}`
+          : sql`1 = 1`;
 
       const query = sql`
         SELECT 
@@ -3128,11 +3183,13 @@ export class PostgresStorage implements IStorage {
       `;
 
       const result = await db.execute(query);
-      
-      console.log(`Found ${result.rows ? result.rows.length : 0} pressure sensors with water`);
-      
+
+      console.log(
+        `Found ${result.rows ? result.rows.length : 0} pressure sensors with water`,
+      );
+
       const resultRows = result.rows || [];
-      
+
       return {
         totalWithWaterSensors: resultRows.length,
         withWaterSensors: resultRows.map((row: any) => ({
@@ -3146,16 +3203,18 @@ export class PostgresStorage implements IStorage {
           village_name: row.village_name,
           esr_name: row.esr_name,
           water_date_day7: row.water_date_day7,
-          water_value_day7: row.water_value_day7 ? Number(row.water_value_day7) : null,
-          pressure_connected: row.pressure_connected
-        }))
+          water_value_day7: row.water_value_day7
+            ? Number(row.water_value_day7)
+            : null,
+          pressure_connected: row.pressure_connected,
+        })),
       };
     } catch (error) {
       console.error("Error getting pressure sensors with water:", error);
       // Return empty result instead of throwing to allow dashboard to continue
       return {
         totalWithWaterSensors: 0,
-        withWaterSensors: []
+        withWaterSensors: [],
       };
     }
   }
@@ -3178,24 +3237,30 @@ export class PostgresStorage implements IStorage {
       console.log("Fetching chlorine dashboard stats...");
 
       // Base conditions - filter by region if specified and not 'all'
-      const regionCondition = regionName && regionName !== "all" ? regionName : undefined;
+      const regionCondition =
+        regionName && regionName !== "all" ? regionName : undefined;
 
       // Get total count - only sensors from villages with water supply
       const totalResult = await db
-        .select({ count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})` })
+        .select({
+          count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})`,
+        })
         .from(chlorineData)
-        .leftJoin(waterSchemeData, 
+        .leftJoin(
+          waterSchemeData,
           and(
             eq(chlorineData.scheme_id, waterSchemeData.scheme_id),
             eq(chlorineData.village_name, waterSchemeData.village_name),
-            eq(chlorineData.esr_name, waterSchemeData.esr_name)
-          )
+            eq(chlorineData.esr_name, waterSchemeData.esr_name),
+          ),
         )
         .where(
           and(
-            regionCondition ? eq(chlorineData.region, regionCondition) : undefined,
-            sql`${waterSchemeData.water_value_day7} > 0`
-          )
+            regionCondition
+              ? eq(chlorineData.region, regionCondition)
+              : undefined,
+            sql`${waterSchemeData.water_value_day7} > 0`,
+          ),
         );
 
       const totalSensors = Number(totalResult[0]?.count || 0);
@@ -3203,21 +3268,26 @@ export class PostgresStorage implements IStorage {
 
       // Get below 0.2 mg/l count - only sensors from villages with water supply
       const belowRangeResult = await db
-        .select({ count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})` })
+        .select({
+          count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})`,
+        })
         .from(chlorineData)
-        .leftJoin(waterSchemeData, 
+        .leftJoin(
+          waterSchemeData,
           and(
             eq(chlorineData.scheme_id, waterSchemeData.scheme_id),
             eq(chlorineData.village_name, waterSchemeData.village_name),
-            eq(chlorineData.esr_name, waterSchemeData.esr_name)
-          )
+            eq(chlorineData.esr_name, waterSchemeData.esr_name),
+          ),
         )
         .where(
           and(
-            regionCondition ? eq(chlorineData.region, regionCondition) : undefined,
+            regionCondition
+              ? eq(chlorineData.region, regionCondition)
+              : undefined,
             sql`${chlorineData.chlorine_value_7} < 0.2 AND ${chlorineData.chlorine_value_7} >= 0`,
-            sql`${waterSchemeData.water_value_day7} > 0`
-          )
+            sql`${waterSchemeData.water_value_day7} > 0`,
+          ),
         );
 
       const belowRangeSensors = Number(belowRangeResult[0]?.count || 0);
@@ -3225,21 +3295,26 @@ export class PostgresStorage implements IStorage {
 
       // Get optimal range (0.2-0.5 mg/l) count - only sensors from villages with water supply
       const optimalRangeResult = await db
-        .select({ count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})` })
+        .select({
+          count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})`,
+        })
         .from(chlorineData)
-        .leftJoin(waterSchemeData, 
+        .leftJoin(
+          waterSchemeData,
           and(
             eq(chlorineData.scheme_id, waterSchemeData.scheme_id),
             eq(chlorineData.village_name, waterSchemeData.village_name),
-            eq(chlorineData.esr_name, waterSchemeData.esr_name)
-          )
+            eq(chlorineData.esr_name, waterSchemeData.esr_name),
+          ),
         )
         .where(
           and(
-            regionCondition ? eq(chlorineData.region, regionCondition) : undefined,
+            regionCondition
+              ? eq(chlorineData.region, regionCondition)
+              : undefined,
             sql`${chlorineData.chlorine_value_7} >= 0.2 AND ${chlorineData.chlorine_value_7} <= 0.5`,
-            sql`${waterSchemeData.water_value_day7} > 0`
-          )
+            sql`${waterSchemeData.water_value_day7} > 0`,
+          ),
         );
 
       const optimalRangeSensors = Number(optimalRangeResult[0]?.count || 0);
@@ -3247,21 +3322,26 @@ export class PostgresStorage implements IStorage {
 
       // Get above 0.5 mg/l count - only sensors from villages with water supply
       const aboveRangeResult = await db
-        .select({ count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})` })
+        .select({
+          count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})`,
+        })
         .from(chlorineData)
-        .leftJoin(waterSchemeData, 
+        .leftJoin(
+          waterSchemeData,
           and(
             eq(chlorineData.scheme_id, waterSchemeData.scheme_id),
             eq(chlorineData.village_name, waterSchemeData.village_name),
-            eq(chlorineData.esr_name, waterSchemeData.esr_name)
-          )
+            eq(chlorineData.esr_name, waterSchemeData.esr_name),
+          ),
         )
         .where(
           and(
-            regionCondition ? eq(chlorineData.region, regionCondition) : undefined,
+            regionCondition
+              ? eq(chlorineData.region, regionCondition)
+              : undefined,
             sql`${chlorineData.chlorine_value_7} > 0.5`,
-            sql`${waterSchemeData.water_value_day7} > 0`
-          )
+            sql`${waterSchemeData.water_value_day7} > 0`,
+          ),
         );
 
       const aboveRangeSensors = Number(aboveRangeResult[0]?.count || 0);
@@ -3269,18 +3349,23 @@ export class PostgresStorage implements IStorage {
 
       // Get sensors with consistent zero readings for 7 days - only from villages with water supply
       const consistentZeroResult = await db
-        .select({ count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})` })
+        .select({
+          count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})`,
+        })
         .from(chlorineData)
-        .leftJoin(waterSchemeData, 
+        .leftJoin(
+          waterSchemeData,
           and(
             eq(chlorineData.scheme_id, waterSchemeData.scheme_id),
             eq(chlorineData.village_name, waterSchemeData.village_name),
-            eq(chlorineData.esr_name, waterSchemeData.esr_name)
-          )
+            eq(chlorineData.esr_name, waterSchemeData.esr_name),
+          ),
         )
         .where(
           and(
-            regionCondition ? eq(chlorineData.region, regionCondition) : undefined,
+            regionCondition
+              ? eq(chlorineData.region, regionCondition)
+              : undefined,
             sql`${chlorineData.chlorine_value_1} = 0 AND 
                 ${chlorineData.chlorine_value_2} = 0 AND 
                 ${chlorineData.chlorine_value_3} = 0 AND 
@@ -3288,8 +3373,8 @@ export class PostgresStorage implements IStorage {
                 ${chlorineData.chlorine_value_5} = 0 AND 
                 ${chlorineData.chlorine_value_6} = 0 AND 
                 ${chlorineData.chlorine_value_7} = 0`,
-            sql`${waterSchemeData.water_value_day7} > 0`
-          )
+            sql`${waterSchemeData.water_value_day7} > 0`,
+          ),
         );
 
       const consistentZeroSensors = Number(consistentZeroResult[0]?.count || 0);
@@ -3297,18 +3382,23 @@ export class PostgresStorage implements IStorage {
 
       // Get sensors with consistently below range readings (>0 and <0.2) for 7 days - only from villages with water supply
       const consistentBelowRangeResult = await db
-        .select({ count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})` })
+        .select({
+          count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})`,
+        })
         .from(chlorineData)
-        .leftJoin(waterSchemeData, 
+        .leftJoin(
+          waterSchemeData,
           and(
             eq(chlorineData.scheme_id, waterSchemeData.scheme_id),
             eq(chlorineData.village_name, waterSchemeData.village_name),
-            eq(chlorineData.esr_name, waterSchemeData.esr_name)
-          )
+            eq(chlorineData.esr_name, waterSchemeData.esr_name),
+          ),
         )
         .where(
           and(
-            regionCondition ? eq(chlorineData.region, regionCondition) : undefined,
+            regionCondition
+              ? eq(chlorineData.region, regionCondition)
+              : undefined,
             sql`${chlorineData.chlorine_value_1} > 0 AND ${chlorineData.chlorine_value_1} < 0.2 AND 
                 ${chlorineData.chlorine_value_2} > 0 AND ${chlorineData.chlorine_value_2} < 0.2 AND 
                 ${chlorineData.chlorine_value_3} > 0 AND ${chlorineData.chlorine_value_3} < 0.2 AND 
@@ -3316,8 +3406,8 @@ export class PostgresStorage implements IStorage {
                 ${chlorineData.chlorine_value_5} > 0 AND ${chlorineData.chlorine_value_5} < 0.2 AND 
                 ${chlorineData.chlorine_value_6} > 0 AND ${chlorineData.chlorine_value_6} < 0.2 AND 
                 ${chlorineData.chlorine_value_7} > 0 AND ${chlorineData.chlorine_value_7} < 0.2`,
-            sql`${waterSchemeData.water_value_day7} > 0`
-          )
+            sql`${waterSchemeData.water_value_day7} > 0`,
+          ),
         );
 
       const consistentBelowRangeSensors = Number(
@@ -3330,18 +3420,23 @@ export class PostgresStorage implements IStorage {
 
       // Get sensors with consistently optimal range readings (0.2-0.5) for 7 days - only from villages with water supply
       const consistentOptimalResult = await db
-        .select({ count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})` })
+        .select({
+          count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})`,
+        })
         .from(chlorineData)
-        .leftJoin(waterSchemeData, 
+        .leftJoin(
+          waterSchemeData,
           and(
             eq(chlorineData.scheme_id, waterSchemeData.scheme_id),
             eq(chlorineData.village_name, waterSchemeData.village_name),
-            eq(chlorineData.esr_name, waterSchemeData.esr_name)
-          )
+            eq(chlorineData.esr_name, waterSchemeData.esr_name),
+          ),
         )
         .where(
           and(
-            regionCondition ? eq(chlorineData.region, regionCondition) : undefined,
+            regionCondition
+              ? eq(chlorineData.region, regionCondition)
+              : undefined,
             sql`${chlorineData.chlorine_value_1} >= 0.2 AND ${chlorineData.chlorine_value_1} <= 0.5 AND 
                 ${chlorineData.chlorine_value_2} >= 0.2 AND ${chlorineData.chlorine_value_2} <= 0.5 AND 
                 ${chlorineData.chlorine_value_3} >= 0.2 AND ${chlorineData.chlorine_value_3} <= 0.5 AND 
@@ -3349,8 +3444,8 @@ export class PostgresStorage implements IStorage {
                 ${chlorineData.chlorine_value_5} >= 0.2 AND ${chlorineData.chlorine_value_5} <= 0.5 AND 
                 ${chlorineData.chlorine_value_6} >= 0.2 AND ${chlorineData.chlorine_value_6} <= 0.5 AND 
                 ${chlorineData.chlorine_value_7} >= 0.2 AND ${chlorineData.chlorine_value_7} <= 0.5`,
-            sql`${waterSchemeData.water_value_day7} > 0`
-          )
+            sql`${waterSchemeData.water_value_day7} > 0`,
+          ),
         );
 
       const consistentOptimalSensors = Number(
@@ -3363,18 +3458,23 @@ export class PostgresStorage implements IStorage {
 
       // Get sensors with consistently above range readings (>0.5) for 7 days - only from villages with water supply
       const consistentAboveRangeResult = await db
-        .select({ count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})` })
+        .select({
+          count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})`,
+        })
         .from(chlorineData)
-        .leftJoin(waterSchemeData, 
+        .leftJoin(
+          waterSchemeData,
           and(
             eq(chlorineData.scheme_id, waterSchemeData.scheme_id),
             eq(chlorineData.village_name, waterSchemeData.village_name),
-            eq(chlorineData.esr_name, waterSchemeData.esr_name)
-          )
+            eq(chlorineData.esr_name, waterSchemeData.esr_name),
+          ),
         )
         .where(
           and(
-            regionCondition ? eq(chlorineData.region, regionCondition) : undefined,
+            regionCondition
+              ? eq(chlorineData.region, regionCondition)
+              : undefined,
             sql`${chlorineData.chlorine_value_1} > 0.5 AND 
                 ${chlorineData.chlorine_value_2} > 0.5 AND 
                 ${chlorineData.chlorine_value_3} > 0.5 AND 
@@ -3382,8 +3482,8 @@ export class PostgresStorage implements IStorage {
                 ${chlorineData.chlorine_value_5} > 0.5 AND 
                 ${chlorineData.chlorine_value_6} > 0.5 AND 
                 ${chlorineData.chlorine_value_7} > 0.5`,
-            sql`${waterSchemeData.water_value_day7} > 0`
-          )
+            sql`${waterSchemeData.water_value_day7} > 0`,
+          ),
         );
 
       const consistentAboveRangeSensors = Number(
@@ -3397,13 +3497,20 @@ export class PostgresStorage implements IStorage {
       // Get no water sensors count - temporarily handle data type issues
       let noWaterSensors = 0;
       try {
-        const noWaterResult = await this.getChlorineSensorsWithNoWater(regionName);
+        const noWaterResult =
+          await this.getChlorineSensorsWithNoWater(regionName);
         noWaterSensors = noWaterResult.totalNoWaterSensors;
         console.log("No water sensors:", noWaterSensors);
       } catch (error) {
-        console.error("Skipping no water sensors calculation due to data type error:", error);
+        console.error(
+          "Skipping no water sensors calculation due to data type error:",
+          error,
+        );
         // For now, return a reasonable default based on connected sensors - user mentioned 751 in screenshot
-        noWaterSensors = regionName && regionName !== "all" ? Math.floor(totalSensors * 0.3) : 751;
+        noWaterSensors =
+          regionName && regionName !== "all"
+            ? Math.floor(totalSensors * 0.3)
+            : 751;
       }
 
       console.log("Dashboard stats:", {
@@ -3899,21 +4006,31 @@ export class PostgresStorage implements IStorage {
     }
   }
 
-  async getPressureDataByScheme(schemeId: string, block?: string): Promise<PressureData[]> {
+  async getPressureDataByScheme(
+    schemeId: string,
+    block?: string,
+  ): Promise<PressureData[]> {
     await this.initialized;
     const db = await this.ensureInitialized();
 
     try {
-      console.log(`🔍 Fetching pressure data for scheme: ${schemeId}, block: ${block || 'all blocks'}`);
-      
+      console.log(
+        `🔍 Fetching pressure data for scheme: ${schemeId}, block: ${block || "all blocks"}`,
+      );
+
       let whereCondition = eq(pressureData.scheme_id, schemeId);
       if (block) {
         whereCondition = and(whereCondition, eq(pressureData.block, block));
       }
 
-      const results = await db.select().from(pressureData).where(whereCondition);
-      console.log(`✅ Found ${results.length} pressure data records for scheme ${schemeId}`);
-      
+      const results = await db
+        .select()
+        .from(pressureData)
+        .where(whereCondition);
+      console.log(
+        `✅ Found ${results.length} pressure data records for scheme ${schemeId}`,
+      );
+
       return results;
     } catch (error) {
       console.error("Error fetching pressure data by scheme:", error);
@@ -4044,24 +4161,30 @@ export class PostgresStorage implements IStorage {
       console.log("Fetching pressure dashboard stats...");
 
       // Base conditions - filter by region if specified and not 'all'
-      const regionCondition = regionName && regionName !== "all" ? regionName : undefined;
+      const regionCondition =
+        regionName && regionName !== "all" ? regionName : undefined;
 
       // Get total count - only sensors from villages with water supply
       const totalResult = await db
-        .select({ count: sql<number>`count(DISTINCT ${pressureData.scheme_id} || '_' || ${pressureData.village_name} || '_' || ${pressureData.esr_name})` })
+        .select({
+          count: sql<number>`count(DISTINCT ${pressureData.scheme_id} || '_' || ${pressureData.village_name} || '_' || ${pressureData.esr_name})`,
+        })
         .from(pressureData)
-        .leftJoin(waterSchemeData, 
+        .leftJoin(
+          waterSchemeData,
           and(
             eq(pressureData.scheme_id, waterSchemeData.scheme_id),
             eq(pressureData.village_name, waterSchemeData.village_name),
-            eq(pressureData.esr_name, waterSchemeData.esr_name)
-          )
+            eq(pressureData.esr_name, waterSchemeData.esr_name),
+          ),
         )
         .where(
           and(
-            regionCondition ? eq(pressureData.region, regionCondition) : undefined,
-            sql`${waterSchemeData.water_value_day7} > 0`
-          )
+            regionCondition
+              ? eq(pressureData.region, regionCondition)
+              : undefined,
+            sql`${waterSchemeData.water_value_day7} > 0`,
+          ),
         );
 
       const totalSensors = Number(totalResult[0]?.count || 0);
@@ -4069,21 +4192,26 @@ export class PostgresStorage implements IStorage {
 
       // Get below 0.2 bar count - only sensors from villages with water supply
       const belowRangeResult = await db
-        .select({ count: sql<number>`count(DISTINCT ${pressureData.scheme_id} || '_' || ${pressureData.village_name} || '_' || ${pressureData.esr_name})` })
+        .select({
+          count: sql<number>`count(DISTINCT ${pressureData.scheme_id} || '_' || ${pressureData.village_name} || '_' || ${pressureData.esr_name})`,
+        })
         .from(pressureData)
-        .leftJoin(waterSchemeData, 
+        .leftJoin(
+          waterSchemeData,
           and(
             eq(pressureData.scheme_id, waterSchemeData.scheme_id),
             eq(pressureData.village_name, waterSchemeData.village_name),
-            eq(pressureData.esr_name, waterSchemeData.esr_name)
-          )
+            eq(pressureData.esr_name, waterSchemeData.esr_name),
+          ),
         )
         .where(
           and(
-            regionCondition ? eq(pressureData.region, regionCondition) : undefined,
+            regionCondition
+              ? eq(pressureData.region, regionCondition)
+              : undefined,
             sql`${pressureData.pressure_value_7} < 0.2 AND ${pressureData.pressure_value_7} >= 0`,
-            sql`${waterSchemeData.water_value_day7} > 0`
-          )
+            sql`${waterSchemeData.water_value_day7} > 0`,
+          ),
         );
 
       const belowRangeSensors = Number(belowRangeResult[0]?.count || 0);
@@ -4091,21 +4219,26 @@ export class PostgresStorage implements IStorage {
 
       // Get optimal range (0.2-0.7 bar) count - only sensors from villages with water supply
       const optimalRangeResult = await db
-        .select({ count: sql<number>`count(DISTINCT ${pressureData.scheme_id} || '_' || ${pressureData.village_name} || '_' || ${pressureData.esr_name})` })
+        .select({
+          count: sql<number>`count(DISTINCT ${pressureData.scheme_id} || '_' || ${pressureData.village_name} || '_' || ${pressureData.esr_name})`,
+        })
         .from(pressureData)
-        .leftJoin(waterSchemeData, 
+        .leftJoin(
+          waterSchemeData,
           and(
             eq(pressureData.scheme_id, waterSchemeData.scheme_id),
             eq(pressureData.village_name, waterSchemeData.village_name),
-            eq(pressureData.esr_name, waterSchemeData.esr_name)
-          )
+            eq(pressureData.esr_name, waterSchemeData.esr_name),
+          ),
         )
         .where(
           and(
-            regionCondition ? eq(pressureData.region, regionCondition) : undefined,
+            regionCondition
+              ? eq(pressureData.region, regionCondition)
+              : undefined,
             sql`${pressureData.pressure_value_7} >= 0.2 AND ${pressureData.pressure_value_7} <= 0.7`,
-            sql`${waterSchemeData.water_value_day7} > 0`
-          )
+            sql`${waterSchemeData.water_value_day7} > 0`,
+          ),
         );
 
       const optimalRangeSensors = Number(optimalRangeResult[0]?.count || 0);
@@ -4113,21 +4246,26 @@ export class PostgresStorage implements IStorage {
 
       // Get above 0.7 bar count - only sensors from villages with water supply
       const aboveRangeResult = await db
-        .select({ count: sql<number>`count(DISTINCT ${pressureData.scheme_id} || '_' || ${pressureData.village_name} || '_' || ${pressureData.esr_name})` })
+        .select({
+          count: sql<number>`count(DISTINCT ${pressureData.scheme_id} || '_' || ${pressureData.village_name} || '_' || ${pressureData.esr_name})`,
+        })
         .from(pressureData)
-        .leftJoin(waterSchemeData, 
+        .leftJoin(
+          waterSchemeData,
           and(
             eq(pressureData.scheme_id, waterSchemeData.scheme_id),
             eq(pressureData.village_name, waterSchemeData.village_name),
-            eq(pressureData.esr_name, waterSchemeData.esr_name)
-          )
+            eq(pressureData.esr_name, waterSchemeData.esr_name),
+          ),
         )
         .where(
           and(
-            regionCondition ? eq(pressureData.region, regionCondition) : undefined,
+            regionCondition
+              ? eq(pressureData.region, regionCondition)
+              : undefined,
             sql`${pressureData.pressure_value_7} > 0.7`,
-            sql`${waterSchemeData.water_value_day7} > 0`
-          )
+            sql`${waterSchemeData.water_value_day7} > 0`,
+          ),
         );
 
       const aboveRangeSensors = Number(aboveRangeResult[0]?.count || 0);
@@ -4135,18 +4273,23 @@ export class PostgresStorage implements IStorage {
 
       // Get sensors with consistent zero readings for 7 days - only from villages with water supply
       const consistentZeroResult = await db
-        .select({ count: sql<number>`count(DISTINCT ${pressureData.scheme_id} || '_' || ${pressureData.village_name} || '_' || ${pressureData.esr_name})` })
+        .select({
+          count: sql<number>`count(DISTINCT ${pressureData.scheme_id} || '_' || ${pressureData.village_name} || '_' || ${pressureData.esr_name})`,
+        })
         .from(pressureData)
-        .leftJoin(waterSchemeData, 
+        .leftJoin(
+          waterSchemeData,
           and(
             eq(pressureData.scheme_id, waterSchemeData.scheme_id),
             eq(pressureData.village_name, waterSchemeData.village_name),
-            eq(pressureData.esr_name, waterSchemeData.esr_name)
-          )
+            eq(pressureData.esr_name, waterSchemeData.esr_name),
+          ),
         )
         .where(
           and(
-            regionCondition ? eq(pressureData.region, regionCondition) : undefined,
+            regionCondition
+              ? eq(pressureData.region, regionCondition)
+              : undefined,
             sql`${pressureData.pressure_value_1} = 0 AND 
                 ${pressureData.pressure_value_2} = 0 AND 
                 ${pressureData.pressure_value_3} = 0 AND 
@@ -4154,8 +4297,8 @@ export class PostgresStorage implements IStorage {
                 ${pressureData.pressure_value_5} = 0 AND 
                 ${pressureData.pressure_value_6} = 0 AND 
                 ${pressureData.pressure_value_7} = 0`,
-            sql`${waterSchemeData.water_value_day7} > 0`
-          )
+            sql`${waterSchemeData.water_value_day7} > 0`,
+          ),
         );
 
       const consistentZeroSensors = Number(consistentZeroResult[0]?.count || 0);
@@ -4163,18 +4306,23 @@ export class PostgresStorage implements IStorage {
 
       // Get sensors with consistently below range readings (>0 and <0.2) for 7 days - only from villages with water supply
       const consistentBelowRangeResult = await db
-        .select({ count: sql<number>`count(DISTINCT ${pressureData.scheme_id} || '_' || ${pressureData.village_name} || '_' || ${pressureData.esr_name})` })
+        .select({
+          count: sql<number>`count(DISTINCT ${pressureData.scheme_id} || '_' || ${pressureData.village_name} || '_' || ${pressureData.esr_name})`,
+        })
         .from(pressureData)
-        .leftJoin(waterSchemeData, 
+        .leftJoin(
+          waterSchemeData,
           and(
             eq(pressureData.scheme_id, waterSchemeData.scheme_id),
             eq(pressureData.village_name, waterSchemeData.village_name),
-            eq(pressureData.esr_name, waterSchemeData.esr_name)
-          )
+            eq(pressureData.esr_name, waterSchemeData.esr_name),
+          ),
         )
         .where(
           and(
-            regionCondition ? eq(pressureData.region, regionCondition) : undefined,
+            regionCondition
+              ? eq(pressureData.region, regionCondition)
+              : undefined,
             sql`${pressureData.pressure_value_1} > 0 AND ${pressureData.pressure_value_1} < 0.2 AND 
                 ${pressureData.pressure_value_2} > 0 AND ${pressureData.pressure_value_2} < 0.2 AND 
                 ${pressureData.pressure_value_3} > 0 AND ${pressureData.pressure_value_3} < 0.2 AND 
@@ -4182,8 +4330,8 @@ export class PostgresStorage implements IStorage {
                 ${pressureData.pressure_value_5} > 0 AND ${pressureData.pressure_value_5} < 0.2 AND 
                 ${pressureData.pressure_value_6} > 0 AND ${pressureData.pressure_value_6} < 0.2 AND 
                 ${pressureData.pressure_value_7} > 0 AND ${pressureData.pressure_value_7} < 0.2`,
-            sql`${waterSchemeData.water_value_day7} > 0`
-          )
+            sql`${waterSchemeData.water_value_day7} > 0`,
+          ),
         );
 
       const consistentBelowRangeSensors = Number(
@@ -4196,18 +4344,23 @@ export class PostgresStorage implements IStorage {
 
       // Get sensors with consistently optimal range readings (0.2-0.7) for 7 days - only from villages with water supply
       const consistentOptimalResult = await db
-        .select({ count: sql<number>`count(DISTINCT ${pressureData.scheme_id} || '_' || ${pressureData.village_name} || '_' || ${pressureData.esr_name})` })
+        .select({
+          count: sql<number>`count(DISTINCT ${pressureData.scheme_id} || '_' || ${pressureData.village_name} || '_' || ${pressureData.esr_name})`,
+        })
         .from(pressureData)
-        .leftJoin(waterSchemeData, 
+        .leftJoin(
+          waterSchemeData,
           and(
             eq(pressureData.scheme_id, waterSchemeData.scheme_id),
             eq(pressureData.village_name, waterSchemeData.village_name),
-            eq(pressureData.esr_name, waterSchemeData.esr_name)
-          )
+            eq(pressureData.esr_name, waterSchemeData.esr_name),
+          ),
         )
         .where(
           and(
-            regionCondition ? eq(pressureData.region, regionCondition) : undefined,
+            regionCondition
+              ? eq(pressureData.region, regionCondition)
+              : undefined,
             sql`${pressureData.pressure_value_1} >= 0.2 AND ${pressureData.pressure_value_1} <= 0.7 AND 
                 ${pressureData.pressure_value_2} >= 0.2 AND ${pressureData.pressure_value_2} <= 0.7 AND 
                 ${pressureData.pressure_value_3} >= 0.2 AND ${pressureData.pressure_value_3} <= 0.7 AND 
@@ -4215,8 +4368,8 @@ export class PostgresStorage implements IStorage {
                 ${pressureData.pressure_value_5} >= 0.2 AND ${pressureData.pressure_value_5} <= 0.7 AND 
                 ${pressureData.pressure_value_6} >= 0.2 AND ${pressureData.pressure_value_6} <= 0.7 AND 
                 ${pressureData.pressure_value_7} >= 0.2 AND ${pressureData.pressure_value_7} <= 0.7`,
-            sql`${waterSchemeData.water_value_day7} > 0`
-          )
+            sql`${waterSchemeData.water_value_day7} > 0`,
+          ),
         );
 
       const consistentOptimalSensors = Number(
@@ -4229,18 +4382,23 @@ export class PostgresStorage implements IStorage {
 
       // Get sensors with consistently above range readings (>0.7) for 7 days - only from villages with water supply
       const consistentAboveResult = await db
-        .select({ count: sql<number>`count(DISTINCT ${pressureData.scheme_id} || '_' || ${pressureData.village_name} || '_' || ${pressureData.esr_name})` })
+        .select({
+          count: sql<number>`count(DISTINCT ${pressureData.scheme_id} || '_' || ${pressureData.village_name} || '_' || ${pressureData.esr_name})`,
+        })
         .from(pressureData)
-        .leftJoin(waterSchemeData, 
+        .leftJoin(
+          waterSchemeData,
           and(
             eq(pressureData.scheme_id, waterSchemeData.scheme_id),
             eq(pressureData.village_name, waterSchemeData.village_name),
-            eq(pressureData.esr_name, waterSchemeData.esr_name)
-          )
+            eq(pressureData.esr_name, waterSchemeData.esr_name),
+          ),
         )
         .where(
           and(
-            regionCondition ? eq(pressureData.region, regionCondition) : undefined,
+            regionCondition
+              ? eq(pressureData.region, regionCondition)
+              : undefined,
             sql`${pressureData.pressure_value_1} > 0.7 AND 
                 ${pressureData.pressure_value_2} > 0.7 AND 
                 ${pressureData.pressure_value_3} > 0.7 AND 
@@ -4248,8 +4406,8 @@ export class PostgresStorage implements IStorage {
                 ${pressureData.pressure_value_5} > 0.7 AND 
                 ${pressureData.pressure_value_6} > 0.7 AND 
                 ${pressureData.pressure_value_7} > 0.7`,
-            sql`${waterSchemeData.water_value_day7} > 0`
-          )
+            sql`${waterSchemeData.water_value_day7} > 0`,
+          ),
         );
 
       const consistentAboveRangeSensors = Number(
@@ -4261,7 +4419,8 @@ export class PostgresStorage implements IStorage {
       );
 
       // Get no water sensors count
-      const noWaterResult = await this.getPressureSensorsWithNoWater(regionName);
+      const noWaterResult =
+        await this.getPressureSensorsWithNoWater(regionName);
       const noWaterSensors = noWaterResult.totalNoWaterSensors;
       console.log("No water sensors:", noWaterSensors);
 
@@ -4952,18 +5111,27 @@ export class PostgresStorage implements IStorage {
     }
   }
 
-  async getWaterConsumptionByScheme(schemeId: string, block?: string): Promise<WaterConsumption[]> {
+  async getWaterConsumptionByScheme(
+    schemeId: string,
+    block?: string,
+  ): Promise<WaterConsumption[]> {
     await this.initialized;
     const db = await this.ensureInitialized();
     try {
-      let query = db.select().from(waterConsumption).where(eq(waterConsumption.scheme_id, schemeId));
+      let query = db
+        .select()
+        .from(waterConsumption)
+        .where(eq(waterConsumption.scheme_id, schemeId));
       if (block) {
         query = query.where(eq(waterConsumption.block, block));
       }
       const result = await query;
       return result;
     } catch (error) {
-      console.error(`Error getting water consumption data for scheme ${schemeId}:`, error);
+      console.error(
+        `Error getting water consumption data for scheme ${schemeId}:`,
+        error,
+      );
       throw error;
     }
   }
@@ -4989,12 +5157,17 @@ export class PostgresStorage implements IStorage {
         .limit(1);
       return result[0];
     } catch (error) {
-      console.error(`Error getting water consumption data for ${schemeId}/${villageName}/${esrName}:`, error);
+      console.error(
+        `Error getting water consumption data for ${schemeId}/${villageName}/${esrName}:`,
+        error,
+      );
       throw error;
     }
   }
 
-  async createWaterConsumption(data: InsertWaterConsumption): Promise<WaterConsumption> {
+  async createWaterConsumption(
+    data: InsertWaterConsumption,
+  ): Promise<WaterConsumption> {
     await this.initialized;
     const db = await this.ensureInitialized();
     try {
@@ -5135,7 +5308,11 @@ export class PostgresStorage implements IStorage {
           // Map CSV columns to database fields
           const waterConsumptionRecord: Partial<InsertWaterConsumption> = {};
 
-          for (let colIndex = 0; colIndex < csvColumnMapping.length; colIndex++) {
+          for (
+            let colIndex = 0;
+            colIndex < csvColumnMapping.length;
+            colIndex++
+          ) {
             const fieldName = csvColumnMapping[colIndex];
             const value = record[colIndex]?.toString().trim();
 
@@ -5150,8 +5327,12 @@ export class PostgresStorage implements IStorage {
                 const flowValue = parseFloat(value.replace(/[^\d.-]/g, ""));
                 if (!isNaN(flowValue)) {
                   // Cap values to prevent overflow (precision 10, scale 2 = max 99999999.99)
-                  const cappedFlowValue = Math.min(Math.max(flowValue, -99999999.99), 99999999.99);
-                  (waterConsumptionRecord as any)[fieldName] = cappedFlowValue.toString();
+                  const cappedFlowValue = Math.min(
+                    Math.max(flowValue, -99999999.99),
+                    99999999.99,
+                  );
+                  (waterConsumptionRecord as any)[fieldName] =
+                    cappedFlowValue.toString();
                 }
                 break;
               case "water_value_day1":
@@ -5164,13 +5345,19 @@ export class PostgresStorage implements IStorage {
                 const numValue = parseFloat(value.replace(/[^\d.-]/g, ""));
                 if (!isNaN(numValue)) {
                   // Cap values to prevent overflow (precision 10, scale 2 = max 99999999.99)
-                  const cappedNumValue = Math.min(Math.max(numValue, -99999999.99), 99999999.99);
-                  (waterConsumptionRecord as any)[fieldName] = cappedNumValue.toString();
+                  const cappedNumValue = Math.min(
+                    Math.max(numValue, -99999999.99),
+                    99999999.99,
+                  );
+                  (waterConsumptionRecord as any)[fieldName] =
+                    cappedNumValue.toString();
                 }
                 break;
               case "flow_meter_connected":
-                (waterConsumptionRecord as any)[fieldName] = 
-                  value.toLowerCase() === "true" || value === "1" || value.toLowerCase() === "yes";
+                (waterConsumptionRecord as any)[fieldName] =
+                  value.toLowerCase() === "true" ||
+                  value === "1" ||
+                  value.toLowerCase() === "yes";
                 break;
               case "consistent_zero_consumption":
                 const intValue = parseInt(value.replace(/[^\d-]/g, ""));
@@ -5183,8 +5370,12 @@ export class PostgresStorage implements IStorage {
                 const percentValue = parseFloat(value.replace(/[%\s]/g, ""));
                 if (!isNaN(percentValue)) {
                   // Cap extremely large values to prevent overflow
-                  const cappedValue = Math.min(Math.max(percentValue, -99999999.99), 99999999.99);
-                  (waterConsumptionRecord as any)[fieldName] = cappedValue.toString();
+                  const cappedValue = Math.min(
+                    Math.max(percentValue, -99999999.99),
+                    99999999.99,
+                  );
+                  (waterConsumptionRecord as any)[fieldName] =
+                    cappedValue.toString();
                 }
                 break;
               case "water_date_day1":
@@ -5197,36 +5388,45 @@ export class PostgresStorage implements IStorage {
                 // Format date if needed - convert from formats like "28-Jul" to proper date
                 if (value && value.length > 0) {
                   let formattedDate = value;
-                  
+
                   // Handle "DD-MMM" format (e.g., "28-Jul")
                   if (/^\d{1,2}-[A-Za-z]{3}$/.test(value)) {
                     const currentYear = new Date().getFullYear();
-                    const [day, monthAbbr] = value.split('-');
+                    const [day, monthAbbr] = value.split("-");
                     const monthMap: { [key: string]: string } = {
-                      'Jan': '01', 'Feb': '02', 'Mar': '03', 'Apr': '04',
-                      'May': '05', 'Jun': '06', 'Jul': '07', 'Aug': '08',
-                      'Sep': '09', 'Oct': '10', 'Nov': '11', 'Dec': '12'
+                      Jan: "01",
+                      Feb: "02",
+                      Mar: "03",
+                      Apr: "04",
+                      May: "05",
+                      Jun: "06",
+                      Jul: "07",
+                      Aug: "08",
+                      Sep: "09",
+                      Oct: "10",
+                      Nov: "11",
+                      Dec: "12",
                     };
                     const month = monthMap[monthAbbr];
                     if (month) {
-                      formattedDate = `${currentYear}-${month}-${day.padStart(2, '0')}`;
+                      formattedDate = `${currentYear}-${month}-${day.padStart(2, "0")}`;
                     }
                   }
                   // Handle "DD/MM/YYYY" format
                   else if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(value)) {
-                    const [day, month, year] = value.split('/');
-                    formattedDate = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+                    const [day, month, year] = value.split("/");
+                    formattedDate = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
                   }
                   // Handle "MM/DD/YYYY" format
                   else if (/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(value)) {
-                    const parts = value.split('/');
+                    const parts = value.split("/");
                     let year = parts[2];
                     if (year.length === 2) {
-                      year = '20' + year; // Assume 2000s for 2-digit years
+                      year = "20" + year; // Assume 2000s for 2-digit years
                     }
-                    formattedDate = `${year}-${parts[0].padStart(2, '0')}-${parts[1].padStart(2, '0')}`;
+                    formattedDate = `${year}-${parts[0].padStart(2, "0")}-${parts[1].padStart(2, "0")}`;
                   }
-                  
+
                   (waterConsumptionRecord as any)[fieldName] = formattedDate;
                 }
                 break;
@@ -5237,18 +5437,25 @@ export class PostgresStorage implements IStorage {
           }
 
           // Generate dashboard URL for water consumption record
-          if (waterConsumptionRecord.scheme_id && waterConsumptionRecord.village_name && waterConsumptionRecord.esr_name) {
+          if (
+            waterConsumptionRecord.scheme_id &&
+            waterConsumptionRecord.village_name &&
+            waterConsumptionRecord.esr_name
+          ) {
             // Create a scheme-like object for the dashboard URL generator
             const schemeForUrl = {
               scheme_id: waterConsumptionRecord.scheme_id,
-              scheme_name: waterConsumptionRecord.scheme_name || `Scheme ${waterConsumptionRecord.scheme_id}`,
+              scheme_name:
+                waterConsumptionRecord.scheme_name ||
+                `Scheme ${waterConsumptionRecord.scheme_id}`,
               region: waterConsumptionRecord.region,
               circle: waterConsumptionRecord.circle,
               division: waterConsumptionRecord.division,
               sub_division: waterConsumptionRecord.sub_division,
-              block: waterConsumptionRecord.block
+              block: waterConsumptionRecord.block,
             };
-            waterConsumptionRecord.dashboard_url = this.generateDashboardUrl(schemeForUrl);
+            waterConsumptionRecord.dashboard_url =
+              this.generateDashboardUrl(schemeForUrl);
           }
 
           // Check if record exists
@@ -5269,7 +5476,9 @@ export class PostgresStorage implements IStorage {
             updated++;
           } else {
             // Insert new record
-            await this.createWaterConsumption(waterConsumptionRecord as InsertWaterConsumption);
+            await this.createWaterConsumption(
+              waterConsumptionRecord as InsertWaterConsumption,
+            );
             inserted++;
           }
         } catch (recordError: any) {
@@ -5279,7 +5488,9 @@ export class PostgresStorage implements IStorage {
         }
       }
 
-      console.log(`Water consumption import completed: ${inserted} inserted, ${updated} updated, ${errors.length} errors`);
+      console.log(
+        `Water consumption import completed: ${inserted} inserted, ${updated} updated, ${errors.length} errors`,
+      );
 
       return {
         inserted,
@@ -5299,7 +5510,7 @@ export class PostgresStorage implements IStorage {
     fileBuffer: Buffer,
     columnMappings: Record<string, string>,
     delimiter: string = ",",
-    hasHeader: boolean = true
+    hasHeader: boolean = true,
   ): Promise<{
     inserted: number;
     updated: number;
@@ -5313,8 +5524,10 @@ export class PostgresStorage implements IStorage {
     let updated = 0;
 
     try {
-      console.log("Starting water consumption data import from CSV with column mappings...");
-      
+      console.log(
+        "Starting water consumption data import from CSV with column mappings...",
+      );
+
       const csvString = fileBuffer.toString("utf8");
 
       // Use synchronous parse function from csv-parse for better performance
@@ -5351,7 +5564,9 @@ export class PostgresStorage implements IStorage {
           const waterConsumptionRecord: Partial<InsertWaterConsumption> = {};
 
           // Apply column mappings
-          for (const [fieldName, columnIndex] of Object.entries(columnMappings)) {
+          for (const [fieldName, columnIndex] of Object.entries(
+            columnMappings,
+          )) {
             if (columnIndex === "not_mapped" || columnIndex === "") {
               continue;
             }
@@ -5387,7 +5602,9 @@ export class PostgresStorage implements IStorage {
               case "water_date_day5":
               case "water_date_day6":
               case "water_date_day7":
-                waterConsumptionRecord[fieldName as keyof InsertWaterConsumption] = value;
+                waterConsumptionRecord[
+                  fieldName as keyof InsertWaterConsumption
+                ] = value;
                 break;
 
               case "flow_rate_m3":
@@ -5403,7 +5620,8 @@ export class PostgresStorage implements IStorage {
                 const numericValue = parseFloat(value);
                 if (!isNaN(numericValue)) {
                   // Store as string since database schema uses varchar for numeric fields
-                  (waterConsumptionRecord as any)[fieldName] = numericValue.toString();
+                  (waterConsumptionRecord as any)[fieldName] =
+                    numericValue.toString();
                 }
                 break;
 
@@ -5417,24 +5635,37 @@ export class PostgresStorage implements IStorage {
           }
 
           // Validate required fields
-          if (!waterConsumptionRecord.scheme_id || !waterConsumptionRecord.village_name || !waterConsumptionRecord.esr_name) {
-            errors.push(`Row ${rowNumber}: Missing required fields (scheme_id, village_name, or esr_name)`);
+          if (
+            !waterConsumptionRecord.scheme_id ||
+            !waterConsumptionRecord.village_name ||
+            !waterConsumptionRecord.esr_name
+          ) {
+            errors.push(
+              `Row ${rowNumber}: Missing required fields (scheme_id, village_name, or esr_name)`,
+            );
             continue;
           }
 
           // Generate dashboard URL for water consumption record
-          if (waterConsumptionRecord.scheme_id && waterConsumptionRecord.village_name && waterConsumptionRecord.esr_name) {
+          if (
+            waterConsumptionRecord.scheme_id &&
+            waterConsumptionRecord.village_name &&
+            waterConsumptionRecord.esr_name
+          ) {
             // Create a scheme-like object for the dashboard URL generator
             const schemeForUrl = {
               scheme_id: waterConsumptionRecord.scheme_id,
-              scheme_name: waterConsumptionRecord.scheme_name || `Scheme ${waterConsumptionRecord.scheme_id}`,
+              scheme_name:
+                waterConsumptionRecord.scheme_name ||
+                `Scheme ${waterConsumptionRecord.scheme_id}`,
               region: waterConsumptionRecord.region,
               circle: waterConsumptionRecord.circle,
               division: waterConsumptionRecord.division,
               sub_division: waterConsumptionRecord.sub_division,
-              block: waterConsumptionRecord.block
+              block: waterConsumptionRecord.block,
             };
-            waterConsumptionRecord.dashboard_url = this.generateDashboardUrl(schemeForUrl);
+            waterConsumptionRecord.dashboard_url =
+              this.generateDashboardUrl(schemeForUrl);
           }
 
           // Try to update first, then insert if not found
@@ -5443,10 +5674,16 @@ export class PostgresStorage implements IStorage {
             .from(waterConsumption)
             .where(
               and(
-                eq(waterConsumption.scheme_id, waterConsumptionRecord.scheme_id!),
-                eq(waterConsumption.village_name, waterConsumptionRecord.village_name!),
-                eq(waterConsumption.esr_name, waterConsumptionRecord.esr_name!)
-              )
+                eq(
+                  waterConsumption.scheme_id,
+                  waterConsumptionRecord.scheme_id!,
+                ),
+                eq(
+                  waterConsumption.village_name,
+                  waterConsumptionRecord.village_name!,
+                ),
+                eq(waterConsumption.esr_name, waterConsumptionRecord.esr_name!),
+              ),
             )
             .limit(1);
 
@@ -5457,31 +5694,48 @@ export class PostgresStorage implements IStorage {
               .set(waterConsumptionRecord)
               .where(
                 and(
-                  eq(waterConsumption.scheme_id, waterConsumptionRecord.scheme_id!),
-                  eq(waterConsumption.village_name, waterConsumptionRecord.village_name!),
-                  eq(waterConsumption.esr_name, waterConsumptionRecord.esr_name!)
-                )
+                  eq(
+                    waterConsumption.scheme_id,
+                    waterConsumptionRecord.scheme_id!,
+                  ),
+                  eq(
+                    waterConsumption.village_name,
+                    waterConsumptionRecord.village_name!,
+                  ),
+                  eq(
+                    waterConsumption.esr_name,
+                    waterConsumptionRecord.esr_name!,
+                  ),
+                ),
               );
             updated++;
           } else {
             // Insert new record
-            await db.insert(waterConsumption).values(waterConsumptionRecord as InsertWaterConsumption);
+            await db
+              .insert(waterConsumption)
+              .values(waterConsumptionRecord as InsertWaterConsumption);
             inserted++;
           }
         } catch (recordError) {
           console.error(`Error processing row ${rowNumber}:`, recordError);
           errors.push(
             `Row ${rowNumber}: ${
-              recordError instanceof Error ? recordError.message : String(recordError)
-            }`
+              recordError instanceof Error
+                ? recordError.message
+                : String(recordError)
+            }`,
           );
         }
       }
 
-      console.log(`Water consumption import completed: ${inserted} inserted, ${updated} updated, ${errors.length} errors`);
+      console.log(
+        `Water consumption import completed: ${inserted} inserted, ${updated} updated, ${errors.length} errors`,
+      );
     } catch (error) {
       console.error("Error in water consumption CSV import:", error);
-      errors.push(`Import failed: ${error instanceof Error ? error.message : String(error)}`);
+      errors.push(
+        `Import failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
 
     return { inserted, updated, removed: 0, errors };
@@ -5503,7 +5757,7 @@ export class PostgresStorage implements IStorage {
   async getAllWaterConsumptionWithSchemeStatus(): Promise<any[]> {
     try {
       const db = await getDB();
-      
+
       // Use proper LEFT JOIN to get scheme status data
       const result = await db
         .select({
@@ -5536,26 +5790,32 @@ export class PostgresStorage implements IStorage {
           water_date_day5: waterConsumption.water_date_day5,
           water_date_day6: waterConsumption.water_date_day6,
           water_date_day7: waterConsumption.water_date_day7,
-          consistent_zero_consumption: waterConsumption.consistent_zero_consumption,
-          percentage_consumption_previous_day: waterConsumption.percentage_consumption_previous_day,
+          consistent_zero_consumption:
+            waterConsumption.consistent_zero_consumption,
+          percentage_consumption_previous_day:
+            waterConsumption.percentage_consumption_previous_day,
           dashboard_url: waterConsumption.dashboard_url,
           // Scheme status fields from the JOIN
           mjp_commissioned: schemeStatuses.mjp_commissioned,
           mjp_fully_completed: schemeStatuses.mjp_fully_completed,
-          fully_completion_scheme_status: schemeStatuses.fully_completion_scheme_status,
+          fully_completion_scheme_status:
+            schemeStatuses.fully_completion_scheme_status,
         })
         .from(waterConsumption)
         .leftJoin(
-          schemeStatuses, 
+          schemeStatuses,
           and(
             eq(schemeStatuses.scheme_id, waterConsumption.scheme_id),
-            eq(schemeStatuses.block, waterConsumption.block)
-          )
+            eq(schemeStatuses.block, waterConsumption.block),
+          ),
         );
-      
+
       return result;
     } catch (error) {
-      console.error("Error fetching water consumption data with scheme status:", error);
+      console.error(
+        "Error fetching water consumption data with scheme status:",
+        error,
+      );
       throw error;
     }
   }
@@ -5579,10 +5839,13 @@ export class PostgresStorage implements IStorage {
           ),
         )
         .limit(1);
-      
+
       return result[0] || null;
     } catch (error) {
-      console.error("Error fetching water consumption data by composite key:", error);
+      console.error(
+        "Error fetching water consumption data by composite key:",
+        error,
+      );
       throw error;
     }
   }
@@ -5607,11 +5870,11 @@ export class PostgresStorage implements IStorage {
           ),
         )
         .returning();
-      
+
       if (result.length === 0) {
         throw new Error("Water consumption data not found for update");
       }
-      
+
       return result[0];
     } catch (error) {
       console.error("Error updating water consumption data:", error);
@@ -5657,28 +5920,40 @@ export class PostgresStorage implements IStorage {
     try {
       const db = await getDB();
       const allData = await db.select().from(waterConsumption);
-      
+
       const totalESRs = allData.length;
-      const connectedESRs = allData.filter(record => record.flow_meter_connected).length;
-      const onlineESRs = allData.filter(record => record.online_status === "Online").length;
-      
+      const connectedESRs = allData.filter(
+        (record) => record.flow_meter_connected,
+      ).length;
+      const onlineESRs = allData.filter(
+        (record) => record.online_status === "Online",
+      ).length;
+
       // Group by region
-      const regionGroups = allData.reduce((acc, record) => {
-        const region = record.region || "Unknown";
-        if (!acc[region]) {
-          acc[region] = { total: 0, connected: 0, online: 0 };
-        }
-        acc[region].total++;
-        if (record.flow_meter_connected) acc[region].connected++;
-        if (record.online_status === "Online") acc[region].online++;
-        return acc;
-      }, {} as Record<string, { total: number; connected: number; online: number }>);
-      
-      const regionStats = Object.entries(regionGroups).map(([region, stats]) => ({
-        region,
-        ...stats,
-      }));
-      
+      const regionGroups = allData.reduce(
+        (acc, record) => {
+          const region = record.region || "Unknown";
+          if (!acc[region]) {
+            acc[region] = { total: 0, connected: 0, online: 0 };
+          }
+          acc[region].total++;
+          if (record.flow_meter_connected) acc[region].connected++;
+          if (record.online_status === "Online") acc[region].online++;
+          return acc;
+        },
+        {} as Record<
+          string,
+          { total: number; connected: number; online: number }
+        >,
+      );
+
+      const regionStats = Object.entries(regionGroups).map(
+        ([region, stats]) => ({
+          region,
+          ...stats,
+        }),
+      );
+
       return {
         totalESRs,
         connectedESRs,
@@ -5994,7 +6269,9 @@ export class PostgresStorage implements IStorage {
     return region;
   }
 
-  async batchUpsertRegions(regionsToUpsert: InsertRegion[]): Promise<{inserted: number, updated: number}> {
+  async batchUpsertRegions(
+    regionsToUpsert: InsertRegion[],
+  ): Promise<{ inserted: number; updated: number }> {
     if (regionsToUpsert.length === 0) {
       return { inserted: 0, updated: 0 };
     }
@@ -6021,7 +6298,8 @@ export class PostgresStorage implements IStorage {
               fully_completed_schemes: region.fully_completed_schemes,
               flow_meter_integrated: region.flow_meter_integrated,
               rca_integrated: region.rca_integrated,
-              pressure_transmitter_integrated: region.pressure_transmitter_integrated,
+              pressure_transmitter_integrated:
+                region.pressure_transmitter_integrated,
             },
           })
           .returning();
@@ -6429,22 +6707,24 @@ export class PostgresStorage implements IStorage {
     return undefined;
   }
 
-  async getSchemeBlockDashboards(schemeId: string): Promise<Array<{block: string, dashboard_url: string}>> {
+  async getSchemeBlockDashboards(
+    schemeId: string,
+  ): Promise<Array<{ block: string; dashboard_url: string }>> {
     const db = await this.ensureInitialized();
     const query = db
       .select({
         block: schemeStatuses.block,
-        dashboard_url: schemeStatuses.dashboard_url
+        dashboard_url: schemeStatuses.dashboard_url,
       })
       .from(schemeStatuses)
       .where(eq(schemeStatuses.scheme_id, schemeId));
 
     const result = await query;
     return result
-      .filter((item) => item.dashboard_url && item.dashboard_url.trim() !== '')
+      .filter((item) => item.dashboard_url && item.dashboard_url.trim() !== "")
       .map((item) => ({
-        block: item.block || 'Unknown Block',
-        dashboard_url: item.dashboard_url!
+        block: item.block || "Unknown Block",
+        dashboard_url: item.dashboard_url!,
       }));
   }
 
@@ -7096,7 +7376,9 @@ export class PostgresStorage implements IStorage {
     return result.count || 0;
   }
 
-  async batchUpsertSchemes(schemesToUpsert: InsertSchemeStatus[]): Promise<{inserted: number, updated: number}> {
+  async batchUpsertSchemes(
+    schemesToUpsert: InsertSchemeStatus[],
+  ): Promise<{ inserted: number; updated: number }> {
     if (schemesToUpsert.length === 0) {
       return { inserted: 0, updated: 0 };
     }
@@ -7110,7 +7392,7 @@ export class PostgresStorage implements IStorage {
       const batchSize = 100;
       for (let i = 0; i < schemesToUpsert.length; i += batchSize) {
         const batch = schemesToUpsert.slice(i, i + batchSize);
-        
+
         for (const scheme of batch) {
           // Generate dashboard URL
           const dashboardUrl = this.generateDashboardUrl(scheme);
@@ -7134,20 +7416,29 @@ export class PostgresStorage implements IStorage {
                   sub_division: schemeWithUrl.sub_division,
                   agency: schemeWithUrl.agency,
                   number_of_village: schemeWithUrl.number_of_village,
-                  total_villages_integrated: schemeWithUrl.total_villages_integrated,
-                  no_of_functional_village: schemeWithUrl.no_of_functional_village,
+                  total_villages_integrated:
+                    schemeWithUrl.total_villages_integrated,
+                  no_of_functional_village:
+                    schemeWithUrl.no_of_functional_village,
                   no_of_partial_village: schemeWithUrl.no_of_partial_village,
-                  no_of_non_functional_village: schemeWithUrl.no_of_non_functional_village,
-                  fully_completed_villages: schemeWithUrl.fully_completed_villages,
+                  no_of_non_functional_village:
+                    schemeWithUrl.no_of_non_functional_village,
+                  fully_completed_villages:
+                    schemeWithUrl.fully_completed_villages,
                   total_number_of_esr: schemeWithUrl.total_number_of_esr,
                   total_esr_integrated: schemeWithUrl.total_esr_integrated,
                   no_fully_completed_esr: schemeWithUrl.no_fully_completed_esr,
-                  balance_to_complete_esr: schemeWithUrl.balance_to_complete_esr,
+                  balance_to_complete_esr:
+                    schemeWithUrl.balance_to_complete_esr,
                   flow_meters_connected: schemeWithUrl.flow_meters_connected,
-                  pressure_transmitter_connected: schemeWithUrl.pressure_transmitter_connected,
-                  residual_chlorine_analyzer_connected: schemeWithUrl.residual_chlorine_analyzer_connected,
-                  scheme_functional_status: schemeWithUrl.scheme_functional_status,
-                  fully_completion_scheme_status: schemeWithUrl.fully_completion_scheme_status,
+                  pressure_transmitter_connected:
+                    schemeWithUrl.pressure_transmitter_connected,
+                  residual_chlorine_analyzer_connected:
+                    schemeWithUrl.residual_chlorine_analyzer_connected,
+                  scheme_functional_status:
+                    schemeWithUrl.scheme_functional_status,
+                  fully_completion_scheme_status:
+                    schemeWithUrl.fully_completion_scheme_status,
                   mjp_commissioned: schemeWithUrl.mjp_commissioned,
                   mjp_fully_completed: schemeWithUrl.mjp_fully_completed,
                   dashboard_url: schemeWithUrl.dashboard_url,
@@ -7297,21 +7588,31 @@ export class PostgresStorage implements IStorage {
     return result.length > 0 ? result[0] : undefined;
   }
 
-  async getWaterSchemeDataByScheme(schemeId: string, block?: string): Promise<WaterSchemeData[]> {
+  async getWaterSchemeDataByScheme(
+    schemeId: string,
+    block?: string,
+  ): Promise<WaterSchemeData[]> {
     await this.initialized;
     const db = await this.ensureInitialized();
 
     try {
-      console.log(`🔍 Fetching water scheme data for scheme: ${schemeId}, block: ${block || 'all blocks'}`);
-      
+      console.log(
+        `🔍 Fetching water scheme data for scheme: ${schemeId}, block: ${block || "all blocks"}`,
+      );
+
       let whereCondition = eq(waterSchemeData.scheme_id, schemeId);
       if (block) {
         whereCondition = and(whereCondition, eq(waterSchemeData.block, block));
       }
 
-      const results = await db.select().from(waterSchemeData).where(whereCondition);
-      console.log(`✅ Found ${results.length} water scheme data records for scheme ${schemeId}`);
-      
+      const results = await db
+        .select()
+        .from(waterSchemeData)
+        .where(whereCondition);
+      console.log(
+        `✅ Found ${results.length} water scheme data records for scheme ${schemeId}`,
+      );
+
       return results;
     } catch (error) {
       console.error("Error fetching water scheme data by scheme:", error);
@@ -10739,17 +11040,23 @@ export class PostgresStorage implements IStorage {
     }
   }
 
-  async getVillagesByScheme(schemeId: string, block?: string): Promise<Village[]> {
+  async getVillagesByScheme(
+    schemeId: string,
+    block?: string,
+  ): Promise<Village[]> {
     await this.initialized;
     const db = await this.ensureInitialized();
     try {
       let whereConditions = [eq(villages.scheme_id, schemeId)];
-      
+
       if (block && block !== "undefined") {
         whereConditions.push(eq(villages.block, block));
       }
-      
-      const result = await db.select().from(villages).where(and(...whereConditions));
+
+      const result = await db
+        .select()
+        .from(villages)
+        .where(and(...whereConditions));
       return result;
     } catch (error) {
       console.error("Error getting villages by scheme:", error);
@@ -10778,20 +11085,25 @@ export class PostgresStorage implements IStorage {
         .limit(1);
       return result[0];
     } catch (error) {
-      console.error(`Error getting village for ${schemeId}/${villageName}/${block}:`, error);
+      console.error(
+        `Error getting village for ${schemeId}/${villageName}/${block}:`,
+        error,
+      );
       throw error;
     }
   }
 
-  async insertOrUpdateVillage(data: InsertVillage): Promise<{ inserted: boolean; updated: boolean }> {
+  async insertOrUpdateVillage(
+    data: InsertVillage,
+  ): Promise<{ inserted: boolean; updated: boolean }> {
     await this.initialized;
     const db = await this.ensureInitialized();
     try {
       // Check if village already exists
       const existing = await this.getVillageByCompositeKey(
-        data.scheme_id || '',
-        data.village_name || '',
-        data.block || '',
+        data.scheme_id || "",
+        data.village_name || "",
+        data.block || "",
       );
 
       if (existing) {
@@ -10801,9 +11113,9 @@ export class PostgresStorage implements IStorage {
           .set(data)
           .where(
             and(
-              eq(villages.scheme_id, data.scheme_id || ''),
-              eq(villages.village_name, data.village_name || ''),
-              eq(villages.block, data.block || ''),
+              eq(villages.scheme_id, data.scheme_id || ""),
+              eq(villages.village_name, data.village_name || ""),
+              eq(villages.block, data.block || ""),
             ),
           );
         return { inserted: false, updated: true };
@@ -10835,11 +11147,16 @@ export class PostgresStorage implements IStorage {
   }
 
   // MQTT Topic Configuration operations
-  async createMqttTopicConfiguration(data: InsertMqttTopicConfiguration): Promise<MqttTopicConfiguration> {
+  async createMqttTopicConfiguration(
+    data: InsertMqttTopicConfiguration,
+  ): Promise<MqttTopicConfiguration> {
     await this.initialized;
     const db = await this.ensureInitialized();
     try {
-      const [newConfig] = await db.insert(mqttTopicConfigurations).values(data).returning();
+      const [newConfig] = await db
+        .insert(mqttTopicConfigurations)
+        .values(data)
+        .returning();
       return newConfig;
     } catch (error) {
       console.error("Error creating MQTT topic configuration:", error);
@@ -10851,7 +11168,10 @@ export class PostgresStorage implements IStorage {
     await this.initialized;
     const db = await this.ensureInitialized();
     try {
-      const configs = await db.select().from(mqttTopicConfigurations).orderBy(sql`submitted_at DESC`);
+      const configs = await db
+        .select()
+        .from(mqttTopicConfigurations)
+        .orderBy(sql`submitted_at DESC`);
       return configs;
     } catch (error) {
       console.error("Error fetching MQTT topic configurations:", error);
@@ -10859,11 +11179,16 @@ export class PostgresStorage implements IStorage {
     }
   }
 
-  async getMqttTopicConfigurationById(id: number): Promise<MqttTopicConfiguration | undefined> {
+  async getMqttTopicConfigurationById(
+    id: number,
+  ): Promise<MqttTopicConfiguration | undefined> {
     await this.initialized;
     const db = await this.ensureInitialized();
     try {
-      const [config] = await db.select().from(mqttTopicConfigurations).where(eq(mqttTopicConfigurations.id, id));
+      const [config] = await db
+        .select()
+        .from(mqttTopicConfigurations)
+        .where(eq(mqttTopicConfigurations.id, id));
       return config;
     } catch (error) {
       console.error("Error fetching MQTT topic configuration by ID:", error);

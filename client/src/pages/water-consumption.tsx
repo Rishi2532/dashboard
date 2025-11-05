@@ -177,53 +177,73 @@ const WaterConsumptionPage: React.FC = () => {
   useEffect(() => {
     const handleChatbotRegionFilter = (event: CustomEvent) => {
       const { region } = event.detail;
-      console.log("Water Consumption page received chatbot region filter:", region);
+      console.log(
+        "Water Consumption page received chatbot region filter:",
+        region,
+      );
       setSelectedRegion(region);
     };
 
     const handleChatbotExcelExport = (event: CustomEvent) => {
       const { region, pageType } = event.detail;
-      console.log("Water Consumption page received excel export command:", { region, pageType });
-      
+      console.log("Water Consumption page received excel export command:", {
+        region,
+        pageType,
+      });
+
       // Only respond if this is the right page type
-      if (pageType === 'water-consumption') {
+      if (pageType === "water-consumption") {
         // Wait for data to be filtered properly
         setTimeout(() => {
           // Get current globally filtered data using the same logic as the component
-          const currentData = allWaterConsumptionData.filter(record => {
+          const currentData = allWaterConsumptionData.filter((record) => {
             // Apply region filter
             if (selectedRegion !== "all") {
               if (record.region !== selectedRegion) return false;
             }
-            
+
             // Apply search term filter
             if (searchTerm.trim()) {
               const searchLower = searchTerm.toLowerCase().trim();
-              const matchesSearch = record.scheme_id?.toLowerCase().includes(searchLower) ||
-                                   record.scheme_name?.toLowerCase().includes(searchLower) ||
-                                   record.village_name?.toLowerCase().includes(searchLower) ||
-                                   record.esr_name?.toLowerCase().includes(searchLower) ||
-                                   record.region?.toLowerCase().includes(searchLower);
+              const matchesSearch =
+                record.scheme_id?.toLowerCase().includes(searchLower) ||
+                record.scheme_name?.toLowerCase().includes(searchLower) ||
+                record.village_name?.toLowerCase().includes(searchLower) ||
+                record.esr_name?.toLowerCase().includes(searchLower) ||
+                record.region?.toLowerCase().includes(searchLower);
               if (!matchesSearch) return false;
             }
-            
+
             return true;
           });
-          
+
           if (currentData.length > 0) {
             const filename = `Water_Consumption_${selectedRegion}_${currentFilter}_${new Date().toISOString().split("T")[0]}`;
             exportToExcel(currentData, filename);
-            console.log("Excel export triggered for Water Consumption data with", currentData.length, "records");
+            console.log(
+              "Excel export triggered for Water Consumption data with",
+              currentData.length,
+              "records",
+            );
           } else {
-            console.log("No water consumption data available for export for region:", selectedRegion);
+            console.log(
+              "No water consumption data available for export for region:",
+              selectedRegion,
+            );
           }
         }, 1500);
       }
     };
 
-    window.addEventListener('chatbot-region-filter', handleChatbotRegionFilter as EventListener);
-    window.addEventListener('chatbot-export-excel', handleChatbotExcelExport as EventListener);
-    
+    window.addEventListener(
+      "chatbot-region-filter",
+      handleChatbotRegionFilter as EventListener,
+    );
+    window.addEventListener(
+      "chatbot-export-excel",
+      handleChatbotExcelExport as EventListener,
+    );
+
     // Expose export function globally for chatbot
     (window as any).triggerDashboardExport = () => {
       return new Promise<void>((resolve) => {
@@ -234,9 +254,16 @@ const WaterConsumptionPage: React.FC = () => {
           // Apply the current filter logic
           switch (currentFilter) {
             case "connected":
-              return record.flow_meter_connected === true || record.flow_meter_connected === "Connected";
+              return (
+                record.flow_meter_connected === true ||
+                record.flow_meter_connected === "Connected"
+              );
             case "not_connected":
-              return record.flow_meter_connected === false || record.flow_meter_connected === "Not Connected" || !record.flow_meter_connected;
+              return (
+                record.flow_meter_connected === false ||
+                record.flow_meter_connected === "Not Connected" ||
+                !record.flow_meter_connected
+              );
             case "zero_consumption":
               return latestConsumption === null || latestConsumption === 0;
             case "has_water_latest":
@@ -245,17 +272,23 @@ const WaterConsumptionPage: React.FC = () => {
               return true;
           }
         });
-        const filename = `water_consumption_${selectedRegion !== 'all' ? selectedRegion : 'all_regions'}_${new Date().toISOString().split('T')[0]}`;
+        const filename = `water_consumption_${selectedRegion !== "all" ? selectedRegion : "all_regions"}_${new Date().toISOString().split("T")[0]}`;
         exportToExcel(filteredData, filename);
         // Small delay to ensure export starts
         setTimeout(resolve, 100);
       });
     };
-    
+
     return () => {
-      window.removeEventListener('chatbot-region-filter', handleChatbotRegionFilter as EventListener);
-      window.removeEventListener('chatbot-export-excel', handleChatbotExcelExport as EventListener);
-      
+      window.removeEventListener(
+        "chatbot-region-filter",
+        handleChatbotRegionFilter as EventListener,
+      );
+      window.removeEventListener(
+        "chatbot-export-excel",
+        handleChatbotExcelExport as EventListener,
+      );
+
       // Clean up global export function
       if ((window as any).triggerDashboardExport) {
         (window as any).triggerDashboardExport = undefined;
@@ -762,7 +795,10 @@ const WaterConsumptionPage: React.FC = () => {
   };
 
   // Export to Excel function
-  const exportToExcel = async (data: WaterConsumptionRecord[], filename: string) => {
+  const exportToExcel = async (
+    data: WaterConsumptionRecord[],
+    filename: string,
+  ) => {
     try {
       const exportData = data.map((record) => ({
         Region: record.region || "",
@@ -796,7 +832,8 @@ const WaterConsumptionPage: React.FC = () => {
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet("Water Consumption Data");
       // Add header row
-      const headerKeys = exportData.length > 0 ? Object.keys(exportData[0]) : [];
+      const headerKeys =
+        exportData.length > 0 ? Object.keys(exportData[0]) : [];
       worksheet.addRow(headerKeys);
       // Add data rows
       exportData.forEach((row) => {
@@ -1013,11 +1050,11 @@ const WaterConsumptionPage: React.FC = () => {
     // Define the regional hierarchy order as requested
     const regionOrder = [
       "Amravati",
-      "Nashik", 
+      "Nashik",
       "Nagpur",
       "Chhatrapati Sambhajinagar",
       "Pune",
-      "Konkan"
+      "Konkan",
     ];
 
     return Object.entries(summary)
@@ -1546,7 +1583,10 @@ const WaterConsumptionPage: React.FC = () => {
                 <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-200">
                   <h3 className="text-lg font-semibold text-blue-800 mb-3 flex items-center">
                     <BarChart3 className="mr-2 h-5 w-5" />
-                    Regional Summary - {currentFilter === "all" ? "All ESR Locations" : getFilterDisplayName(currentFilter)}
+                    Regional Summary -{" "}
+                    {currentFilter === "all"
+                      ? "All ESR Locations"
+                      : getFilterDisplayName(currentFilter)}
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
                     {regionalSummary.map(({ region, count }) => (

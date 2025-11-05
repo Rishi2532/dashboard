@@ -11,7 +11,10 @@ const storage = new PostgresStorage();
 const upload = multer({
   dest: "uploads/",
   fileFilter: (req, file, cb) => {
-    if (file.mimetype === "text/csv" || path.extname(file.originalname) === ".csv") {
+    if (
+      file.mimetype === "text/csv" ||
+      path.extname(file.originalname) === ".csv"
+    ) {
       cb(null, true);
     } else {
       cb(new Error("Only CSV files are allowed"));
@@ -22,7 +25,8 @@ const upload = multer({
 // Get all water consumption data with scheme status information
 router.get("/", async (req, res) => {
   try {
-    const waterConsumptionData = await storage.getAllWaterConsumptionWithSchemeStatus();
+    const waterConsumptionData =
+      await storage.getAllWaterConsumptionWithSchemeStatus();
     res.json(waterConsumptionData);
   } catch (error) {
     console.error("Error fetching water consumption data:", error);
@@ -37,16 +41,19 @@ router.get("/", async (req, res) => {
 router.get("/:schemeId/:villageName/:esrName", async (req, res) => {
   try {
     const { schemeId, villageName, esrName } = req.params;
-    const waterConsumptionData = await storage.getWaterConsumptionByCompositeKey(
-      schemeId,
-      villageName,
-      esrName,
-    );
-    
+    const waterConsumptionData =
+      await storage.getWaterConsumptionByCompositeKey(
+        schemeId,
+        villageName,
+        esrName,
+      );
+
     if (!waterConsumptionData) {
-      return res.status(404).json({ error: "Water consumption data not found" });
+      return res
+        .status(404)
+        .json({ error: "Water consumption data not found" });
     }
-    
+
     res.json(waterConsumptionData);
   } catch (error) {
     console.error("Error fetching water consumption data:", error);
@@ -116,30 +123,32 @@ router.post("/import-csv", upload.single("file"), async (req, res) => {
 
   try {
     console.log(`Processing CSV file: ${req.file.originalname}`);
-    
+
     // Read CSV file as Buffer
     const csvBuffer = fs.readFileSync(csvFilePath);
-    
+
     // Extract column mappings and other parameters from request body
-    const columnMappings = req.body.columnMappings ? JSON.parse(req.body.columnMappings) : {};
+    const columnMappings = req.body.columnMappings
+      ? JSON.parse(req.body.columnMappings)
+      : {};
     const delimiter = req.body.delimiter || ",";
     const hasHeader = req.body.hasHeader === "true";
-    
+
     console.log("Column mappings:", columnMappings);
     console.log("Delimiter:", delimiter);
     console.log("Has header:", hasHeader);
-    
+
     // Parse and import the CSV data with column mappings
     const result = await storage.importWaterConsumptionFromCSVWithMapping(
-      csvBuffer, 
-      columnMappings, 
-      delimiter, 
-      hasHeader
+      csvBuffer,
+      columnMappings,
+      delimiter,
+      hasHeader,
     );
-    
+
     // Clean up uploaded file
     fs.unlinkSync(csvFilePath);
-    
+
     res.json({
       message: "CSV data imported successfully",
       updatedCount: result.inserted + result.updated,
@@ -149,12 +158,12 @@ router.post("/import-csv", upload.single("file"), async (req, res) => {
     });
   } catch (error) {
     console.error("Error importing CSV:", error);
-    
+
     // Clean up uploaded file in case of error
     if (fs.existsSync(csvFilePath)) {
       fs.unlinkSync(csvFilePath);
     }
-    
+
     res.status(500).json({
       error: "Failed to import CSV data",
       message: error instanceof Error ? error.message : String(error),
