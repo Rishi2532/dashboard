@@ -2050,11 +2050,83 @@ export async function generateProfessionalSchemePDF(
     },
   ]);
 
+  // Helper function to intelligently parse ESR names
+  function parseESRName(esrName: string): { baseName: string; outlet: string } {
+    const trimmed = esrName.trim();
+    
+    const outletPatterns = [
+      /\s+Outlet[-\s]+\d+[-\s]*P?\d*/i,
+      /\s+Outlet[-\s]+[A-Z]\d*/i,
+      /[-\s]+P\d+$/i,
+      /[-\s]+[A-Z]\d+$/,
+    ];
+    
+    for (const pattern of outletPatterns) {
+      const match = trimmed.match(pattern);
+      if (match) {
+        const baseName = trimmed.substring(0, match.index).trim();
+        const outlet = match[0].trim().replace(/^[-\s]+/, '');
+        return { baseName, outlet };
+      }
+    }
+    
+    return { baseName: trimmed, outlet: '' };
+  }
+
+  // Group ESRs by village and base ESR name for cell merging
+  interface ProcessedESR {
+    esr: ESRData;
+    baseName: string;
+    outlet: string;
+  }
+
+  interface ESRGroup {
+    baseName: string;
+    outlets: ProcessedESR[];
+  }
+
+  interface VillageGroup {
+    village: VillageData;
+    esrGroups: ESRGroup[];
+    totalESRCount: number;
+  }
+
+  const villageGroups: VillageGroup[] = villagesData.map(village => {
+    const processedESRs: ProcessedESR[] = village.esrs.map(esr => {
+      const parsed = parseESRName(esr.esr_name);
+      return {
+        esr,
+        baseName: parsed.baseName,
+        outlet: parsed.outlet || esr.esr_name,
+      };
+    });
+
+    const esrMap = new Map<string, ProcessedESR[]>();
+    processedESRs.forEach(pEsr => {
+      if (!esrMap.has(pEsr.baseName)) {
+        esrMap.set(pEsr.baseName, []);
+      }
+      esrMap.get(pEsr.baseName)!.push(pEsr);
+    });
+
+    const esrGroups: ESRGroup[] = Array.from(esrMap.entries()).map(([baseName, outlets]) => ({
+      baseName,
+      outlets,
+    }));
+
+    return {
+      village,
+      esrGroups,
+      totalESRCount: village.esrs.length,
+    };
+  });
+
   let srNo = 1;
-  villagesData.forEach((village, vIndex) => {
+  villageGroups.forEach((villageGroup) => {
+    const { village, esrGroups, totalESRCount } = villageGroup;
     const rowColor = srNo % 2 === 0 ? "#ffffff" : "#f8fafc";
 
-    if (village.esrs.length === 0) {
+    if (totalESRCount === 0) {
       detailedTableBody.push([
         {
           text: srNo.toString(),
@@ -2133,104 +2205,123 @@ export async function generateProfessionalSchemePDF(
       ]);
       srNo++;
     } else {
-      village.esrs.forEach((esr, esrIndex) => {
-        const esrRowColor = srNo % 2 === 0 ? "#ffffff" : "#f8fafc";
+      let isFirstRowOfVillage = true;
+      
+      esrGroups.forEach((esrGroup, groupIndex) => {
+        const { baseName, outlets } = esrGroup;
+        
+        outlets.forEach((processedESR, outletIndex) => {
+          const { esr, outlet } = processedESR;
+          const esrRowColor = srNo % 2 === 0 ? "#ffffff" : "#f8fafc";
 
-        // Extract ESR base name and outlet info
-        const esrBaseName = esr.esr_name.split(/[\s-]+/)[0] || esr.esr_name;
-        const esrOutletInfo = esr.esr_name;
+          const flowMeterStatus =
+            esr.flow_meter_connected === "Connected" ? "Connected" : "Not";
+          const chlorineStatus =
+            esr.chlorine_connected === "Connected" ? "Connected" : "Not";
+          const pressureStatus =
+            esr.pressure_connected === "Connected" ? "Connected" : "Not";
 
-        // Determine connectivity status from communication_status table
-        const flowMeterStatus =
-          esr.flow_meter_connected === "Connected" ? "Connected" : "Not";
-        const chlorineStatus =
-          esr.chlorine_connected === "Connected" ? "Connected" : "Not";
-        const pressureStatus =
-          esr.pressure_connected === "Connected" ? "Connected" : "Not";
+          const flowValue = esr.flow_rate_m3 || "--";
+          const chlorineValue = esr.chlorine.value_7 || "--";
+          const pressureValue = esr.pressure.value_7 || "--";
+          const timeDuration = esr.time_duration || "0";
 
-        // Get values
-        const flowValue = esr.flow_rate_m3 || "--";
-        const chlorineValue = esr.chlorine.value_7 || "--";
-        const pressureValue = esr.pressure.value_7 || "--";
-        const timeDuration = esr.time_duration || "0";
+          const row: any[] = [
+            {
+              text: srNo.toString(),
+              alignment: "center",
+              fontSize: 8,
+              fillColor: esrRowColor,
+              margin: [5, 5, 5, 5],
+            },
+          ];
 
-        detailedTableBody.push([
-          {
-            text: srNo.toString(),
-            alignment: "center",
-            fontSize: 8,
-            fillColor: esrRowColor,
-            margin: [5, 5, 5, 5],
-          },
-          {
-            text: esrIndex === 0 ? village.village_name : "",
-            fontSize: 8,
-            fillColor: esrRowColor,
-            margin: [5, 5, 5, 5],
-          },
-          {
-            text: esrBaseName,
-            fontSize: 7,
-            fillColor: esrRowColor,
-            margin: [5, 5, 5, 5],
-          },
-          {
-            text: esrOutletInfo,
-            fontSize: 7,
-            fillColor: esrRowColor,
-            margin: [5, 5, 5, 5],
-          },
-          {
-            text: flowMeterStatus,
-            alignment: "center",
-            fontSize: 7,
-            fillColor: esrRowColor,
-            margin: [5, 5, 5, 5],
-          },
-          {
-            text: chlorineStatus,
-            alignment: "center",
-            fontSize: 7,
-            fillColor: esrRowColor,
-            margin: [5, 5, 5, 5],
-          },
-          {
-            text: pressureStatus,
-            alignment: "center",
-            fontSize: 7,
-            fillColor: esrRowColor,
-            margin: [5, 5, 5, 5],
-          },
-          {
-            text: flowValue,
-            alignment: "center",
-            fontSize: 7,
-            fillColor: esrRowColor,
-            margin: [5, 5, 5, 5],
-          },
-          {
-            text: chlorineValue,
-            alignment: "center",
-            fontSize: 7,
-            fillColor: esrRowColor,
-            margin: [5, 5, 5, 5],
-          },
-          {
-            text: pressureValue,
-            alignment: "center",
-            fontSize: 7,
-            fillColor: esrRowColor,
-            margin: [5, 5, 5, 5],
-          },
-          {
-            text: timeDuration,
-            alignment: "center",
-            fontSize: 7,
-            fillColor: esrRowColor,
-            margin: [5, 5, 5, 5],
-          },
-        ]);
-        srNo++;
+          if (isFirstRowOfVillage) {
+            row.push({
+              text: village.village_name,
+              fontSize: 8,
+              fillColor: esrRowColor,
+              margin: [5, 5, 5, 5],
+              rowSpan: totalESRCount,
+            });
+            isFirstRowOfVillage = false;
+          } else {
+            row.push({});
+          }
+
+          if (outletIndex === 0) {
+            row.push({
+              text: baseName,
+              fontSize: 7,
+              fillColor: esrRowColor,
+              margin: [5, 5, 5, 5],
+              rowSpan: outlets.length,
+            });
+          } else {
+            row.push({});
+          }
+
+          row.push(
+            {
+              text: outlet,
+              fontSize: 7,
+              fillColor: esrRowColor,
+              margin: [5, 5, 5, 5],
+            },
+            {
+              text: flowMeterStatus,
+              alignment: "center",
+              fontSize: 7,
+              fillColor: esrRowColor,
+              margin: [5, 5, 5, 5],
+            },
+            {
+              text: chlorineStatus,
+              alignment: "center",
+              fontSize: 7,
+              fillColor: esrRowColor,
+              margin: [5, 5, 5, 5],
+            },
+            {
+              text: pressureStatus,
+              alignment: "center",
+              fontSize: 7,
+              fillColor: esrRowColor,
+              margin: [5, 5, 5, 5],
+            },
+            {
+              text: flowValue,
+              alignment: "center",
+              fontSize: 7,
+              fillColor: esrRowColor,
+              margin: [5, 5, 5, 5],
+            },
+            {
+              text: chlorineValue,
+              alignment: "center",
+              fontSize: 7,
+              fillColor: esrRowColor,
+              margin: [5, 5, 5, 5],
+            },
+            {
+              text: pressureValue,
+              alignment: "center",
+              fontSize: 7,
+              fillColor: esrRowColor,
+              margin: [5, 5, 5, 5],
+            },
+            {
+              text: timeDuration,
+              alignment: "center",
+              fontSize: 7,
+              fillColor: esrRowColor,
+              margin: [5, 5, 5, 5],
+            },
+          );
+
+          detailedTableBody.push(row);
+          srNo++;
+        });
       });
     }
   });
