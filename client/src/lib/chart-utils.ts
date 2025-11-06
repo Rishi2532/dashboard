@@ -34,6 +34,114 @@ function formatDate(dateStr: string | null | undefined): string {
   }
 }
 
+// Generate complete date labels for all 7 days, calculating missing dates
+function generateDateLabels(dates: {
+  date1?: string | null;
+  date2?: string | null;
+  date3?: string | null;
+  date4?: string | null;
+  date5?: string | null;
+  date6?: string | null;
+  date7?: string | null;
+}): string[] {
+  const labels: string[] = [];
+  
+  // Find the first valid date to use as reference
+  let referenceDate: Date | null = null;
+  let referenceDayIndex = -1;
+  
+  for (let i = 1; i <= 7; i++) {
+    const dateKey = `date${i}` as keyof typeof dates;
+    if (dates[dateKey]) {
+      try {
+        referenceDate = new Date(dates[dateKey]!);
+        referenceDayIndex = i - 1;
+        break;
+      } catch {
+        continue;
+      }
+    }
+  }
+  
+  // If we found a reference date, calculate all 7 dates
+  if (referenceDate && referenceDayIndex >= 0) {
+    // Calculate the date for day 1 by subtracting days from reference
+    const day1Date = new Date(referenceDate);
+    day1Date.setDate(day1Date.getDate() - referenceDayIndex);
+    
+    // Generate all 7 dates starting from day 1
+    for (let i = 0; i < 7; i++) {
+      const currentDate = new Date(day1Date);
+      currentDate.setDate(currentDate.getDate() + i);
+      labels.push(
+        currentDate.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })
+      );
+    }
+  } else {
+    // Fallback: try to use whatever dates we have, fill rest with Day X
+    for (let i = 1; i <= 7; i++) {
+      const dateKey = `date${i}` as keyof typeof dates;
+      labels.push(formatDate(dates[dateKey]) || `Day ${i}`);
+    }
+  }
+  
+  return labels;
+}
+
+// Generate complete date labels for chlorine/pressure data (uses date_1, date_2 naming)
+function generateDateLabelsUnderscore(dates: {
+  date_1?: string | null;
+  date_2?: string | null;
+  date_3?: string | null;
+  date_4?: string | null;
+  date_5?: string | null;
+  date_6?: string | null;
+  date_7?: string | null;
+}): string[] {
+  const labels: string[] = [];
+  
+  // Find the first valid date to use as reference
+  let referenceDate: Date | null = null;
+  let referenceDayIndex = -1;
+  
+  for (let i = 1; i <= 7; i++) {
+    const dateKey = `date_${i}` as keyof typeof dates;
+    if (dates[dateKey]) {
+      try {
+        referenceDate = new Date(dates[dateKey]!);
+        referenceDayIndex = i - 1;
+        break;
+      } catch {
+        continue;
+      }
+    }
+  }
+  
+  // If we found a reference date, calculate all 7 dates
+  if (referenceDate && referenceDayIndex >= 0) {
+    // Calculate the date for day 1 by subtracting days from reference
+    const day1Date = new Date(referenceDate);
+    day1Date.setDate(day1Date.getDate() - referenceDayIndex);
+    
+    // Generate all 7 dates starting from day 1
+    for (let i = 0; i < 7; i++) {
+      const currentDate = new Date(day1Date);
+      currentDate.setDate(currentDate.getDate() + i);
+      labels.push(
+        currentDate.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })
+      );
+    }
+  } else {
+    // Fallback: try to use whatever dates we have, fill rest with Day X
+    for (let i = 1; i <= 7; i++) {
+      const dateKey = `date_${i}` as keyof typeof dates;
+      labels.push(formatDate(dates[dateKey]) || `Day ${i}`);
+    }
+  }
+  
+  return labels;
+}
+
 // Generate bar chart for water consumption (7 days) with avg/min/max
 export async function generateWaterConsumptionChart(
   data: {
@@ -77,16 +185,8 @@ export async function generateWaterConsumptionChart(
 
     const stats = calculateStats(values);
 
-    // Create labels using actual dates from database if available
-    const labels = [
-      formatDate(data.date1) || "Day 1",
-      formatDate(data.date2) || "Day 2",
-      formatDate(data.date3) || "Day 3",
-      formatDate(data.date4) || "Day 4",
-      formatDate(data.date5) || "Day 5",
-      formatDate(data.date6) || "Day 6",
-      formatDate(data.date7) || "Day 7",
-    ];
+    // Create labels using actual dates from database, calculating missing dates
+    const labels = generateDateLabels(data);
 
     const chart = new Chart(ctx, {
       type: "bar",
@@ -197,16 +297,8 @@ export async function generateLPCDChart(
     );
     const borderColors = values.map((v) => (v >= 55 ? "#059669" : "#dc2626"));
 
-    // Create labels using actual dates from database if available
-    const labels = [
-      formatDate(data.date1) || "Day 1",
-      formatDate(data.date2) || "Day 2",
-      formatDate(data.date3) || "Day 3",
-      formatDate(data.date4) || "Day 4",
-      formatDate(data.date5) || "Day 5",
-      formatDate(data.date6) || "Day 6",
-      formatDate(data.date7) || "Day 7",
-    ];
+    // Create labels using actual dates from database, calculating missing dates
+    const labels = generateDateLabels(data);
 
     const chart = new Chart(ctx, {
       type: "bar",
@@ -311,16 +403,8 @@ export async function generateChlorineChart(
 
     const stats = calculateStats(values);
 
-    // Create labels using actual dates from database if available
-    const labels = [
-      formatDate(data.date_1) || "Day 1",
-      formatDate(data.date_2) || "Day 2",
-      formatDate(data.date_3) || "Day 3",
-      formatDate(data.date_4) || "Day 4",
-      formatDate(data.date_5) || "Day 5",
-      formatDate(data.date_6) || "Day 6",
-      formatDate(data.date_7) || "Day 7",
-    ];
+    // Create labels using actual dates from database, calculating missing dates
+    const labels = generateDateLabelsUnderscore(data);
 
     const chart = new Chart(ctx, {
       type: "line",
@@ -436,16 +520,8 @@ export async function generatePressureChart(
 
     const stats = calculateStats(values);
 
-    // Create labels using actual dates from database if available
-    const labels = [
-      formatDate(data.date_1) || "Day 1",
-      formatDate(data.date_2) || "Day 2",
-      formatDate(data.date_3) || "Day 3",
-      formatDate(data.date_4) || "Day 4",
-      formatDate(data.date_5) || "Day 5",
-      formatDate(data.date_6) || "Day 6",
-      formatDate(data.date_7) || "Day 7",
-    ];
+    // Create labels using actual dates from database, calculating missing dates
+    const labels = generateDateLabelsUnderscore(data);
 
     const chart = new Chart(ctx, {
       type: "line",
