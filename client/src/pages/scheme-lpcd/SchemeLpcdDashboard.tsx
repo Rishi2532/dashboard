@@ -1173,7 +1173,10 @@ const SchemeLpcdDashboard = () => {
     // Create a map to track unique schemes by scheme name only
     const uniqueSchemes = new Map();
 
-    allSchemeLpcdData.forEach((scheme) => {
+    // Use globally filtered schemes to apply all active filters
+    const globallyFilteredData = getGloballyFilteredSchemes();
+
+    globallyFilteredData.forEach((scheme) => {
       const uniqueKey = scheme.scheme_name;
 
       // Only count each unique scheme name once
