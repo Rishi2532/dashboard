@@ -1724,14 +1724,7 @@ export async function generateProfessionalSchemePDF(
                 // Droplet indicator pointing to the LPCD range
                 {
                   canvas: [
-                    {
-                      type: "ellipse",
-                      x: 105,
-                      y: 10,
-                      r1: 6,
-                      r2: 8,
-                      color: "#1e40af",
-                    },
+                    {},
                     {
                       type: "polyline",
                       lineWidth: 0,
@@ -1741,7 +1734,7 @@ export async function generateProfessionalSchemePDF(
                         { x: 99, y: 10 },
                         { x: 111, y: 10 },
                       ],
-                      color: "#1e40af",
+                      color: "black",
                     },
                   ],
                   margin: [0, -2, 0, 0],
@@ -2069,24 +2062,24 @@ export async function generateProfessionalSchemePDF(
   // Helper function to intelligently parse ESR names
   function parseESRName(esrName: string): { baseName: string; outlet: string } {
     const trimmed = esrName.trim();
-    
+
     const outletPatterns = [
       /[-\s]+Outlet[-\s]+\d+[-\s]*P?\d*/i,
       /[-\s]+Outlet[-\s]+[A-Z]\d*/i,
       /[-\s]+P\d+$/i,
       /[-\s]+[A-Z]\d+$/,
     ];
-    
+
     for (const pattern of outletPatterns) {
       const match = trimmed.match(pattern);
       if (match) {
         const baseName = trimmed.substring(0, match.index).trim();
-        const outlet = match[0].trim().replace(/^[-\s]+/, '');
+        const outlet = match[0].trim().replace(/^[-\s]+/, "");
         return { baseName, outlet };
       }
     }
-    
-    return { baseName: trimmed, outlet: '' };
+
+    return { baseName: trimmed, outlet: "" };
   }
 
   // Group ESRs by village and base ESR name for cell merging
@@ -2107,8 +2100,8 @@ export async function generateProfessionalSchemePDF(
     totalESRCount: number;
   }
 
-  const villageGroups: VillageGroup[] = villagesData.map(village => {
-    const processedESRs: ProcessedESR[] = village.esrs.map(esr => {
+  const villageGroups: VillageGroup[] = villagesData.map((village) => {
+    const processedESRs: ProcessedESR[] = village.esrs.map((esr) => {
       const parsed = parseESRName(esr.esr_name);
       return {
         esr,
@@ -2118,17 +2111,19 @@ export async function generateProfessionalSchemePDF(
     });
 
     const esrMap = new Map<string, ProcessedESR[]>();
-    processedESRs.forEach(pEsr => {
+    processedESRs.forEach((pEsr) => {
       if (!esrMap.has(pEsr.baseName)) {
         esrMap.set(pEsr.baseName, []);
       }
       esrMap.get(pEsr.baseName)!.push(pEsr);
     });
 
-    const esrGroups: ESRGroup[] = Array.from(esrMap.entries()).map(([baseName, outlets]) => ({
-      baseName,
-      outlets,
-    }));
+    const esrGroups: ESRGroup[] = Array.from(esrMap.entries()).map(
+      ([baseName, outlets]) => ({
+        baseName,
+        outlets,
+      }),
+    );
 
     return {
       village,
@@ -2222,10 +2217,10 @@ export async function generateProfessionalSchemePDF(
       villageSerialNo++;
     } else {
       let isFirstRowOfVillage = true;
-      
+
       esrGroups.forEach((esrGroup, groupIndex) => {
         const { baseName, outlets } = esrGroup;
-        
+
         outlets.forEach((processedESR, outletIndex) => {
           const { esr, outlet } = processedESR;
           const esrRowColor = villageSerialNo % 2 === 0 ? "#ffffff" : "#f8fafc";
@@ -2600,9 +2595,13 @@ export async function generateProfessionalSchemePDF(
           ].filter((v) => v > 0);
 
           const waterConsumptionPeak =
-            waterConsumptionValues.length > 0 ? Math.max(...waterConsumptionValues) : 0;
+            waterConsumptionValues.length > 0
+              ? Math.max(...waterConsumptionValues)
+              : 0;
           const waterConsumptionMin =
-            waterConsumptionValues.length > 0 ? Math.min(...waterConsumptionValues) : 0;
+            waterConsumptionValues.length > 0
+              ? Math.min(...waterConsumptionValues)
+              : 0;
           const waterConsumptionAvg =
             waterConsumptionValues.length > 0
               ? waterConsumptionValues.reduce((a, b) => a + b, 0) /
