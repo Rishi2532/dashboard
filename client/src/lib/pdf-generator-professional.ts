@@ -1044,12 +1044,18 @@ async function generateD3Chart(
 }
 
 // Function to calculate triangle position based on weekly LPCD average
+// The LPCD distribution table is 40% of page width (535 * 0.4 = 214 points)
+// with 5 equal columns (20% each), so each column is 42.8 points wide
 function calculateTrianglePosition(weeklyAvgLpcd: number): number {
-  if (weeklyAvgLpcd < 25) return 30; // Position for <25 range
-  if (weeklyAvgLpcd < 40) return 90; // Position for 25-40 range
-  if (weeklyAvgLpcd < 55) return 150; // Position for 40-55 range
-  if (weeklyAvgLpcd < 80) return 210; // Position for 55-80 range
-  return 270; // Position for >80 range
+  const tableWidth = 214; // 40% of 535 page width
+  const columnWidth = tableWidth / 5; // 42.8 points per column
+  
+  // Return the center position of each range
+  if (weeklyAvgLpcd < 25) return columnWidth * 0.5; // Center of range 1: ~21.4
+  if (weeklyAvgLpcd < 40) return columnWidth * 1.5; // Center of range 2: ~64.2
+  if (weeklyAvgLpcd < 55) return columnWidth * 2.5; // Center of range 3: ~107.0
+  if (weeklyAvgLpcd < 80) return columnWidth * 3.5; // Center of range 4: ~149.8
+  return columnWidth * 4.5; // Center of range 5: ~192.6
 }
 
 // Get yesterday's date in DD/MM/YYYY format
