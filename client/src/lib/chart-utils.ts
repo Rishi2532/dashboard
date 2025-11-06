@@ -45,11 +45,11 @@ function generateDateLabels(dates: {
   date7?: string | null;
 }): string[] {
   const labels: string[] = [];
-  
+
   // Find the first valid date to use as reference
   let referenceDate: Date | null = null;
   let referenceDayIndex = -1;
-  
+
   for (let i = 1; i <= 7; i++) {
     const dateKey = `date${i}` as keyof typeof dates;
     if (dates[dateKey]) {
@@ -62,19 +62,22 @@ function generateDateLabels(dates: {
       }
     }
   }
-  
+
   // If we found a reference date, calculate all 7 dates
   if (referenceDate && referenceDayIndex >= 0) {
     // Calculate the date for day 1 by subtracting days from reference
     const day1Date = new Date(referenceDate);
     day1Date.setDate(day1Date.getDate() - referenceDayIndex);
-    
+
     // Generate all 7 dates starting from day 1
     for (let i = 0; i < 7; i++) {
       const currentDate = new Date(day1Date);
       currentDate.setDate(currentDate.getDate() + i);
       labels.push(
-        currentDate.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })
+        currentDate.toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+        }),
       );
     }
   } else {
@@ -84,7 +87,7 @@ function generateDateLabels(dates: {
       labels.push(formatDate(dates[dateKey]) || `Day ${i}`);
     }
   }
-  
+
   return labels;
 }
 
@@ -99,11 +102,11 @@ function generateDateLabelsUnderscore(dates: {
   date_7?: string | null;
 }): string[] {
   const labels: string[] = [];
-  
+
   // Find the first valid date to use as reference
   let referenceDate: Date | null = null;
   let referenceDayIndex = -1;
-  
+
   for (let i = 1; i <= 7; i++) {
     const dateKey = `date_${i}` as keyof typeof dates;
     if (dates[dateKey]) {
@@ -116,19 +119,22 @@ function generateDateLabelsUnderscore(dates: {
       }
     }
   }
-  
+
   // If we found a reference date, calculate all 7 dates
   if (referenceDate && referenceDayIndex >= 0) {
     // Calculate the date for day 1 by subtracting days from reference
     const day1Date = new Date(referenceDate);
     day1Date.setDate(day1Date.getDate() - referenceDayIndex);
-    
+
     // Generate all 7 dates starting from day 1
     for (let i = 0; i < 7; i++) {
       const currentDate = new Date(day1Date);
       currentDate.setDate(currentDate.getDate() + i);
       labels.push(
-        currentDate.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })
+        currentDate.toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+        }),
       );
     }
   } else {
@@ -138,7 +144,7 @@ function generateDateLabelsUnderscore(dates: {
       labels.push(formatDate(dates[dateKey]) || `Day ${i}`);
     }
   }
-  
+
   return labels;
 }
 
@@ -194,7 +200,7 @@ export async function generateWaterConsumptionChart(
         labels: labels,
         datasets: [
           {
-            label: "Water Consumption (KL)",
+            label: "Water Consumption (LL)",
             data: values,
             backgroundColor: "#3b82f6",
             borderColor: "#1e40af",
@@ -222,7 +228,7 @@ export async function generateWaterConsumptionChart(
           },
           subtitle: {
             display: true,
-            text: `Avg: ${stats.avg.toFixed(1)} KL | Min: ${stats.min.toFixed(1)} KL | Max: ${stats.max.toFixed(1)} KL`,
+            text: `Avg: ${stats.avg.toFixed(1)} LL | Min: ${stats.min.toFixed(1)} LL | Max: ${stats.max.toFixed(1)} LL`,
             font: { size: 18, weight: "bold" },
             color: "#64748b",
             padding: { bottom: 14 },
@@ -234,7 +240,7 @@ export async function generateWaterConsumptionChart(
             beginAtZero: true,
             title: {
               display: true,
-              text: "Water (KL)",
+              text: "Water (LL)",
               font: { size: 18, weight: "bold" },
             },
             ticks: { font: { size: 16, weight: "bold" } },
