@@ -1,6 +1,6 @@
-import DashboardLayout from '@/components/dashboard/dashboard-layout';
-import Sidebar from '@/components/dashboard/sidebar';
-import ChlorineDashboard from './ChlorineDashboard';
+import DashboardLayout from "@/components/dashboard/dashboard-layout";
+import Sidebar from "@/components/dashboard/sidebar";
+import ChlorineDashboard from "./ChlorineDashboard";
 
 const ChlorinePage = () => {
   return (
@@ -12,7 +12,7 @@ const ChlorinePage = () => {
         <div className="flex-1 px-4">
           <div className="w-full">
             <div className="border-b pb-2 mb-4 flex justify-between items-center">
-              <h1 className="text-2xl font-bold">Chlorine Monitoring Dashboard</h1>
+              {/* <h1 className="text-2xl font-bold">Chlorine Monitoring Dashboard</h1> */}
             </div>
             <ChlorineDashboard />
           </div>
