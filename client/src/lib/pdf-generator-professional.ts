@@ -1721,7 +1721,7 @@ export async function generateProfessionalSchemePDF(
                 //   margin: [0, -8, 0, 0],
                 // },
 
-                // Droplet indicator pointing to the LPCD range
+                // Dynamic triangle indicator pointing to the LPCD range based on weekly average
                 {
                   canvas: [
                     {},
@@ -1730,9 +1730,9 @@ export async function generateProfessionalSchemePDF(
                       lineWidth: 0,
                       closePath: true,
                       points: [
-                        { x: 105, y: 0 },
-                        { x: 99, y: 10 },
-                        { x: 111, y: 10 },
+                        { x: trianglePosition, y: 0 },
+                        { x: trianglePosition - 6, y: 10 },
+                        { x: trianglePosition + 6, y: 10 },
                       ],
                       color: "black",
                     },
