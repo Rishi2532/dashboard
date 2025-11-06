@@ -1887,11 +1887,12 @@ const PressureDashboard: React.FC = () => {
         </p>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm mb-6 p-4 border border-blue-100">
-        <div className="flex flex-col md:flex-row md:flex-wrap gap-4 items-start md:items-end">
+      <div className="bg-white rounded-xl shadow-sm mb-6 p-6 border border-blue-100">
+        {/* Filters Row */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
           {/* Select Region */}
-          <div className="w-full md:w-64">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               Select Region
             </label>
             <Select
@@ -1900,8 +1901,9 @@ const PressureDashboard: React.FC = () => {
                 setSelectedRegion(value);
                 setPage(1);
               }}
+              data-testid="select-region"
             >
-              <SelectTrigger className="bg-white border border-blue-200 shadow-sm focus:ring-blue-500 focus:border-blue-500 h-10">
+              <SelectTrigger className="bg-white border border-blue-200 shadow-sm focus:ring-blue-500 focus:border-blue-500 h-11">
                 <SelectValue placeholder="All Regions" />
               </SelectTrigger>
               <SelectContent>
@@ -1918,102 +1920,62 @@ const PressureDashboard: React.FC = () => {
             </Select>
           </div>
 
-          {/* Search ESRs */}
-          <div className="w-full md:w-96">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Search ESRs
+          {/* Scheme Readiness */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Scheme Readiness
             </label>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 text-gray-400 -translate-y-1/2" />
-              <Input
-                placeholder="Search by scheme, village or ESR name..."
-                className="pl-9 pr-4 py-2 border-blue-200 focus:ring-blue-500 focus:border-blue-500 h-10"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setPage(1);
-                }}
-              />
-              {searchQuery && (
-                <button
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  onClick={() => setSearchQuery("")}
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
+            <Select
+              value={commissionedFilter}
+              onValueChange={(value) => {
+                setCommissionedFilter(value);
+                setPage(1);
+              }}
+              data-testid="select-scheme-readiness"
+            >
+              <SelectTrigger className="bg-white border border-blue-200 shadow-sm h-11">
+                <SelectValue placeholder="Scheme Readiness" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All</SelectItem>
+                <SelectItem value="Yes">Commissioned</SelectItem>
+                <SelectItem value="No">Not Commissioned</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
-          {/* MJP Civil Status */}
-          <div className="w-full sm:w-80">
-            <div className="border border-blue-100 rounded-lg p-3 bg-blue-50 shadow-inner">
-              <h3 className="text-sm font-semibold text-blue-800 mb-2 text-center tracking-wide">
-                MJP Civil Status
-              </h3>
-
-              {/* Commissioned Filter */}
-              <Select
-                value={commissionedFilter}
-                onValueChange={(value) => {
-                  setCommissionedFilter(value);
-                  setPage(1);
-                }}
-              >
-                <SelectTrigger className="w-full mb-3 bg-white border border-blue-200 shadow-sm h-10">
-                  <SelectValue placeholder="Scheme Readiness" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Scheme Readiness</SelectItem>
-                  <SelectItem value="Yes">Commissioned</SelectItem>
-                  <SelectItem value="No">Not Commissioned</SelectItem>
-                </SelectContent>
-              </Select>
-
-              {/* Fully Completed Filter */}
-              <Select
-                value={fullyCompletedFilter}
-                onValueChange={(value) => {
-                  setFullyCompletedFilter(value);
-                  setPage(1);
-                }}
-              >
-                <SelectTrigger
-                  className={`w-full bg-white border border-blue-200 shadow-sm h-10 ${
-                    commissionedFilter === "No" ? "opacity-50" : ""
-                  }`}
-                >
-                  <SelectValue placeholder="Scheme Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Scheme Status</SelectItem>
-                  <SelectItem value="Fully Completed">
-                    Fully Completed
-                  </SelectItem>
-                  <SelectItem value="In Progress">In Progress</SelectItem>
-                </SelectContent>
-              </Select>
-
-              {commissionedFilter !== "all" && (
-                <div className="mt-2 text-xs text-blue-700 text-center font-medium">
-                  {
-                    filteredData.filter((item) => {
-                      const status = schemeStatusMap.get(item.scheme_id);
-                      return (
-                        status && status.mjp_commissioned === commissionedFilter
-                      );
-                    }).length
-                  }{" "}
-                  schemes
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Scheme Status */}
-          <div className="w-full sm:w-40">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+          {/* Scheme Status (MJP) */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               Scheme Status
+            </label>
+            <Select
+              value={fullyCompletedFilter}
+              onValueChange={(value) => {
+                setFullyCompletedFilter(value);
+                setPage(1);
+              }}
+              data-testid="select-mjp-status"
+            >
+              <SelectTrigger
+                className={`bg-white border border-blue-200 shadow-sm h-11 ${
+                  commissionedFilter === "No" ? "opacity-50" : ""
+                }`}
+              >
+                <SelectValue placeholder="Scheme Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All</SelectItem>
+                <SelectItem value="Fully Completed">Fully Completed</SelectItem>
+                <SelectItem value="In Progress">In Progress</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Connection Status */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Connection Status
             </label>
             <Select
               value={schemeStatusFilter}
@@ -2021,8 +1983,9 @@ const PressureDashboard: React.FC = () => {
                 setSchemeStatusFilter(value);
                 setPage(1);
               }}
+              data-testid="select-connection-status"
             >
-              <SelectTrigger className="w-full bg-white border border-blue-200 shadow-sm h-10">
+              <SelectTrigger className="bg-white border border-blue-200 shadow-sm h-11">
                 <SelectValue placeholder="All" />
               </SelectTrigger>
               <SelectContent>
@@ -2033,9 +1996,41 @@ const PressureDashboard: React.FC = () => {
               </SelectContent>
             </Select>
           </div>
+        </div>
 
-          {/* Export & Refresh */}
-          <div className="flex gap-2 ml-auto mt-2 md:mt-0">
+        {/* Search and Actions Row */}
+        <div className="flex flex-col md:flex-row gap-4 items-stretch md:items-center">
+          {/* Search ESRs */}
+          <div className="flex-1">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Search ESRs
+            </label>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 text-gray-400 -translate-y-1/2" />
+              <Input
+                placeholder="Search by scheme, village or ESR name..."
+                className="pl-9 pr-10 py-2 border-blue-200 focus:ring-blue-500 focus:border-blue-500 h-11"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPage(1);
+                }}
+                data-testid="input-search-esr"
+              />
+              {searchQuery && (
+                <button
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  onClick={() => setSearchQuery("")}
+                  data-testid="button-clear-search"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex gap-2 md:self-end">
             <Button
               onClick={() =>
                 exportToExcel(
@@ -2046,27 +2041,35 @@ const PressureDashboard: React.FC = () => {
                 )
               }
               variant="outline"
-              className="bg-green-50 border-green-200 text-green-700 hover:bg-green-100 gap-2 h-10"
+              className="bg-green-50 border-green-200 text-green-700 hover:bg-green-100 gap-2 h-11 px-4"
+              data-testid="button-export-excel"
             >
               <Download className="h-4 w-4" />
-              Export to Excel
+              <span className="hidden sm:inline">Export to Excel</span>
+              <span className="sm:hidden">Export</span>
               {filteredData.length > 0 ? ` (${filteredData.length})` : ""}
             </Button>
             <Button
               onClick={() => setShowHistoricalData(!showHistoricalData)}
               variant={showHistoricalData ? "default" : "outline"}
-              className="flex items-center gap-2 h-10"
+              className="flex items-center gap-2 h-11 px-4"
+              data-testid="button-historical-data"
             >
               <History className="h-4 w-4" />
-              {showHistoricalData ? "Current Data" : "Historical Data"}
+              <span className="hidden sm:inline">
+                {showHistoricalData ? "Current Data" : "Historical Data"}
+              </span>
+              <span className="sm:hidden">History</span>
             </Button>
             <Button
               onClick={() => refetch()}
               variant="outline"
-              className="bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100 gap-2 h-10"
+              className="bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100 gap-2 h-11 px-4"
+              data-testid="button-refresh-data"
             >
               <RefreshCw className="h-4 w-4" />
-              Refresh Data
+              <span className="hidden sm:inline">Refresh Data</span>
+              <span className="sm:hidden">Refresh</span>
             </Button>
           </div>
         </div>
