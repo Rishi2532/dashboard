@@ -24,7 +24,7 @@ function calculateStats(values: number[]) {
 }
 
 // Format date for display
-function formatDate(dateStr: string | null): string {
+function formatDate(dateStr: string | null | undefined): string {
   if (!dateStr) return "";
   try {
     const date = new Date(dateStr);
@@ -47,6 +47,10 @@ export async function generateWaterConsumptionChart(
     date1?: string | null;
     date2?: string | null;
     date3?: string | null;
+    date4?: string | null;
+    date5?: string | null;
+    date6?: string | null;
+    date7?: string | null;
   },
   villageName: string,
 ): Promise<string> {
@@ -73,10 +77,21 @@ export async function generateWaterConsumptionChart(
 
     const stats = calculateStats(values);
 
+    // Create labels using actual dates from database if available
+    const labels = [
+      formatDate(data.date1) || "Day 1",
+      formatDate(data.date2) || "Day 2",
+      formatDate(data.date3) || "Day 3",
+      formatDate(data.date4) || "Day 4",
+      formatDate(data.date5) || "Day 5",
+      formatDate(data.date6) || "Day 6",
+      formatDate(data.date7) || "Day 7",
+    ];
+
     const chart = new Chart(ctx, {
       type: "bar",
       data: {
-        labels: ["Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Day 6", "Day 7"],
+        labels: labels,
         datasets: [
           {
             label: "Water Consumption (KL)",
@@ -146,6 +161,10 @@ export async function generateLPCDChart(
     date1?: string | null;
     date2?: string | null;
     date3?: string | null;
+    date4?: string | null;
+    date5?: string | null;
+    date6?: string | null;
+    date7?: string | null;
   },
   villageName: string,
 ): Promise<string> {
@@ -178,10 +197,21 @@ export async function generateLPCDChart(
     );
     const borderColors = values.map((v) => (v >= 55 ? "#059669" : "#dc2626"));
 
+    // Create labels using actual dates from database if available
+    const labels = [
+      formatDate(data.date1) || "Day 1",
+      formatDate(data.date2) || "Day 2",
+      formatDate(data.date3) || "Day 3",
+      formatDate(data.date4) || "Day 4",
+      formatDate(data.date5) || "Day 5",
+      formatDate(data.date6) || "Day 6",
+      formatDate(data.date7) || "Day 7",
+    ];
+
     const chart = new Chart(ctx, {
       type: "bar",
       data: {
-        labels: ["Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Day 6", "Day 7"],
+        labels: labels,
         datasets: [
           {
             label: "LPCD",
@@ -251,6 +281,10 @@ export async function generateChlorineChart(
     date_1: string | null;
     date_2: string | null;
     date_3: string | null;
+    date_4?: string | null;
+    date_5?: string | null;
+    date_6?: string | null;
+    date_7?: string | null;
   },
   esrName: string,
 ): Promise<string> {
@@ -277,17 +311,16 @@ export async function generateChlorineChart(
 
     const stats = calculateStats(values);
 
-    // Use dates if available, otherwise use generic labels
-    const labels = data.date_1
-      ? [
-          formatDate(data.date_1),
-          formatDate(data.date_2),
-          formatDate(data.date_3) || "Day 4",
-          "Day 5",
-          "Day 6",
-          "Day 7",
-        ]
-      : ["Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Day 6", "Day 7"];
+    // Create labels using actual dates from database if available
+    const labels = [
+      formatDate(data.date_1) || "Day 1",
+      formatDate(data.date_2) || "Day 2",
+      formatDate(data.date_3) || "Day 3",
+      formatDate(data.date_4) || "Day 4",
+      formatDate(data.date_5) || "Day 5",
+      formatDate(data.date_6) || "Day 6",
+      formatDate(data.date_7) || "Day 7",
+    ];
 
     const chart = new Chart(ctx, {
       type: "line",
@@ -373,6 +406,10 @@ export async function generatePressureChart(
     date_1: string | null;
     date_2: string | null;
     date_3: string | null;
+    date_4?: string | null;
+    date_5?: string | null;
+    date_6?: string | null;
+    date_7?: string | null;
   },
   esrName: string,
 ): Promise<string> {
@@ -399,17 +436,16 @@ export async function generatePressureChart(
 
     const stats = calculateStats(values);
 
-    // Use dates if available, otherwise use generic labels
-    const labels = data.date_1
-      ? [
-          formatDate(data.date_1),
-          formatDate(data.date_2),
-          formatDate(data.date_3) || "Day 4",
-          "Day 5",
-          "Day 6",
-          "Day 7",
-        ]
-      : ["Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Day 6", "Day 7"];
+    // Create labels using actual dates from database if available
+    const labels = [
+      formatDate(data.date_1) || "Day 1",
+      formatDate(data.date_2) || "Day 2",
+      formatDate(data.date_3) || "Day 3",
+      formatDate(data.date_4) || "Day 4",
+      formatDate(data.date_5) || "Day 5",
+      formatDate(data.date_6) || "Day 6",
+      formatDate(data.date_7) || "Day 7",
+    ];
 
     const chart = new Chart(ctx, {
       type: "line",

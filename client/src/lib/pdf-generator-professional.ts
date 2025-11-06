@@ -316,6 +316,10 @@ interface VillageData {
     date1: string | null;
     date2: string | null;
     date3: string | null;
+    date4: string | null;
+    date5: string | null;
+    date6: string | null;
+    date7: string | null;
   };
   lpcd: {
     day1: string | null;
@@ -328,6 +332,10 @@ interface VillageData {
     date1: string | null;
     date2: string | null;
     date3: string | null;
+    date4: string | null;
+    date5: string | null;
+    date6: string | null;
+    date7: string | null;
   };
   esrs: ESRData[];
 }
@@ -1114,14 +1122,12 @@ export async function generateProfessionalSchemePDF(
     for (const esr of village.esrs) {
       const esrKey = `${village.village_name}_${esr.esr_name}`;
       chartPromises.push(
-        generateChlorineChart(esr.chlorine, esr.esr_name, true).then((img) => {
-          // Added true for isESR
+        generateChlorineChart(esr.chlorine, esr.esr_name).then((img) => {
           if (!esrCharts[esrKey])
             esrCharts[esrKey] = { chlorine: "", pressure: "" };
           esrCharts[esrKey].chlorine = img;
         }),
-        generatePressureChart(esr.pressure, esr.esr_name, true).then((img) => {
-          // Added true for isESR
+        generatePressureChart(esr.pressure, esr.esr_name).then((img) => {
           if (!esrCharts[esrKey])
             esrCharts[esrKey] = { chlorine: "", pressure: "" };
           esrCharts[esrKey].pressure = img;
@@ -1134,7 +1140,6 @@ export async function generateProfessionalSchemePDF(
           generateWaterConsumptionChart(
             esr.water_consumption,
             esr.esr_name,
-            true, // Added true for isESR
           ).then((img) => {
             if (!esrCharts[esrKey])
               esrCharts[esrKey] = { chlorine: "", pressure: "", water: "" };
