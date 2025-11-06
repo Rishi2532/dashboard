@@ -169,7 +169,13 @@ interface ChatMessage {
 }
 
 // Custom Chatbot Components for simplicity - avoiding JSX in widget functions
-const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; externalInput?: string }) => {
+const CustomChatbot = ({
+  onClose,
+  externalInput,
+}: {
+  onClose: () => void;
+  externalInput?: string;
+}) => {
   const [messages, setMessages] = React.useState<ChatMessage[]>([
     {
       type: "bot",
@@ -1141,21 +1147,32 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
 
         // PRIORITY -2: Check for correlation analysis queries (highest priority for advanced features)
         try {
-          const correlationResponse = await fetch("/api/ai/correlation-analysis", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ query: text }),
-          });
+          const correlationResponse = await fetch(
+            "/api/ai/correlation-analysis",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ query: text }),
+            },
+          );
 
           if (correlationResponse.ok) {
             const correlationData = await correlationResponse.json();
-            
-            if (correlationData.success && correlationData.isCorrelationQuery && correlationData.confidence >= 0.7) {
-              console.log(`📊 Correlation query detected with confidence: ${correlationData.confidence}`);
-              
+
+            if (
+              correlationData.success &&
+              correlationData.isCorrelationQuery &&
+              correlationData.confidence >= 0.7
+            ) {
+              console.log(
+                `📊 Correlation query detected with confidence: ${correlationData.confidence}`,
+              );
+
               if (correlationData.correlationData) {
-                const { CorrelationAnalysisWidget } = await import("./widgets/CorrelationAnalysisWidget");
-                
+                const { CorrelationAnalysisWidget } = await import(
+                  "./widgets/CorrelationAnalysisWidget"
+                );
+
                 setMessages((prev) => [
                   ...prev,
                   {
@@ -1172,14 +1189,17 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                     autoSpeak: fromVoice,
                   },
                 ]);
-                
+
                 setLoading(false);
                 return;
               }
             }
           }
         } catch (error) {
-          console.log("Correlation analysis check failed, continuing to other handlers:", error);
+          console.log(
+            "Correlation analysis check failed, continuing to other handlers:",
+            error,
+          );
         }
 
         // PRIORITY -1.5: Check for advanced multi-condition queries (AND/OR logic)
@@ -1192,10 +1212,16 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
 
           if (advancedResponse.ok) {
             const advancedData = await advancedResponse.json();
-            
-            if (advancedData.success && advancedData.isAdvancedQuery && advancedData.confidence >= 0.75) {
-              console.log(`🔍 Advanced multi-condition query detected: ${advancedData.logicalOperator} with ${advancedData.conditions.length} conditions`);
-              
+
+            if (
+              advancedData.success &&
+              advancedData.isAdvancedQuery &&
+              advancedData.confidence >= 0.75
+            ) {
+              console.log(
+                `🔍 Advanced multi-condition query detected: ${advancedData.logicalOperator} with ${advancedData.conditions.length} conditions`,
+              );
+
               // Execute multi-condition query using text-to-sql
               try {
                 const sqlResponse = await fetch("/api/ai/text-to-sql", {
@@ -1206,10 +1232,12 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
 
                 if (sqlResponse.ok) {
                   const sqlData = await sqlResponse.json();
-                  
+
                   if (sqlData.success && sqlData.results) {
-                    const { AdvancedQueryWidget } = await import("./widgets/AdvancedQueryWidget");
-                    
+                    const { AdvancedQueryWidget } = await import(
+                      "./widgets/AdvancedQueryWidget"
+                    );
+
                     setMessages((prev) => [
                       ...prev,
                       {
@@ -1226,18 +1254,24 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                         autoSpeak: fromVoice,
                       },
                     ]);
-                    
+
                     setLoading(false);
                     return;
                   }
                 }
               } catch (sqlError) {
-                console.log("SQL execution for advanced query failed:", sqlError);
+                console.log(
+                  "SQL execution for advanced query failed:",
+                  sqlError,
+                );
               }
             }
           }
         } catch (error) {
-          console.log("Advanced query check failed, continuing to other handlers:", error);
+          console.log(
+            "Advanced query check failed, continuing to other handlers:",
+            error,
+          );
         }
 
         // PRIORITY -1: Handle structured intents with enhanced interpretation
@@ -1775,9 +1809,12 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
 
                 // Build query parameters
                 const capacityParams = new URLSearchParams();
-                if (capacityRegionParam) capacityParams.append("region", capacityRegionParam);
-                if (capacitySchemeParam) capacityParams.append("schemeId", capacitySchemeParam);
-                if (capacityVillageParam) capacityParams.append("village", capacityVillageParam);
+                if (capacityRegionParam)
+                  capacityParams.append("region", capacityRegionParam);
+                if (capacitySchemeParam)
+                  capacityParams.append("schemeId", capacitySchemeParam);
+                if (capacityVillageParam)
+                  capacityParams.append("village", capacityVillageParam);
 
                 // Determine scope for response text
                 let capacityScopeText = "";
@@ -1798,19 +1835,24 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
 
                 try {
                   const capacityResponse = await fetch(
-                    `/api/category-data/esr-capacity?${capacityParams.toString()}`
+                    `/api/category-data/esr-capacity?${capacityParams.toString()}`,
                   );
 
                   if (capacityResponse.ok) {
                     const capacityData = await capacityResponse.json();
-                    
+
                     let responseText = `🏗️ **ESR Capacity Summary${capacityScopeText}:**\n\n`;
                     responseText += `📊 **Total ESR Capacity:** ${capacityData.totalCapacity.toFixed(2)} Lakh Liters (LL)\n`;
                     responseText += `🔢 **Total ESRs:** ${capacityData.totalEsrs}\n\n`;
 
                     // Show breakdown based on context
-                    if (capacityContext === "all" || capacityContext === "region") {
-                      const regionBreakdown = Object.entries(capacityData.sumByRegion as Record<string, number>);
+                    if (
+                      capacityContext === "all" ||
+                      capacityContext === "region"
+                    ) {
+                      const regionBreakdown = Object.entries(
+                        capacityData.sumByRegion as Record<string, number>,
+                      );
                       if (regionBreakdown.length > 0) {
                         responseText += `**📍 Breakdown by Region:**\n`;
                         regionBreakdown.forEach(([region, capacity]) => {
@@ -1820,8 +1862,14 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                       }
                     }
 
-                    if (capacityContext === "scheme" || (capacityContext === "all" && Object.keys(capacityData.sumByScheme).length <= 10)) {
-                      const schemeBreakdown = Object.entries(capacityData.sumByScheme as Record<string, number>).slice(0, 10);
+                    if (
+                      capacityContext === "scheme" ||
+                      (capacityContext === "all" &&
+                        Object.keys(capacityData.sumByScheme).length <= 10)
+                    ) {
+                      const schemeBreakdown = Object.entries(
+                        capacityData.sumByScheme as Record<string, number>,
+                      ).slice(0, 10);
                       if (schemeBreakdown.length > 0) {
                         responseText += `**🏗️ Breakdown by Scheme:**\n`;
                         schemeBreakdown.forEach(([scheme, capacity]) => {
@@ -1835,7 +1883,9 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                     }
 
                     if (capacityContext === "village") {
-                      const villageBreakdown = Object.entries(capacityData.sumByVillage as Record<string, number>);
+                      const villageBreakdown = Object.entries(
+                        capacityData.sumByVillage as Record<string, number>,
+                      );
                       if (villageBreakdown.length > 0) {
                         responseText += `**🏘️ Breakdown by Village:**\n`;
                         villageBreakdown.forEach(([village, capacity]) => {
@@ -2368,7 +2418,9 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                     },
                   ]);
                 } else {
-                  throw new Error("Failed to fetch consistent optimal chlorine data");
+                  throw new Error(
+                    "Failed to fetch consistent optimal chlorine data",
+                  );
                 }
               },
 
@@ -2400,7 +2452,9 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                     },
                   ]);
                 } else {
-                  throw new Error("Failed to fetch consistent below chlorine data");
+                  throw new Error(
+                    "Failed to fetch consistent below chlorine data",
+                  );
                 }
               },
 
@@ -2432,7 +2486,9 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                     },
                   ]);
                 } else {
-                  throw new Error("Failed to fetch consistent above chlorine data");
+                  throw new Error(
+                    "Failed to fetch consistent above chlorine data",
+                  );
                 }
               },
 
@@ -2464,7 +2520,9 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                     },
                   ]);
                 } else {
-                  throw new Error("Failed to fetch average optimal chlorine data");
+                  throw new Error(
+                    "Failed to fetch average optimal chlorine data",
+                  );
                 }
               },
 
@@ -2496,7 +2554,9 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                     },
                   ]);
                 } else {
-                  throw new Error("Failed to fetch average below chlorine data");
+                  throw new Error(
+                    "Failed to fetch average below chlorine data",
+                  );
                 }
               },
 
@@ -2528,7 +2588,9 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                     },
                   ]);
                 } else {
-                  throw new Error("Failed to fetch average above chlorine data");
+                  throw new Error(
+                    "Failed to fetch average above chlorine data",
+                  );
                 }
               },
 
@@ -2656,7 +2718,9 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                     },
                   ]);
                 } else {
-                  throw new Error("Failed to fetch consistent optimal pressure data");
+                  throw new Error(
+                    "Failed to fetch consistent optimal pressure data",
+                  );
                 }
               },
 
@@ -2688,7 +2752,9 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                     },
                   ]);
                 } else {
-                  throw new Error("Failed to fetch consistent below pressure data");
+                  throw new Error(
+                    "Failed to fetch consistent below pressure data",
+                  );
                 }
               },
 
@@ -2720,7 +2786,9 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                     },
                   ]);
                 } else {
-                  throw new Error("Failed to fetch consistent above pressure data");
+                  throw new Error(
+                    "Failed to fetch consistent above pressure data",
+                  );
                 }
               },
 
@@ -2752,7 +2820,9 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                     },
                   ]);
                 } else {
-                  throw new Error("Failed to fetch average optimal pressure data");
+                  throw new Error(
+                    "Failed to fetch average optimal pressure data",
+                  );
                 }
               },
 
@@ -2784,7 +2854,9 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                     },
                   ]);
                 } else {
-                  throw new Error("Failed to fetch average below pressure data");
+                  throw new Error(
+                    "Failed to fetch average below pressure data",
+                  );
                 }
               },
 
@@ -2816,7 +2888,9 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                     },
                   ]);
                 } else {
-                  throw new Error("Failed to fetch average above pressure data");
+                  throw new Error(
+                    "Failed to fetch average above pressure data",
+                  );
                 }
               },
             };
@@ -3780,9 +3854,19 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
         // 2. VILLAGE EQUIPMENT QUERIES - Check for equipment queries with village names
         const hasVillageKeyword = lowerText.includes("village");
         const hasVillageEquipmentKeyword =
-          (lowerText.includes("flowmeter") || lowerText.includes("flow meter") || lowerText.includes("fm")) ||
-          (lowerText.includes("chlorine") && (lowerText.includes("connect") || lowerText.includes("integrat") || lowerText.includes("rca") || lowerText.includes("analyzer"))) ||
-          (lowerText.includes("pressure") && (lowerText.includes("connect") || lowerText.includes("integrat") || lowerText.includes("transmitter") || lowerText.includes("pt")));
+          lowerText.includes("flowmeter") ||
+          lowerText.includes("flow meter") ||
+          lowerText.includes("fm") ||
+          (lowerText.includes("chlorine") &&
+            (lowerText.includes("connect") ||
+              lowerText.includes("integrat") ||
+              lowerText.includes("rca") ||
+              lowerText.includes("analyzer"))) ||
+          (lowerText.includes("pressure") &&
+            (lowerText.includes("connect") ||
+              lowerText.includes("integrat") ||
+              lowerText.includes("transmitter") ||
+              lowerText.includes("pt")));
 
         if (hasVillageKeyword && hasVillageEquipmentKeyword) {
           console.log("Village equipment query detected:", lowerText);
@@ -3807,15 +3891,31 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
             try {
               let apiUrl = "";
               let equipmentType = "";
-              
+
               // Determine which equipment was requested
-              if (lowerText.includes("flowmeter") || lowerText.includes("flow meter") || lowerText.includes("fm")) {
+              if (
+                lowerText.includes("flowmeter") ||
+                lowerText.includes("flow meter") ||
+                lowerText.includes("fm")
+              ) {
                 apiUrl = `/api/category-data/flow-meter-count/${encodeURIComponent(villageIdentifier)}?type=village`;
                 equipmentType = "flow_meter";
-              } else if (lowerText.includes("chlorine") && (lowerText.includes("connect") || lowerText.includes("integrat") || lowerText.includes("rca") || lowerText.includes("analyzer"))) {
+              } else if (
+                lowerText.includes("chlorine") &&
+                (lowerText.includes("connect") ||
+                  lowerText.includes("integrat") ||
+                  lowerText.includes("rca") ||
+                  lowerText.includes("analyzer"))
+              ) {
                 apiUrl = `/api/category-data/chlorine-count/${encodeURIComponent(villageIdentifier)}?type=village`;
                 equipmentType = "chlorine";
-              } else if (lowerText.includes("pressure") && (lowerText.includes("connect") || lowerText.includes("integrat") || lowerText.includes("transmitter") || lowerText.includes("pt"))) {
+              } else if (
+                lowerText.includes("pressure") &&
+                (lowerText.includes("connect") ||
+                  lowerText.includes("integrat") ||
+                  lowerText.includes("transmitter") ||
+                  lowerText.includes("pt"))
+              ) {
                 apiUrl = `/api/category-data/pressure-count/${encodeURIComponent(villageIdentifier)}?type=village`;
                 equipmentType = "pressure";
               }
@@ -3827,7 +3927,7 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                   const data = await equipmentResponse.json();
 
                   let equipmentResponseText = "";
-                  
+
                   if (equipmentType === "flow_meter") {
                     equipmentResponseText = `🔧 **Equipment Status for ${data.identifier} Village:**\n\n`;
                     equipmentResponseText += `📊 **Flow Meters Connected:** ${data.flow_meter_count || 0}\n`;
@@ -3853,7 +3953,9 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                   setLoading(false);
                   return;
                 } else {
-                  console.log("Village not found, falling back to general query handling");
+                  console.log(
+                    "Village not found, falling back to general query handling",
+                  );
                 }
               }
             } catch (error) {
@@ -5265,9 +5367,11 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
           /total.*capacity/i,
           /capacity.*total/i,
         ];
-        
-        const isESRCapacityQuery = esrCapacityPatterns.some(pattern => pattern.test(lowerText));
-        
+
+        const isESRCapacityQuery = esrCapacityPatterns.some((pattern) =>
+          pattern.test(lowerText),
+        );
+
         if (isESRCapacityQuery) {
           console.log("ESR capacity query detected");
 
@@ -5422,17 +5526,31 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
               const sqlData = await textToSqlResponse.json();
               console.log("Text-to-SQL result:", sqlData);
 
-              if (sqlData.success && sqlData.results && sqlData.results.length > 0) {
+              if (
+                sqlData.success &&
+                sqlData.results &&
+                sqlData.results.length > 0
+              ) {
                 // Successfully got database results - use server-formatted response with human-friendly field names
-                const formattedResponse = sqlData.formattedResponse || "I found some data but couldn't format it properly.";
+                const formattedResponse =
+                  sqlData.formattedResponse ||
+                  "I found some data but couldn't format it properly.";
 
                 setMessages((prev) => [
                   ...prev,
-                  { type: "bot", text: formattedResponse, autoSpeak: fromVoice },
+                  {
+                    type: "bot",
+                    text: formattedResponse,
+                    autoSpeak: fromVoice,
+                  },
                 ]);
                 setLoading(false);
                 return;
-              } else if (sqlData.success && sqlData.results && sqlData.results.length === 0) {
+              } else if (
+                sqlData.success &&
+                sqlData.results &&
+                sqlData.results.length === 0
+              ) {
                 // Query executed successfully but returned no results
                 setMessages((prev) => [
                   ...prev,
@@ -5446,23 +5564,30 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                 return;
               } else if (!sqlData.success) {
                 // Text-to-SQL failed with actionable error
-                console.warn("Text-to-SQL error:", sqlData.message, sqlData.error);
-                
+                console.warn(
+                  "Text-to-SQL error:",
+                  sqlData.message,
+                  sqlData.error,
+                );
+
                 // Surface actionable error to user
                 let errorResponse = `⚠️ I tried to answer your question, but encountered an issue:\n\n`;
                 errorResponse += `**${sqlData.message}**\n\n`;
-                
+
                 // Provide suggestion based on error type
                 if (sqlData.error && sqlData.error.includes("timeout")) {
                   errorResponse += `💡 Try asking a more specific question or limiting the time range.`;
                 } else if (sqlData.error && sqlData.error.includes("syntax")) {
                   errorResponse += `💡 Try rephrasing your question in simpler terms.`;
-                } else if (sqlData.error && sqlData.error.includes("does not exist")) {
+                } else if (
+                  sqlData.error &&
+                  sqlData.error.includes("does not exist")
+                ) {
                   errorResponse += `💡 The data you're asking about might not be available in our database.`;
                 } else {
                   errorResponse += `💡 Try asking your question in a different way.`;
                 }
-                
+
                 setMessages((prev) => [
                   ...prev,
                   { type: "bot", text: errorResponse, autoSpeak: fromVoice },
@@ -6474,15 +6599,17 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
         // Villages with Reliable Consumption but Abrupt LPCD
         // Trigger: "reliable consumption abrupt lpcd", "villages with reliable consumption but abrupt lpcd", etc.
         if (
-          (processedText.includes("reliable") && 
-           processedText.includes("consumption") &&
-           processedText.includes("abrupt") &&
-           processedText.includes("lpcd")) ||
-          (processedText.includes("reliable") && 
-           processedText.includes("water") &&
-           processedText.includes("abrupt"))
+          (processedText.includes("reliable") &&
+            processedText.includes("consumption") &&
+            processedText.includes("abrupt") &&
+            processedText.includes("lpcd")) ||
+          (processedText.includes("reliable") &&
+            processedText.includes("water") &&
+            processedText.includes("abrupt"))
         ) {
-          console.log("Reliable water consumption with abrupt LPCD query detected");
+          console.log(
+            "Reliable water consumption with abrupt LPCD query detected",
+          );
 
           // Extract region from query if mentioned
           const detectedRegion = regions.find((region) =>
@@ -6526,7 +6653,12 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
 
           for (const pattern of villagePatterns) {
             const match = lowerText.match(pattern);
-            if (match && match[1] && !match[1].includes("reliable") && !match[1].includes("abrupt")) {
+            if (
+              match &&
+              match[1] &&
+              !match[1].includes("reliable") &&
+              !match[1].includes("abrupt")
+            ) {
               detectedVillage = match[1].trim();
               break;
             }
@@ -6573,9 +6705,10 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
 
         // SCHEME-LEVEL LPCD ANALYSIS - Check if query mentions "scheme" or "schemes"
         // Priority: Scheme-level queries should be handled before village-level queries
-        const hasSchemeKeyword = lowerText.includes("scheme") || lowerText.includes("schemes");
+        const hasSchemeKeyword =
+          lowerText.includes("scheme") || lowerText.includes("schemes");
         const hasLpcdKeyword = lowerText.includes("lpcd");
-        
+
         // 1. COMBINED SCHEME LPCD STATUS (schemes + lpcd without above/below)
         if (
           hasSchemeKeyword &&
@@ -6585,14 +6718,14 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
           !lowerText.includes("village")
         ) {
           console.log("Combined scheme LPCD status query detected");
-          
+
           const detectedRegion = regions.find((region) =>
             lowerText.includes(region.toLowerCase()),
           );
-          
+
           let scopeText = " across all regions";
           let selectedRegion = "all";
-          
+
           if (detectedRegion) {
             const regionName =
               detectedRegion === "aurangabad"
@@ -6604,7 +6737,7 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
             scopeText = ` in ${regionName} region`;
             selectedRegion = regionName;
           }
-          
+
           setMessages((prev) => [
             ...prev,
             {
@@ -6614,28 +6747,28 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
               selectedRegion: selectedRegion,
             },
           ]);
-          
+
           setLoading(false);
           return;
         }
-        
+
         // 2. SCHEMES ABOVE 55 LPCD
         if (
           hasSchemeKeyword &&
           hasLpcdKeyword &&
           (processedText.includes("above 55") ||
-          processedText.includes("over 55"))
+            processedText.includes("over 55"))
         ) {
           console.log("Schemes above 55 LPCD query detected");
-          
+
           const detectedRegion = regions.find((region) =>
             lowerText.includes(region.toLowerCase()),
           );
-          
+
           let apiUrl = "/api/scheme-lpcd/schemes-above-55-lpcd";
           let scopeText = " across all regions";
           let selectedRegion = "all";
-          
+
           if (detectedRegion) {
             const regionName =
               detectedRegion === "aurangabad"
@@ -6648,12 +6781,12 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
             scopeText = ` in ${regionName} region`;
             selectedRegion = regionName;
           }
-          
+
           try {
             const response = await fetch(apiUrl);
             if (response.ok) {
               const schemes = await response.json();
-              
+
               setMessages((prev) => [
                 ...prev,
                 {
@@ -6664,14 +6797,14 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                   selectedRegion: selectedRegion,
                 },
               ]);
-              
+
               setLoading(false);
               return;
             }
           } catch (error) {
             console.error("Error fetching schemes above 55 LPCD:", error);
           }
-          
+
           setMessages((prev) => [
             ...prev,
             {
@@ -6682,24 +6815,24 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
           setLoading(false);
           return;
         }
-        
+
         // 3. SCHEMES BELOW 55 LPCD
         if (
           hasSchemeKeyword &&
           hasLpcdKeyword &&
           (processedText.includes("below 55") ||
-          processedText.includes("under 55"))
+            processedText.includes("under 55"))
         ) {
           console.log("Schemes below 55 LPCD query detected");
-          
+
           const detectedRegion = regions.find((region) =>
             lowerText.includes(region.toLowerCase()),
           );
-          
+
           let apiUrl = "/api/scheme-lpcd/schemes-below-55-lpcd";
           let scopeText = " across all regions";
           let selectedRegion = "all";
-          
+
           if (detectedRegion) {
             const regionName =
               detectedRegion === "aurangabad"
@@ -6712,12 +6845,12 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
             scopeText = ` in ${regionName} region`;
             selectedRegion = regionName;
           }
-          
+
           try {
             const response = await fetch(apiUrl);
             if (response.ok) {
               const schemes = await response.json();
-              
+
               setMessages((prev) => [
                 ...prev,
                 {
@@ -6728,14 +6861,14 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                   selectedRegion: selectedRegion,
                 },
               ]);
-              
+
               setLoading(false);
               return;
             }
           } catch (error) {
             console.error("Error fetching schemes below 55 LPCD:", error);
           }
-          
+
           setMessages((prev) => [
             ...prev,
             {
@@ -6751,7 +6884,7 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
         // Above 55 LPCD - Use category data API
         if (
           (processedText.includes("above 55 lpcd") ||
-          processedText.includes("over 55 lpcd")) &&
+            processedText.includes("over 55 lpcd")) &&
           !hasSchemeKeyword
         ) {
           console.log("Villages above 55 LPCD query detected");
@@ -6851,7 +6984,7 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
         // Below 55 LPCD - Use category data API
         if (
           (processedText.includes("below 55 lpcd") ||
-          processedText.includes("under 55 lpcd")) &&
+            processedText.includes("under 55 lpcd")) &&
           !hasSchemeKeyword
         ) {
           console.log("Villages below 55 LPCD query detected");
@@ -7154,8 +7287,10 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
 
         // Consistent Optimal Chlorine - All 7 days between 0.2-0.5
         if (
-          (processedText.includes("consistent") || processedText.includes("consistently")) &&
-          (processedText.includes("optimal") || processedText.includes("good")) &&
+          (processedText.includes("consistent") ||
+            processedText.includes("consistently")) &&
+          (processedText.includes("optimal") ||
+            processedText.includes("good")) &&
           (processedText.includes("chlorine") || processedText.includes("rca"))
         ) {
           console.log("Consistent optimal chlorine query detected");
@@ -7233,7 +7368,10 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
               return;
             }
           } catch (error) {
-            console.error("Error fetching ESRs with consistent optimal chlorine:", error);
+            console.error(
+              "Error fetching ESRs with consistent optimal chlorine:",
+              error,
+            );
           }
 
           setMessages((prev) => [
@@ -7249,7 +7387,8 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
 
         // Consistent Above Optimal Chlorine - All 7 days > 0.5
         if (
-          (processedText.includes("consistent") || processedText.includes("consistently")) &&
+          (processedText.includes("consistent") ||
+            processedText.includes("consistently")) &&
           processedText.includes("above") &&
           (processedText.includes("chlorine") || processedText.includes("rca"))
         ) {
@@ -7328,7 +7467,10 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
               return;
             }
           } catch (error) {
-            console.error("Error fetching ESRs with consistent above chlorine:", error);
+            console.error(
+              "Error fetching ESRs with consistent above chlorine:",
+              error,
+            );
           }
 
           setMessages((prev) => [
@@ -7344,7 +7486,8 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
 
         // Consistent Below Optimal Chlorine - All 7 days < 0.2
         if (
-          (processedText.includes("consistent") || processedText.includes("consistently")) &&
+          (processedText.includes("consistent") ||
+            processedText.includes("consistently")) &&
           processedText.includes("below") &&
           (processedText.includes("chlorine") || processedText.includes("rca"))
         ) {
@@ -7423,7 +7566,10 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
               return;
             }
           } catch (error) {
-            console.error("Error fetching ESRs with consistent below chlorine:", error);
+            console.error(
+              "Error fetching ESRs with consistent below chlorine:",
+              error,
+            );
           }
 
           setMessages((prev) => [
@@ -7439,8 +7585,10 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
 
         // Consistent Optimal Pressure - All 7 days between 0.2-0.7
         if (
-          (processedText.includes("consistent") || processedText.includes("consistently")) &&
-          (processedText.includes("optimal") || processedText.includes("good")) &&
+          (processedText.includes("consistent") ||
+            processedText.includes("consistently")) &&
+          (processedText.includes("optimal") ||
+            processedText.includes("good")) &&
           (processedText.includes("pressure") || processedText.includes("pt"))
         ) {
           console.log("Consistent optimal pressure query detected");
@@ -7518,7 +7666,10 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
               return;
             }
           } catch (error) {
-            console.error("Error fetching ESRs with consistent optimal pressure:", error);
+            console.error(
+              "Error fetching ESRs with consistent optimal pressure:",
+              error,
+            );
           }
 
           setMessages((prev) => [
@@ -7534,7 +7685,8 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
 
         // Consistent Above Optimal Pressure - All 7 days > 0.7
         if (
-          (processedText.includes("consistent") || processedText.includes("consistently")) &&
+          (processedText.includes("consistent") ||
+            processedText.includes("consistently")) &&
           processedText.includes("above") &&
           (processedText.includes("pressure") || processedText.includes("pt"))
         ) {
@@ -7613,7 +7765,10 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
               return;
             }
           } catch (error) {
-            console.error("Error fetching ESRs with consistent above pressure:", error);
+            console.error(
+              "Error fetching ESRs with consistent above pressure:",
+              error,
+            );
           }
 
           setMessages((prev) => [
@@ -7629,7 +7784,8 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
 
         // Consistent Below Optimal Pressure - All 7 days < 0.2
         if (
-          (processedText.includes("consistent") || processedText.includes("consistently")) &&
+          (processedText.includes("consistent") ||
+            processedText.includes("consistently")) &&
           processedText.includes("below") &&
           (processedText.includes("pressure") || processedText.includes("pt"))
         ) {
@@ -7708,7 +7864,10 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
               return;
             }
           } catch (error) {
-            console.error("Error fetching ESRs with consistent below pressure:", error);
+            console.error(
+              "Error fetching ESRs with consistent below pressure:",
+              error,
+            );
           }
 
           setMessages((prev) => [
@@ -11677,17 +11836,25 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
 
             if (sqlResponse.ok) {
               const sqlData = await sqlResponse.json();
-              
-              if (sqlData.success && sqlData.results && sqlData.results.length > 0) {
+
+              if (
+                sqlData.success &&
+                sqlData.results &&
+                sqlData.results.length > 0
+              ) {
                 console.log("Natural language SQL executed successfully");
-                
-                const { NaturalLanguageSQLWidget } = await import("./widgets/NaturalLanguageSQLWidget");
-                
+
+                const { NaturalLanguageSQLWidget } = await import(
+                  "./widgets/NaturalLanguageSQLWidget"
+                );
+
                 setMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
-                    text: sqlData.formattedResponse || `Query executed successfully. Found ${sqlData.rowCount} results.`,
+                    text:
+                      sqlData.formattedResponse ||
+                      `Query executed successfully. Found ${sqlData.rowCount} results.`,
                     customWidget: (
                       <NaturalLanguageSQLWidget
                         query={text}
@@ -11702,15 +11869,23 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                     autoSpeak: fromVoice,
                   },
                 ]);
-                
+
                 setLoading(false);
                 return;
-              } else if (sqlData.success && sqlData.results && sqlData.results.length === 0) {
+              } else if (
+                sqlData.success &&
+                sqlData.results &&
+                sqlData.results.length === 0
+              ) {
                 // SQL executed but no results - show empty results widget
-                console.log("Natural language SQL executed but returned no results");
-                
-                const { NaturalLanguageSQLWidget } = await import("./widgets/NaturalLanguageSQLWidget");
-                
+                console.log(
+                  "Natural language SQL executed but returned no results",
+                );
+
+                const { NaturalLanguageSQLWidget } = await import(
+                  "./widgets/NaturalLanguageSQLWidget"
+                );
+
                 setMessages((prev) => [
                   ...prev,
                   {
@@ -11730,13 +11905,16 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                     autoSpeak: fromVoice,
                   },
                 ]);
-                
+
                 setLoading(false);
                 return;
               }
             }
           } catch (error) {
-            console.log("Natural language SQL failed, continuing to final fallback:", error);
+            console.log(
+              "Natural language SQL failed, continuing to final fallback:",
+              error,
+            );
           }
         }
 
@@ -13192,11 +13370,11 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                       className="text-xs px-3 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl hover:from-emerald-600 hover:to-teal-700 transition-all duration-200 shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
                       onClick={() =>
                         handlePredefinedQuery(
-                          "How many ESRs and villages are in Nagpur region?",
+                          "How many ESRs are in Nagpur region?",
                         )
                       }
                     >
-                      ESRs and villages in Nagpur
+                      ESRs in Nagpur
                     </button>
                     <button
                       className="text-xs px-3 py-2 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-xl hover:from-amber-600 hover:to-orange-700 transition-all duration-200 shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
@@ -13210,11 +13388,11 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                       className="text-xs px-3 py-2 bg-gradient-to-r from-pink-500 to-rose-600 text-white rounded-xl hover:from-pink-600 hover:to-rose-700 transition-all duration-200 shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
                       onClick={() =>
                         handlePredefinedQuery(
-                          "How many flow meters in Bidgaon scheme?",
+                          "How many flow meters in Bidgaon Village?",
                         )
                       }
                     >
-                      Flow meters in Bidgaon
+                      Flow meters in Bidgaon Village
                     </button>
                     <button
                       className="text-xs px-3 py-2 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-xl hover:from-indigo-600 hover:to-blue-700 transition-all duration-200 shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
@@ -13230,11 +13408,11 @@ const CustomChatbot = ({ onClose, externalInput }: { onClose: () => void; extern
                       className="text-xs px-3 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 text-white rounded-xl hover:from-cyan-600 hover:to-blue-700 transition-all duration-200 shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
                       onClick={() =>
                         handlePredefinedQuery(
-                          "How many chlorine analyzers in 105 villages?",
+                          "How many chlorine analyzers in all regions?",
                         )
                       }
                     >
-                      Chlorine analyzers in villages
+                      Chlorine analyzers in all regions
                     </button>
                   </div>
                 </div>
@@ -13457,12 +13635,15 @@ const ChatbotComponent: React.FC = () => {
             <div className="flex-1 flex overflow-hidden">
               {/* Left: Chat Content */}
               <div className="flex-1 flex flex-col min-w-0">
-                <CustomChatbot onClose={closeChatbot} externalInput={suggestionInput} />
+                <CustomChatbot
+                  onClose={closeChatbot}
+                  externalInput={suggestionInput}
+                />
               </div>
 
               {/* Right: Suggestions Sidebar */}
               <div className="w-80 flex-shrink-0 hidden lg:block">
-                <ChatbotSuggestions 
+                <ChatbotSuggestions
                   onSuggestionClick={(question) => {
                     setSuggestionInput(question);
                     // Reset after a brief moment to allow new clicks

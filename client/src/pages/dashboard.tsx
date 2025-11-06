@@ -13,7 +13,7 @@ import SchemeTable from "@/components/dashboard/scheme-table";
 import SchemeDetailsModal from "@/components/dashboard/scheme-details-modal";
 import ComponentTypeFilter from "@/components/dashboard/ComponentTypeFilter";
 
-import ZoomableSunburst from "@/components/dashboard/zoomable-sunburst";
+// import ZoomableSunburst from "@/components/dashboard/zoomable-sunburst";
 
 import ChatbotComponent, {
   FilterContextProvider,
@@ -1619,10 +1619,17 @@ export default function Dashboard() {
     // Handler for chatbot-triggered Excel exports
     const handleChatbotExcelExport = (event: CustomEvent) => {
       const { region, pageType } = event.detail;
-      console.log("Dashboard page received excel export command:", { region, pageType });
-      
+      console.log("Dashboard page received excel export command:", {
+        region,
+        pageType,
+      });
+
       // Only respond if this is the right page type or default dashboard
-      if (pageType === 'dashboard' || pageType === 'main' || pageType === 'main-dashboard') {
+      if (
+        pageType === "dashboard" ||
+        pageType === "main" ||
+        pageType === "main-dashboard"
+      ) {
         // Wait for data to be available, then export
         setTimeout(() => {
           handleExport();
@@ -1632,7 +1639,10 @@ export default function Dashboard() {
     };
 
     // Add event listener for chatbot exports
-    window.addEventListener('chatbot-export-excel', handleChatbotExcelExport as EventListener);
+    window.addEventListener(
+      "chatbot-export-excel",
+      handleChatbotExcelExport as EventListener,
+    );
 
     // Expose the export function to window for the chatbot to use
     // We need to make sure the function is properly bound to the component
@@ -1652,7 +1662,10 @@ export default function Dashboard() {
 
     // Clean up when component unmounts
     return () => {
-      window.removeEventListener('chatbot-export-excel', handleChatbotExcelExport as EventListener);
+      window.removeEventListener(
+        "chatbot-export-excel",
+        handleChatbotExcelExport as EventListener,
+      );
       (window as any).triggerDashboardExport = undefined;
     };
   }, [selectedRegion, statusFilter, handleExport]); // Re-bind when filters or the handler changes
@@ -1851,9 +1864,9 @@ export default function Dashboard() {
       </div>
 
       {/* Zoomable Sunburst Visualization */}
-      <div className="mb-4 sm:mb-6">
+      {/* <div className="mb-4 sm:mb-6">
         <ZoomableSunburst />
-      </div>
+      </div> */}
 
       {/* Enhanced Schemes Table with title and styling */}
       <div className="bg-white p-3 sm:p-5 rounded-lg border border-blue-100 shadow-md mb-4 sm:mb-6">

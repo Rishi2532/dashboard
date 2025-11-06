@@ -1,5 +1,16 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Sparkles, MapPin, Building2, Home, BarChart3, Droplets, Activity, Gauge } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Sparkles,
+  MapPin,
+  Building2,
+  Home,
+  BarChart3,
+  Droplets,
+  Activity,
+  Gauge,
+} from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 
@@ -14,14 +25,18 @@ interface ChatbotSuggestionsProps {
   onSuggestionClick: (question: string) => void;
 }
 
-export default function ChatbotSuggestions({ onSuggestionClick }: ChatbotSuggestionsProps) {
-  const [expandedCategories, setExpandedCategories] = useState<string[]>(["general"]);
+export default function ChatbotSuggestions({
+  onSuggestionClick,
+}: ChatbotSuggestionsProps) {
+  const [expandedCategories, setExpandedCategories] = useState<string[]>([
+    "general",
+  ]);
 
   const toggleCategory = (category: string) => {
-    setExpandedCategories(prev =>
+    setExpandedCategories((prev) =>
       prev.includes(category)
-        ? prev.filter(c => c !== category)
-        : [...prev, category]
+        ? prev.filter((c) => c !== category)
+        : [...prev, category],
     );
   };
 
@@ -33,15 +48,15 @@ export default function ChatbotSuggestions({ onSuggestionClick }: ChatbotSuggest
       questions: [
         "Summary statistics",
         "Area coverage",
-        "Total flow meters integrated",
-        "How many ESRs integrated?",
-        "Total chlorine analyzers connected",
-        "Total pressure transmitters",
+        "How  flow meters are integrated in all regions?",
+        "How many ESRs integrated in all regions?",
+        "How many chlorine analyzers are connected in all regions?",
+        "How many pressure transmitters are intehgrated in all regions?",
         "Fully completed schemes",
         "Partial schemes",
         "Scheme analysis",
-        "Fully completed villages"
-      ]
+        "Fully completed villages",
+      ],
     },
     {
       title: "Region-Specific Queries",
@@ -57,25 +72,24 @@ export default function ChatbotSuggestions({ onSuggestionClick }: ChatbotSuggest
         "Mumbai region LPCD analysis",
         "ESR level water consumption in Nagpur",
         "Chlorine analysis in Amravati",
-        "Pressure analysis in Pune"
-      ]
+        "Pressure analysis in Pune",
+      ],
     },
     {
       title: "Scheme-Specific Queries",
       icon: <Building2 className="w-4 h-4" />,
       color: "text-green-600 dark:text-green-400",
       questions: [
-        "ESR in [scheme name]",
-        "How many ESR in scheme?",
-        "Villages in scheme",
+        "ESR in Bidgaon Tarodi WSS",
+
         "Scheme details",
-        "Flow meter count in scheme",
+        "Flow meter count in bidgaon tarodi wss",
         "Water consumption in scheme",
-        "ESR level water consumption in scheme",
-        "Chlorine levels in scheme",
-        "Pressure data for scheme",
-        "Comprehensive scheme analysis"
-      ]
+        "ESR level water consumption in Kurha & 2 Villages RRWSS",
+        "Chlorine levels in 20021406",
+        "Pressure data for Takli & 4 Villages RRWS",
+        "Comprehensive scheme analysis",
+      ],
     },
     {
       title: "Village-Specific Queries",
@@ -86,13 +100,13 @@ export default function ChatbotSuggestions({ onSuggestionClick }: ChatbotSuggest
         "Villages without water",
         "Consistent water supply villages",
         "Villages with zero water",
-        "Water consumption in [village name]",
-        "LPCD in [village name]",
-        "ESR in [village name]",
-        "ESR level water consumption in village",
-        "Flow meter count in village",
-        "Village historical data"
-      ]
+        "Water consumption in bidgaon village",
+        "LPCD in kurha village",
+        "ESR in padali village",
+        "ESR level water consumption in Tarodi village",
+        "Flow meter count in Algudewadi village",
+        "bidgaon historical data",
+      ],
     },
     {
       title: "Water & LPCD Analysis",
@@ -108,8 +122,8 @@ export default function ChatbotSuggestions({ onSuggestionClick }: ChatbotSuggest
         "Water consumption analysis",
         "LPCD statistics",
         "Abrupt water consumption",
-        "ESR water consumption"
-      ]
+        "ESR water consumption",
+      ],
     },
     {
       title: "Chlorine Analysis (RCA)",
@@ -125,8 +139,8 @@ export default function ChatbotSuggestions({ onSuggestionClick }: ChatbotSuggest
         "Average optimal chlorine",
         "Chlorine analysis",
         "RCA analysis",
-        "Residual chlorine data"
-      ]
+        "Residual chlorine data",
+      ],
     },
     {
       title: "Pressure Analysis",
@@ -142,8 +156,8 @@ export default function ChatbotSuggestions({ onSuggestionClick }: ChatbotSuggest
         "Average optimal pressure",
         "Pressure analysis",
         "Pressure data",
-        "High pressure ESRs"
-      ]
+        "High pressure ESRs",
+      ],
     },
     {
       title: "Charts & Visual Analysis",
@@ -159,9 +173,9 @@ export default function ChatbotSuggestions({ onSuggestionClick }: ChatbotSuggest
         "Chlorine analysis chart",
         "Pressure analysis chart",
         "Water consumption graph",
-        "Generate weekly chart"
-      ]
-    }
+        "Generate weekly chart",
+      ],
+    },
   ];
 
   return (
@@ -193,9 +207,7 @@ export default function ChatbotSuggestions({ onSuggestionClick }: ChatbotSuggest
                 className="w-full px-3 py-2.5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors"
               >
                 <div className="flex items-center gap-2">
-                  <span className={category.color}>
-                    {category.icon}
-                  </span>
+                  <span className={category.color}>{category.icon}</span>
                   <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
                     {category.title}
                   </span>
