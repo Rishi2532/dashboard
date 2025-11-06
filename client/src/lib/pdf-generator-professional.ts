@@ -2588,6 +2588,27 @@ export async function generateProfessionalSchemePDF(
                 pressureValues.length
               : 0;
 
+          // Calculate water consumption stats (7 days) for ESR
+          const waterConsumptionValues = [
+            safeParseNumber(esr.water_consumption?.day1),
+            safeParseNumber(esr.water_consumption?.day2),
+            safeParseNumber(esr.water_consumption?.day3),
+            safeParseNumber(esr.water_consumption?.day4),
+            safeParseNumber(esr.water_consumption?.day5),
+            safeParseNumber(esr.water_consumption?.day6),
+            safeParseNumber(esr.water_consumption?.day7),
+          ].filter((v) => v > 0);
+
+          const waterConsumptionPeak =
+            waterConsumptionValues.length > 0 ? Math.max(...waterConsumptionValues) : 0;
+          const waterConsumptionMin =
+            waterConsumptionValues.length > 0 ? Math.min(...waterConsumptionValues) : 0;
+          const waterConsumptionAvg =
+            waterConsumptionValues.length > 0
+              ? waterConsumptionValues.reduce((a, b) => a + b, 0) /
+                waterConsumptionValues.length
+              : 0;
+
           const esrChartsData =
             esrCharts[`${village.village_name}_${esr.esr_name}`];
 
@@ -2602,6 +2623,10 @@ export async function generateProfessionalSchemePDF(
             pressurePeak,
             pressureMin,
             pressureAvg,
+            waterConsumption: safeParseNumber(esr.water_consumption?.day1),
+            waterConsumptionPeak,
+            waterConsumptionMin,
+            waterConsumptionAvg,
             chlorineConnected: esr.chlorine_connected === "Connected",
             pressureConnected: esr.pressure_connected === "Connected",
             flowConnected: esr.flow_meter_connected === "Connected",
@@ -2656,9 +2681,139 @@ export async function generateProfessionalSchemePDF(
             if (esrItem.charts.water && esrItem.flowConnected) {
               content.push({
                 image: esrItem.charts.water,
-                width: 220, // Reduced from 220
+                width: 220,
                 alignment: "center",
-                margin: [0, 0, 0, 10], // Reduced margin
+                margin: [0, 0, 0, 10],
+              });
+
+              // Add water consumption statistics card
+              content.push({
+                table: {
+                  widths: ["33%", "33%", "33%"],
+                  body: [
+                    [
+                      {
+                        stack: [
+                          {
+                            text: "Current",
+                            fontSize: 6,
+                            color: "#64748b",
+                            alignment: "center",
+                            margin: [0, 0, 0, 1],
+                          },
+                          {
+                            text: esrItem.waterConsumption.toFixed(2),
+                            fontSize: 11,
+                            bold: true,
+                            color: "#1e40af",
+                            alignment: "center",
+                            margin: [0, 0, 0, 0],
+                          },
+                          {
+                            text: "LL",
+                            fontSize: 5,
+                            color: "#94a3b8",
+                            alignment: "center",
+                            margin: [0, 1, 0, 0],
+                          },
+                        ],
+                        fillColor: "#f8fafc",
+                        border: [true, true, false, true],
+                        margin: [2, 3, 2, 3],
+                      },
+                      {
+                        stack: [
+                          {
+                            text: "Peak",
+                            fontSize: 6,
+                            color: "#64748b",
+                            alignment: "center",
+                            margin: [0, 0, 0, 1],
+                          },
+                          {
+                            text: esrItem.waterConsumptionPeak.toFixed(2),
+                            fontSize: 11,
+                            bold: true,
+                            color: "#1e40af",
+                            alignment: "center",
+                            margin: [0, 0, 0, 0],
+                          },
+                          {
+                            text: "7-Day",
+                            fontSize: 5,
+                            color: "#94a3b8",
+                            alignment: "center",
+                            margin: [0, 1, 0, 0],
+                          },
+                        ],
+                        fillColor: "#f8fafc",
+                        border: [false, true, false, true],
+                        margin: [2, 3, 2, 3],
+                      },
+                      {
+                        stack: [
+                          {
+                            text: "Min",
+                            fontSize: 6,
+                            color: "#64748b",
+                            alignment: "center",
+                            margin: [0, 0, 0, 1],
+                          },
+                          {
+                            text: esrItem.waterConsumptionMin.toFixed(2),
+                            fontSize: 11,
+                            bold: true,
+                            color: "#1e40af",
+                            alignment: "center",
+                            margin: [0, 0, 0, 0],
+                          },
+                          {
+                            text: "7-Day",
+                            fontSize: 5,
+                            color: "#94a3b8",
+                            alignment: "center",
+                            margin: [0, 1, 0, 0],
+                          },
+                        ],
+                        fillColor: "#f8fafc",
+                        border: [false, true, true, true],
+                        margin: [2, 3, 2, 3],
+                      },
+                    ],
+                    [
+                      {
+                        stack: [
+                          {
+                            text: "Water Consumption (LL)",
+                            fontSize: 7,
+                            bold: true,
+                            color: "#1e293b",
+                            alignment: "center",
+                            margin: [0, 0, 0, 0],
+                          },
+                          {
+                            text: `Average: ${esrItem.waterConsumptionAvg.toFixed(2)} LL`,
+                            fontSize: 6,
+                            color: "#64748b",
+                            alignment: "center",
+                            margin: [0, 1, 0, 0],
+                          },
+                        ],
+                        fillColor: "#ffffff",
+                        border: [true, false, true, true],
+                        colSpan: 3,
+                        margin: [2, 2, 2, 3],
+                      },
+                    ],
+                  ],
+                },
+                layout: {
+                  hLineColor: () => "#cbd5e1",
+                  vLineColor: () => "#cbd5e1",
+                  hLineWidth: () => 1,
+                  vLineWidth: () => 1,
+                },
+                margin: [0, 0, 0, 12],
               });
             }
 
