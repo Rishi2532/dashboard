@@ -2117,7 +2117,7 @@ export async function generateProfessionalSchemePDF(
       return {
         esr,
         baseName: parsed.baseName,
-        outlet: parsed.outlet || esr.esr_name,
+        outlet: parsed.outlet || "Single Outlet",
       };
     });
 
