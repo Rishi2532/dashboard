@@ -203,6 +203,257 @@ router.get("/regional-stats", async (req, res) => {
   }
 });
 
+// Get detailed list of sensors by statistic type
+router.get("/details/:statisticType", async (req, res) => {
+  try {
+    const { statisticType } = req.params;
+    const { region } = req.query;
+    
+    console.log(`Fetching detailed ${statisticType} sensors for region: ${region}`);
+    
+    const db = await storage.getDatabase();
+    let query: string;
+    let params: any[] = [];
+    
+    // Base query components
+    const baseSelect = `
+      SELECT 
+        cs.region,
+        cs.circle,
+        cs.division,
+        cs.sub_division,
+        cs.block,
+        cs.scheme_id,
+        cs.scheme_name,
+        cs.village_name,
+        cs.esr_name,
+        cs.chlorine_connected,
+        cs.chlorine_status,
+        cs.chlorine_0h_72h,
+        cs.chlorine_72h,
+        wc.water_value_day7,
+        wc.water_date_day7
+      FROM communication_status cs
+      LEFT JOIN water_consumption wc ON (
+        cs.region = wc.region AND
+        cs.circle = wc.circle AND
+        cs.division = wc.division AND
+        cs.sub_division = wc.sub_division AND
+        cs.block = wc.block AND
+        cs.scheme_id = wc.scheme_id AND
+        cs.scheme_name = wc.scheme_name AND
+        cs.village_name = wc.village_name AND
+        cs.esr_name = wc.esr_name
+      )
+    `;
+    
+    const regionCondition = region ? `cs.region = $1` : `1 = 1`;
+    if (region) params.push(region);
+    
+    // Build query based on statistic type
+    switch (statisticType) {
+      case 'connected':
+        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected'`;
+        break;
+      case 'online':
+        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Online'`;
+        break;
+      case 'online-with-water':
+        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Online' AND wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`;
+        break;
+      case 'online-without-water':
+        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Online' AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)`;
+        break;
+      case 'offline':
+        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline'`;
+        break;
+      case 'offline-with-water':
+        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline' AND wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`;
+        break;
+      case 'offline-without-water':
+        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline' AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)`;
+        break;
+      case 'offline-7days':
+        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline' AND cs.chlorine_72h = '1'`;
+        break;
+      case 'offline-3days':
+        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline' AND cs.chlorine_0h_72h = '1'`;
+        break;
+      default:
+        return res.status(400).json({ error: "Invalid statistic type" });
+    }
+    
+    const result = await db.query(query, params);
+    
+    res.json({
+      success: true,
+      type: statisticType,
+      region: region || 'all',
+      count: result.rows.length,
+      data: result.rows
+    });
+  } catch (error) {
+    console.error("Error fetching sensor details:", error);
+    res.status(500).json({ 
+      error: "Failed to fetch sensor details",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Export detailed list to Excel
+router.get("/export/:statisticType", async (req, res) => {
+  try {
+    const { statisticType } = req.params;
+    const { region } = req.query;
+    
+    console.log(`Exporting ${statisticType} sensors to Excel for region: ${region}`);
+    
+    const db = await storage.getDatabase();
+    let query: string;
+    let params: any[] = [];
+    
+    // Base query components
+    const baseSelect = `
+      SELECT 
+        cs.region,
+        cs.circle,
+        cs.division,
+        cs.sub_division,
+        cs.block,
+        cs.scheme_id,
+        cs.scheme_name,
+        cs.village_name,
+        cs.esr_name,
+        cs.chlorine_connected,
+        cs.chlorine_status,
+        cs.chlorine_0h_72h,
+        cs.chlorine_72h,
+        wc.water_value_day7,
+        wc.water_date_day7
+      FROM communication_status cs
+      LEFT JOIN water_consumption wc ON (
+        cs.region = wc.region AND
+        cs.circle = wc.circle AND
+        cs.division = wc.division AND
+        cs.sub_division = wc.sub_division AND
+        cs.block = wc.block AND
+        cs.scheme_id = wc.scheme_id AND
+        cs.scheme_name = wc.scheme_name AND
+        cs.village_name = wc.village_name AND
+        cs.esr_name = wc.esr_name
+      )
+    `;
+    
+    const regionCondition = region ? `cs.region = $1` : `1 = 1`;
+    if (region) params.push(region);
+    
+    // Build query based on statistic type
+    switch (statisticType) {
+      case 'connected':
+        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' ORDER BY cs.region, cs.scheme_name, cs.village_name, cs.esr_name`;
+        break;
+      case 'online':
+        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Online' ORDER BY cs.region, cs.scheme_name, cs.village_name, cs.esr_name`;
+        break;
+      case 'online-with-water':
+        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Online' AND wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0 ORDER BY cs.region, cs.scheme_name, cs.village_name, cs.esr_name`;
+        break;
+      case 'online-without-water':
+        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Online' AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0) ORDER BY cs.region, cs.scheme_name, cs.village_name, cs.esr_name`;
+        break;
+      case 'offline':
+        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline' ORDER BY cs.region, cs.scheme_name, cs.village_name, cs.esr_name`;
+        break;
+      case 'offline-with-water':
+        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline' AND wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0 ORDER BY cs.region, cs.scheme_name, cs.village_name, cs.esr_name`;
+        break;
+      case 'offline-without-water':
+        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline' AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0) ORDER BY cs.region, cs.scheme_name, cs.village_name, cs.esr_name`;
+        break;
+      case 'offline-7days':
+        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline' AND cs.chlorine_72h = '1' ORDER BY cs.region, cs.scheme_name, cs.village_name, cs.esr_name`;
+        break;
+      case 'offline-3days':
+        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline' AND cs.chlorine_0h_72h = '1' ORDER BY cs.region, cs.scheme_name, cs.village_name, cs.esr_name`;
+        break;
+      default:
+        return res.status(400).json({ error: "Invalid statistic type" });
+    }
+    
+    const result = await db.query(query, params);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "No data found for export" });
+    }
+    
+    // Create Excel file
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet("Chlorine Sensors");
+    
+    // Add headers
+    worksheet.columns = [
+      { header: 'Region', key: 'region', width: 20 },
+      { header: 'Circle', key: 'circle', width: 20 },
+      { header: 'Division', key: 'division', width: 20 },
+      { header: 'Sub Division', key: 'sub_division', width: 20 },
+      { header: 'Block', key: 'block', width: 20 },
+      { header: 'Scheme ID', key: 'scheme_id', width: 15 },
+      { header: 'Scheme Name', key: 'scheme_name', width: 30 },
+      { header: 'Village Name', key: 'village_name', width: 25 },
+      { header: 'ESR Name', key: 'esr_name', width: 25 },
+      { header: 'Chlorine Status', key: 'chlorine_status', width: 15 },
+      { header: 'Water Value (Day 7)', key: 'water_value_day7', width: 20 },
+      { header: 'Water Date (Day 7)', key: 'water_date_day7', width: 20 },
+    ];
+    
+    // Add data rows
+    result.rows.forEach(row => {
+      worksheet.addRow({
+        region: row.region,
+        circle: row.circle,
+        division: row.division,
+        sub_division: row.sub_division,
+        block: row.block,
+        scheme_id: row.scheme_id,
+        scheme_name: row.scheme_name,
+        village_name: row.village_name,
+        esr_name: row.esr_name,
+        chlorine_status: row.chlorine_status,
+        water_value_day7: row.water_value_day7,
+        water_date_day7: row.water_date_day7,
+      });
+    });
+    
+    // Style header row
+    worksheet.getRow(1).font = { bold: true };
+    worksheet.getRow(1).fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FFE0E0E0' }
+    };
+    
+    // Generate filename
+    const timestamp = new Date().toISOString().split('T')[0];
+    const regionText = region ? `_${region}` : '_All';
+    const filename = `Chlorine_${statisticType}${regionText}_${timestamp}.xlsx`;
+    
+    // Set response headers
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    
+    // Write to response
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error) {
+    console.error("Error exporting sensor details:", error);
+    res.status(500).json({ 
+      error: "Failed to export sensor details",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
 // Get single chlorine record by composite key
 router.get("/:schemeId/:villageName/:esrName", async (req, res) => {
   try {
