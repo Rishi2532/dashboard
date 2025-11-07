@@ -4,6 +4,7 @@ import { storage } from "../storage";
 import { ZodError } from "zod";
 import { insertChlorineDataSchema, updateChlorineDataSchema } from "@shared/schema";
 import { executeWithRetry } from "../db-retry";
+import { getDB } from "../db";
 import * as XLSX from 'xlsx';
 import ExcelJS from 'exceljs';
 import pg from 'pg';
@@ -211,7 +212,7 @@ router.get("/details/:statisticType", async (req, res) => {
     
     console.log(`Fetching detailed ${statisticType} sensors for region: ${region}`);
     
-    const db = await storage.getDatabase();
+    const db = await getDB();
     let query: string;
     let params: any[] = [];
     
@@ -309,7 +310,7 @@ router.get("/export/:statisticType", async (req, res) => {
     
     console.log(`Exporting ${statisticType} sensors to Excel for region: ${region}`);
     
-    const db = await storage.getDatabase();
+    const db = await getDB();
     let query: string;
     let params: any[] = [];
     
@@ -408,7 +409,7 @@ router.get("/export/:statisticType", async (req, res) => {
     ];
     
     // Add data rows
-    result.rows.forEach(row => {
+    result.rows.forEach((row: any) => {
       worksheet.addRow({
         region: row.region,
         circle: row.circle,

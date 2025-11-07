@@ -14,7 +14,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
-import { Droplet, RefreshCw } from "lucide-react";
+import { Droplet, RefreshCw, Download, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface RegionalChlorineStats {
@@ -30,8 +30,31 @@ interface RegionalChlorineStats {
   offlineSince3Days: number;
 }
 
+interface SensorDetail {
+  region: string;
+  circle: string;
+  division: string;
+  sub_division: string;
+  block: string;
+  scheme_id: string;
+  scheme_name: string;
+  village_name: string;
+  esr_name: string;
+  chlorine_connected: string;
+  chlorine_status: string;
+  water_value_day7: number | null;
+  water_date_day7: string | null;
+}
+
+interface ClickedCell {
+  statisticType: string;
+  region: string;
+  label: string;
+}
+
 const DetailedChlorinePage = () => {
   const { toast } = useToast();
+  const [clickedCell, setClickedCell] = useState<ClickedCell | null>(null);
 
   // Fetch regional chlorine statistics
   const {
@@ -41,6 +64,26 @@ const DetailedChlorinePage = () => {
     refetch,
   } = useQuery<RegionalChlorineStats[]>({
     queryKey: ["/api/chlorine/regional-stats"],
+  });
+
+  // Fetch detailed sensor list when a cell is clicked
+  const {
+    data: sensorDetails,
+    isLoading: isLoadingDetails,
+  } = useQuery<{ data: SensorDetail[]; count: number }>({
+    queryKey: ["/api/chlorine/details", clickedCell?.statisticType, clickedCell?.region],
+    enabled: !!clickedCell,
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (clickedCell?.region) params.append("region", clickedCell.region);
+      
+      const response = await fetch(
+        `/api/chlorine/details/${clickedCell?.statisticType}?${params.toString()}`
+      );
+      
+      if (!response.ok) throw new Error("Failed to fetch sensor details");
+      return response.json();
+    },
   });
 
   // Handle error
@@ -96,6 +139,37 @@ const DetailedChlorinePage = () => {
     );
   }, [regionalStats]);
 
+  const handleCellClick = (statisticType: string, region: string, label: string) => {
+    setClickedCell({ statisticType, region, label });
+  };
+
+  const handleDownloadExcel = () => {
+    if (!clickedCell) return;
+    
+    const params = new URLSearchParams();
+    if (clickedCell.region) params.append("region", clickedCell.region);
+    
+    const url = `/api/chlorine/export/${clickedCell.statisticType}?${params.toString()}`;
+    window.open(url, '_blank');
+  };
+
+  const renderClickableBadge = (
+    value: number,
+    statisticType: string,
+    region: string,
+    label: string,
+    className: string
+  ) => (
+    <Badge
+      variant="secondary"
+      className={`${className} cursor-pointer hover:opacity-80 transition-opacity`}
+      onClick={() => handleCellClick(statisticType, region, label)}
+      data-testid={`badge-${statisticType}-${region}`}
+    >
+      {value}
+    </Badge>
+  );
+
   return (
     <DashboardLayout>
       <div className="flex h-full">
@@ -113,7 +187,7 @@ const DetailedChlorinePage = () => {
                     Detailed Chlorine Sensor Statistics
                   </h1>
                   <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                    Regional breakdown of chlorine sensor connectivity and status
+                    Regional breakdown of chlorine sensor connectivity and status. Click any number to view details.
                   </p>
                 </div>
               </div>
@@ -194,49 +268,85 @@ const DetailedChlorinePage = () => {
                               {stat.region}
                             </TableCell>
                             <TableCell className="text-center" data-testid={`text-connected-${index}`}>
-                              <Badge variant="secondary" className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
-                                {stat.totalConnected}
-                              </Badge>
+                              {renderClickableBadge(
+                                stat.totalConnected,
+                                "connected",
+                                stat.region,
+                                "Connected",
+                                "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
+                              )}
                             </TableCell>
                             <TableCell className="text-center" data-testid={`text-online-${index}`}>
-                              <Badge variant="secondary" className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
-                                {stat.totalOnline}
-                              </Badge>
+                              {renderClickableBadge(
+                                stat.totalOnline,
+                                "online",
+                                stat.region,
+                                "Online",
+                                "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
+                              )}
                             </TableCell>
                             <TableCell className="text-center" data-testid={`text-online-water-${index}`}>
-                              <Badge variant="secondary" className="bg-green-50 text-green-700 dark:bg-green-900/50 dark:text-green-300">
-                                {stat.onlineWithWater}
-                              </Badge>
+                              {renderClickableBadge(
+                                stat.onlineWithWater,
+                                "online-with-water",
+                                stat.region,
+                                "Online with Water",
+                                "bg-green-50 text-green-700 dark:bg-green-900/50 dark:text-green-300"
+                              )}
                             </TableCell>
                             <TableCell className="text-center" data-testid={`text-online-no-water-${index}`}>
-                              <Badge variant="secondary" className="bg-orange-50 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300">
-                                {stat.onlineWithoutWater}
-                              </Badge>
+                              {renderClickableBadge(
+                                stat.onlineWithoutWater,
+                                "online-without-water",
+                                stat.region,
+                                "Online without Water",
+                                "bg-orange-50 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300"
+                              )}
                             </TableCell>
                             <TableCell className="text-center" data-testid={`text-offline-${index}`}>
-                              <Badge variant="secondary" className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">
-                                {stat.totalOffline}
-                              </Badge>
+                              {renderClickableBadge(
+                                stat.totalOffline,
+                                "offline",
+                                stat.region,
+                                "Offline",
+                                "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200"
+                              )}
                             </TableCell>
                             <TableCell className="text-center" data-testid={`text-offline-water-${index}`}>
-                              <Badge variant="secondary" className="bg-green-50 text-green-700 dark:bg-green-900/50 dark:text-green-300">
-                                {stat.offlineWithWater}
-                              </Badge>
+                              {renderClickableBadge(
+                                stat.offlineWithWater,
+                                "offline-with-water",
+                                stat.region,
+                                "Offline with Water",
+                                "bg-green-50 text-green-700 dark:bg-green-900/50 dark:text-green-300"
+                              )}
                             </TableCell>
                             <TableCell className="text-center" data-testid={`text-offline-no-water-${index}`}>
-                              <Badge variant="secondary" className="bg-orange-50 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300">
-                                {stat.offlineWithoutWater}
-                              </Badge>
+                              {renderClickableBadge(
+                                stat.offlineWithoutWater,
+                                "offline-without-water",
+                                stat.region,
+                                "Offline without Water",
+                                "bg-orange-50 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300"
+                              )}
                             </TableCell>
                             <TableCell className="text-center" data-testid={`text-offline-7days-${index}`}>
-                              <Badge variant="destructive" className="bg-red-600 text-white dark:bg-red-700">
-                                {stat.offlineSince7Days}
-                              </Badge>
+                              {renderClickableBadge(
+                                stat.offlineSince7Days,
+                                "offline-7days",
+                                stat.region,
+                                "Offline 7+ Days",
+                                "bg-red-600 text-white dark:bg-red-700"
+                              )}
                             </TableCell>
                             <TableCell className="text-center" data-testid={`text-offline-3days-${index}`}>
-                              <Badge variant="secondary" className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">
-                                {stat.offlineSince3Days}
-                              </Badge>
+                              {renderClickableBadge(
+                                stat.offlineSince3Days,
+                                "offline-3days",
+                                stat.region,
+                                "Offline 3+ Days",
+                                "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200"
+                              )}
                             </TableCell>
                           </TableRow>
                         ))}
@@ -247,47 +357,65 @@ const DetailedChlorinePage = () => {
                             TOTAL
                           </TableCell>
                           <TableCell className="text-center" data-testid="text-total-connected">
-                            <Badge className="bg-blue-600 text-white dark:bg-blue-700 font-bold text-base">
+                            <Badge className="bg-blue-600 text-white dark:bg-blue-700 font-bold text-base cursor-pointer hover:opacity-80"
+                              onClick={() => handleCellClick("connected", "", "All Connected Sensors")}
+                            >
                               {totals.totalConnected}
                             </Badge>
                           </TableCell>
                           <TableCell className="text-center" data-testid="text-total-online">
-                            <Badge className="bg-green-600 text-white dark:bg-green-700 font-bold text-base">
+                            <Badge className="bg-green-600 text-white dark:bg-green-700 font-bold text-base cursor-pointer hover:opacity-80"
+                              onClick={() => handleCellClick("online", "", "All Online Sensors")}
+                            >
                               {totals.totalOnline}
                             </Badge>
                           </TableCell>
                           <TableCell className="text-center" data-testid="text-total-online-water">
-                            <Badge className="bg-green-500 text-white dark:bg-green-600 font-bold text-base">
+                            <Badge className="bg-green-500 text-white dark:bg-green-600 font-bold text-base cursor-pointer hover:opacity-80"
+                              onClick={() => handleCellClick("online-with-water", "", "All Online with Water")}
+                            >
                               {totals.onlineWithWater}
                             </Badge>
                           </TableCell>
                           <TableCell className="text-center" data-testid="text-total-online-no-water">
-                            <Badge className="bg-orange-500 text-white dark:bg-orange-600 font-bold text-base">
+                            <Badge className="bg-orange-500 text-white dark:bg-orange-600 font-bold text-base cursor-pointer hover:opacity-80"
+                              onClick={() => handleCellClick("online-without-water", "", "All Online without Water")}
+                            >
                               {totals.onlineWithoutWater}
                             </Badge>
                           </TableCell>
                           <TableCell className="text-center" data-testid="text-total-offline">
-                            <Badge className="bg-red-600 text-white dark:bg-red-700 font-bold text-base">
+                            <Badge className="bg-red-600 text-white dark:bg-red-700 font-bold text-base cursor-pointer hover:opacity-80"
+                              onClick={() => handleCellClick("offline", "", "All Offline Sensors")}
+                            >
                               {totals.totalOffline}
                             </Badge>
                           </TableCell>
                           <TableCell className="text-center" data-testid="text-total-offline-water">
-                            <Badge className="bg-green-500 text-white dark:bg-green-600 font-bold text-base">
+                            <Badge className="bg-green-500 text-white dark:bg-green-600 font-bold text-base cursor-pointer hover:opacity-80"
+                              onClick={() => handleCellClick("offline-with-water", "", "All Offline with Water")}
+                            >
                               {totals.offlineWithWater}
                             </Badge>
                           </TableCell>
                           <TableCell className="text-center" data-testid="text-total-offline-no-water">
-                            <Badge className="bg-orange-500 text-white dark:bg-orange-600 font-bold text-base">
+                            <Badge className="bg-orange-500 text-white dark:bg-orange-600 font-bold text-base cursor-pointer hover:opacity-80"
+                              onClick={() => handleCellClick("offline-without-water", "", "All Offline without Water")}
+                            >
                               {totals.offlineWithoutWater}
                             </Badge>
                           </TableCell>
                           <TableCell className="text-center" data-testid="text-total-offline-7days">
-                            <Badge className="bg-red-700 text-white dark:bg-red-800 font-bold text-base">
+                            <Badge className="bg-red-700 text-white dark:bg-red-800 font-bold text-base cursor-pointer hover:opacity-80"
+                              onClick={() => handleCellClick("offline-7days", "", "All Offline 7+ Days")}
+                            >
                               {totals.offlineSince7Days}
                             </Badge>
                           </TableCell>
                           <TableCell className="text-center" data-testid="text-total-offline-3days">
-                            <Badge className="bg-amber-600 text-white dark:bg-amber-700 font-bold text-base">
+                            <Badge className="bg-amber-600 text-white dark:bg-amber-700 font-bold text-base cursor-pointer hover:opacity-80"
+                              onClick={() => handleCellClick("offline-3days", "", "All Offline 3+ Days")}
+                            >
                               {totals.offlineSince3Days}
                             </Badge>
                           </TableCell>
@@ -298,6 +426,103 @@ const DetailedChlorinePage = () => {
                 )}
               </CardContent>
             </Card>
+
+            {/* Detailed Sensor List */}
+            {clickedCell && (
+              <Card className="mt-6" data-testid="card-sensor-details">
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <CardTitle className="flex items-center gap-2">
+                    <Droplet className="h-5 w-5 text-blue-600" />
+                    {clickedCell.label} - {clickedCell.region || "All Regions"}
+                    <Badge variant="secondary" className="ml-2">
+                      {sensorDetails?.count || 0} sensors
+                    </Badge>
+                  </CardTitle>
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={handleDownloadExcel}
+                      variant="outline"
+                      size="sm"
+                      data-testid="button-download-excel"
+                    >
+                      <Download className="h-4 w-4 mr-2" />
+                      Export to Excel
+                    </Button>
+                    <Button
+                      onClick={() => setClickedCell(null)}
+                      variant="outline"
+                      size="sm"
+                      data-testid="button-close-details"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {isLoadingDetails ? (
+                    <div className="space-y-2">
+                      <Skeleton className="h-12 w-full" />
+                      <Skeleton className="h-12 w-full" />
+                      <Skeleton className="h-12 w-full" />
+                    </div>
+                  ) : sensorDetails && sensorDetails.data.length > 0 ? (
+                    <div className="overflow-x-auto max-h-[500px]">
+                      <Table>
+                        <TableHeader className="sticky top-0 bg-white dark:bg-gray-900 z-10">
+                          <TableRow className="bg-gray-50 dark:bg-gray-800">
+                            <TableHead className="font-bold">Region</TableHead>
+                            <TableHead className="font-bold">Circle</TableHead>
+                            <TableHead className="font-bold">Division</TableHead>
+                            <TableHead className="font-bold">Sub Division</TableHead>
+                            <TableHead className="font-bold">Block</TableHead>
+                            <TableHead className="font-bold">Scheme ID</TableHead>
+                            <TableHead className="font-bold">Scheme Name</TableHead>
+                            <TableHead className="font-bold">Village</TableHead>
+                            <TableHead className="font-bold">ESR Name</TableHead>
+                            <TableHead className="font-bold">Status</TableHead>
+                            <TableHead className="font-bold text-right">Water (Day 7)</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {sensorDetails.data.map((sensor, idx) => (
+                            <TableRow
+                              key={`${sensor.scheme_id}-${sensor.village_name}-${sensor.esr_name}-${idx}`}
+                              className="hover:bg-gray-50 dark:hover:bg-gray-800"
+                              data-testid={`row-sensor-${idx}`}
+                            >
+                              <TableCell>{sensor.region}</TableCell>
+                              <TableCell>{sensor.circle}</TableCell>
+                              <TableCell>{sensor.division}</TableCell>
+                              <TableCell>{sensor.sub_division}</TableCell>
+                              <TableCell>{sensor.block}</TableCell>
+                              <TableCell>{sensor.scheme_id}</TableCell>
+                              <TableCell>{sensor.scheme_name}</TableCell>
+                              <TableCell>{sensor.village_name}</TableCell>
+                              <TableCell>{sensor.esr_name}</TableCell>
+                              <TableCell>
+                                <Badge
+                                  variant={sensor.chlorine_status === 'Online' ? 'default' : 'destructive'}
+                                  className={sensor.chlorine_status === 'Online' ? 'bg-green-600' : 'bg-red-600'}
+                                >
+                                  {sensor.chlorine_status}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="text-right">
+                                {sensor.water_value_day7 !== null ? sensor.water_value_day7.toFixed(2) : 'N/A'}
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 text-gray-500">
+                      No sensors found for this category
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
           </div>
         </div>
       </div>
