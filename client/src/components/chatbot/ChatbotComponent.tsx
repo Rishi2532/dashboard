@@ -105,6 +105,8 @@ import {
   fetchDataForParsing,
   type ParsedQuery,
 } from "@/services/nlp-service";
+// Import PDF generator
+import { generateProfessionalSchemePDF } from "@/lib/pdf-generator-professional";
 
 // Create a context to manage dashboard filter state
 interface DashboardFilterContext {
@@ -4434,7 +4436,132 @@ const CustomChatbot = ({
           return;
         }
 
-        // 2. ESR in scheme queries
+        // 2. Smart Report / PDF Report queries
+        if (
+          interpretResult.keyword === "smart report" ||
+          interpretResult.keyword === "smart reports" ||
+          interpretResult.keyword === "pdf report" ||
+          interpretResult.keyword === "pdf reports" ||
+          interpretResult.keyword === "generate report" ||
+          interpretResult.keyword === "generate reports" ||
+          interpretResult.keyword === "professional report" ||
+          interpretResult.keyword === "professional reports" ||
+          interpretResult.keyword === "comprehensive report" ||
+          interpretResult.keyword === "comprehensive reports" ||
+          interpretResult.keyword === "scheme report" ||
+          interpretResult.keyword === "scheme reports" ||
+          interpretResult.keyword === "detailed report" ||
+          interpretResult.keyword === "detailed reports" ||
+          interpretResult.keyword === "performance report" ||
+          interpretResult.keyword === "performance reports"
+        ) {
+          console.log("Smart report query detected");
+
+          // Extract scheme identifier from query (scheme name or scheme ID)
+          let schemeIdentifier = "";
+          const schemePatterns = [
+            /(?:for|of)\s+(?:scheme\s+)?(.+?)\s*$/i,
+            /scheme\s+(.+)/i,
+            /(.+?)\s+(?:scheme|wss)/i,
+            /(?:20\d{6})/i, // Pattern for scheme ID like 20027951
+          ];
+
+          for (const pattern of schemePatterns) {
+            const match = lowerText.match(pattern);
+            if (match && match[1]) {
+              schemeIdentifier = match[1].trim();
+              // Remove common words that are not part of scheme name
+              schemeIdentifier = schemeIdentifier.replace(/\s*(smart|pdf|professional|comprehensive|detailed|performance|report|reports|generate|for|of|the)\s*/gi, '').trim();
+              if (schemeIdentifier) break;
+            } else if (match && pattern.source.includes('20\\d{6}')) {
+              // Matched scheme ID directly
+              schemeIdentifier = match[0];
+              break;
+            }
+          }
+
+          if (!schemeIdentifier) {
+            setMessages((prev) => [
+              ...prev,
+              {
+                type: "bot",
+                text: "Please specify which scheme you'd like a smart report for. For example:\n• 'smart report for Bidgaon Tarodi wss scheme'\n• 'pdf report of scheme 20027951'\n• 'generate report for [scheme name]'",
+                autoSpeak: fromVoice,
+              },
+            ]);
+            setLoading(false);
+            return;
+          }
+
+          setMessages((prev) => [
+            ...prev,
+            {
+              type: "bot",
+              text: `🔍 Generating professional smart report for: ${schemeIdentifier}...`,
+              autoSpeak: fromVoice,
+            },
+          ]);
+
+          try {
+            // Fetch scheme data
+            const response = await fetch(
+              `/api/category-data/schemes/${encodeURIComponent(
+                schemeIdentifier,
+              )}/detailed`,
+            );
+
+            if (!response.ok) {
+              setMessages((prev) => [
+                ...prev,
+                {
+                  type: "bot",
+                  text: `❌ Could not find scheme: ${schemeIdentifier}. Please check the scheme name or ID and try again.`,
+                  autoSpeak: fromVoice,
+                },
+              ]);
+              setLoading(false);
+              return;
+            }
+
+            const schemeData = await response.json();
+
+            // Generate PDF using the professional PDF generator
+            setMessages((prev) => [
+              ...prev,
+              {
+                type: "bot",
+                text: `📄 Preparing your professional report for ${schemeData.scheme_name || schemeIdentifier}...`,
+                autoSpeak: fromVoice,
+              },
+            ]);
+
+            await generateProfessionalSchemePDF(schemeData);
+
+            setMessages((prev) => [
+              ...prev,
+              {
+                type: "bot",
+                text: `✅ Smart report generated successfully! Your professional PDF report for **${schemeData.scheme_name || schemeIdentifier}** has been downloaded.`,
+                autoSpeak: fromVoice,
+              },
+            ]);
+          } catch (error) {
+            console.error("Error generating smart report:", error);
+            setMessages((prev) => [
+              ...prev,
+              {
+                type: "bot",
+                text: `❌ Sorry, I encountered an error while generating the smart report. Please try again or contact support if the issue persists.`,
+                autoSpeak: fromVoice,
+              },
+            ]);
+          }
+
+          setLoading(false);
+          return;
+        }
+
+        // 3. ESR in scheme queries
         if (
           interpretResult.keyword === "esr in scheme" ||
           interpretResult.keyword === "esrs in scheme" ||

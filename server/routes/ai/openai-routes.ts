@@ -342,6 +342,24 @@ const SUPPORTED_KEYWORDS = [
   "current lpcd in village",
   "latest lpcd in village",
 
+  // Smart Report / PDF Report queries
+  "smart report",
+  "smart reports",
+  "pdf report",
+  "pdf reports",
+  "generate report",
+  "generate reports",
+  "professional report",
+  "professional reports",
+  "comprehensive report",
+  "comprehensive reports",
+  "scheme report",
+  "scheme reports",
+  "detailed report",
+  "detailed reports",
+  "performance report",
+  "performance reports",
+
   // ESR level water consumption queries
   "esr level water consumption",
   "esr water consumption",
