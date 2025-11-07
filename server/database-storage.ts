@@ -562,6 +562,21 @@ export class DatabaseStorage implements IStorage {
       withWaterSensors: [],
     };
   }
+
+  async getRegionalChlorineStats(): Promise<Array<{
+    region: string;
+    totalConnected: number;
+    totalOnline: number;
+    onlineWithWater: number;
+    onlineWithoutWater: number;
+    totalOffline: number;
+    offlineWithWater: number;
+    offlineWithoutWater: number;
+    offlineSince7Days: number;
+    offlineSince3Days: number;
+  }>> {
+    return [];
+  }
   
   // Pressure Data operations
   async getAllPressureData(filter?: PressureDataFilter): Promise<PressureData[]> {

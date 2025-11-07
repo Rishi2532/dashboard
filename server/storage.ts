@@ -328,6 +328,18 @@ export interface IStorage {
       chlorine_connected: string | null;
     }>;
   }>;
+  getRegionalChlorineStats(): Promise<Array<{
+    region: string;
+    totalConnected: number;
+    totalOnline: number;
+    onlineWithWater: number;
+    onlineWithoutWater: number;
+    totalOffline: number;
+    offlineWithWater: number;
+    offlineWithoutWater: number;
+    offlineSince7Days: number;
+    offlineSince3Days: number;
+  }>>;
 
   // Pressure Data operations
   getAllPressureData(filter?: PressureDataFilter): Promise<PressureData[]>;
@@ -3009,6 +3021,138 @@ export class PostgresStorage implements IStorage {
         totalWithWaterSensors: 0,
         withWaterSensors: [],
       };
+    }
+  }
+
+  async getRegionalChlorineStats(): Promise<Array<{
+    region: string;
+    totalConnected: number;
+    totalOnline: number;
+    onlineWithWater: number;
+    onlineWithoutWater: number;
+    totalOffline: number;
+    offlineWithWater: number;
+    offlineWithoutWater: number;
+    offlineSince7Days: number;
+    offlineSince3Days: number;
+  }>> {
+    await this.initialized;
+    const db = await this.ensureInitialized();
+
+    try {
+      console.log("Calculating regional chlorine sensor statistics...");
+
+      // Get all unique regions from communication status
+      const regionsQuery = sql`
+        SELECT DISTINCT region 
+        FROM communication_status 
+        WHERE region IS NOT NULL 
+        ORDER BY region
+      `;
+      const regionsResult = await db.execute(regionsQuery);
+      const regions = (regionsResult.rows || []).map((row: any) => row.region);
+
+      console.log(`Found ${regions.length} regions to process`);
+
+      // Calculate statistics for each region
+      const regionalStats = await Promise.all(
+        regions.map(async (region) => {
+          // Query for all statistics in one go
+          const statsQuery = sql`
+            SELECT 
+              COUNT(DISTINCT CASE WHEN cs.chlorine_connected = 'Connected' THEN cs.id END) as total_connected,
+              COUNT(DISTINCT CASE WHEN cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Online' THEN cs.id END) as total_online,
+              COUNT(DISTINCT CASE WHEN cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline' THEN cs.id END) as total_offline,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Online' 
+                  AND wc.water_value_day7 IS NOT NULL 
+                  AND CAST(wc.water_value_day7 AS text) != '0'
+                  AND CAST(wc.water_value_day7 AS text) != '0.0'
+                  AND CAST(wc.water_value_day7 AS text) != '0.00'
+                  AND wc.water_value_day7 > 0
+                THEN cs.id 
+              END) as online_with_water,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Online' 
+                  AND (wc.water_value_day7 IS NULL 
+                    OR CAST(wc.water_value_day7 AS text) = '0'
+                    OR CAST(wc.water_value_day7 AS text) = '0.0'
+                    OR CAST(wc.water_value_day7 AS text) = '0.00'
+                    OR wc.water_value_day7 = 0)
+                THEN cs.id 
+              END) as online_without_water,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Offline' 
+                  AND wc.water_value_day7 IS NOT NULL 
+                  AND CAST(wc.water_value_day7 AS text) != '0'
+                  AND CAST(wc.water_value_day7 AS text) != '0.0'
+                  AND CAST(wc.water_value_day7 AS text) != '0.00'
+                  AND wc.water_value_day7 > 0
+                THEN cs.id 
+              END) as offline_with_water,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Offline' 
+                  AND (wc.water_value_day7 IS NULL 
+                    OR CAST(wc.water_value_day7 AS text) = '0'
+                    OR CAST(wc.water_value_day7 AS text) = '0.0'
+                    OR CAST(wc.water_value_day7 AS text) = '0.00'
+                    OR wc.water_value_day7 = 0)
+                THEN cs.id 
+              END) as offline_without_water,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Offline' 
+                  AND cs.chlorine_72h = '1'
+                THEN cs.id 
+              END) as offline_since_7days,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Offline' 
+                  AND cs.chlorine_0h_72h = '1'
+                THEN cs.id 
+              END) as offline_since_3days
+            FROM communication_status cs
+            LEFT JOIN water_consumption wc ON (
+              cs.region = wc.region AND
+              cs.circle = wc.circle AND
+              cs.division = wc.division AND
+              cs.sub_division = wc.sub_division AND
+              cs.block = wc.block AND
+              cs.scheme_id = wc.scheme_id AND
+              cs.scheme_name = wc.scheme_name AND
+              cs.village_name = wc.village_name AND
+              cs.esr_name = wc.esr_name
+            )
+            WHERE cs.region = ${region}
+          `;
+
+          const result = await db.execute(statsQuery);
+          const row = result.rows?.[0] || {};
+
+          return {
+            region,
+            totalConnected: Number(row.total_connected) || 0,
+            totalOnline: Number(row.total_online) || 0,
+            onlineWithWater: Number(row.online_with_water) || 0,
+            onlineWithoutWater: Number(row.online_without_water) || 0,
+            totalOffline: Number(row.total_offline) || 0,
+            offlineWithWater: Number(row.offline_with_water) || 0,
+            offlineWithoutWater: Number(row.offline_without_water) || 0,
+            offlineSince7Days: Number(row.offline_since_7days) || 0,
+            offlineSince3Days: Number(row.offline_since_3days) || 0,
+          };
+        })
+      );
+
+      console.log(`Calculated statistics for ${regionalStats.length} regions`);
+      return regionalStats;
+    } catch (error) {
+      console.error("Error calculating regional chlorine stats:", error);
+      return [];
     }
   }
 

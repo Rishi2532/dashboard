@@ -186,6 +186,23 @@ router.get("/with-water-sensors", async (req, res) => {
   }
 });
 
+// Get regional chlorine sensor statistics
+router.get("/regional-stats", async (req, res) => {
+  try {
+    console.log("Fetching regional chlorine sensor statistics");
+    
+    const regionalStats = await storage.getRegionalChlorineStats();
+    
+    res.json(regionalStats);
+  } catch (error) {
+    console.error("Error getting regional chlorine sensor statistics:", error);
+    res.status(500).json({ 
+      error: "Failed to get regional chlorine sensor statistics",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
 // Get single chlorine record by composite key
 router.get("/:schemeId/:villageName/:esrName", async (req, res) => {
   try {

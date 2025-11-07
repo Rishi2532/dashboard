@@ -24,6 +24,7 @@ import {
   ChlorineImport,
   ChlorinePage,
 } from "./pages/chlorine";
+import DetailedChlorinePage from "./pages/chlorine/DetailedChlorinePage";
 import { PressureDashboard, PressurePage } from "./pages/pressure";
 import WaterConsumptionPage from "./pages/water-consumption";
 import CommunicationStatusPage from "./pages/CommunicationStatusPage";
@@ -184,6 +185,12 @@ function App() {
                     <Route path="/chlorine">
                       <ProtectedRoute>
                         <ChlorinePage />
+                      </ProtectedRoute>
+                    </Route>
+
+                    <Route path="/chlorine/detailed">
+                      <ProtectedRoute>
+                        <DetailedChlorinePage />
                       </ProtectedRoute>
                     </Route>
 
