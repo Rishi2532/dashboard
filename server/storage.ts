@@ -11183,14 +11183,17 @@ export class PostgresStorage implements IStorage {
 
             if (existingRecord.length > 0) {
               // Record exists - update it
-              const updateData: any = { ...communicationRecord };
+              const updateData: any = { 
+                ...communicationRecord,
+                updated_at: new Date()
+              };
               
-              // Only update last_seen if new status is ONLINE
-              if (newChlorineStatus === 'ONLINE') {
+              // Only update last_seen if new status is ONLINE (case-insensitive)
+              if (newChlorineStatus?.trim().toUpperCase() === 'ONLINE') {
                 updateData.last_seen = new Date();
               } else {
-                // Preserve existing last_seen
-                delete updateData.last_seen;
+                // Preserve existing last_seen value for offline/N/A devices
+                updateData.last_seen = existingRecord[0].last_seen;
               }
               
               await db

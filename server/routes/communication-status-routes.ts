@@ -388,14 +388,17 @@ router.post("/import", upload.single("file"), async (req, res) => {
 
       if (existingRecord.length > 0) {
         // Record exists - update it
-        const updateData: any = { ...recordData };
+        const updateData: any = { 
+          ...recordData,
+          updated_at: new Date()
+        };
         
-        // Only update last_seen if new chlorine_status is Online
-        if (recordData.chlorine_status.toLowerCase() === 'online') {
+        // Only update last_seen if new chlorine_status is Online (case-insensitive)
+        if (recordData.chlorine_status?.trim().toLowerCase() === 'online') {
           updateData.last_seen = new Date();
         } else {
-          // Preserve existing last_seen by not including it in update
-          delete updateData.last_seen;
+          // Preserve existing last_seen value for offline/N/A devices
+          updateData.last_seen = existingRecord[0].last_seen;
         }
         
         await db
@@ -410,7 +413,7 @@ router.post("/import", upload.single("file"), async (req, res) => {
           );
         updated++;
       } else {
-        // New record - insert it (last_seen will be set by defaultNow())
+        // New record - insert it (last_seen and updated_at will be set by defaultNow())
         await db.insert(communicationStatus).values(recordData);
         inserted++;
       }
