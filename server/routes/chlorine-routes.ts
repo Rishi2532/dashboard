@@ -260,6 +260,19 @@ router.get("/details/:statisticType", async (req, res) => {
         filters.push(sql`cs.chlorine_status = 'Offline'`);
         filters.push(sql`cs.chlorine_0h_72h = '1'`);
         break;
+      case 'chlorine-optimal':
+        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
+        filters.push(sql`cd.chlorine_value_7 >= 0.2`);
+        filters.push(sql`cd.chlorine_value_7 <= 0.5`);
+        break;
+      case 'chlorine-above-optimal':
+        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
+        filters.push(sql`cd.chlorine_value_7 > 0.5`);
+        break;
+      case 'chlorine-below-optimal':
+        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
+        filters.push(sql`cd.chlorine_value_7 < 0.2`);
+        break;
       default:
         return res.status(400).json({ error: "Invalid statistic type" });
     }
@@ -406,6 +419,19 @@ router.get("/export/:statisticType", async (req, res) => {
       case 'offline-3days':
         filters.push(sql`cs.chlorine_status = 'Offline'`);
         filters.push(sql`cs.chlorine_0h_72h = '1'`);
+        break;
+      case 'chlorine-optimal':
+        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
+        filters.push(sql`cd.chlorine_value_7 >= 0.2`);
+        filters.push(sql`cd.chlorine_value_7 <= 0.5`);
+        break;
+      case 'chlorine-above-optimal':
+        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
+        filters.push(sql`cd.chlorine_value_7 > 0.5`);
+        break;
+      case 'chlorine-below-optimal':
+        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
+        filters.push(sql`cd.chlorine_value_7 < 0.2`);
         break;
       default:
         return res.status(400).json({ error: "Invalid statistic type" });

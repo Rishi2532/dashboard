@@ -574,6 +574,9 @@ export class DatabaseStorage implements IStorage {
     offlineWithoutWater: number;
     offlineSince7Days: number;
     offlineSince3Days: number;
+    chlorineOptimal: number;
+    chlorineAboveOptimal: number;
+    chlorineBelowOptimal: number;
   }>> {
     return [];
   }

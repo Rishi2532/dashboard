@@ -23,6 +23,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface RegionalChlorineStats {
   region: string;
@@ -35,6 +36,9 @@ interface RegionalChlorineStats {
   offlineWithoutWater: number;
   offlineSince7Days: number;
   offlineSince3Days: number;
+  chlorineOptimal: number;
+  chlorineAboveOptimal: number;
+  chlorineBelowOptimal: number;
 }
 
 interface SensorDetail {
@@ -91,6 +95,7 @@ const DetailedChlorinePage = () => {
   const [selectedSensor, setSelectedSensor] = useState<SensorDetail | null>(
     null,
   );
+  const [selectedRegion, setSelectedRegion] = useState<string>("");
 
   // Helper function to format date
   const formatDate = (dateStr: string | null) => {
@@ -151,6 +156,13 @@ const DetailedChlorinePage = () => {
     }
   }, [error, toast]);
 
+  // Set initial selected region when data loads
+  useEffect(() => {
+    if (regionalStats && regionalStats.length > 0 && !selectedRegion) {
+      setSelectedRegion(regionalStats[0].region);
+    }
+  }, [regionalStats, selectedRegion]);
+
   // Calculate totals across all regions
   const totals = useMemo(() => {
     if (!regionalStats || regionalStats.length === 0) {
@@ -164,6 +176,9 @@ const DetailedChlorinePage = () => {
         offlineWithoutWater: 0,
         offlineSince7Days: 0,
         offlineSince3Days: 0,
+        chlorineOptimal: 0,
+        chlorineAboveOptimal: 0,
+        chlorineBelowOptimal: 0,
       };
     }
 
@@ -178,6 +193,9 @@ const DetailedChlorinePage = () => {
         offlineWithoutWater: acc.offlineWithoutWater + stat.offlineWithoutWater,
         offlineSince7Days: acc.offlineSince7Days + stat.offlineSince7Days,
         offlineSince3Days: acc.offlineSince3Days + stat.offlineSince3Days,
+        chlorineOptimal: acc.chlorineOptimal + stat.chlorineOptimal,
+        chlorineAboveOptimal: acc.chlorineAboveOptimal + stat.chlorineAboveOptimal,
+        chlorineBelowOptimal: acc.chlorineBelowOptimal + stat.chlorineBelowOptimal,
       }),
       {
         totalConnected: 0,
@@ -189,6 +207,9 @@ const DetailedChlorinePage = () => {
         offlineWithoutWater: 0,
         offlineSince7Days: 0,
         offlineSince3Days: 0,
+        chlorineOptimal: 0,
+        chlorineAboveOptimal: 0,
+        chlorineBelowOptimal: 0,
       },
     );
   }, [regionalStats]);

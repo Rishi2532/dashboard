@@ -339,6 +339,9 @@ export interface IStorage {
     offlineWithoutWater: number;
     offlineSince7Days: number;
     offlineSince3Days: number;
+    chlorineOptimal: number;
+    chlorineAboveOptimal: number;
+    chlorineBelowOptimal: number;
   }>>;
 
   // Pressure Data operations
@@ -3035,6 +3038,9 @@ export class PostgresStorage implements IStorage {
     offlineWithoutWater: number;
     offlineSince7Days: number;
     offlineSince3Days: number;
+    chlorineOptimal: number;
+    chlorineAboveOptimal: number;
+    chlorineBelowOptimal: number;
   }>> {
     await this.initialized;
     const db = await this.ensureInitialized();
@@ -3114,7 +3120,26 @@ export class PostgresStorage implements IStorage {
                   AND cs.chlorine_status = 'Offline' 
                   AND cs.chlorine_0h_72h = '1'
                 THEN cs.id 
-              END) as offline_since_3days
+              END) as offline_since_3days,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cd.chlorine_value_7 IS NOT NULL 
+                  AND cd.chlorine_value_7 >= 0.2 
+                  AND cd.chlorine_value_7 <= 0.5
+                THEN cs.id 
+              END) as chlorine_optimal,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cd.chlorine_value_7 IS NOT NULL 
+                  AND cd.chlorine_value_7 > 0.5
+                THEN cs.id 
+              END) as chlorine_above_optimal,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cd.chlorine_value_7 IS NOT NULL 
+                  AND cd.chlorine_value_7 < 0.2
+                THEN cs.id 
+              END) as chlorine_below_optimal
             FROM communication_status cs
             LEFT JOIN water_consumption wc ON (
               cs.region = wc.region AND
@@ -3126,6 +3151,17 @@ export class PostgresStorage implements IStorage {
               cs.scheme_name = wc.scheme_name AND
               cs.village_name = wc.village_name AND
               cs.esr_name = wc.esr_name
+            )
+            LEFT JOIN chlorine_history cd ON (
+              cs.region = cd.region AND
+              cs.circle = cd.circle AND
+              cs.division = cd.division AND
+              cs.sub_division = cd.sub_division AND
+              cs.block = cd.block AND
+              cs.scheme_id = cd.scheme_id AND
+              cs.scheme_name = cd.scheme_name AND
+              cs.village_name = cd.village_name AND
+              cs.esr_name = cd.esr_name
             )
             WHERE cs.region = ${region}
           `;
@@ -3144,6 +3180,9 @@ export class PostgresStorage implements IStorage {
             offlineWithoutWater: Number(row.offline_without_water) || 0,
             offlineSince7Days: Number(row.offline_since_7days) || 0,
             offlineSince3Days: Number(row.offline_since_3days) || 0,
+            chlorineOptimal: Number(row.chlorine_optimal) || 0,
+            chlorineAboveOptimal: Number(row.chlorine_above_optimal) || 0,
+            chlorineBelowOptimal: Number(row.chlorine_below_optimal) || 0,
           };
         })
       );
