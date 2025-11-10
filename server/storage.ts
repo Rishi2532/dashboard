@@ -3037,6 +3037,7 @@ export class PostgresStorage implements IStorage {
     offlineWithWater: number;
     offlineWithoutWater: number;
     offlineSince7Days: number;
+    offlineSince30Days: number;
     offlineSince3Days: number;
     chlorineOptimal: number;
     chlorineAboveOptimal: number;
@@ -3112,13 +3113,22 @@ export class PostgresStorage implements IStorage {
               COUNT(DISTINCT CASE 
                 WHEN cs.chlorine_connected = 'Connected' 
                   AND cs.chlorine_status = 'Offline' 
-                  AND cs.chlorine_72h = '1'
+                  AND cs.last_seen IS NOT NULL
+                  AND CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '7 days'
                 THEN cs.id 
               END) as offline_since_7days,
               COUNT(DISTINCT CASE 
                 WHEN cs.chlorine_connected = 'Connected' 
                   AND cs.chlorine_status = 'Offline' 
-                  AND cs.chlorine_0h_72h = '1'
+                  AND cs.last_seen IS NOT NULL
+                  AND CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '30 days'
+                THEN cs.id 
+              END) as offline_since_30days,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Offline' 
+                  AND cs.last_seen IS NOT NULL
+                  AND CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '3 days'
                 THEN cs.id 
               END) as offline_since_3days,
               COUNT(DISTINCT CASE 
@@ -3179,6 +3189,7 @@ export class PostgresStorage implements IStorage {
             offlineWithWater: Number(row.offline_with_water) || 0,
             offlineWithoutWater: Number(row.offline_without_water) || 0,
             offlineSince7Days: Number(row.offline_since_7days) || 0,
+            offlineSince30Days: Number(row.offline_since_30days) || 0,
             offlineSince3Days: Number(row.offline_since_3days) || 0,
             chlorineOptimal: Number(row.chlorine_optimal) || 0,
             chlorineAboveOptimal: Number(row.chlorine_above_optimal) || 0,
@@ -11130,6 +11141,7 @@ export class PostgresStorage implements IStorage {
             }
 
             // Map CSV columns based on the structure we analyzed
+            const newChlorineStatus = record[12]?.trim() || null;
             const communicationRecord: InsertCommunicationStatus = {
               region: record[0]?.trim() || null,
               circle: record[1]?.trim() || null,
@@ -11143,7 +11155,7 @@ export class PostgresStorage implements IStorage {
               chlorine_connected: record[9]?.trim() || null,
               pressure_connected: record[10]?.trim() || null,
               flow_meter_connected: record[11]?.trim() || null,
-              chlorine_status: record[12]?.trim() || null,
+              chlorine_status: newChlorineStatus,
               pressure_status: record[13]?.trim() || null,
               flow_meter_status: record[14]?.trim() || null,
               completion_status: record[15]?.trim() || null,
@@ -11156,9 +11168,47 @@ export class PostgresStorage implements IStorage {
               upload_batch_id: batchId,
             };
 
-            // Insert the record
-            await db.insert(communicationStatus).values(communicationRecord);
-            inserted++;
+            // Check if record already exists
+            const existingRecord = await db
+              .select()
+              .from(communicationStatus)
+              .where(
+                and(
+                  eq(communicationStatus.scheme_id, communicationRecord.scheme_id || ""),
+                  eq(communicationStatus.village_name, communicationRecord.village_name || ""),
+                  eq(communicationStatus.esr_name, communicationRecord.esr_name || "")
+                )
+              )
+              .limit(1);
+
+            if (existingRecord.length > 0) {
+              // Record exists - update it
+              const updateData: any = { ...communicationRecord };
+              
+              // Only update last_seen if new status is ONLINE
+              if (newChlorineStatus === 'ONLINE') {
+                updateData.last_seen = new Date();
+              } else {
+                // Preserve existing last_seen
+                delete updateData.last_seen;
+              }
+              
+              await db
+                .update(communicationStatus)
+                .set(updateData)
+                .where(
+                  and(
+                    eq(communicationStatus.scheme_id, communicationRecord.scheme_id || ""),
+                    eq(communicationStatus.village_name, communicationRecord.village_name || ""),
+                    eq(communicationStatus.esr_name, communicationRecord.esr_name || "")
+                  )
+                );
+              updated++;
+            } else {
+              // New record - insert it (last_seen will be set to current time by default)
+              await db.insert(communicationStatus).values(communicationRecord);
+              inserted++;
+            }
           } catch (recordError) {
             console.error(
               `Error processing record ${i + batch.indexOf(record) + 1}:`,

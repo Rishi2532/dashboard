@@ -254,11 +254,18 @@ router.get("/details/:statisticType", async (req, res) => {
         break;
       case 'offline-7days':
         filters.push(sql`cs.chlorine_status = 'Offline'`);
-        filters.push(sql`cs.chlorine_72h = '1'`);
+        filters.push(sql`cs.last_seen IS NOT NULL`);
+        filters.push(sql`CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '7 days'`);
+        break;
+      case 'offline-30days':
+        filters.push(sql`cs.chlorine_status = 'Offline'`);
+        filters.push(sql`cs.last_seen IS NOT NULL`);
+        filters.push(sql`CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '30 days'`);
         break;
       case 'offline-3days':
         filters.push(sql`cs.chlorine_status = 'Offline'`);
-        filters.push(sql`cs.chlorine_0h_72h = '1'`);
+        filters.push(sql`cs.last_seen IS NOT NULL`);
+        filters.push(sql`CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '3 days'`);
         break;
       case 'chlorine-optimal':
         filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
@@ -414,11 +421,18 @@ router.get("/export/:statisticType", async (req, res) => {
         break;
       case 'offline-7days':
         filters.push(sql`cs.chlorine_status = 'Offline'`);
-        filters.push(sql`cs.chlorine_72h = '1'`);
+        filters.push(sql`cs.last_seen IS NOT NULL`);
+        filters.push(sql`CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '7 days'`);
+        break;
+      case 'offline-30days':
+        filters.push(sql`cs.chlorine_status = 'Offline'`);
+        filters.push(sql`cs.last_seen IS NOT NULL`);
+        filters.push(sql`CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '30 days'`);
         break;
       case 'offline-3days':
         filters.push(sql`cs.chlorine_status = 'Offline'`);
-        filters.push(sql`cs.chlorine_0h_72h = '1'`);
+        filters.push(sql`cs.last_seen IS NOT NULL`);
+        filters.push(sql`CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '3 days'`);
         break;
       case 'chlorine-optimal':
         filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);

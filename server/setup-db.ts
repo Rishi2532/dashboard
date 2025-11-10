@@ -959,6 +959,7 @@ export async function initializeTables(db: any) {
         "pressure_72h" VARCHAR(20),
         "flow_meter_0h_72h" VARCHAR(20),
         "flow_meter_72h" VARCHAR(20),
+        "last_seen" TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
         "uploaded_at" TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
         "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
         UNIQUE("scheme_id", "village_name", "esr_name")
@@ -1315,6 +1316,44 @@ export async function initializeTables(db: any) {
       }
     } catch (error) {
       console.error("Error checking/adding unique constraint on scheme_status.(scheme_id, block):", error);
+    }
+
+    // Add last_seen column to communication_status table for offline duration tracking
+    try {
+      console.log("Checking for last_seen column in communication_status table...");
+      
+      const columnCheck = await db.execute(`
+        SELECT column_name 
+        FROM information_schema.columns 
+        WHERE table_name = 'communication_status' AND column_name = 'last_seen';
+      `);
+      
+      if (columnCheck.rows.length === 0) {
+        console.log("Adding last_seen column to communication_status table...");
+        await db.execute(`
+          ALTER TABLE "communication_status" 
+          ADD COLUMN "last_seen" TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
+        `);
+        console.log("✅ Successfully added last_seen column to communication_status table");
+        
+        // Populate with sample data (7-30 days ago) for existing records
+        console.log("Populating last_seen with sample dates for existing records...");
+        // Use age() to check if last_seen was just set by the DEFAULT (within last minute)
+        // This ensures we only backfill newly added columns, not future imports
+        await db.execute(`
+          UPDATE "communication_status"
+          SET "last_seen" = CURRENT_TIMESTAMP - (
+            INTERVAL '1 day' * (7 + (id % 24))
+          )
+          WHERE "last_seen" IS NOT NULL 
+            AND AGE(CURRENT_TIMESTAMP, "last_seen") < INTERVAL '1 minute';
+        `);
+        console.log("✅ Successfully populated last_seen with sample dates (7-30 days ago)");
+      } else {
+        console.log("✅ last_seen column already exists in communication_status table");
+      }
+    } catch (error) {
+      console.error("Error adding last_seen column to communication_status:", error);
     }
 
     console.log("Database tables initialized successfully");

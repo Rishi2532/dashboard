@@ -46,6 +46,7 @@ interface RegionalChlorineStats {
   offlineWithWater: number;
   offlineWithoutWater: number;
   offlineSince7Days: number;
+  offlineSince30Days: number;
   offlineSince3Days: number;
   chlorineOptimal: number;
   chlorineAboveOptimal: number;
@@ -186,6 +187,7 @@ const DetailedChlorinePage = () => {
         offlineWithWater: 0,
         offlineWithoutWater: 0,
         offlineSince7Days: 0,
+        offlineSince30Days: 0,
         offlineSince3Days: 0,
         chlorineOptimal: 0,
         chlorineAboveOptimal: 0,
@@ -203,6 +205,7 @@ const DetailedChlorinePage = () => {
         offlineWithWater: acc.offlineWithWater + stat.offlineWithWater,
         offlineWithoutWater: acc.offlineWithoutWater + stat.offlineWithoutWater,
         offlineSince7Days: acc.offlineSince7Days + stat.offlineSince7Days,
+        offlineSince30Days: acc.offlineSince30Days + stat.offlineSince30Days,
         offlineSince3Days: acc.offlineSince3Days + stat.offlineSince3Days,
         chlorineOptimal: acc.chlorineOptimal + stat.chlorineOptimal,
         chlorineAboveOptimal: acc.chlorineAboveOptimal + stat.chlorineAboveOptimal,
@@ -217,6 +220,7 @@ const DetailedChlorinePage = () => {
         offlineWithWater: 0,
         offlineWithoutWater: 0,
         offlineSince7Days: 0,
+        offlineSince30Days: 0,
         offlineSince3Days: 0,
         chlorineOptimal: 0,
         chlorineAboveOptimal: 0,
@@ -272,6 +276,7 @@ const DetailedChlorinePage = () => {
       { label: "Offline - Water", statisticType: "offline-without-water", value: stat.offlineWithoutWater, color: "#fdba74" },
       { label: "Offline 3+ Days", statisticType: "offline-3days", value: stat.offlineSince3Days, color: "#f59e0b" },
       { label: "Offline 7+ Days", statisticType: "offline-7days", value: stat.offlineSince7Days, color: "#b91c1c" },
+      { label: "Offline 30+ Days", statisticType: "offline-30days", value: stat.offlineSince30Days, color: "#7f1d1d" },
       { label: "Chlorine (0.2-0.5)", statisticType: "chlorine-optimal", value: stat.chlorineOptimal, color: "#14b8a6" },
       { label: "Chlorine (>0.5)", statisticType: "chlorine-above-optimal", value: stat.chlorineAboveOptimal, color: "#a855f7" },
       { label: "Chlorine (<0.2)", statisticType: "chlorine-below-optimal", value: stat.chlorineBelowOptimal, color: "#eab308" },
