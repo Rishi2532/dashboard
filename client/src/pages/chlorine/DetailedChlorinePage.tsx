@@ -517,69 +517,69 @@ const DetailedChlorinePage = () => {
                     <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
                       <Table>
                         <TableHeader className="sticky top-0 bg-white dark:bg-gray-900 z-10">
-                          <TableRow className="bg-gray-50 dark:bg-gray-800 h-auto">
-                            <TableHead className="font-bold px-3 py-2 text-sm">Region</TableHead>
-                            <TableHead className="font-bold px-3 py-2 text-sm">Circle</TableHead>
-                            <TableHead className="font-bold px-3 py-2 text-sm">Division</TableHead>
-                            <TableHead className="font-bold px-3 py-2 text-sm">Sub Division</TableHead>
-                            <TableHead className="font-bold px-3 py-2 text-sm">Block</TableHead>
-                            <TableHead className="font-bold px-3 py-2 text-sm">Scheme ID</TableHead>
-                            <TableHead className="font-bold px-3 py-2 text-sm">Scheme Name</TableHead>
-                            <TableHead className="font-bold px-3 py-2 text-sm">Village</TableHead>
-                            <TableHead className="font-bold px-3 py-2 text-sm">ESR Name</TableHead>
-                            <TableHead className="font-bold px-3 py-2 text-sm">Status</TableHead>
-                            <TableHead className="font-bold text-right px-3 py-2 text-sm tabular-nums">
+                          <TableRow className="bg-gray-50 dark:bg-gray-800">
+                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto text-xs">Region</TableHead>
+                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto text-xs">Circle</TableHead>
+                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto text-xs">Division</TableHead>
+                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto text-xs">Sub Division</TableHead>
+                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto text-xs">Block</TableHead>
+                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto text-xs">Scheme ID</TableHead>
+                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto text-xs">Scheme Name</TableHead>
+                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto text-xs">Village</TableHead>
+                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto text-xs">ESR Name</TableHead>
+                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto text-xs">Status</TableHead>
+                            <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto text-xs tabular-nums">
                               Water Supply ({sensorDetails?.data?.[0]?.water_date_day7 ? formatDate(sensorDetails.data[0].water_date_day7) : 'N/A'})
                             </TableHead>
-                            <TableHead className="font-bold text-right px-3 py-2 text-sm tabular-nums">
+                            <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto text-xs tabular-nums">
                               Chlorine (mg/l) ({sensorDetails?.data?.[0]?.chlorine_date_day_7 ? formatDate(sensorDetails.data[0].chlorine_date_day_7) : 'N/A'})
                             </TableHead>
-                            <TableHead className="font-bold text-center px-3 py-2 text-sm min-w-[140px]">Actions</TableHead>
+                            <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto text-xs min-w-[150px]">Actions</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
                           {sensorDetails.data.map((sensor, idx) => (
                             <TableRow
                               key={`${sensor.scheme_id}-${sensor.village_name}-${sensor.esr_name}-${idx}`}
-                              className="hover:bg-gray-50 dark:hover:bg-gray-800 h-auto"
+                              className="hover:bg-gray-50 dark:hover:bg-gray-800"
                               data-testid={`row-sensor-${idx}`}
                             >
-                              <TableCell className="px-3 py-2 text-sm">{sensor.region}</TableCell>
-                              <TableCell className="px-3 py-2 text-sm">{sensor.circle}</TableCell>
-                              <TableCell className="px-3 py-2 text-sm">{sensor.division}</TableCell>
-                              <TableCell className="px-3 py-2 text-sm">{sensor.sub_division}</TableCell>
-                              <TableCell className="px-3 py-2 text-sm">{sensor.block}</TableCell>
-                              <TableCell className="px-3 py-2 text-sm">{sensor.scheme_id}</TableCell>
-                              <TableCell className="px-3 py-2 text-sm">{sensor.scheme_name}</TableCell>
-                              <TableCell className="px-3 py-2 text-sm">{sensor.village_name}</TableCell>
-                              <TableCell className="px-3 py-2 text-sm">{sensor.esr_name}</TableCell>
-                              <TableCell className="px-3 py-2 text-sm">
+                              <TableCell className="!px-2 !py-1.5 text-xs">{sensor.region}</TableCell>
+                              <TableCell className="!px-2 !py-1.5 text-xs">{sensor.circle}</TableCell>
+                              <TableCell className="!px-2 !py-1.5 text-xs">{sensor.division}</TableCell>
+                              <TableCell className="!px-2 !py-1.5 text-xs">{sensor.sub_division}</TableCell>
+                              <TableCell className="!px-2 !py-1.5 text-xs">{sensor.block}</TableCell>
+                              <TableCell className="!px-2 !py-1.5 text-xs">{sensor.scheme_id}</TableCell>
+                              <TableCell className="!px-2 !py-1.5 text-xs">{sensor.scheme_name}</TableCell>
+                              <TableCell className="!px-2 !py-1.5 text-xs">{sensor.village_name}</TableCell>
+                              <TableCell className="!px-2 !py-1.5 text-xs">{sensor.esr_name}</TableCell>
+                              <TableCell className="!px-2 !py-1.5 text-xs">
                                 <Badge
                                   variant={sensor.chlorine_status === 'Online' ? 'default' : 'destructive'}
-                                  className={sensor.chlorine_status === 'Online' ? 'bg-green-600' : 'bg-red-600'}
+                                  className={sensor.chlorine_status === 'Online' ? 'bg-green-600 text-xs' : 'bg-red-600 text-xs'}
                                 >
                                   {sensor.chlorine_status}
                                 </Badge>
                               </TableCell>
-                              <TableCell className="text-right px-3 py-2 text-sm tabular-nums">
+                              <TableCell className="text-center !px-2 !py-1.5 text-xs tabular-nums">
                                 {sensor.water_value_day7 !== null && sensor.water_value_day7 !== undefined 
                                   ? Number(sensor.water_value_day7).toFixed(2) 
                                   : 'N/A'}
                               </TableCell>
-                              <TableCell className="text-right px-3 py-2 text-sm tabular-nums">
+                              <TableCell className="text-center !px-2 !py-1.5 text-xs tabular-nums">
                                 {sensor.chlorine_value_7 !== null && sensor.chlorine_value_7 !== undefined 
                                   ? Number(sensor.chlorine_value_7).toFixed(2) 
                                   : 'N/A'}
                               </TableCell>
-                              <TableCell className="text-center px-3 py-2 text-sm">
+                              <TableCell className="text-center !px-2 !py-1.5 text-xs">
                                 <Button
                                   variant="outline"
                                   size="sm"
                                   onClick={() => setSelectedSensor(sensor)}
-                                  className="whitespace-nowrap"
+                                  className="whitespace-nowrap text-xs h-7 px-2"
                                   data-testid={`button-view-details-${idx}`}
                                 >
-                                  <Eye className="h-4 w-4 mr-1" />
+                                  <Eye className="h-3 w-3 mr-1" />
                                   View Details
                                 </Button>
                               </TableCell>
@@ -602,19 +602,19 @@ const DetailedChlorinePage = () => {
 
       {/* 7-Day History Modal */}
       <Dialog open={!!selectedSensor} onOpenChange={(open) => !open && setSelectedSensor(null)}>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
           <DialogHeader className="text-center">
-            <DialogTitle className="flex items-center justify-center gap-2 text-xl">
+            <DialogTitle className="flex items-center justify-center gap-2 text-lg font-bold">
               <Droplet className="h-5 w-5 text-blue-600" />
               7-Day Water Supply & Chlorine History
             </DialogTitle>
             <DialogDescription>
               {selectedSensor && (
-                <div className="mt-3 flex flex-wrap justify-center gap-4 text-sm">
-                  <p><strong>Scheme:</strong> {selectedSensor.scheme_name}</p>
-                  <p><strong>Village:</strong> {selectedSensor.village_name}</p>
-                  <p><strong>ESR:</strong> {selectedSensor.esr_name}</p>
-                  <p><strong>Region:</strong> {selectedSensor.region}</p>
+                <div className="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-1 text-sm">
+                  <p className="text-center"><strong>Scheme:</strong> {selectedSensor.scheme_name}</p>
+                  <p className="text-center"><strong>Village:</strong> {selectedSensor.village_name}</p>
+                  <p className="text-center"><strong>ESR:</strong> {selectedSensor.esr_name}</p>
+                  <p className="text-center"><strong>Region:</strong> {selectedSensor.region}</p>
                 </div>
               )}
             </DialogDescription>
@@ -624,107 +624,107 @@ const DetailedChlorinePage = () => {
             <div className="mt-4">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-blue-50 dark:bg-blue-900/20 h-auto">
-                    <TableHead className="font-bold text-center px-4 py-3 min-w-[100px]">Day</TableHead>
-                    <TableHead className="font-bold text-center px-4 py-3 min-w-[120px]">Date</TableHead>
-                    <TableHead className="font-bold text-center px-4 py-3 min-w-[160px]">Water Supply</TableHead>
-                    <TableHead className="font-bold text-center px-4 py-3 min-w-[160px]">Chlorine (mg/l)</TableHead>
+                  <TableRow className="bg-blue-50 dark:bg-blue-900/20">
+                    <TableHead className="font-bold text-center !px-3 !py-2 !h-auto text-sm">Day</TableHead>
+                    <TableHead className="font-bold text-center !px-3 !py-2 !h-auto text-sm">Date</TableHead>
+                    <TableHead className="font-bold text-center !px-3 !py-2 !h-auto text-sm">Water Supply</TableHead>
+                    <TableHead className="font-bold text-center !px-3 !py-2 !h-auto text-sm">Chlorine (mg/l)</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  <TableRow className="h-auto">
-                    <TableCell className="font-medium text-center px-4 py-3">Day 1</TableCell>
-                    <TableCell className="text-center px-4 py-3">{formatDate(selectedSensor.water_date_day1)}</TableCell>
-                    <TableCell className="text-center px-4 py-3 tabular-nums">
+                  <TableRow>
+                    <TableCell className="font-medium text-center !px-3 !py-2">Day 1</TableCell>
+                    <TableCell className="text-center !px-3 !py-2">{formatDate(selectedSensor.water_date_day1)}</TableCell>
+                    <TableCell className="text-center !px-3 !py-2 tabular-nums">
                       {selectedSensor.water_value_day1 !== null && selectedSensor.water_value_day1 !== undefined
                         ? Number(selectedSensor.water_value_day1).toFixed(2)
                         : 'N/A'}
                     </TableCell>
-                    <TableCell className="text-center px-4 py-3 tabular-nums">
+                    <TableCell className="text-center !px-3 !py-2 tabular-nums">
                       {selectedSensor.chlorine_value_1 !== null && selectedSensor.chlorine_value_1 !== undefined
                         ? Number(selectedSensor.chlorine_value_1).toFixed(2)
                         : 'N/A'}
                     </TableCell>
                   </TableRow>
-                  <TableRow className="h-auto">
-                    <TableCell className="font-medium text-center px-4 py-3">Day 2</TableCell>
-                    <TableCell className="text-center px-4 py-3">{formatDate(selectedSensor.water_date_day2)}</TableCell>
-                    <TableCell className="text-center px-4 py-3 tabular-nums">
+                  <TableRow>
+                    <TableCell className="font-medium text-center !px-3 !py-2">Day 2</TableCell>
+                    <TableCell className="text-center !px-3 !py-2">{formatDate(selectedSensor.water_date_day2)}</TableCell>
+                    <TableCell className="text-center !px-3 !py-2 tabular-nums">
                       {selectedSensor.water_value_day2 !== null && selectedSensor.water_value_day2 !== undefined
                         ? Number(selectedSensor.water_value_day2).toFixed(2)
                         : 'N/A'}
                     </TableCell>
-                    <TableCell className="text-center px-4 py-3 tabular-nums">
+                    <TableCell className="text-center !px-3 !py-2 tabular-nums">
                       {selectedSensor.chlorine_value_2 !== null && selectedSensor.chlorine_value_2 !== undefined
                         ? Number(selectedSensor.chlorine_value_2).toFixed(2)
                         : 'N/A'}
                     </TableCell>
                   </TableRow>
-                  <TableRow className="h-auto">
-                    <TableCell className="font-medium text-center px-4 py-3">Day 3</TableCell>
-                    <TableCell className="text-center px-4 py-3">{formatDate(selectedSensor.water_date_day3)}</TableCell>
-                    <TableCell className="text-center px-4 py-3 tabular-nums">
+                  <TableRow>
+                    <TableCell className="font-medium text-center !px-3 !py-2">Day 3</TableCell>
+                    <TableCell className="text-center !px-3 !py-2">{formatDate(selectedSensor.water_date_day3)}</TableCell>
+                    <TableCell className="text-center !px-3 !py-2 tabular-nums">
                       {selectedSensor.water_value_day3 !== null && selectedSensor.water_value_day3 !== undefined
                         ? Number(selectedSensor.water_value_day3).toFixed(2)
                         : 'N/A'}
                     </TableCell>
-                    <TableCell className="text-center px-4 py-3 tabular-nums">
+                    <TableCell className="text-center !px-3 !py-2 tabular-nums">
                       {selectedSensor.chlorine_value_3 !== null && selectedSensor.chlorine_value_3 !== undefined
                         ? Number(selectedSensor.chlorine_value_3).toFixed(2)
                         : 'N/A'}
                     </TableCell>
                   </TableRow>
-                  <TableRow className="h-auto">
-                    <TableCell className="font-medium text-center px-4 py-3">Day 4</TableCell>
-                    <TableCell className="text-center px-4 py-3">{formatDate(selectedSensor.water_date_day4)}</TableCell>
-                    <TableCell className="text-center px-4 py-3 tabular-nums">
+                  <TableRow>
+                    <TableCell className="font-medium text-center !px-3 !py-2">Day 4</TableCell>
+                    <TableCell className="text-center !px-3 !py-2">{formatDate(selectedSensor.water_date_day4)}</TableCell>
+                    <TableCell className="text-center !px-3 !py-2 tabular-nums">
                       {selectedSensor.water_value_day4 !== null && selectedSensor.water_value_day4 !== undefined
                         ? Number(selectedSensor.water_value_day4).toFixed(2)
                         : 'N/A'}
                     </TableCell>
-                    <TableCell className="text-center px-4 py-3 tabular-nums">
+                    <TableCell className="text-center !px-3 !py-2 tabular-nums">
                       {selectedSensor.chlorine_value_4 !== null && selectedSensor.chlorine_value_4 !== undefined
                         ? Number(selectedSensor.chlorine_value_4).toFixed(2)
                         : 'N/A'}
                     </TableCell>
                   </TableRow>
-                  <TableRow className="h-auto">
-                    <TableCell className="font-medium text-center px-4 py-3">Day 5</TableCell>
-                    <TableCell className="text-center px-4 py-3">{formatDate(selectedSensor.water_date_day5)}</TableCell>
-                    <TableCell className="text-center px-4 py-3 tabular-nums">
+                  <TableRow>
+                    <TableCell className="font-medium text-center !px-3 !py-2">Day 5</TableCell>
+                    <TableCell className="text-center !px-3 !py-2">{formatDate(selectedSensor.water_date_day5)}</TableCell>
+                    <TableCell className="text-center !px-3 !py-2 tabular-nums">
                       {selectedSensor.water_value_day5 !== null && selectedSensor.water_value_day5 !== undefined
                         ? Number(selectedSensor.water_value_day5).toFixed(2)
                         : 'N/A'}
                     </TableCell>
-                    <TableCell className="text-center px-4 py-3 tabular-nums">
+                    <TableCell className="text-center !px-3 !py-2 tabular-nums">
                       {selectedSensor.chlorine_value_5 !== null && selectedSensor.chlorine_value_5 !== undefined
                         ? Number(selectedSensor.chlorine_value_5).toFixed(2)
                         : 'N/A'}
                     </TableCell>
                   </TableRow>
-                  <TableRow className="h-auto">
-                    <TableCell className="font-medium text-center px-4 py-3">Day 6</TableCell>
-                    <TableCell className="text-center px-4 py-3">{formatDate(selectedSensor.water_date_day6)}</TableCell>
-                    <TableCell className="text-center px-4 py-3 tabular-nums">
+                  <TableRow>
+                    <TableCell className="font-medium text-center !px-3 !py-2">Day 6</TableCell>
+                    <TableCell className="text-center !px-3 !py-2">{formatDate(selectedSensor.water_date_day6)}</TableCell>
+                    <TableCell className="text-center !px-3 !py-2 tabular-nums">
                       {selectedSensor.water_value_day6 !== null && selectedSensor.water_value_day6 !== undefined
                         ? Number(selectedSensor.water_value_day6).toFixed(2)
                         : 'N/A'}
                     </TableCell>
-                    <TableCell className="text-center px-4 py-3 tabular-nums">
+                    <TableCell className="text-center !px-3 !py-2 tabular-nums">
                       {selectedSensor.chlorine_value_6 !== null && selectedSensor.chlorine_value_6 !== undefined
                         ? Number(selectedSensor.chlorine_value_6).toFixed(2)
                         : 'N/A'}
                     </TableCell>
                   </TableRow>
-                  <TableRow className="h-auto">
-                    <TableCell className="font-medium text-center px-4 py-3">Day 7</TableCell>
-                    <TableCell className="text-center px-4 py-3">{formatDate(selectedSensor.water_date_day7)}</TableCell>
-                    <TableCell className="text-center px-4 py-3 tabular-nums">
+                  <TableRow>
+                    <TableCell className="font-medium text-center !px-3 !py-2">Day 7</TableCell>
+                    <TableCell className="text-center !px-3 !py-2">{formatDate(selectedSensor.water_date_day7)}</TableCell>
+                    <TableCell className="text-center !px-3 !py-2 tabular-nums">
                       {selectedSensor.water_value_day7 !== null && selectedSensor.water_value_day7 !== undefined
                         ? Number(selectedSensor.water_value_day7).toFixed(2)
                         : 'N/A'}
                     </TableCell>
-                    <TableCell className="text-center px-4 py-3 tabular-nums">
+                    <TableCell className="text-center !px-3 !py-2 tabular-nums">
                       {selectedSensor.chlorine_value_7 !== null && selectedSensor.chlorine_value_7 !== undefined
                         ? Number(selectedSensor.chlorine_value_7).toFixed(2)
                         : 'N/A'}
