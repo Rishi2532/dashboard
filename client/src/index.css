@@ -868,58 +868,6 @@ input, select, textarea {
     --transition-slow: 350ms;
   }
 
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
-    --chart-1: 217.2 91.2% 59.8%;
-    --chart-2: 271.2 91.3% 65.9%;
-    --chart-3: 180 87.8% 57.1%;
-    --chart-4: 41.7 89.3% 67.5%;
-    --chart-5: 0 84.2% 60.2%;
-    --sidebar-background: 222.2 84% 4.9%;
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 217.2 91.2% 59.8%;
-    --sidebar-primary-foreground: 222.2 47.4% 11.2%;
-    --sidebar-accent: 217.2 32.6% 17.5%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 217.2 32.6% 17.5%;
-    --sidebar-ring: 224.3 76.3% 48%;
-    
-    /* Custom theming variables - dark mode with lighter colors */
-    --background-custom: #2d3748;
-    --card-bg: #374151;
-    --text-primary: #f9fafb;
-    --text-secondary: #e5e7eb; 
-    --border-color: #4b5563;
-    --hover-bg: rgba(96, 165, 250, 0.2);
-    --header-bg: #3b82f6;
-    --highlight: #60a5fa;
-    --button-bg: #3b82f6;
-    --button-text: #ffffff;
-    --shadow: rgba(0, 0, 0, 0.2);
-    --table-header-bg: #3b82f6;
-    --table-row-odd: #374151;
-    --table-row-even: #4b5563;
-    --table-row-hover: #60a5fa;
-  }
-
   * {
     @apply border-border;
   }
