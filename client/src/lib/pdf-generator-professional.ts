@@ -686,7 +686,7 @@ function generateKeyHighlights(data: SchemeReportData): string[] {
       ? Math.round((lpcdAbove55 / villagesData.length) * 100)
       : 0;
   highlights.push(
-    `${lpcdPercentage}% of villages meet LPCD threshold of 55 (${lpcdAbove55} of ${villagesData.length} villages)`,
+    `${lpcdPercentage === 0 ? "Zero percent" : lpcdPercentage + "%"} of villages meet LPCD threshold of 55 (${lpcdAbove55} of ${villagesData.length} villages)`,
   );
 
   // Water supply consistency - 7 days
@@ -698,7 +698,7 @@ function generateKeyHighlights(data: SchemeReportData): string[] {
         )
       : 0;
   highlights.push(
-    `Consistent water supply last 7 days: ${consistency7Rate}% villages (${waterConsistency.consistent7Days} of ${waterConsistency.totalVillages})`,
+    `Consistent water supply last 7 days: ${consistency7Rate === 0 ? "zero percent" : consistency7Rate + "%"} villages (${waterConsistency.consistent7Days} of ${waterConsistency.totalVillages})`,
   );
 
   // Water supply consistency - 30 days (estimated)
@@ -710,7 +710,7 @@ function generateKeyHighlights(data: SchemeReportData): string[] {
         )
       : 0;
   highlights.push(
-    `Consistent water supply last 30 days: ${consistency30Rate}% villages (${waterConsistency.consistent30Days} of ${waterConsistency.totalVillages})`,
+    `Consistent water supply last 30 days: ${consistency30Rate === 0 ? "zero percent" : consistency30Rate + "%"} villages (${waterConsistency.consistent30Days} of ${waterConsistency.totalVillages})`,
   );
 
   // Chlorine quality summary with detailed breakdown
@@ -1049,7 +1049,7 @@ async function generateD3Chart(
 function calculateTrianglePosition(weeklyAvgLpcd: number): number {
   const tableWidth = 214; // 40% of 535 page width
   const columnWidth = tableWidth / 5; // 42.8 points per column
-  
+
   // Return the center position of each range
   if (weeklyAvgLpcd < 25) return columnWidth * 0.5; // Center of range 1: ~21.4
   if (weeklyAvgLpcd < 40) return columnWidth * 1.5; // Center of range 2: ~64.2
@@ -1584,6 +1584,7 @@ export async function generateProfessionalSchemePDF(
       ],
       margin: [0, 0, 0, 12],
     },
+
     // Blue line separator below charts
     {
       canvas: [
@@ -1598,6 +1599,7 @@ export async function generateProfessionalSchemePDF(
       ],
       margin: [0, 0, 0, 6],
     },
+
     // Highlights and Weekly LPCD Distribution
     {
       columns: [
@@ -1626,12 +1628,37 @@ export async function generateProfessionalSchemePDF(
               margin: [0, 0, 0, 8],
             },
             {
-              ul: highlights.map((h) => ({
-                text: h,
-                fontSize: 9,
-                margin: [0, 2, 0, 2], // Reduced space between lines
-                lineHeight: 1.1, // Reduced line height
-              })),
+              ul: highlights.map((h) => {
+                // Determine color based on chlorine and pressure ranges
+                let textColor = "#000000"; // Default black
+                // Chlorine coloring
+                if (h.includes("Chlorine (0.2-0.5 mg/L)")) {
+                  textColor = "#22c55e"; // Green for optimal
+                } else if (h.includes("Chlorine (<0.2 mg/L)")) {
+                  textColor = "#f59e0b"; // Orange for less than optimal
+                } else if (h.includes("Chlorine (>0.5 mg/L)")) {
+                  textColor = "#dc2626"; // Red for excess
+                }
+                // Pressure coloring
+                if (h.includes("Pressure (0.2-0.7 bar)")) {
+                  textColor = "#22c55e"; // Green for optimal
+                } else if (h.includes("Pressure (<0.2 bar)")) {
+                  textColor = "#f59e0b"; // Orange for less than optimal
+                } else if (h.includes("Pressure (>0.7 bar)")) {
+                  textColor = "#dc2626"; // Red for excess
+                }
+                return {
+                  text: h,
+
+                  fontSize: 9,
+
+                  color: textColor,
+
+                  margin: [0, 2, 0, 2], // Reduced space between lines
+
+                  lineHeight: 1.1, // Reduced line height
+                };
+              }),
               margin: [0, 0, 0, 0],
             },
           ],
@@ -2696,133 +2723,146 @@ export async function generateProfessionalSchemePDF(
                 margin: [0, 0, 0, 10],
               });
 
-              // Add water consumption statistics card
+              // Add water consumption statistics card - centered and same width as chart
               content.push({
-                table: {
-                  widths: ["33%", "33%", "33%"],
-                  body: [
-                    [
-                      {
-                        stack: [
+                columns: [
+                  {
+                    width: "*",
+                    text: "",
+                  },
+                  {
+                    width: 220, // Match chart width
+                    table: {
+                      widths: [73, 73, 74], // Equal thirds of 220
+                      body: [
+                        [
                           {
-                            text: "Current",
-                            fontSize: 6,
-                            color: "#64748b",
-                            alignment: "center",
-                            margin: [0, 0, 0, 1],
+                            stack: [
+                              {
+                                text: "Current",
+                                fontSize: 6,
+                                color: "#64748b",
+                                alignment: "center",
+                                margin: [0, 0, 0, 1],
+                              },
+                              {
+                                text: esrItem.waterConsumption.toFixed(2),
+                                fontSize: 11,
+                                bold: true,
+                                color: "#1e40af",
+                                alignment: "center",
+                                margin: [0, 0, 0, 0],
+                              },
+                              {
+                                text: "LL",
+                                fontSize: 5,
+                                color: "#94a3b8",
+                                alignment: "center",
+                                margin: [0, 1, 0, 0],
+                              },
+                            ],
+                            fillColor: "#f8fafc",
+                            border: [true, true, false, true],
+                            margin: [2, 3, 2, 3],
                           },
                           {
-                            text: esrItem.waterConsumption.toFixed(2),
-                            fontSize: 11,
-                            bold: true,
-                            color: "#1e40af",
-                            alignment: "center",
-                            margin: [0, 0, 0, 0],
+                            stack: [
+                              {
+                                text: "Peak",
+                                fontSize: 6,
+                                color: "#64748b",
+                                alignment: "center",
+                                margin: [0, 0, 0, 1],
+                              },
+                              {
+                                text: esrItem.waterConsumptionPeak.toFixed(2),
+                                fontSize: 11,
+                                bold: true,
+                                color: "#1e40af",
+                                alignment: "center",
+                                margin: [0, 0, 0, 0],
+                              },
+                              {
+                                text: "7-Day",
+                                fontSize: 5,
+                                color: "#94a3b8",
+                                alignment: "center",
+                                margin: [0, 1, 0, 0],
+                              },
+                            ],
+                            fillColor: "#f8fafc",
+                            border: [false, true, false, true],
+                            margin: [2, 3, 2, 3],
                           },
                           {
-                            text: "LL",
-                            fontSize: 5,
-                            color: "#94a3b8",
-                            alignment: "center",
-                            margin: [0, 1, 0, 0],
-                          },
-                        ],
-                        fillColor: "#f8fafc",
-                        border: [true, true, false, true],
-                        margin: [2, 3, 2, 3],
-                      },
-                      {
-                        stack: [
-                          {
-                            text: "Peak",
-                            fontSize: 6,
-                            color: "#64748b",
-                            alignment: "center",
-                            margin: [0, 0, 0, 1],
-                          },
-                          {
-                            text: esrItem.waterConsumptionPeak.toFixed(2),
-                            fontSize: 11,
-                            bold: true,
-                            color: "#1e40af",
-                            alignment: "center",
-                            margin: [0, 0, 0, 0],
-                          },
-                          {
-                            text: "7-Day",
-                            fontSize: 5,
-                            color: "#94a3b8",
-                            alignment: "center",
-                            margin: [0, 1, 0, 0],
-                          },
-                        ],
-                        fillColor: "#f8fafc",
-                        border: [false, true, false, true],
-                        margin: [2, 3, 2, 3],
-                      },
-                      {
-                        stack: [
-                          {
-                            text: "Min",
-                            fontSize: 6,
-                            color: "#64748b",
-                            alignment: "center",
-                            margin: [0, 0, 0, 1],
-                          },
-                          {
-                            text: esrItem.waterConsumptionMin.toFixed(2),
-                            fontSize: 11,
-                            bold: true,
-                            color: "#1e40af",
-                            alignment: "center",
-                            margin: [0, 0, 0, 0],
-                          },
-                          {
-                            text: "7-Day",
-                            fontSize: 5,
-                            color: "#94a3b8",
-                            alignment: "center",
-                            margin: [0, 1, 0, 0],
-                          },
-                        ],
-                        fillColor: "#f8fafc",
-                        border: [false, true, true, true],
-                        margin: [2, 3, 2, 3],
-                      },
-                    ],
-                    [
-                      {
-                        stack: [
-                          {
-                            text: "Water Consumption (LL)",
-                            fontSize: 7,
-                            bold: true,
-                            color: "#1e293b",
-                            alignment: "center",
-                            margin: [0, 0, 0, 0],
-                          },
-                          {
-                            text: `Average: ${esrItem.waterConsumptionAvg.toFixed(2)} LL`,
-                            fontSize: 6,
-                            color: "#64748b",
-                            alignment: "center",
-                            margin: [0, 1, 0, 0],
+                            stack: [
+                              {
+                                text: "Min",
+                                fontSize: 6,
+                                color: "#64748b",
+                                alignment: "center",
+                                margin: [0, 0, 0, 1],
+                              },
+                              {
+                                text: esrItem.waterConsumptionMin.toFixed(2),
+                                fontSize: 11,
+                                bold: true,
+                                color: "#1e40af",
+                                alignment: "center",
+                                margin: [0, 0, 0, 0],
+                              },
+                              {
+                                text: "7-Day",
+                                fontSize: 5,
+                                color: "#94a3b8",
+                                alignment: "center",
+                                margin: [0, 1, 0, 0],
+                              },
+                            ],
+                            fillColor: "#f8fafc",
+                            border: [false, true, true, true],
+                            margin: [2, 3, 2, 3],
                           },
                         ],
-                        fillColor: "#ffffff",
-                        border: [true, false, true, true],
-                        colSpan: 3,
-                        margin: [2, 2, 2, 3],
-                      },
-                    ],
-                  ],
-                },
-                layout: {
-                  hLineColor: () => "#cbd5e1",
-                  vLineColor: () => "#cbd5e1",
-                  hLineWidth: () => 1,
-                  vLineWidth: () => 1,
-                },
+                        [
+                          {
+                            stack: [
+                              {
+                                text: "Water Consumption (LL)",
+                                fontSize: 7,
+                                bold: true,
+                                color: "#1e293b",
+                                alignment: "center",
+                                margin: [0, 0, 0, 0],
+                              },
+                              {
+                                text: `Average: ${esrItem.waterConsumptionAvg.toFixed(2)} LL`,
+                                fontSize: 6,
+                                color: "#64748b",
+                                alignment: "center",
+                                margin: [0, 1, 0, 0],
+                              },
+                            ],
+                            fillColor: "#ffffff",
+                            border: [true, false, true, true],
+                            colSpan: 3,
+                            margin: [2, 2, 2, 3],
+                          },
+                        ],
+                      ],
+                    },
+                    layout: {
+                      hLineColor: () => "#cbd5e1",
+                      vLineColor: () => "#cbd5e1",
+                      hLineWidth: () => 1,
+                      vLineWidth: () => 1,
+                    },
+                  },
+                  {
+                    width: "*",
+                    text: "",
+                  },
+                ],
                 margin: [0, 0, 0, 12],
               });
             }
@@ -2866,13 +2906,14 @@ export async function generateProfessionalSchemePDF(
             }
 
             // Enhanced ESR Summary Cards with Statistics - Compact Version
-            const summaryColumns: any[] = [];
+            // Make cards centered and same width as charts (220px)
+            const summaryCards: any[] = [];
 
             if (esrItem.chlorineConnected) {
-              summaryColumns.push({
-                width: esrItem.pressureConnected ? "50%" : "*",
+              summaryCards.push({
+                width: 220, // Match chart width
                 table: {
-                  widths: ["33%", "33%", "33%"],
+                  widths: [73, 73, 74], // Equal thirds of 220
                   body: [
                     [
                       {
@@ -3006,10 +3047,10 @@ export async function generateProfessionalSchemePDF(
             }
 
             if (esrItem.pressureConnected) {
-              summaryColumns.push({
-                width: esrItem.chlorineConnected ? "50%" : "*",
+              summaryCards.push({
+                width: 220, // Match chart width
                 table: {
-                  widths: ["33%", "33%", "33%"],
+                  widths: [73, 73, 74], // Equal thirds of 220
                   body: [
                     [
                       {
@@ -3142,12 +3183,31 @@ export async function generateProfessionalSchemePDF(
               });
             }
 
-            if (summaryColumns.length > 0) {
-              content.push({
-                columns: summaryColumns,
-                columnGap: 8, // Reduced from 10
-                margin: [0, 0, 0, 12], // Reduced bottom margin
-              });
+            // Add summary cards centered below charts
+            if (summaryCards.length > 0) {
+              if (summaryCards.length === 1) {
+                // Single card - center it
+                content.push({
+                  columns: [
+                    { width: "*", text: "" },
+                    summaryCards[0],
+                    { width: "*", text: "" },
+                  ],
+                  margin: [0, 0, 0, 12],
+                });
+              } else {
+                // Two cards - center them with gap
+                content.push({
+                  columns: [
+                    { width: "*", text: "" },
+                    summaryCards[0],
+                    { width: 20, text: "" }, // Gap between cards
+                    summaryCards[1],
+                    { width: "*", text: "" },
+                  ],
+                  margin: [0, 0, 0, 12],
+                });
+              }
             }
           }
         });

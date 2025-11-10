@@ -283,13 +283,13 @@ const DetailedChlorinePage = () => {
     return (
       <div className="space-y-4">
         {/* Recharts Horizontal Bar Chart */}
-        <div className="w-full" style={{ height: chartData.length * 40 + 60 }}>
+        <div className="w-full" style={{ height: chartData.length * 35 + 50 }}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={chartData}
               layout="vertical"
               margin={{ top: 5, right: 30, left: 120, bottom: 5 }}
-              barCategoryGap={2}
+              barCategoryGap={0}
               barGap={0}
             >
               <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
