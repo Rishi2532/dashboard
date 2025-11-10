@@ -341,16 +341,14 @@ router.post("/import", upload.single("file"), async (req, res) => {
 
     console.log(`Parsed ${records.length} records from CSV`);
 
-    // Clear existing data
-    await db.delete(communicationStatus);
-    console.log("Cleared existing communication status data");
+    let inserted = 0;
+    let updated = 0;
 
-    let imported = 0;
-    const batchSize = 100;
-
-    for (let i = 0; i < records.length; i += batchSize) {
-      const batch = records.slice(i, i + batchSize);
-      const insertData = batch.map((row) => ({
+    // Process records one by one to preserve last_seen timestamps
+    for (let i = 0; i < records.length; i++) {
+      const row = records[i];
+      
+      const recordData = {
         region: (row[0] || "").replace(/^\uFEFF/, "").trim(),
         circle: (row[1] || "").trim(),
         division: (row[2] || "").trim(),
@@ -373,21 +371,61 @@ router.post("/import", upload.single("file"), async (req, res) => {
         pressure_72h: (row[19] || "").trim(),
         flow_meter_0h_72h: (row[20] || "").trim(),
         flow_meter_72h: (row[21] || "").trim(),
-      }));
+      };
 
-      await db.insert(communicationStatus).values(insertData);
-      imported += insertData.length;
+      // Check if record exists
+      const existingRecord = await db
+        .select()
+        .from(communicationStatus)
+        .where(
+          and(
+            eq(communicationStatus.scheme_id, recordData.scheme_id),
+            eq(communicationStatus.village_name, recordData.village_name),
+            eq(communicationStatus.esr_name, recordData.esr_name)
+          )
+        )
+        .limit(1);
+
+      if (existingRecord.length > 0) {
+        // Record exists - update it
+        const updateData: any = { ...recordData };
+        
+        // Only update last_seen if new chlorine_status is Online
+        if (recordData.chlorine_status.toLowerCase() === 'online') {
+          updateData.last_seen = new Date();
+        } else {
+          // Preserve existing last_seen by not including it in update
+          delete updateData.last_seen;
+        }
+        
+        await db
+          .update(communicationStatus)
+          .set(updateData)
+          .where(
+            and(
+              eq(communicationStatus.scheme_id, recordData.scheme_id),
+              eq(communicationStatus.village_name, recordData.village_name),
+              eq(communicationStatus.esr_name, recordData.esr_name)
+            )
+          );
+        updated++;
+      } else {
+        // New record - insert it (last_seen will be set by defaultNow())
+        await db.insert(communicationStatus).values(recordData);
+        inserted++;
+      }
     }
 
     // Clean up uploaded file
     fs.unlinkSync(filePath);
 
     console.log(
-      `Successfully imported ${imported} communication status records`,
+      `Successfully imported communication status records: ${inserted} inserted, ${updated} updated`,
     );
     res.json({
       message: "Communication status data imported successfully",
-      imported,
+      inserted,
+      updated,
       total: records.length,
     });
   } catch (error) {
