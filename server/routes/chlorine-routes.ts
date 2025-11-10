@@ -280,8 +280,34 @@ router.get("/details/:statisticType", async (req, res) => {
         cs.chlorine_status,
         cs.chlorine_0h_72h,
         cs.chlorine_72h,
+        wc.water_value_day1,
+        wc.water_date_day1,
+        wc.water_value_day2,
+        wc.water_date_day2,
+        wc.water_value_day3,
+        wc.water_date_day3,
+        wc.water_value_day4,
+        wc.water_date_day4,
+        wc.water_value_day5,
+        wc.water_date_day5,
+        wc.water_value_day6,
+        wc.water_date_day6,
         wc.water_value_day7,
-        wc.water_date_day7
+        wc.water_date_day7,
+        cd.chlorine_value_1,
+        cd.chlorine_date_day_1,
+        cd.chlorine_value_2,
+        cd.chlorine_date_day_2,
+        cd.chlorine_value_3,
+        cd.chlorine_date_day_3,
+        cd.chlorine_value_4,
+        cd.chlorine_date_day_4,
+        cd.chlorine_value_5,
+        cd.chlorine_date_day_5,
+        cd.chlorine_value_6,
+        cd.chlorine_date_day_6,
+        cd.chlorine_value_7,
+        cd.chlorine_date_day_7
       FROM communication_status cs
       LEFT JOIN water_consumption wc ON (
         cs.region = wc.region AND
@@ -293,6 +319,17 @@ router.get("/details/:statisticType", async (req, res) => {
         cs.scheme_name = wc.scheme_name AND
         cs.village_name = wc.village_name AND
         cs.esr_name = wc.esr_name
+      )
+      LEFT JOIN chlorine_data cd ON (
+        cs.region = cd.region AND
+        cs.circle = cd.circle AND
+        cs.division = cd.division AND
+        cs.sub_division = cd.sub_division AND
+        cs.block = cd.block AND
+        cs.scheme_id = cd.scheme_id AND
+        cs.scheme_name = cd.scheme_name AND
+        cs.village_name = cd.village_name AND
+        cs.esr_name = cd.esr_name
       )
       WHERE ${sql.join(filters, sql` AND `)}
     `;
@@ -390,8 +427,34 @@ router.get("/export/:statisticType", async (req, res) => {
         cs.chlorine_status,
         cs.chlorine_0h_72h,
         cs.chlorine_72h,
+        wc.water_value_day1,
+        wc.water_date_day1,
+        wc.water_value_day2,
+        wc.water_date_day2,
+        wc.water_value_day3,
+        wc.water_date_day3,
+        wc.water_value_day4,
+        wc.water_date_day4,
+        wc.water_value_day5,
+        wc.water_date_day5,
+        wc.water_value_day6,
+        wc.water_date_day6,
         wc.water_value_day7,
-        wc.water_date_day7
+        wc.water_date_day7,
+        cd.chlorine_value_1,
+        cd.chlorine_date_day_1,
+        cd.chlorine_value_2,
+        cd.chlorine_date_day_2,
+        cd.chlorine_value_3,
+        cd.chlorine_date_day_3,
+        cd.chlorine_value_4,
+        cd.chlorine_date_day_4,
+        cd.chlorine_value_5,
+        cd.chlorine_date_day_5,
+        cd.chlorine_value_6,
+        cd.chlorine_date_day_6,
+        cd.chlorine_value_7,
+        cd.chlorine_date_day_7
       FROM communication_status cs
       LEFT JOIN water_consumption wc ON (
         cs.region = wc.region AND
@@ -403,6 +466,17 @@ router.get("/export/:statisticType", async (req, res) => {
         cs.scheme_name = wc.scheme_name AND
         cs.village_name = wc.village_name AND
         cs.esr_name = wc.esr_name
+      )
+      LEFT JOIN chlorine_data cd ON (
+        cs.region = cd.region AND
+        cs.circle = cd.circle AND
+        cs.division = cd.division AND
+        cs.sub_division = cd.sub_division AND
+        cs.block = cd.block AND
+        cs.scheme_id = cd.scheme_id AND
+        cs.scheme_name = cd.scheme_name AND
+        cs.village_name = cd.village_name AND
+        cs.esr_name = cd.esr_name
       )
       WHERE ${sql.join(filters, sql` AND `)}
       ORDER BY cs.region, cs.scheme_name, cs.village_name, cs.esr_name

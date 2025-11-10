@@ -14,8 +14,15 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
-import { Droplet, RefreshCw, Download, X } from "lucide-react";
+import { Droplet, RefreshCw, Download, X, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 
 interface RegionalChlorineStats {
   region: string;
@@ -42,8 +49,34 @@ interface SensorDetail {
   esr_name: string;
   chlorine_connected: string;
   chlorine_status: string;
+  water_value_day1: number | null;
+  water_date_day1: string | null;
+  water_value_day2: number | null;
+  water_date_day2: string | null;
+  water_value_day3: number | null;
+  water_date_day3: string | null;
+  water_value_day4: number | null;
+  water_date_day4: string | null;
+  water_value_day5: number | null;
+  water_date_day5: string | null;
+  water_value_day6: number | null;
+  water_date_day6: string | null;
   water_value_day7: number | null;
   water_date_day7: string | null;
+  chlorine_value_1: number | null;
+  chlorine_date_day_1: string | null;
+  chlorine_value_2: number | null;
+  chlorine_date_day_2: string | null;
+  chlorine_value_3: number | null;
+  chlorine_date_day_3: string | null;
+  chlorine_value_4: number | null;
+  chlorine_date_day_4: string | null;
+  chlorine_value_5: number | null;
+  chlorine_date_day_5: string | null;
+  chlorine_value_6: number | null;
+  chlorine_date_day_6: string | null;
+  chlorine_value_7: number | null;
+  chlorine_date_day_7: string | null;
 }
 
 interface ClickedCell {
@@ -55,6 +88,21 @@ interface ClickedCell {
 const DetailedChlorinePage = () => {
   const { toast } = useToast();
   const [clickedCell, setClickedCell] = useState<ClickedCell | null>(null);
+  const [selectedSensor, setSelectedSensor] = useState<SensorDetail | null>(null);
+
+  // Helper function to format date
+  const formatDate = (dateStr: string | null) => {
+    if (!dateStr) return 'N/A';
+    try {
+      const parts = dateStr.split('-');
+      if (parts.length === 3) {
+        return `${parts[0]}-${parts[1]}`;
+      }
+      return dateStr;
+    } catch {
+      return dateStr || 'N/A';
+    }
+  };
 
   // Fetch regional chlorine statistics
   const {
@@ -480,7 +528,13 @@ const DetailedChlorinePage = () => {
                             <TableHead className="font-bold">Village</TableHead>
                             <TableHead className="font-bold">ESR Name</TableHead>
                             <TableHead className="font-bold">Status</TableHead>
-                            <TableHead className="font-bold text-right">Water (Day 7)</TableHead>
+                            <TableHead className="font-bold text-right">
+                              Water Supply ({sensorDetails?.data?.[0]?.water_date_day7 ? formatDate(sensorDetails.data[0].water_date_day7) : 'N/A'})
+                            </TableHead>
+                            <TableHead className="font-bold text-right">
+                              Chlorine (mg/l) ({sensorDetails?.data?.[0]?.chlorine_date_day_7 ? formatDate(sensorDetails.data[0].chlorine_date_day_7) : 'N/A'})
+                            </TableHead>
+                            <TableHead className="font-bold text-center">Actions</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -512,6 +566,22 @@ const DetailedChlorinePage = () => {
                                   ? Number(sensor.water_value_day7).toFixed(2) 
                                   : 'N/A'}
                               </TableCell>
+                              <TableCell className="text-right">
+                                {sensor.chlorine_value_7 !== null && sensor.chlorine_value_7 !== undefined 
+                                  ? Number(sensor.chlorine_value_7).toFixed(2) 
+                                  : 'N/A'}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => setSelectedSensor(sensor)}
+                                  data-testid={`button-view-details-${idx}`}
+                                >
+                                  <Eye className="h-4 w-4 mr-1" />
+                                  View Details
+                                </Button>
+                              </TableCell>
                             </TableRow>
                           ))}
                         </TableBody>
@@ -528,6 +598,143 @@ const DetailedChlorinePage = () => {
           </div>
         </div>
       </div>
+
+      {/* 7-Day History Modal */}
+      <Dialog open={!!selectedSensor} onOpenChange={(open) => !open && setSelectedSensor(null)}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Droplet className="h-5 w-5 text-blue-600" />
+              7-Day Water Supply & Chlorine History
+            </DialogTitle>
+            <DialogDescription>
+              {selectedSensor && (
+                <div className="mt-2 space-y-1 text-sm">
+                  <p><strong>Scheme:</strong> {selectedSensor.scheme_name}</p>
+                  <p><strong>Village:</strong> {selectedSensor.village_name}</p>
+                  <p><strong>ESR:</strong> {selectedSensor.esr_name}</p>
+                  <p><strong>Region:</strong> {selectedSensor.region}</p>
+                </div>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedSensor && (
+            <div className="mt-4">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-gray-50 dark:bg-gray-800">
+                    <TableHead className="font-bold">Day</TableHead>
+                    <TableHead className="font-bold">Date</TableHead>
+                    <TableHead className="font-bold text-right">Water Supply</TableHead>
+                    <TableHead className="font-bold text-right">Chlorine (mg/l)</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow>
+                    <TableCell className="font-medium">Day 1</TableCell>
+                    <TableCell>{formatDate(selectedSensor.water_date_day1)}</TableCell>
+                    <TableCell className="text-right">
+                      {selectedSensor.water_value_day1 !== null && selectedSensor.water_value_day1 !== undefined
+                        ? Number(selectedSensor.water_value_day1).toFixed(2)
+                        : 'N/A'}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {selectedSensor.chlorine_value_1 !== null && selectedSensor.chlorine_value_1 !== undefined
+                        ? Number(selectedSensor.chlorine_value_1).toFixed(2)
+                        : 'N/A'}
+                    </TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell className="font-medium">Day 2</TableCell>
+                    <TableCell>{formatDate(selectedSensor.water_date_day2)}</TableCell>
+                    <TableCell className="text-right">
+                      {selectedSensor.water_value_day2 !== null && selectedSensor.water_value_day2 !== undefined
+                        ? Number(selectedSensor.water_value_day2).toFixed(2)
+                        : 'N/A'}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {selectedSensor.chlorine_value_2 !== null && selectedSensor.chlorine_value_2 !== undefined
+                        ? Number(selectedSensor.chlorine_value_2).toFixed(2)
+                        : 'N/A'}
+                    </TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell className="font-medium">Day 3</TableCell>
+                    <TableCell>{formatDate(selectedSensor.water_date_day3)}</TableCell>
+                    <TableCell className="text-right">
+                      {selectedSensor.water_value_day3 !== null && selectedSensor.water_value_day3 !== undefined
+                        ? Number(selectedSensor.water_value_day3).toFixed(2)
+                        : 'N/A'}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {selectedSensor.chlorine_value_3 !== null && selectedSensor.chlorine_value_3 !== undefined
+                        ? Number(selectedSensor.chlorine_value_3).toFixed(2)
+                        : 'N/A'}
+                    </TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell className="font-medium">Day 4</TableCell>
+                    <TableCell>{formatDate(selectedSensor.water_date_day4)}</TableCell>
+                    <TableCell className="text-right">
+                      {selectedSensor.water_value_day4 !== null && selectedSensor.water_value_day4 !== undefined
+                        ? Number(selectedSensor.water_value_day4).toFixed(2)
+                        : 'N/A'}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {selectedSensor.chlorine_value_4 !== null && selectedSensor.chlorine_value_4 !== undefined
+                        ? Number(selectedSensor.chlorine_value_4).toFixed(2)
+                        : 'N/A'}
+                    </TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell className="font-medium">Day 5</TableCell>
+                    <TableCell>{formatDate(selectedSensor.water_date_day5)}</TableCell>
+                    <TableCell className="text-right">
+                      {selectedSensor.water_value_day5 !== null && selectedSensor.water_value_day5 !== undefined
+                        ? Number(selectedSensor.water_value_day5).toFixed(2)
+                        : 'N/A'}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {selectedSensor.chlorine_value_5 !== null && selectedSensor.chlorine_value_5 !== undefined
+                        ? Number(selectedSensor.chlorine_value_5).toFixed(2)
+                        : 'N/A'}
+                    </TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell className="font-medium">Day 6</TableCell>
+                    <TableCell>{formatDate(selectedSensor.water_date_day6)}</TableCell>
+                    <TableCell className="text-right">
+                      {selectedSensor.water_value_day6 !== null && selectedSensor.water_value_day6 !== undefined
+                        ? Number(selectedSensor.water_value_day6).toFixed(2)
+                        : 'N/A'}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {selectedSensor.chlorine_value_6 !== null && selectedSensor.chlorine_value_6 !== undefined
+                        ? Number(selectedSensor.chlorine_value_6).toFixed(2)
+                        : 'N/A'}
+                    </TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell className="font-medium">Day 7</TableCell>
+                    <TableCell>{formatDate(selectedSensor.water_date_day7)}</TableCell>
+                    <TableCell className="text-right">
+                      {selectedSensor.water_value_day7 !== null && selectedSensor.water_value_day7 !== undefined
+                        ? Number(selectedSensor.water_value_day7).toFixed(2)
+                        : 'N/A'}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {selectedSensor.chlorine_value_7 !== null && selectedSensor.chlorine_value_7 !== undefined
+                        ? Number(selectedSensor.chlorine_value_7).toFixed(2)
+                        : 'N/A'}
+                    </TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </DashboardLayout>
   );
 };
