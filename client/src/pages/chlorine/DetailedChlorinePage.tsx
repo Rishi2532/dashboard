@@ -508,7 +508,9 @@ const DetailedChlorinePage = () => {
                                 </Badge>
                               </TableCell>
                               <TableCell className="text-right">
-                                {sensor.water_value_day7 !== null ? sensor.water_value_day7.toFixed(2) : 'N/A'}
+                                {sensor.water_value_day7 !== null && sensor.water_value_day7 !== undefined 
+                                  ? Number(sensor.water_value_day7).toFixed(2) 
+                                  : 'N/A'}
                               </TableCell>
                             </TableRow>
                           ))}
