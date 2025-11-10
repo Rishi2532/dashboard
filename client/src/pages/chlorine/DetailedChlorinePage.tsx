@@ -24,6 +24,17 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Cell,
+  LabelList,
+} from "recharts";
 
 interface RegionalChlorineStats {
   region: string;
@@ -249,56 +260,79 @@ const DetailedChlorinePage = () => {
     </Badge>
   );
 
-  // Helper to render horizontal bar chart for a region
+  // Helper to render horizontal bar chart for a region using Recharts
   const renderRegionBar = (stat: RegionalChlorineStats) => {
     const segments = [
-      { label: "Connected", statisticType: "connected", value: stat.totalConnected, color: "bg-blue-500 dark:bg-blue-600" },
-      { label: "Online", statisticType: "online", value: stat.totalOnline, color: "bg-green-500 dark:bg-green-600" },
-      { label: "Online + Water", statisticType: "online-with-water", value: stat.onlineWithWater, color: "bg-green-400 dark:bg-green-500" },
-      { label: "Online - Water", statisticType: "online-without-water", value: stat.onlineWithoutWater, color: "bg-orange-400 dark:bg-orange-500" },
-      { label: "Offline", statisticType: "offline", value: stat.totalOffline, color: "bg-red-500 dark:bg-red-600" },
-      { label: "Offline + Water", statisticType: "offline-with-water", value: stat.offlineWithWater, color: "bg-green-300 dark:bg-green-400" },
-      { label: "Offline - Water", statisticType: "offline-without-water", value: stat.offlineWithoutWater, color: "bg-orange-300 dark:bg-orange-400" },
-      { label: "Offline 3+ Days", statisticType: "offline-3days", value: stat.offlineSince3Days, color: "bg-amber-500 dark:bg-amber-600" },
-      { label: "Offline 7+ Days", statisticType: "offline-7days", value: stat.offlineSince7Days, color: "bg-red-700 dark:bg-red-800" },
-      { label: "Chlorine (0.2-0.5)", statisticType: "chlorine-optimal", value: stat.chlorineOptimal, color: "bg-teal-500 dark:bg-teal-600" },
-      { label: "Chlorine (>0.5)", statisticType: "chlorine-above-optimal", value: stat.chlorineAboveOptimal, color: "bg-purple-500 dark:bg-purple-600" },
-      { label: "Chlorine (<0.2)", statisticType: "chlorine-below-optimal", value: stat.chlorineBelowOptimal, color: "bg-yellow-500 dark:bg-yellow-600" },
+      { label: "Connected", statisticType: "connected", value: stat.totalConnected, color: "#3b82f6" },
+      { label: "Online", statisticType: "online", value: stat.totalOnline, color: "#22c55e" },
+      { label: "Online + Water", statisticType: "online-with-water", value: stat.onlineWithWater, color: "#4ade80" },
+      { label: "Online - Water", statisticType: "online-without-water", value: stat.onlineWithoutWater, color: "#fb923c" },
+      { label: "Offline", statisticType: "offline", value: stat.totalOffline, color: "#ef4444" },
+      { label: "Offline + Water", statisticType: "offline-with-water", value: stat.offlineWithWater, color: "#86efac" },
+      { label: "Offline - Water", statisticType: "offline-without-water", value: stat.offlineWithoutWater, color: "#fdba74" },
+      { label: "Offline 3+ Days", statisticType: "offline-3days", value: stat.offlineSince3Days, color: "#f59e0b" },
+      { label: "Offline 7+ Days", statisticType: "offline-7days", value: stat.offlineSince7Days, color: "#b91c1c" },
+      { label: "Chlorine (0.2-0.5)", statisticType: "chlorine-optimal", value: stat.chlorineOptimal, color: "#14b8a6" },
+      { label: "Chlorine (>0.5)", statisticType: "chlorine-above-optimal", value: stat.chlorineAboveOptimal, color: "#a855f7" },
+      { label: "Chlorine (<0.2)", statisticType: "chlorine-below-optimal", value: stat.chlorineBelowOptimal, color: "#eab308" },
     ];
 
-    const total = stat.totalConnected || 1; // Avoid divide by zero
+    // Filter out segments with value 0
+    const chartData = segments.filter(s => s.value > 0);
 
     return (
       <div className="space-y-4">
-        {/* Horizontal stacked bar */}
-        <div className="flex h-12 rounded-lg overflow-hidden border border-gray-300 dark:border-gray-600">
-          {segments.map((segment) => {
-            const percentage = (segment.value / total) * 100;
-            if (percentage === 0) return null;
-            
-            return (
-              <button
-                key={segment.statisticType}
-                className={`${segment.color} flex items-center justify-center text-white text-xs font-semibold hover:opacity-80 transition-opacity cursor-pointer`}
-                style={{ width: `${percentage}%` }}
-                onClick={() => handleCellClick(segment.statisticType, stat.region, segment.label)}
-                data-testid={`segment-${segment.statisticType}-${stat.region}`}
-                title={`${segment.label}: ${segment.value} (${percentage.toFixed(1)}%)`}
+        {/* Recharts Horizontal Bar Chart */}
+        <div className="w-full" style={{ height: chartData.length * 50 + 80 }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={chartData}
+              layout="vertical"
+              margin={{ top: 5, right: 30, left: 120, bottom: 5 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+              <XAxis type="number" />
+              <YAxis 
+                type="category" 
+                dataKey="label" 
+                width={110}
+                tick={{ fill: '#374151', fontSize: 12 }}
+              />
+              <Tooltip 
+                cursor={{ fill: 'rgba(0, 0, 0, 0.1)' }}
+                content={({ active, payload }) => {
+                  if (active && payload && payload.length) {
+                    return (
+                      <div className="bg-white dark:bg-gray-800 p-2 border border-gray-300 dark:border-gray-600 rounded shadow-lg">
+                        <p className="font-semibold text-sm">{payload[0].payload.label}</p>
+                        <p className="text-sm">Value: {payload[0].value}</p>
+                        <p className="text-xs text-gray-500 mt-1">Click to open details</p>
+                      </div>
+                    );
+                  }
+                  return null;
+                }}
+              />
+              <Bar 
+                dataKey="value" 
+                radius={[0, 8, 8, 0]}
+                cursor="pointer"
               >
-                {percentage > 5 && <span>{segment.value}</span>}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Legend */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 text-sm">
-          {segments.map((segment) => (
-            <div key={segment.statisticType} className="flex items-center gap-2">
-              <div className={`w-4 h-4 rounded ${segment.color}`}></div>
-              <span className="text-gray-700 dark:text-gray-300">{segment.label}: {segment.value}</span>
-            </div>
-          ))}
+                {chartData.map((entry, index) => (
+                  <Cell 
+                    key={`cell-${index}`} 
+                    fill={entry.color}
+                    onClick={() => handleCellClick(entry.statisticType, stat.region, entry.label)}
+                  />
+                ))}
+                <LabelList 
+                  dataKey="value" 
+                  position="right" 
+                  style={{ fill: '#374151', fontSize: 12, fontWeight: 600 }}
+                />
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
         </div>
       </div>
     );
