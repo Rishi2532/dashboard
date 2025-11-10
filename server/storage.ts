@@ -3123,21 +3123,21 @@ export class PostgresStorage implements IStorage {
               END) as offline_since_3days,
               COUNT(DISTINCT CASE 
                 WHEN cs.chlorine_connected = 'Connected' 
-                  AND cd.chlorine_value_7 IS NOT NULL 
-                  AND cd.chlorine_value_7 >= 0.2 
-                  AND cd.chlorine_value_7 <= 0.5
+                  AND cd.chlorine_value IS NOT NULL 
+                  AND cd.chlorine_value >= 0.2 
+                  AND cd.chlorine_value <= 0.5
                 THEN cs.id 
               END) as chlorine_optimal,
               COUNT(DISTINCT CASE 
                 WHEN cs.chlorine_connected = 'Connected' 
-                  AND cd.chlorine_value_7 IS NOT NULL 
-                  AND cd.chlorine_value_7 > 0.5
+                  AND cd.chlorine_value IS NOT NULL 
+                  AND cd.chlorine_value > 0.5
                 THEN cs.id 
               END) as chlorine_above_optimal,
               COUNT(DISTINCT CASE 
                 WHEN cs.chlorine_connected = 'Connected' 
-                  AND cd.chlorine_value_7 IS NOT NULL 
-                  AND cd.chlorine_value_7 < 0.2
+                  AND cd.chlorine_value IS NOT NULL 
+                  AND cd.chlorine_value < 0.2
                 THEN cs.id 
               END) as chlorine_below_optimal
             FROM communication_status cs
