@@ -8,6 +8,7 @@ import { getDB } from "../db";
 import * as XLSX from 'xlsx';
 import ExcelJS from 'exceljs';
 import pg from 'pg';
+import { sql } from "drizzle-orm";
 
 const router = express.Router();
 
@@ -213,11 +214,58 @@ router.get("/details/:statisticType", async (req, res) => {
     console.log(`Fetching detailed ${statisticType} sensors for region: ${region}`);
     
     const db = await getDB();
-    let query: string;
-    let params: any[] = [];
     
-    // Base query components
-    const baseSelect = `
+    // Build filters array
+    const filters = [];
+    
+    // Add region filter if specified
+    if (region) {
+      filters.push(sql`cs.region = ${region}`);
+    }
+    
+    // Base connected filter
+    filters.push(sql`cs.chlorine_connected = 'Connected'`);
+    
+    // Add statistic-specific filters
+    switch (statisticType) {
+      case 'connected':
+        break;
+      case 'online':
+        filters.push(sql`cs.chlorine_status = 'Online'`);
+        break;
+      case 'online-with-water':
+        filters.push(sql`cs.chlorine_status = 'Online'`);
+        filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        break;
+      case 'online-without-water':
+        filters.push(sql`cs.chlorine_status = 'Online'`);
+        filters.push(sql`(wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)`);
+        break;
+      case 'offline':
+        filters.push(sql`cs.chlorine_status = 'Offline'`);
+        break;
+      case 'offline-with-water':
+        filters.push(sql`cs.chlorine_status = 'Offline'`);
+        filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        break;
+      case 'offline-without-water':
+        filters.push(sql`cs.chlorine_status = 'Offline'`);
+        filters.push(sql`(wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)`);
+        break;
+      case 'offline-7days':
+        filters.push(sql`cs.chlorine_status = 'Offline'`);
+        filters.push(sql`cs.chlorine_72h = '1'`);
+        break;
+      case 'offline-3days':
+        filters.push(sql`cs.chlorine_status = 'Offline'`);
+        filters.push(sql`cs.chlorine_0h_72h = '1'`);
+        break;
+      default:
+        return res.status(400).json({ error: "Invalid statistic type" });
+    }
+    
+    // Build the complete query
+    const query = sql`
       SELECT 
         cs.region,
         cs.circle,
@@ -246,45 +294,10 @@ router.get("/details/:statisticType", async (req, res) => {
         cs.village_name = wc.village_name AND
         cs.esr_name = wc.esr_name
       )
+      WHERE ${sql.join(filters, sql` AND `)}
     `;
     
-    const regionCondition = region ? `cs.region = $1` : `1 = 1`;
-    if (region) params.push(region);
-    
-    // Build query based on statistic type
-    switch (statisticType) {
-      case 'connected':
-        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected'`;
-        break;
-      case 'online':
-        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Online'`;
-        break;
-      case 'online-with-water':
-        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Online' AND wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`;
-        break;
-      case 'online-without-water':
-        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Online' AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)`;
-        break;
-      case 'offline':
-        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline'`;
-        break;
-      case 'offline-with-water':
-        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline' AND wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`;
-        break;
-      case 'offline-without-water':
-        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline' AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)`;
-        break;
-      case 'offline-7days':
-        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline' AND cs.chlorine_72h = '1'`;
-        break;
-      case 'offline-3days':
-        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline' AND cs.chlorine_0h_72h = '1'`;
-        break;
-      default:
-        return res.status(400).json({ error: "Invalid statistic type" });
-    }
-    
-    const result = await db.query(query, params);
+    const result = await db.execute(query);
     
     res.json({
       success: true,
@@ -311,11 +324,58 @@ router.get("/export/:statisticType", async (req, res) => {
     console.log(`Exporting ${statisticType} sensors to Excel for region: ${region}`);
     
     const db = await getDB();
-    let query: string;
-    let params: any[] = [];
     
-    // Base query components
-    const baseSelect = `
+    // Build filters array
+    const filters = [];
+    
+    // Add region filter if specified
+    if (region) {
+      filters.push(sql`cs.region = ${region}`);
+    }
+    
+    // Base connected filter
+    filters.push(sql`cs.chlorine_connected = 'Connected'`);
+    
+    // Add statistic-specific filters
+    switch (statisticType) {
+      case 'connected':
+        break;
+      case 'online':
+        filters.push(sql`cs.chlorine_status = 'Online'`);
+        break;
+      case 'online-with-water':
+        filters.push(sql`cs.chlorine_status = 'Online'`);
+        filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        break;
+      case 'online-without-water':
+        filters.push(sql`cs.chlorine_status = 'Online'`);
+        filters.push(sql`(wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)`);
+        break;
+      case 'offline':
+        filters.push(sql`cs.chlorine_status = 'Offline'`);
+        break;
+      case 'offline-with-water':
+        filters.push(sql`cs.chlorine_status = 'Offline'`);
+        filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        break;
+      case 'offline-without-water':
+        filters.push(sql`cs.chlorine_status = 'Offline'`);
+        filters.push(sql`(wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)`);
+        break;
+      case 'offline-7days':
+        filters.push(sql`cs.chlorine_status = 'Offline'`);
+        filters.push(sql`cs.chlorine_72h = '1'`);
+        break;
+      case 'offline-3days':
+        filters.push(sql`cs.chlorine_status = 'Offline'`);
+        filters.push(sql`cs.chlorine_0h_72h = '1'`);
+        break;
+      default:
+        return res.status(400).json({ error: "Invalid statistic type" });
+    }
+    
+    // Build the complete query with ORDER BY
+    const query = sql`
       SELECT 
         cs.region,
         cs.circle,
@@ -344,45 +404,11 @@ router.get("/export/:statisticType", async (req, res) => {
         cs.village_name = wc.village_name AND
         cs.esr_name = wc.esr_name
       )
+      WHERE ${sql.join(filters, sql` AND `)}
+      ORDER BY cs.region, cs.scheme_name, cs.village_name, cs.esr_name
     `;
     
-    const regionCondition = region ? `cs.region = $1` : `1 = 1`;
-    if (region) params.push(region);
-    
-    // Build query based on statistic type
-    switch (statisticType) {
-      case 'connected':
-        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' ORDER BY cs.region, cs.scheme_name, cs.village_name, cs.esr_name`;
-        break;
-      case 'online':
-        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Online' ORDER BY cs.region, cs.scheme_name, cs.village_name, cs.esr_name`;
-        break;
-      case 'online-with-water':
-        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Online' AND wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0 ORDER BY cs.region, cs.scheme_name, cs.village_name, cs.esr_name`;
-        break;
-      case 'online-without-water':
-        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Online' AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0) ORDER BY cs.region, cs.scheme_name, cs.village_name, cs.esr_name`;
-        break;
-      case 'offline':
-        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline' ORDER BY cs.region, cs.scheme_name, cs.village_name, cs.esr_name`;
-        break;
-      case 'offline-with-water':
-        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline' AND wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0 ORDER BY cs.region, cs.scheme_name, cs.village_name, cs.esr_name`;
-        break;
-      case 'offline-without-water':
-        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline' AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0) ORDER BY cs.region, cs.scheme_name, cs.village_name, cs.esr_name`;
-        break;
-      case 'offline-7days':
-        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline' AND cs.chlorine_72h = '1' ORDER BY cs.region, cs.scheme_name, cs.village_name, cs.esr_name`;
-        break;
-      case 'offline-3days':
-        query = `${baseSelect} WHERE ${regionCondition} AND cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline' AND cs.chlorine_0h_72h = '1' ORDER BY cs.region, cs.scheme_name, cs.village_name, cs.esr_name`;
-        break;
-      default:
-        return res.status(400).json({ error: "Invalid statistic type" });
-    }
-    
-    const result = await db.query(query, params);
+    const result = await db.execute(query);
     
     if (result.rows.length === 0) {
       return res.status(404).json({ error: "No data found for export" });
