@@ -11,8 +11,9 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
-    // Always start with light theme for now to avoid issues
-    return "light";
+    // Load theme from localStorage or default to light
+    const savedTheme = localStorage.getItem("theme") as Theme | null;
+    return savedTheme || "light";
   });
 
   useEffect(() => {

@@ -809,16 +809,58 @@ input, select, textarea {
     --text-primary: #1f2937;
     --text-secondary: #4b5563;
     --border-color: #e5e7eb;
-    --hover-bg: rgba(239, 246, 255, 0.7);
-    --header-bg: #f3f4f6;
-    --highlight: #dbeafe;
-    --button-bg: #1e40af;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 217.2 91.2% 59.8%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 224.3 76.3% 48%;
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
+    --sidebar-background: 222.2 84% 4.9%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-primary: 217.2 91.2% 59.8%;
+    --sidebar-primary-foreground: 222.2 47.4% 11.2%;
+    --sidebar-accent: 217.2 32.6% 17.5%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 217.2 32.6% 17.5%;
+    --sidebar-ring: 224.3 76.3% 48%;
+    
+    /* Custom theming variables for dark mode */
+    --background-custom: #0f172a; 
+    --card-bg: #1e293b;
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --border-color: #334155;
+    --hover-bg: rgba(59, 130, 246, 0.2);
+    --header-bg: #1e293b;
+    --highlight: #3b82f6;
+    --button-bg: #3b82f6;
     --button-text: #ffffff;
-    --shadow: rgba(0, 0, 0, 0.05);
-    --table-header-bg: #e6f0fd;
-    --table-row-odd: #f8fafc;
-    --table-row-even: #f0f7ff;
-    --table-row-hover: #dbeafe;
+    --shadow: rgba(0, 0, 0, 0.3);
+    --table-header-bg: #1e40af;
+    --table-row-odd: #1e293b;
+    --table-row-even: #334155;
+    --table-row-hover: #475569;
     
     /* Animation variables */
     --transition-fast: 150ms;
