@@ -4503,11 +4503,11 @@ const CustomChatbot = ({
           ]);
 
           try {
-            // Fetch scheme data
+            // Fetch comprehensive scheme data from smart-reports endpoint
             const response = await fetch(
-              `/api/category-data/schemes/${encodeURIComponent(
+              `/api/smart-reports/scheme/${encodeURIComponent(
                 schemeIdentifier,
-              )}/detailed`,
+              )}`,
             );
 
             if (!response.ok) {
@@ -4527,10 +4527,10 @@ const CustomChatbot = ({
 
             // Generate PDF using the professional PDF generator
             setMessages((prev) => [
-              ...prev,
+                ...prev,
               {
                 type: "bot",
-                text: `📄 Preparing your professional report for ${schemeData.scheme_name || schemeIdentifier}...`,
+                text: `📄 Preparing your professional report for ${schemeData.schemeInfo?.scheme_name || schemeIdentifier}...`,
                 autoSpeak: fromVoice,
               },
             ]);
@@ -4541,7 +4541,7 @@ const CustomChatbot = ({
               ...prev,
               {
                 type: "bot",
-                text: `✅ Smart report generated successfully! Your professional PDF report for **${schemeData.scheme_name || schemeIdentifier}** has been downloaded.`,
+                text: `✅ Smart report generated successfully! Your professional PDF report for **${schemeData.schemeInfo?.scheme_name || schemeIdentifier}** has been downloaded.`,
                 autoSpeak: fromVoice,
               },
             ]);

@@ -64,22 +64,27 @@ router.get("/scheme/:schemeId", async (req, res) => {
       return res.status(400).json({ error: "Scheme ID is required" });
     }
 
-    // Get scheme details
+    // Get scheme details - accept both scheme ID and scheme name
     const [schemeInfo] = await db
       .select()
       .from(schemeStatuses)
-      .where(eq(schemeStatuses.scheme_id, schemeId))
+      .where(
+        or(
+          eq(schemeStatuses.scheme_id, schemeId),
+          ilike(schemeStatuses.scheme_name, `%${schemeId}%`)
+        )
+      )
       .limit(1);
 
     if (!schemeInfo) {
       return res.status(404).json({ error: "Scheme not found" });
     }
 
-    // Get village-level water consumption and LPCD data
+    // Get village-level water consumption and LPCD data using the found scheme_id
     const villages = await db
       .select()
       .from(waterSchemeData)
-      .where(eq(waterSchemeData.scheme_id, schemeId));
+      .where(eq(waterSchemeData.scheme_id, schemeInfo.scheme_id));
 
     // Calculate scheme-level aggregated data
     const totalPopulation = villages.reduce(
@@ -183,29 +188,29 @@ router.get("/scheme/:schemeId", async (req, res) => {
       (v) => parseFloat(v.water_value_day7?.toString() || "0") > 0,
     ).length;
 
-    // Get ESR-level chlorine data
+    // Get ESR-level chlorine data using the found scheme_id
     const chlorineDataList = await db
       .select()
       .from(chlorineData)
-      .where(eq(chlorineData.scheme_id, schemeId));
+      .where(eq(chlorineData.scheme_id, schemeInfo.scheme_id));
 
-    // Get ESR-level pressure data
+    // Get ESR-level pressure data using the found scheme_id
     const pressureDataList = await db
       .select()
       .from(pressureData)
-      .where(eq(pressureData.scheme_id, schemeId));
+      .where(eq(pressureData.scheme_id, schemeInfo.scheme_id));
 
-    // Get ESR-level water consumption data
+    // Get ESR-level water consumption data using the found scheme_id
     const waterConsumptionList = await db
       .select()
       .from(waterConsumption)
-      .where(eq(waterConsumption.scheme_id, schemeId));
+      .where(eq(waterConsumption.scheme_id, schemeInfo.scheme_id));
 
-    // Get communication status for ESRs
+    // Get communication status for ESRs using the found scheme_id
     const commStatusList = await db
       .select()
       .from(communicationStatus)
-      .where(eq(communicationStatus.scheme_id, schemeId));
+      .where(eq(communicationStatus.scheme_id, schemeInfo.scheme_id));
 
     // Combine data by village and ESR
     const reportData = {
