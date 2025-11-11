@@ -519,11 +519,8 @@ const ChlorineDashboard: React.FC = () => {
             above++;
             regionalBreakdown[region].above++;
           }
-        } else {
-          // Null/blank values are counted as below range
-          belowRange++;
-          regionalBreakdown[region].belowRange++;
         }
+        // Null/blank values are NOT counted in any range category
       }
     });
 
@@ -560,10 +557,8 @@ const ChlorineDashboard: React.FC = () => {
           } else {
             above++;
           }
-        } else {
-          // Null/blank values are now counted as below range, not no data
-          belowRange++;
         }
+        // Null/blank values are NOT counted in any range category
       }
     });
 
