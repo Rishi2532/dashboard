@@ -453,16 +453,24 @@ function calculateSchemeScore(villagesData: VillageData[]): number {
   villagesData.forEach((village) => {
     let villageScore = 0;
 
-    // LPCD score (weight: 40%)
-    const lpcdValue = safeParseNumber(village.lpcd.day1);
-    const lpcdScore = lpcdValue >= 55 ? 10 : (lpcdValue / 55) * 10;
+    // LPCD score (weight: 40%) - Using average of all 7 days
+    const avgLpcd =
+      (safeParseNumber(village.lpcd.day1) +
+        safeParseNumber(village.lpcd.day2) +
+        safeParseNumber(village.lpcd.day3) +
+        safeParseNumber(village.lpcd.day4) +
+        safeParseNumber(village.lpcd.day5) +
+        safeParseNumber(village.lpcd.day6) +
+        safeParseNumber(village.lpcd.day7)) /
+      7;
+    const lpcdScore = avgLpcd >= 55 ? 10 : (avgLpcd / 55) * 10;
     villageScore += lpcdScore * 0.4;
 
     // Average chlorine score across all ESRs for this village (weight: 30%)
     if (village.esrs.length > 0) {
       let chlorineSum = 0;
       village.esrs.forEach((esr) => {
-        const chlorineValue = safeParseNumber(esr.chlorine.value_1);
+        const chlorineValue = safeParseNumber(esr.chlorine.value_7);
         const chlorineScore =
           chlorineValue >= 0.2 && chlorineValue <= 0.5
             ? 10
@@ -479,7 +487,7 @@ function calculateSchemeScore(villagesData: VillageData[]): number {
       // Average pressure score across all ESRs for this village (weight: 30%)
       let pressureSum = 0;
       village.esrs.forEach((esr) => {
-        const pressureValue = safeParseNumber(esr.pressure.value_1);
+        const pressureValue = safeParseNumber(esr.pressure.value_7);
         const pressureScore =
           pressureValue >= 0.2 && pressureValue <= 0.7
             ? 10
@@ -512,14 +520,23 @@ function calculateMetricScores(villagesData: VillageData[]) {
     pressureCount = 0;
 
   villagesData.forEach((village) => {
-    const lpcdValue = safeParseNumber(village.lpcd.day1);
-    if (lpcdValue > 0) {
-      lpcdTotal += lpcdValue >= 55 ? 10 : (lpcdValue / 55) * 10;
+    // Calculate average LPCD across all 7 days
+    const avgLpcd =
+      (safeParseNumber(village.lpcd.day1) +
+        safeParseNumber(village.lpcd.day2) +
+        safeParseNumber(village.lpcd.day3) +
+        safeParseNumber(village.lpcd.day4) +
+        safeParseNumber(village.lpcd.day5) +
+        safeParseNumber(village.lpcd.day6) +
+        safeParseNumber(village.lpcd.day7)) /
+      7;
+    if (avgLpcd > 0) {
+      lpcdTotal += avgLpcd >= 55 ? 10 : (avgLpcd / 55) * 10;
       lpcdCount++;
     }
 
     village.esrs.forEach((esr) => {
-      const chlorineValue = safeParseNumber(esr.chlorine.value_1);
+      const chlorineValue = safeParseNumber(esr.chlorine.value_7);
       if (chlorineValue > 0) {
         chlorineTotal +=
           chlorineValue >= 0.2 && chlorineValue <= 0.5
@@ -530,7 +547,7 @@ function calculateMetricScores(villagesData: VillageData[]) {
         chlorineCount++;
       }
 
-      const pressureValue = safeParseNumber(esr.pressure.value_1);
+      const pressureValue = safeParseNumber(esr.pressure.value_7);
       if (pressureValue > 0) {
         pressureTotal +=
           pressureValue >= 0.2 && pressureValue <= 0.7
