@@ -477,37 +477,37 @@ const DetailedChlorinePage = () => {
                       <Table>
                         <TableHeader className="sticky top-0 bg-white dark:bg-gray-900 z-10">
                           <TableRow className="bg-gray-50 dark:bg-gray-800">
-                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto text-xs">
+                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
                               Region
                             </TableHead>
-                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto text-xs">
+                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
                               Circle
                             </TableHead>
-                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto text-xs">
+                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
                               Division
                             </TableHead>
-                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto text-xs">
+                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
                               Sub Division
                             </TableHead>
-                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto text-xs">
+                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
                               Block
                             </TableHead>
-                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto text-xs">
+                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
                               Scheme ID
                             </TableHead>
-                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto text-xs">
+                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
                               Scheme Name
                             </TableHead>
-                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto text-xs">
+                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
                               Village
                             </TableHead>
-                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto text-xs">
+                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
                               ESR Name
                             </TableHead>
-                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto text-xs">
+                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
                               Status
                             </TableHead>
-                            <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto text-xs tabular-nums">
+                            <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto font-sans tabular-nums" style={{ fontSize: '15px' }}>
                               Water Supply (
                               {sensorDetails?.data?.[0]?.water_date_day7
                                 ? formatDate(
@@ -516,7 +516,7 @@ const DetailedChlorinePage = () => {
                                 : "N/A"}
                               )
                             </TableHead>
-                            <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto text-xs tabular-nums">
+                            <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto font-sans tabular-nums" style={{ fontSize: '15px' }}>
                               Chlorine (mg/l) (
                               {sensorDetails?.data?.[0]?.chlorine_date_day_7
                                 ? formatDate(
@@ -525,7 +525,7 @@ const DetailedChlorinePage = () => {
                                 : "N/A"}
                               )
                             </TableHead>
-                            <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto text-xs min-w-[150px]">
+                            <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto font-sans min-w-[150px]" style={{ fontSize: '15px' }}>
                               Actions
                             </TableHead>
                           </TableRow>
@@ -537,34 +537,34 @@ const DetailedChlorinePage = () => {
                               className="hover:bg-gray-50 dark:hover:bg-gray-800"
                               data-testid={`row-sensor-${idx}`}
                             >
-                              <TableCell className="!px-2 !py-1.5 text-xs">
+                              <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
                                 {sensor.region}
                               </TableCell>
-                              <TableCell className="!px-2 !py-1.5 text-xs">
+                              <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
                                 {sensor.circle}
                               </TableCell>
-                              <TableCell className="!px-2 !py-1.5 text-xs">
+                              <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
                                 {sensor.division}
                               </TableCell>
-                              <TableCell className="!px-2 !py-1.5 text-xs">
+                              <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
                                 {sensor.sub_division}
                               </TableCell>
-                              <TableCell className="!px-2 !py-1.5 text-xs">
+                              <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
                                 {sensor.block}
                               </TableCell>
-                              <TableCell className="!px-2 !py-1.5 text-xs">
+                              <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
                                 {sensor.scheme_id}
                               </TableCell>
-                              <TableCell className="!px-2 !py-1.5 text-xs">
+                              <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
                                 {sensor.scheme_name}
                               </TableCell>
-                              <TableCell className="!px-2 !py-1.5 text-xs">
+                              <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
                                 {sensor.village_name}
                               </TableCell>
-                              <TableCell className="!px-2 !py-1.5 text-xs">
+                              <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
                                 {sensor.esr_name}
                               </TableCell>
-                              <TableCell className="!px-2 !py-1.5 text-xs">
+                              <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
                                 <Badge
                                   variant={
                                     sensor.chlorine_status === "Online"
@@ -573,31 +573,33 @@ const DetailedChlorinePage = () => {
                                   }
                                   className={
                                     sensor.chlorine_status === "Online"
-                                      ? "bg-green-600 text-xs"
-                                      : "bg-red-600 text-xs"
+                                      ? "bg-green-600 font-sans"
+                                      : "bg-red-600 font-sans"
                                   }
+                                  style={{ fontSize: '15px' }}
                                 >
                                   {sensor.chlorine_status}
                                 </Badge>
                               </TableCell>
-                              <TableCell className="text-center !px-2 !py-1.5 text-xs tabular-nums">
+                              <TableCell className="text-center !px-2 !py-1.5 font-sans tabular-nums" style={{ fontSize: '15px' }}>
                                 {sensor.water_value_day7 !== null &&
                                 sensor.water_value_day7 !== undefined
                                   ? Number(sensor.water_value_day7).toFixed(2)
                                   : "N/A"}
                               </TableCell>
-                              <TableCell className="text-center !px-2 !py-1.5 text-xs tabular-nums">
+                              <TableCell className="text-center !px-2 !py-1.5 font-sans tabular-nums" style={{ fontSize: '15px' }}>
                                 {sensor.chlorine_value_7 !== null &&
                                 sensor.chlorine_value_7 !== undefined
                                   ? Number(sensor.chlorine_value_7).toFixed(2)
                                   : "N/A"}
                               </TableCell>
-                              <TableCell className="text-center !px-2 !py-1.5 text-xs">
+                              <TableCell className="text-center !px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
                                 <Button
                                   variant="outline"
                                   size="sm"
                                   onClick={() => setSelectedSensor(sensor)}
-                                  className="whitespace-nowrap text-xs h-7 px-2"
+                                  className="whitespace-nowrap font-sans h-7 px-2"
+                                  style={{ fontSize: '15px' }}
                                   data-testid={`button-view-details-${idx}`}
                                 >
                                   <Eye className="h-3 w-3 mr-1" />
