@@ -285,9 +285,9 @@ const DetailedChlorinePage = () => {
       { label: "Connected", statisticType: "connected", value: stat.totalConnected, color: "#3b82f6" },
       { label: "Online", statisticType: "online", value: stat.totalOnline, color: "#22c55e" },
       { label: "Online + Water", statisticType: "online-with-water", value: stat.onlineWithWater, color: "#4ade80" },
-      { label: "  Chlorine (0.2-0.5)", statisticType: "online-with-water-chlorine-optimal", value: stat.onlineWithWaterChlorineOptimal, color: "#14b8a6" },
-      { label: "  Chlorine (>0.5)", statisticType: "online-with-water-chlorine-above", value: stat.onlineWithWaterChlorineAbove, color: "#a855f7" },
-      { label: "  Chlorine (<0.2)", statisticType: "online-with-water-chlorine-below", value: stat.onlineWithWaterChlorineBelow, color: "#ef4444" },
+      { label: "Chlorine (0.2-0.5)", statisticType: "online-with-water-chlorine-optimal", value: stat.onlineWithWaterChlorineOptimal, color: "#14b8a6" },
+      { label: "Chlorine (>0.5)", statisticType: "online-with-water-chlorine-above", value: stat.onlineWithWaterChlorineAbove, color: "#ef4444" },
+      { label: "Chlorine (<0.2)", statisticType: "online-with-water-chlorine-below", value: stat.onlineWithWaterChlorineBelow, color: "#ef4444" },
       { label: "Offline", statisticType: "offline", value: stat.totalOffline, color: "#b91c1c" },
       { label: "Data Loss", statisticType: "data-loss", value: stat.dataLoss, color: "#f97316" },
       { label: "Offline 3+ Days", statisticType: "offline-3days", value: stat.offlineSince3Days, color: "#f59e0b" },
@@ -306,7 +306,7 @@ const DetailedChlorinePage = () => {
             <BarChart
               data={chartData}
               layout="vertical"
-              margin={{ top: 5, right: 30, left: 160, bottom: 5 }}
+              margin={{ top: 5, right: 30, left: 0, bottom: 5 }}
               barCategoryGap={0}
               barGap={0}
             >
@@ -315,7 +315,7 @@ const DetailedChlorinePage = () => {
               <YAxis 
                 type="category" 
                 dataKey="label" 
-                width={150}
+                width={165}
                 tick={{ fill: '#1f2937', fontSize: 14, fontWeight: 'bold' }}
               />
               <Tooltip 
