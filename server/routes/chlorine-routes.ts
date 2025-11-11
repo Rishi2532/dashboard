@@ -244,13 +244,43 @@ router.get("/details/:statisticType", async (req, res) => {
       case 'offline':
         filters.push(sql`cs.chlorine_status = 'Offline'`);
         break;
-      case 'offline-with-water':
-        filters.push(sql`cs.chlorine_status = 'Offline'`);
+      case 'online-with-water-chlorine-optimal':
+        filters.push(sql`cs.chlorine_status = 'Online'`);
         filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
+        filters.push(sql`cd.chlorine_value_7 >= 0.2`);
+        filters.push(sql`cd.chlorine_value_7 <= 0.5`);
         break;
-      case 'offline-without-water':
-        filters.push(sql`cs.chlorine_status = 'Offline'`);
+      case 'online-with-water-chlorine-above':
+        filters.push(sql`cs.chlorine_status = 'Online'`);
+        filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
+        filters.push(sql`cd.chlorine_value_7 > 0.5`);
+        break;
+      case 'online-with-water-chlorine-below':
+        filters.push(sql`cs.chlorine_status = 'Online'`);
+        filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
+        filters.push(sql`cd.chlorine_value_7 < 0.2`);
+        break;
+      case 'online-without-water-chlorine-optimal':
+        filters.push(sql`cs.chlorine_status = 'Online'`);
         filters.push(sql`(wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)`);
+        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
+        filters.push(sql`cd.chlorine_value_7 >= 0.2`);
+        filters.push(sql`cd.chlorine_value_7 <= 0.5`);
+        break;
+      case 'online-without-water-chlorine-above':
+        filters.push(sql`cs.chlorine_status = 'Online'`);
+        filters.push(sql`(wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)`);
+        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
+        filters.push(sql`cd.chlorine_value_7 > 0.5`);
+        break;
+      case 'online-without-water-chlorine-below':
+        filters.push(sql`cs.chlorine_status = 'Online'`);
+        filters.push(sql`(wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)`);
+        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
+        filters.push(sql`cd.chlorine_value_7 < 0.2`);
         break;
       case 'offline-7days':
         filters.push(sql`cs.chlorine_status = 'Offline'`);
@@ -266,19 +296,6 @@ router.get("/details/:statisticType", async (req, res) => {
         filters.push(sql`cs.chlorine_status = 'Offline'`);
         filters.push(sql`cs.last_seen IS NOT NULL`);
         filters.push(sql`CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '3 days'`);
-        break;
-      case 'chlorine-optimal':
-        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
-        filters.push(sql`cd.chlorine_value_7 >= 0.2`);
-        filters.push(sql`cd.chlorine_value_7 <= 0.5`);
-        break;
-      case 'chlorine-above-optimal':
-        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
-        filters.push(sql`cd.chlorine_value_7 > 0.5`);
-        break;
-      case 'chlorine-below-optimal':
-        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
-        filters.push(sql`cd.chlorine_value_7 < 0.2`);
         break;
       default:
         return res.status(400).json({ error: "Invalid statistic type" });
@@ -411,13 +428,43 @@ router.get("/export/:statisticType", async (req, res) => {
       case 'offline':
         filters.push(sql`cs.chlorine_status = 'Offline'`);
         break;
-      case 'offline-with-water':
-        filters.push(sql`cs.chlorine_status = 'Offline'`);
+      case 'online-with-water-chlorine-optimal':
+        filters.push(sql`cs.chlorine_status = 'Online'`);
         filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
+        filters.push(sql`cd.chlorine_value_7 >= 0.2`);
+        filters.push(sql`cd.chlorine_value_7 <= 0.5`);
         break;
-      case 'offline-without-water':
-        filters.push(sql`cs.chlorine_status = 'Offline'`);
+      case 'online-with-water-chlorine-above':
+        filters.push(sql`cs.chlorine_status = 'Online'`);
+        filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
+        filters.push(sql`cd.chlorine_value_7 > 0.5`);
+        break;
+      case 'online-with-water-chlorine-below':
+        filters.push(sql`cs.chlorine_status = 'Online'`);
+        filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
+        filters.push(sql`cd.chlorine_value_7 < 0.2`);
+        break;
+      case 'online-without-water-chlorine-optimal':
+        filters.push(sql`cs.chlorine_status = 'Online'`);
         filters.push(sql`(wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)`);
+        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
+        filters.push(sql`cd.chlorine_value_7 >= 0.2`);
+        filters.push(sql`cd.chlorine_value_7 <= 0.5`);
+        break;
+      case 'online-without-water-chlorine-above':
+        filters.push(sql`cs.chlorine_status = 'Online'`);
+        filters.push(sql`(wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)`);
+        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
+        filters.push(sql`cd.chlorine_value_7 > 0.5`);
+        break;
+      case 'online-without-water-chlorine-below':
+        filters.push(sql`cs.chlorine_status = 'Online'`);
+        filters.push(sql`(wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)`);
+        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
+        filters.push(sql`cd.chlorine_value_7 < 0.2`);
         break;
       case 'offline-7days':
         filters.push(sql`cs.chlorine_status = 'Offline'`);
@@ -433,19 +480,6 @@ router.get("/export/:statisticType", async (req, res) => {
         filters.push(sql`cs.chlorine_status = 'Offline'`);
         filters.push(sql`cs.last_seen IS NOT NULL`);
         filters.push(sql`CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '3 days'`);
-        break;
-      case 'chlorine-optimal':
-        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
-        filters.push(sql`cd.chlorine_value_7 >= 0.2`);
-        filters.push(sql`cd.chlorine_value_7 <= 0.5`);
-        break;
-      case 'chlorine-above-optimal':
-        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
-        filters.push(sql`cd.chlorine_value_7 > 0.5`);
-        break;
-      case 'chlorine-below-optimal':
-        filters.push(sql`cd.chlorine_value_7 IS NOT NULL`);
-        filters.push(sql`cd.chlorine_value_7 < 0.2`);
         break;
       default:
         return res.status(400).json({ error: "Invalid statistic type" });

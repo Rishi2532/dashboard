@@ -41,16 +41,17 @@ interface RegionalChlorineStats {
   totalConnected: number;
   totalOnline: number;
   onlineWithWater: number;
+  onlineWithWaterChlorineOptimal: number;
+  onlineWithWaterChlorineAbove: number;
+  onlineWithWaterChlorineBelow: number;
   onlineWithoutWater: number;
+  onlineWithoutWaterChlorineOptimal: number;
+  onlineWithoutWaterChlorineAbove: number;
+  onlineWithoutWaterChlorineBelow: number;
   totalOffline: number;
-  offlineWithWater: number;
-  offlineWithoutWater: number;
   offlineSince7Days: number;
   offlineSince30Days: number;
   offlineSince3Days: number;
-  chlorineOptimal: number;
-  chlorineAboveOptimal: number;
-  chlorineBelowOptimal: number;
 }
 
 interface SensorDetail {
@@ -182,16 +183,17 @@ const DetailedChlorinePage = () => {
         totalConnected: 0,
         totalOnline: 0,
         onlineWithWater: 0,
+        onlineWithWaterChlorineOptimal: 0,
+        onlineWithWaterChlorineAbove: 0,
+        onlineWithWaterChlorineBelow: 0,
         onlineWithoutWater: 0,
+        onlineWithoutWaterChlorineOptimal: 0,
+        onlineWithoutWaterChlorineAbove: 0,
+        onlineWithoutWaterChlorineBelow: 0,
         totalOffline: 0,
-        offlineWithWater: 0,
-        offlineWithoutWater: 0,
         offlineSince7Days: 0,
         offlineSince30Days: 0,
         offlineSince3Days: 0,
-        chlorineOptimal: 0,
-        chlorineAboveOptimal: 0,
-        chlorineBelowOptimal: 0,
       };
     }
 
@@ -200,31 +202,33 @@ const DetailedChlorinePage = () => {
         totalConnected: acc.totalConnected + stat.totalConnected,
         totalOnline: acc.totalOnline + stat.totalOnline,
         onlineWithWater: acc.onlineWithWater + stat.onlineWithWater,
+        onlineWithWaterChlorineOptimal: acc.onlineWithWaterChlorineOptimal + stat.onlineWithWaterChlorineOptimal,
+        onlineWithWaterChlorineAbove: acc.onlineWithWaterChlorineAbove + stat.onlineWithWaterChlorineAbove,
+        onlineWithWaterChlorineBelow: acc.onlineWithWaterChlorineBelow + stat.onlineWithWaterChlorineBelow,
         onlineWithoutWater: acc.onlineWithoutWater + stat.onlineWithoutWater,
+        onlineWithoutWaterChlorineOptimal: acc.onlineWithoutWaterChlorineOptimal + stat.onlineWithoutWaterChlorineOptimal,
+        onlineWithoutWaterChlorineAbove: acc.onlineWithoutWaterChlorineAbove + stat.onlineWithoutWaterChlorineAbove,
+        onlineWithoutWaterChlorineBelow: acc.onlineWithoutWaterChlorineBelow + stat.onlineWithoutWaterChlorineBelow,
         totalOffline: acc.totalOffline + stat.totalOffline,
-        offlineWithWater: acc.offlineWithWater + stat.offlineWithWater,
-        offlineWithoutWater: acc.offlineWithoutWater + stat.offlineWithoutWater,
         offlineSince7Days: acc.offlineSince7Days + stat.offlineSince7Days,
         offlineSince30Days: acc.offlineSince30Days + stat.offlineSince30Days,
         offlineSince3Days: acc.offlineSince3Days + stat.offlineSince3Days,
-        chlorineOptimal: acc.chlorineOptimal + stat.chlorineOptimal,
-        chlorineAboveOptimal: acc.chlorineAboveOptimal + stat.chlorineAboveOptimal,
-        chlorineBelowOptimal: acc.chlorineBelowOptimal + stat.chlorineBelowOptimal,
       }),
       {
         totalConnected: 0,
         totalOnline: 0,
         onlineWithWater: 0,
+        onlineWithWaterChlorineOptimal: 0,
+        onlineWithWaterChlorineAbove: 0,
+        onlineWithWaterChlorineBelow: 0,
         onlineWithoutWater: 0,
+        onlineWithoutWaterChlorineOptimal: 0,
+        onlineWithoutWaterChlorineAbove: 0,
+        onlineWithoutWaterChlorineBelow: 0,
         totalOffline: 0,
-        offlineWithWater: 0,
-        offlineWithoutWater: 0,
         offlineSince7Days: 0,
         offlineSince30Days: 0,
         offlineSince3Days: 0,
-        chlorineOptimal: 0,
-        chlorineAboveOptimal: 0,
-        chlorineBelowOptimal: 0,
       },
     );
   }, [regionalStats]);
@@ -270,16 +274,17 @@ const DetailedChlorinePage = () => {
       { label: "Connected", statisticType: "connected", value: stat.totalConnected, color: "#3b82f6" },
       { label: "Online", statisticType: "online", value: stat.totalOnline, color: "#22c55e" },
       { label: "Online + Water", statisticType: "online-with-water", value: stat.onlineWithWater, color: "#4ade80" },
+      { label: "  Chlorine (0.2-0.5)", statisticType: "online-with-water-chlorine-optimal", value: stat.onlineWithWaterChlorineOptimal, color: "#14b8a6" },
+      { label: "  Chlorine (>0.5)", statisticType: "online-with-water-chlorine-above", value: stat.onlineWithWaterChlorineAbove, color: "#a855f7" },
+      { label: "  Chlorine (<0.2)", statisticType: "online-with-water-chlorine-below", value: stat.onlineWithWaterChlorineBelow, color: "#eab308" },
       { label: "Online - Water", statisticType: "online-without-water", value: stat.onlineWithoutWater, color: "#fb923c" },
+      { label: "  Chlorine (0.2-0.5)", statisticType: "online-without-water-chlorine-optimal", value: stat.onlineWithoutWaterChlorineOptimal, color: "#14b8a6" },
+      { label: "  Chlorine (>0.5)", statisticType: "online-without-water-chlorine-above", value: stat.onlineWithoutWaterChlorineAbove, color: "#a855f7" },
+      { label: "  Chlorine (<0.2)", statisticType: "online-without-water-chlorine-below", value: stat.onlineWithoutWaterChlorineBelow, color: "#eab308" },
       { label: "Offline", statisticType: "offline", value: stat.totalOffline, color: "#ef4444" },
-      { label: "Offline + Water", statisticType: "offline-with-water", value: stat.offlineWithWater, color: "#86efac" },
-      { label: "Offline - Water", statisticType: "offline-without-water", value: stat.offlineWithoutWater, color: "#fdba74" },
       { label: "Offline 3+ Days", statisticType: "offline-3days", value: stat.offlineSince3Days, color: "#f59e0b" },
       { label: "Offline 7+ Days", statisticType: "offline-7days", value: stat.offlineSince7Days, color: "#b91c1c" },
       { label: "Offline 30+ Days", statisticType: "offline-30days", value: stat.offlineSince30Days, color: "#7f1d1d" },
-      { label: "Chlorine (0.2-0.5)", statisticType: "chlorine-optimal", value: stat.chlorineOptimal, color: "#14b8a6" },
-      { label: "Chlorine (>0.5)", statisticType: "chlorine-above-optimal", value: stat.chlorineAboveOptimal, color: "#a855f7" },
-      { label: "Chlorine (<0.2)", statisticType: "chlorine-below-optimal", value: stat.chlorineBelowOptimal, color: "#eab308" },
     ];
 
     // Filter out segments with value 0

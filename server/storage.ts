@@ -3032,16 +3032,17 @@ export class PostgresStorage implements IStorage {
     totalConnected: number;
     totalOnline: number;
     onlineWithWater: number;
+    onlineWithWaterChlorineOptimal: number;
+    onlineWithWaterChlorineAbove: number;
+    onlineWithWaterChlorineBelow: number;
     onlineWithoutWater: number;
+    onlineWithoutWaterChlorineOptimal: number;
+    onlineWithoutWaterChlorineAbove: number;
+    onlineWithoutWaterChlorineBelow: number;
     totalOffline: number;
-    offlineWithWater: number;
-    offlineWithoutWater: number;
     offlineSince7Days: number;
     offlineSince30Days: number;
     offlineSince3Days: number;
-    chlorineOptimal: number;
-    chlorineAboveOptimal: number;
-    chlorineBelowOptimal: number;
   }>> {
     await this.initialized;
     const db = await this.ensureInitialized();
@@ -3092,24 +3093,57 @@ export class PostgresStorage implements IStorage {
               END) as online_without_water,
               COUNT(DISTINCT CASE 
                 WHEN cs.chlorine_connected = 'Connected' 
-                  AND cs.chlorine_status = 'Offline' 
+                  AND cs.chlorine_status = 'Online' 
                   AND wc.water_value_day7 IS NOT NULL 
-                  AND CAST(wc.water_value_day7 AS text) != '0'
-                  AND CAST(wc.water_value_day7 AS text) != '0.0'
-                  AND CAST(wc.water_value_day7 AS text) != '0.00'
                   AND wc.water_value_day7 > 0
+                  AND cd.chlorine_value_7 IS NOT NULL 
+                  AND cd.chlorine_value_7 >= 0.2 
+                  AND cd.chlorine_value_7 <= 0.5
                 THEN cs.id 
-              END) as offline_with_water,
+              END) as online_with_water_chlorine_optimal,
               COUNT(DISTINCT CASE 
                 WHEN cs.chlorine_connected = 'Connected' 
-                  AND cs.chlorine_status = 'Offline' 
-                  AND (wc.water_value_day7 IS NULL 
-                    OR CAST(wc.water_value_day7 AS text) = '0'
-                    OR CAST(wc.water_value_day7 AS text) = '0.0'
-                    OR CAST(wc.water_value_day7 AS text) = '0.00'
-                    OR wc.water_value_day7 = 0)
+                  AND cs.chlorine_status = 'Online' 
+                  AND wc.water_value_day7 IS NOT NULL 
+                  AND wc.water_value_day7 > 0
+                  AND cd.chlorine_value_7 IS NOT NULL 
+                  AND cd.chlorine_value_7 > 0.5
                 THEN cs.id 
-              END) as offline_without_water,
+              END) as online_with_water_chlorine_above,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Online' 
+                  AND wc.water_value_day7 IS NOT NULL 
+                  AND wc.water_value_day7 > 0
+                  AND cd.chlorine_value_7 IS NOT NULL 
+                  AND cd.chlorine_value_7 < 0.2
+                THEN cs.id 
+              END) as online_with_water_chlorine_below,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Online' 
+                  AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)
+                  AND cd.chlorine_value_7 IS NOT NULL 
+                  AND cd.chlorine_value_7 >= 0.2 
+                  AND cd.chlorine_value_7 <= 0.5
+                THEN cs.id 
+              END) as online_without_water_chlorine_optimal,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Online' 
+                  AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)
+                  AND cd.chlorine_value_7 IS NOT NULL 
+                  AND cd.chlorine_value_7 > 0.5
+                THEN cs.id 
+              END) as online_without_water_chlorine_above,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Online' 
+                  AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)
+                  AND cd.chlorine_value_7 IS NOT NULL 
+                  AND cd.chlorine_value_7 < 0.2
+                THEN cs.id 
+              END) as online_without_water_chlorine_below,
               COUNT(DISTINCT CASE 
                 WHEN cs.chlorine_connected = 'Connected' 
                   AND cs.chlorine_status = 'Offline' 
@@ -3130,26 +3164,7 @@ export class PostgresStorage implements IStorage {
                   AND cs.last_seen IS NOT NULL
                   AND CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '3 days'
                 THEN cs.id 
-              END) as offline_since_3days,
-              COUNT(DISTINCT CASE 
-                WHEN cs.chlorine_connected = 'Connected' 
-                  AND cd.chlorine_value_7 IS NOT NULL 
-                  AND cd.chlorine_value_7 >= 0.2 
-                  AND cd.chlorine_value_7 <= 0.5
-                THEN cs.id 
-              END) as chlorine_optimal,
-              COUNT(DISTINCT CASE 
-                WHEN cs.chlorine_connected = 'Connected' 
-                  AND cd.chlorine_value_7 IS NOT NULL 
-                  AND cd.chlorine_value_7 > 0.5
-                THEN cs.id 
-              END) as chlorine_above_optimal,
-              COUNT(DISTINCT CASE 
-                WHEN cs.chlorine_connected = 'Connected' 
-                  AND cd.chlorine_value_7 IS NOT NULL 
-                  AND cd.chlorine_value_7 < 0.2
-                THEN cs.id 
-              END) as chlorine_below_optimal
+              END) as offline_since_3days
             FROM communication_status cs
             LEFT JOIN water_consumption wc ON (
               cs.region = wc.region AND
@@ -3184,16 +3199,17 @@ export class PostgresStorage implements IStorage {
             totalConnected: Number(row.total_connected) || 0,
             totalOnline: Number(row.total_online) || 0,
             onlineWithWater: Number(row.online_with_water) || 0,
+            onlineWithWaterChlorineOptimal: Number(row.online_with_water_chlorine_optimal) || 0,
+            onlineWithWaterChlorineAbove: Number(row.online_with_water_chlorine_above) || 0,
+            onlineWithWaterChlorineBelow: Number(row.online_with_water_chlorine_below) || 0,
             onlineWithoutWater: Number(row.online_without_water) || 0,
+            onlineWithoutWaterChlorineOptimal: Number(row.online_without_water_chlorine_optimal) || 0,
+            onlineWithoutWaterChlorineAbove: Number(row.online_without_water_chlorine_above) || 0,
+            onlineWithoutWaterChlorineBelow: Number(row.online_without_water_chlorine_below) || 0,
             totalOffline: Number(row.total_offline) || 0,
-            offlineWithWater: Number(row.offline_with_water) || 0,
-            offlineWithoutWater: Number(row.offline_without_water) || 0,
             offlineSince7Days: Number(row.offline_since_7days) || 0,
             offlineSince30Days: Number(row.offline_since_30days) || 0,
             offlineSince3Days: Number(row.offline_since_3days) || 0,
-            chlorineOptimal: Number(row.chlorine_optimal) || 0,
-            chlorineAboveOptimal: Number(row.chlorine_above_optimal) || 0,
-            chlorineBelowOptimal: Number(row.chlorine_below_optimal) || 0,
           };
         })
       );

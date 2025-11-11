@@ -568,15 +568,17 @@ export class DatabaseStorage implements IStorage {
     totalConnected: number;
     totalOnline: number;
     onlineWithWater: number;
+    onlineWithWaterChlorineOptimal: number;
+    onlineWithWaterChlorineAbove: number;
+    onlineWithWaterChlorineBelow: number;
     onlineWithoutWater: number;
+    onlineWithoutWaterChlorineOptimal: number;
+    onlineWithoutWaterChlorineAbove: number;
+    onlineWithoutWaterChlorineBelow: number;
     totalOffline: number;
-    offlineWithWater: number;
-    offlineWithoutWater: number;
     offlineSince7Days: number;
+    offlineSince30Days: number;
     offlineSince3Days: number;
-    chlorineOptimal: number;
-    chlorineAboveOptimal: number;
-    chlorineBelowOptimal: number;
   }>> {
     return [];
   }
