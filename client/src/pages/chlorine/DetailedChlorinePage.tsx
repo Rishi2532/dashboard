@@ -606,8 +606,8 @@ const DetailedChlorinePage = () => {
                     </div>
                   )}
                 </CardContent>
-                  </Card>
-                )}
+              </Card>
+            )}
               </div>
             </div>
           </div>

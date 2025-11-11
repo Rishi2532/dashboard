@@ -566,7 +566,16 @@ router.get("/export/:statisticType", async (req, res) => {
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet("Chlorine Sensors");
     
-    // Add headers
+    // Get actual dates from first row for headers
+    const firstRow = result.rows[0] as any;
+    const waterDate = firstRow.water_date_day7 
+      ? new Date(firstRow.water_date_day7).toISOString().split('T')[0]
+      : 'Day 7';
+    const chlorineDate = firstRow.chlorine_date_day_7
+      ? new Date(firstRow.chlorine_date_day_7).toISOString().split('T')[0]
+      : 'Day 7';
+    
+    // Add headers with actual dates
     worksheet.columns = [
       { header: 'Region', key: 'region', width: 20 },
       { header: 'Circle', key: 'circle', width: 20 },
@@ -578,8 +587,8 @@ router.get("/export/:statisticType", async (req, res) => {
       { header: 'Village Name', key: 'village_name', width: 25 },
       { header: 'ESR Name', key: 'esr_name', width: 25 },
       { header: 'Chlorine Status', key: 'chlorine_status', width: 15 },
-      { header: 'Water Value (Day 7)', key: 'water_value_day7', width: 20 },
-      { header: 'Water Date (Day 7)', key: 'water_date_day7', width: 20 },
+      { header: `Water Value (${waterDate})`, key: 'water_value_day7', width: 25 },
+      { header: `Chlorine Value (${chlorineDate})`, key: 'chlorine_value_7', width: 25 },
     ];
     
     // Add data rows
@@ -596,7 +605,7 @@ router.get("/export/:statisticType", async (req, res) => {
         esr_name: row.esr_name,
         chlorine_status: row.chlorine_status,
         water_value_day7: row.water_value_day7,
-        water_date_day7: row.water_date_day7,
+        chlorine_value_7: row.chlorine_value_7,
       });
     });
     
