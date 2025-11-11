@@ -451,7 +451,7 @@ function calculateSchemeScore(villagesData: VillageData[]): number {
   // Get scheme-level LPCD from calculateSchemeData
   const schemeData = calculateSchemeData(villagesData);
   const schemeLpcdValue = schemeData.schemeLpcdNumbers.day7;
-  
+
   // LPCD score (weight: 40%) - Using scheme-level latest day (day7)
   const lpcdScore = schemeLpcdValue >= 55 ? 10 : (schemeLpcdValue / 55) * 10;
 
@@ -510,7 +510,7 @@ function calculateMetricScores(villagesData: VillageData[]) {
   // Get scheme-level LPCD from calculateSchemeData
   const schemeData = calculateSchemeData(villagesData);
   const schemeLpcdValue = schemeData.schemeLpcdNumbers.day7;
-  
+
   // LPCD score - Using scheme-level latest day (day7)
   const lpcdScore = schemeLpcdValue >= 55 ? 10 : (schemeLpcdValue / 55) * 10;
 
@@ -553,8 +553,10 @@ function calculateMetricScores(villagesData: VillageData[]) {
 
   return {
     lpcd: Math.round(lpcdScore * 10) / 10,
-    chlorine: totalESRs > 0 ? Math.round((chlorineTotal / totalESRs) * 10) / 10 : 0,
-    pressure: totalESRs > 0 ? Math.round((pressureTotal / totalESRs) * 10) / 10 : 0,
+    chlorine:
+      totalESRs > 0 ? Math.round((chlorineTotal / totalESRs) * 10) / 10 : 0,
+    pressure:
+      totalESRs > 0 ? Math.round((pressureTotal / totalESRs) * 10) / 10 : 0,
   };
 }
 
@@ -1775,7 +1777,7 @@ export async function generateProfessionalSchemePDF(
                         { x: trianglePosition - 6, y: 10 },
                         { x: trianglePosition + 6, y: 10 },
                       ],
-                      color: "black",
+                      color: "#3b82f6",
                     },
                   ],
                   margin: [0, -2, 0, 0],
@@ -1808,12 +1810,12 @@ export async function generateProfessionalSchemePDF(
     {
       stack: [
         {
-          text: "VILLAGE PERFORMANCE COMPARISON",
-          fontSize: 15,
+          text: "VILLAGE PERFORMANCE REPORT",
+          fontSize: 18,
           bold: true,
           color: "white",
           alignment: "center",
-          margin: [0, -24, 0, 4], // Adjusted margin for spacing above underline
+          margin: [0, -24, 0, 2], // Adjusted margin for spacing above underline
         },
         {
           canvas: [
@@ -1991,7 +1993,7 @@ export async function generateProfessionalSchemePDF(
     },
     {
       text: "DETAILED PERFORMANCE ANALYSIS",
-      fontSize: 15,
+      fontSize: 14,
       bold: true,
       color: "white",
       alignment: "center",
@@ -2445,7 +2447,7 @@ export async function generateProfessionalSchemePDF(
           margin: [0, 0, 0, 0],
         },
         {
-          text: `${village.village_name.toUpperCase()} - PERFORMANCE CHARTS`,
+          text: `${village.village_name.toUpperCase()} - VILLAGE PERFORMANCE CHARTS`,
           fontSize: 14,
           bold: true,
           color: "white",
@@ -2715,10 +2717,10 @@ export async function generateProfessionalSchemePDF(
               margin: [0, 4, 0, 2],
             });
 
-            // Add sensor status table
+            // Add sensor status table (2x3 grid format)
             content.push({
               table: {
-                widths: ["25%", "25%", "25%", "25%"],
+                widths: ["33.33%", "33.33%", "33.34%"],
                 body: [
                   [
                     {
@@ -2731,20 +2733,33 @@ export async function generateProfessionalSchemePDF(
                       margin: [2, 2, 2, 2],
                     },
                     {
-                      text: esrItem.flowConnected ? "Connected" : "Not Connected",
-                      fontSize: 7,
-                      color: esrItem.flowConnected ? "#059669" : "#dc2626",
-                      alignment: "center",
-                      fillColor: "#ffffff",
-                      margin: [2, 2, 2, 2],
-                    },
-                    {
                       text: "Chlorine",
                       fontSize: 7,
                       bold: true,
                       color: "#475569",
                       alignment: "center",
                       fillColor: "#f1f5f9",
+                      margin: [2, 2, 2, 2],
+                    },
+                    {
+                      text: "Pressure",
+                      fontSize: 7,
+                      bold: true,
+                      color: "#475569",
+                      alignment: "center",
+                      fillColor: "#f1f5f9",
+                      margin: [2, 2, 2, 2],
+                    },
+                  ],
+                  [
+                    {
+                      text: esrItem.flowConnected
+                        ? "Connected"
+                        : "Not Connected",
+                      fontSize: 7,
+                      color: esrItem.flowConnected ? "#059669" : "#dc2626",
+                      alignment: "center",
+                      fillColor: "#ffffff",
                       margin: [2, 2, 2, 2],
                     },
                     {
@@ -2757,17 +2772,6 @@ export async function generateProfessionalSchemePDF(
                       fillColor: "#ffffff",
                       margin: [2, 2, 2, 2],
                     },
-                  ],
-                  [
-                    {
-                      text: "Pressure",
-                      fontSize: 7,
-                      bold: true,
-                      color: "#475569",
-                      alignment: "center",
-                      fillColor: "#f1f5f9",
-                      margin: [2, 2, 2, 2],
-                    },
                     {
                       text: esrItem.pressureConnected
                         ? "Connected"
@@ -2778,13 +2782,6 @@ export async function generateProfessionalSchemePDF(
                       fillColor: "#ffffff",
                       margin: [2, 2, 2, 2],
                     },
-                    {
-                      text: "",
-                      fillColor: "#ffffff",
-                      border: [false, false, false, false],
-                      colSpan: 2,
-                    },
-                    {},
                   ],
                 ],
               },
