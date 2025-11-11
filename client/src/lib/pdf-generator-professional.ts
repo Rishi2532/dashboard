@@ -2042,6 +2042,15 @@ export async function generateProfessionalSchemePDF(
       margin: [5, 5, 5, 5],
     },
     {
+      text: "Water Consumption (m3)",
+      fillColor: "#5b6471",
+      color: "white",
+      bold: true,
+      fontSize: 7,
+      alignment: "center",
+      margin: [5, 5, 5, 5],
+    },
+    {
       text: "Chlorine",
       fillColor: "#5b6471",
       color: "white",
@@ -2051,25 +2060,16 @@ export async function generateProfessionalSchemePDF(
       margin: [5, 5, 5, 5],
     },
     {
-      text: "Pressure",
-      fillColor: "#5b6471",
-      color: "white",
-      bold: true,
-      fontSize: 7,
-      alignment: "center",
-      margin: [5, 5, 5, 5],
-    },
-    {
-      text: "Flow Value (m3/hr)",
-      fillColor: "#5b6471",
-      color: "white",
-      bold: true,
-      fontSize: 7,
-      alignment: "center",
-      margin: [5, 5, 5, 5],
-    },
-    {
       text: "Chlorine Value (mg/L)",
+      fillColor: "#5b6471",
+      color: "white",
+      bold: true,
+      fontSize: 7,
+      alignment: "center",
+      margin: [5, 5, 5, 5],
+    },
+    {
+      text: "Pressure",
       fillColor: "#5b6471",
       color: "white",
       bold: true,
@@ -2270,7 +2270,7 @@ export async function generateProfessionalSchemePDF(
           const pressureStatus =
             esr.pressure_connected === "Connected" ? "Connected" : "Not";
 
-          const flowValue = esr.flow_rate_m3 || "--";
+          const waterConsumptionValue = esr.water_consumption?.day7 ?? "--";
           const chlorineValue = esr.chlorine.value_7 || "--";
           const pressureValue = esr.pressure.value_7 || "--";
           const timeDuration = esr.time_duration || "0";
@@ -2328,6 +2328,13 @@ export async function generateProfessionalSchemePDF(
               margin: [5, 5, 5, 5],
             },
             {
+              text: waterConsumptionValue,
+              alignment: "center",
+              fontSize: 7,
+              fillColor: esrRowColor,
+              margin: [5, 5, 5, 5],
+            },
+            {
               text: chlorineStatus,
               alignment: "center",
               fontSize: 7,
@@ -2335,21 +2342,14 @@ export async function generateProfessionalSchemePDF(
               margin: [5, 5, 5, 5],
             },
             {
-              text: pressureStatus,
-              alignment: "center",
-              fontSize: 7,
-              fillColor: esrRowColor,
-              margin: [5, 5, 5, 5],
-            },
-            {
-              text: flowValue,
-              alignment: "center",
-              fontSize: 7,
-              fillColor: esrRowColor,
-              margin: [5, 5, 5, 5],
-            },
-            {
               text: chlorineValue,
+              alignment: "center",
+              fontSize: 7,
+              fillColor: esrRowColor,
+              margin: [5, 5, 5, 5],
+            },
+            {
+              text: pressureStatus,
               alignment: "center",
               fontSize: 7,
               fillColor: esrRowColor,
