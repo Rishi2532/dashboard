@@ -483,7 +483,7 @@ const ChlorineDashboard: React.FC = () => {
   // Calculate range statistics for sensors WITH water - use local data for consistency with filtering
   const calculateWithWaterRangeStats = useMemo(() => {
     if (!allChlorineData || !withWaterSensorsData?.withWaterSensors) {
-      return { belowRange: 0, optimal: 0, above: 0, regionalBreakdown: {} };
+      return { belowRange: 0, optimal: 0, above: 0, totalCount: 0, noData: 0, regionalBreakdown: {} };
     }
 
     // Get sensor IDs that have water
@@ -524,14 +524,18 @@ const ChlorineDashboard: React.FC = () => {
       }
     });
 
-    console.log("Chlorine with water range calculations:", { belowRange, optimal, above, totalWithWater: withWaterSensorIds.size, sum: belowRange + optimal + above, regionalBreakdown });
-    return { belowRange, optimal, above, regionalBreakdown };
+    const totalCount = withWaterSensorIds.size;
+    const sumRanges = belowRange + optimal + above;
+    const noData = Math.max(totalCount - sumRanges, 0);
+
+    console.log("Chlorine with water range calculations:", { belowRange, optimal, above, totalCount, sumRanges, noData, regionalBreakdown });
+    return { belowRange, optimal, above, totalCount, noData, regionalBreakdown };
   }, [allChlorineData, withWaterSensorsData]);
 
   // Calculate range statistics for sensors WITHOUT water
   const calculateWithoutWaterRangeStats = useMemo(() => {
     if (!allChlorineData || !noWaterSensorsData?.noWaterSensors) {
-      return { belowRange: 0, optimal: 0, above: 0 };
+      return { belowRange: 0, optimal: 0, above: 0, totalCount: 0, noData: 0 };
     }
 
     // Get sensor IDs that have no water
@@ -562,8 +566,12 @@ const ChlorineDashboard: React.FC = () => {
       }
     });
 
-    console.log("Chlorine without water range calculations:", { belowRange, optimal, above, totalWithoutWater: noWaterSensorIds.size, sum: belowRange + optimal + above });
-    return { belowRange, optimal, above };
+    const totalCount = noWaterSensorIds.size;
+    const sumRanges = belowRange + optimal + above;
+    const noData = Math.max(totalCount - sumRanges, 0);
+
+    console.log("Chlorine without water range calculations:", { belowRange, optimal, above, totalCount, sumRanges, noData });
+    return { belowRange, optimal, above, totalCount, noData };
   }, [allChlorineData, noWaterSensorsData]);
 
   // Get the CSS class and status text based on chlorine value
@@ -2132,6 +2140,26 @@ const ChlorineDashboard: React.FC = () => {
                 </CardContent>
               </Card>
 
+              {/* No Data Info Card */}
+              {calculateWithWaterRangeStats.noData > 0 && (
+                <div className="bg-gray-50 border border-gray-300 rounded-lg p-3" data-testid="with-water-no-data-note">
+                  <div className="flex items-start gap-2">
+                    <div className="text-gray-500 mt-0.5">
+                      <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                      </svg>
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-xs font-medium text-gray-700">
+                        <span className="font-bold">{calculateWithWaterRangeStats.noData}</span> sensor{calculateWithWaterRangeStats.noData !== 1 ? 's' : ''} with no chlorine data
+                      </p>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        Numbers above exclude sensors with blank chlorine values
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
 
             </div>
           </div>
@@ -2222,6 +2250,26 @@ const ChlorineDashboard: React.FC = () => {
                 </CardContent>
               </Card>
 
+              {/* No Data Info Card */}
+              {calculateWithoutWaterRangeStats.noData > 0 && (
+                <div className="bg-gray-50 border border-gray-300 rounded-lg p-3" data-testid="no-water-no-data-note">
+                  <div className="flex items-start gap-2">
+                    <div className="text-gray-500 mt-0.5">
+                      <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                      </svg>
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-xs font-medium text-gray-700">
+                        <span className="font-bold">{calculateWithoutWaterRangeStats.noData}</span> sensor{calculateWithoutWaterRangeStats.noData !== 1 ? 's' : ''} with no chlorine data
+                      </p>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        Numbers above exclude sensors with blank chlorine values
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
 
             </div>
           </div>
