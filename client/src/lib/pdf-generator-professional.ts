@@ -457,13 +457,14 @@ function calculateSchemeScore(villagesData: VillageData[]): number {
 
   // Calculate chlorine and pressure scores across all ESRs in all villages
   let chlorineSum = 0;
-  let chlorineCount = 0;
+  let totalESRs = 0;
   let pressureSum = 0;
-  let pressureCount = 0;
 
   villagesData.forEach((village) => {
     village.esrs.forEach((esr) => {
-      // Only count ESRs with actual chlorine values
+      totalESRs++;
+
+      // Calculate chlorine score (0 if no data or value is 0)
       const chlorineValue = safeParseNumber(esr.chlorine.value_7);
       if (chlorineValue > 0) {
         const chlorineScore =
@@ -473,10 +474,11 @@ function calculateSchemeScore(villagesData: VillageData[]): number {
               ? 7
               : 5;
         chlorineSum += chlorineScore;
-        chlorineCount++;
+      } else {
+        chlorineSum += 0; // No data or 0 value = 0 score
       }
 
-      // Only count ESRs with actual pressure values
+      // Calculate pressure score (0 if no data or value is 0)
       const pressureValue = safeParseNumber(esr.pressure.value_7);
       if (pressureValue > 0) {
         const pressureScore =
@@ -486,14 +488,15 @@ function calculateSchemeScore(villagesData: VillageData[]): number {
               ? 7
               : 5;
         pressureSum += pressureScore;
-        pressureCount++;
+      } else {
+        pressureSum += 0; // No data or 0 value = 0 score
       }
     });
   });
 
-  // Calculate average scores (only if we have valid data)
-  const avgChlorineScore = chlorineCount > 0 ? chlorineSum / chlorineCount : 0;
-  const avgPressureScore = pressureCount > 0 ? pressureSum / pressureCount : 0;
+  // Calculate average scores across ALL ESRs
+  const avgChlorineScore = totalESRs > 0 ? chlorineSum / totalESRs : 0;
+  const avgPressureScore = totalESRs > 0 ? pressureSum / totalESRs : 0;
 
   // Calculate final scheme score with weights
   const schemeScore =
@@ -511,15 +514,16 @@ function calculateMetricScores(villagesData: VillageData[]) {
   // LPCD score - Using scheme-level latest day (day7)
   const lpcdScore = schemeLpcdValue >= 55 ? 10 : (schemeLpcdValue / 55) * 10;
 
-  // Calculate chlorine and pressure scores
+  // Calculate chlorine and pressure scores across all ESRs
   let chlorineTotal = 0;
-  let chlorineCount = 0;
   let pressureTotal = 0;
-  let pressureCount = 0;
+  let totalESRs = 0;
 
   villagesData.forEach((village) => {
     village.esrs.forEach((esr) => {
-      // Only count ESRs with actual chlorine values
+      totalESRs++;
+
+      // Calculate chlorine score (0 if no data or value is 0)
       const chlorineValue = safeParseNumber(esr.chlorine.value_7);
       if (chlorineValue > 0) {
         chlorineTotal +=
@@ -528,10 +532,11 @@ function calculateMetricScores(villagesData: VillageData[]) {
             : chlorineValue > 0.5
               ? 7
               : 5;
-        chlorineCount++;
+      } else {
+        chlorineTotal += 0; // No data or 0 value = 0 score
       }
 
-      // Only count ESRs with actual pressure values
+      // Calculate pressure score (0 if no data or value is 0)
       const pressureValue = safeParseNumber(esr.pressure.value_7);
       if (pressureValue > 0) {
         pressureTotal +=
@@ -540,21 +545,16 @@ function calculateMetricScores(villagesData: VillageData[]) {
             : pressureValue > 0.7
               ? 7
               : 5;
-        pressureCount++;
+      } else {
+        pressureTotal += 0; // No data or 0 value = 0 score
       }
     });
   });
 
   return {
     lpcd: Math.round(lpcdScore * 10) / 10,
-    chlorine:
-      chlorineCount > 0
-        ? Math.round((chlorineTotal / chlorineCount) * 10) / 10
-        : 0,
-    pressure:
-      pressureCount > 0
-        ? Math.round((pressureTotal / pressureCount) * 10) / 10
-        : 0,
+    chlorine: totalESRs > 0 ? Math.round((chlorineTotal / totalESRs) * 10) / 10 : 0,
+    pressure: totalESRs > 0 ? Math.round((pressureTotal / totalESRs) * 10) / 10 : 0,
   };
 }
 
@@ -2712,7 +2712,89 @@ export async function generateProfessionalSchemePDF(
               fontSize: 11,
               bold: true,
               color: "#1e40af",
-              margin: [0, 4, 0, 4],
+              margin: [0, 4, 0, 2],
+            });
+
+            // Add sensor status table
+            content.push({
+              table: {
+                widths: ["25%", "25%", "25%", "25%"],
+                body: [
+                  [
+                    {
+                      text: "Flow Meter",
+                      fontSize: 7,
+                      bold: true,
+                      color: "#475569",
+                      alignment: "center",
+                      fillColor: "#f1f5f9",
+                      margin: [2, 2, 2, 2],
+                    },
+                    {
+                      text: esrItem.flowConnected ? "Connected" : "Not Connected",
+                      fontSize: 7,
+                      color: esrItem.flowConnected ? "#059669" : "#dc2626",
+                      alignment: "center",
+                      fillColor: "#ffffff",
+                      margin: [2, 2, 2, 2],
+                    },
+                    {
+                      text: "Chlorine",
+                      fontSize: 7,
+                      bold: true,
+                      color: "#475569",
+                      alignment: "center",
+                      fillColor: "#f1f5f9",
+                      margin: [2, 2, 2, 2],
+                    },
+                    {
+                      text: esrItem.chlorineConnected
+                        ? "Connected"
+                        : "Not Connected",
+                      fontSize: 7,
+                      color: esrItem.chlorineConnected ? "#059669" : "#dc2626",
+                      alignment: "center",
+                      fillColor: "#ffffff",
+                      margin: [2, 2, 2, 2],
+                    },
+                  ],
+                  [
+                    {
+                      text: "Pressure",
+                      fontSize: 7,
+                      bold: true,
+                      color: "#475569",
+                      alignment: "center",
+                      fillColor: "#f1f5f9",
+                      margin: [2, 2, 2, 2],
+                    },
+                    {
+                      text: esrItem.pressureConnected
+                        ? "Connected"
+                        : "Not Connected",
+                      fontSize: 7,
+                      color: esrItem.pressureConnected ? "#059669" : "#dc2626",
+                      alignment: "center",
+                      fillColor: "#ffffff",
+                      margin: [2, 2, 2, 2],
+                    },
+                    {
+                      text: "",
+                      fillColor: "#ffffff",
+                      border: [false, false, false, false],
+                      colSpan: 2,
+                    },
+                    {},
+                  ],
+                ],
+              },
+              layout: {
+                hLineWidth: () => 1,
+                vLineWidth: () => 1,
+                hLineColor: () => "#cbd5e1",
+                vLineColor: () => "#cbd5e1",
+              },
+              margin: [0, 0, 0, 8],
             });
 
             // In the ESR charts layout section, update the image widths:
