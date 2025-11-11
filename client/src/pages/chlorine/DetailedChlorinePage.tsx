@@ -298,7 +298,7 @@ const DetailedChlorinePage = () => {
             <BarChart
               data={chartData}
               layout="vertical"
-              margin={{ top: 5, right: 30, left: 120, bottom: 5 }}
+              margin={{ top: 5, right: 30, left: 200, bottom: 5 }}
               barCategoryGap={0}
               barGap={0}
             >
@@ -307,7 +307,7 @@ const DetailedChlorinePage = () => {
               <YAxis 
                 type="category" 
                 dataKey="label" 
-                width={110}
+                width={190}
                 tick={{ fill: '#374151', fontSize: 12 }}
               />
               <Tooltip 
@@ -383,51 +383,46 @@ const DetailedChlorinePage = () => {
               </Button>
             </div>
 
-            {/* Two-column layout: Graph on left, Details on right */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* Left Column: Statistics Graph */}
-              <div className="lg:col-span-5">
-                <Card data-testid="card-regional-stats">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Droplet className="h-5 w-5 text-blue-600" />
-                      Regional Chlorine Sensor Statistics
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {isLoading ? (
-                      <div className="space-y-2">
-                        <Skeleton className="h-12 w-full" />
-                        <Skeleton className="h-12 w-full" />
-                        <Skeleton className="h-12 w-full" />
-                        <Skeleton className="h-12 w-full" />
-                        <Skeleton className="h-12 w-full" />
-                        <Skeleton className="h-12 w-full" />
-                      </div>
-                    ) : (
-                      <Tabs value={selectedRegion} onValueChange={setSelectedRegion}>
-                        <TabsList className="mb-4 flex-wrap">
-                          {regionalStats.map((stat) => (
-                            <TabsTrigger key={stat.region} value={stat.region} data-testid={`tab-${stat.region}`}>
-                              {stat.region}
-                            </TabsTrigger>
-                          ))}
-                        </TabsList>
-                        {regionalStats.map((stat) => (
-                          <TabsContent key={stat.region} value={stat.region}>
-                            {renderRegionBar(stat)}
-                          </TabsContent>
-                        ))}
-                      </Tabs>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
+            {/* Statistics Graph */}
+            <Card data-testid="card-regional-stats">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Droplet className="h-5 w-5 text-blue-600" />
+                  Regional Chlorine Sensor Statistics
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {isLoading ? (
+                  <div className="space-y-2">
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                  </div>
+                ) : (
+                  <Tabs value={selectedRegion} onValueChange={setSelectedRegion}>
+                    <TabsList className="mb-4">
+                      {regionalStats.map((stat) => (
+                        <TabsTrigger key={stat.region} value={stat.region} data-testid={`tab-${stat.region}`}>
+                          {stat.region}
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+                    {regionalStats.map((stat) => (
+                      <TabsContent key={stat.region} value={stat.region}>
+                        {renderRegionBar(stat)}
+                      </TabsContent>
+                    ))}
+                  </Tabs>
+                )}
+              </CardContent>
+            </Card>
 
-              {/* Right Column: Detailed Sensor List */}
-              <div className="lg:col-span-7">
-                {clickedCell && (
-                  <Card data-testid="card-sensor-details">
+            {/* Detailed Sensor List */}
+            {clickedCell && (
+              <Card className="mt-6" data-testid="card-sensor-details">
                 <CardHeader className="flex flex-row items-center justify-between">
                   <CardTitle className="flex items-center gap-2">
                     <Droplet className="h-5 w-5 text-blue-600" />
@@ -608,8 +603,6 @@ const DetailedChlorinePage = () => {
                 </CardContent>
               </Card>
             )}
-              </div>
-            </div>
           </div>
         </div>
       </div>
