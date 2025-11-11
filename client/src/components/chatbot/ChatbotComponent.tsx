@@ -4459,25 +4459,45 @@ const CustomChatbot = ({
 
           // Extract scheme identifier from query (scheme name or scheme ID)
           let schemeIdentifier = "";
-          const schemePatterns = [
-            /(?:for|of)\s+(?:scheme\s+)?(.+?)\s*$/i,
-            /scheme\s+(.+)/i,
-            /(.+?)\s+(?:scheme|wss)/i,
-            /(?:20\d{6})/i, // Pattern for scheme ID like 20027951
-          ];
-
-          for (const pattern of schemePatterns) {
-            const match = lowerText.match(pattern);
-            if (match && match[1]) {
-              schemeIdentifier = match[1].trim();
-              // Remove common words that are not part of scheme name
-              schemeIdentifier = schemeIdentifier.replace(/\s*(smart|pdf|professional|comprehensive|detailed|performance|report|reports|generate|for|of|the)\s*/gi, '').trim();
-              if (schemeIdentifier) break;
-            } else if (match && pattern.source.includes('20\\d{6}')) {
-              // Matched scheme ID directly
-              schemeIdentifier = match[0];
-              break;
+          
+          // STEP 1: Check for numeric scheme ID first (most specific pattern)
+          // Match patterns like: 20003791, 7940695, etc.
+          const numericIdMatch = text.match(/\b(\d{7,8})\b/);
+          if (numericIdMatch) {
+            schemeIdentifier = numericIdMatch[1];
+            console.log("Extracted numeric scheme ID:", schemeIdentifier);
+          }
+          
+          // STEP 2: If no numeric ID found, try to extract scheme name
+          if (!schemeIdentifier) {
+            // Remove the report keywords from the beginning to isolate the scheme name
+            let cleanedText = text
+              .replace(/^.*?\b(smart|pdf|professional|comprehensive|detailed|performance)\s+(report|reports)\s+(for|of|on)\s+/i, '')
+              .replace(/^.*?\b(generate|create|download)\s+(report|reports)\s+(for|of|on)\s+/i, '')
+              .replace(/^.*?\b(report|reports)\s+(for|of|on)\s+/i, '');
+            
+            // If we still have the original text, try different patterns
+            if (cleanedText === text) {
+              // Pattern 1: "for <scheme_name>"
+              const forMatch = text.match(/\b(?:for|of|on)\s+(?:scheme\s+)?(.+?)(?:\s*$|[.?!])/i);
+              if (forMatch && forMatch[1]) {
+                cleanedText = forMatch[1];
+              } else {
+                // Pattern 2: "<scheme_name> scheme"
+                const schemeMatch = text.match(/(.+?)\s+(?:scheme|wss|rrwss|vrrwss)/i);
+                if (schemeMatch && schemeMatch[1]) {
+                  cleanedText = schemeMatch[1];
+                }
+              }
             }
+            
+            // Clean up only report-related keywords at the start/end, preserve everything else
+            schemeIdentifier = cleanedText
+              .replace(/^(smart|pdf|professional|comprehensive|detailed|performance|report|reports|generate|create|download)\s+/gi, '')
+              .replace(/\s+(smart|pdf|professional|comprehensive|detailed|performance|report|reports)$/gi, '')
+              .trim();
+            
+            console.log("Extracted scheme name:", schemeIdentifier);
           }
 
           if (!schemeIdentifier) {
