@@ -143,24 +143,23 @@ export default function Header() {
             </div>
  */}
             {/* Theme toggle button */}
-            <Button
+            {/* <Button
               variant="ghost"
               size="sm"
               onClick={toggleTheme}
-              className="text-blue-100 hover:text-white hover:bg-blue-700/50 backdrop-blur-sm px-2 h-8 rounded-md border border-white/20 hover:border-white/40 transition-all duration-300"
+              className="text-blue-100 hover:text-white hover:bg-blue-700/50 backdrop-blur-sm px-2"
               title={
                 theme === "light"
                   ? "Switch to dark mode"
                   : "Switch to light mode"
               }
-              data-testid="button-theme-toggle"
             >
               {theme === "light" ? (
                 <Moon className="h-4 w-4 transition-all duration-300" />
               ) : (
                 <Sun className="h-4 w-4 transition-all duration-300" />
               )}
-            </Button>
+            </Button> */}
 
             {/* Mobile Menu Button */}
             <div className="lg:hidden mr-2">
