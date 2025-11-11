@@ -2344,11 +2344,16 @@ export class PostgresStorage implements IStorage {
             const fieldName = csvColumnMapping[colIndex];
             const value = rowValues[colIndex];
 
-            if (fieldName && value !== undefined && value !== "") {
+            if (fieldName) {
               // Handle numeric chlorine values and ensure they are decimal numbers
               if (fieldName.startsWith("chlorine_value_")) {
-                recordData[fieldName as keyof InsertChlorineData] =
-                  this.parseNumericValue(value) as any;
+                // If value is blank/empty, set to null to replace old data
+                if (value === undefined || value === "" || value === null) {
+                  recordData[fieldName as keyof InsertChlorineData] = null as any;
+                } else {
+                  recordData[fieldName as keyof InsertChlorineData] =
+                    this.parseNumericValue(value) as any;
+                }
               }
               // Handle analysis fields which should be numeric
               else if (
@@ -2357,13 +2362,18 @@ export class PostgresStorage implements IStorage {
                 fieldName === "chlorine_between_02_05_mgl" ||
                 fieldName === "chlorine_greater_than_05_mgl"
               ) {
-                recordData[fieldName as keyof InsertChlorineData] =
-                  this.parseNumericValue(value) as any;
+                // Skip empty values for analysis fields (they will be recalculated)
+                if (value !== undefined && value !== "" && value !== null) {
+                  recordData[fieldName as keyof InsertChlorineData] =
+                    this.parseNumericValue(value) as any;
+                }
               }
               // Handle date fields with the extended VARCHAR(15) format
               else if (fieldName.startsWith("chlorine_date_day_")) {
-                // Format date strings properly for the database
-                if (value) {
+                // If value is blank/empty, set to null to replace old data
+                if (value === undefined || value === "" || value === null) {
+                  recordData[fieldName as keyof InsertChlorineData] = null as any;
+                } else {
                   // Clean and standardize date format if needed
                   let dateStr = String(value).trim();
 
@@ -2379,13 +2389,13 @@ export class PostgresStorage implements IStorage {
                     dateStr = `${parts[2]}-${parts[1].padStart(2, "0")}-${parts[0].padStart(2, "0")}`;
                   }
 
-                  recordData[fieldName as keyof InsertChlorineData] =
-                    dateStr as any;
-                } else {
-                  recordData[fieldName as keyof InsertChlorineData] = null;
+                  recordData[fieldName as keyof InsertChlorineData] = dateStr as any;
                 }
               } else {
-                recordData[fieldName as keyof InsertChlorineData] = value;
+                // For other fields, only set if not empty
+                if (value !== undefined && value !== "" && value !== null) {
+                  recordData[fieldName as keyof InsertChlorineData] = value;
+                }
               }
             }
           }
@@ -4824,29 +4834,41 @@ export class PostgresStorage implements IStorage {
               this.excelColumnMapping[key] ||
               key.toLowerCase().replace(/\s+/g, "_");
 
-            // Skip empty values
-            if (value === null || value === undefined || value === "") continue;
-
-            // We're not checking against schema anymore since we're using positional columns
-            // Handle numeric fields with proper conversion
-            if (
-              mappedField.startsWith("pressure_value_") ||
+            // Handle numeric pressure value fields - allow null/blank to replace old data
+            if (mappedField.startsWith("pressure_value_")) {
+              if (value === null || value === undefined || value === "") {
+                pressureRecord[mappedField as keyof InsertPressureData] = null;
+              } else {
+                pressureRecord[mappedField as keyof InsertPressureData] =
+                  this.getNumericValue(value);
+              }
+            }
+            // Handle date fields - allow null/blank to replace old data
+            else if (mappedField.startsWith("pressure_date_day_")) {
+              if (value === null || value === undefined || value === "") {
+                pressureRecord[mappedField as keyof InsertPressureData] = null;
+              } else {
+                pressureRecord[mappedField as keyof InsertPressureData] =
+                  this.getDateValue(value);
+              }
+            }
+            // Handle analysis fields - skip empty values (they will be recalculated)
+            else if (
               mappedField.includes("_less_than_") ||
               mappedField.includes("_between_") ||
               mappedField.includes("_greater_than_") ||
               mappedField.startsWith("number_of_")
             ) {
-              pressureRecord[mappedField as keyof InsertPressureData] =
-                this.getNumericValue(value);
+              if (value !== null && value !== undefined && value !== "") {
+                pressureRecord[mappedField as keyof InsertPressureData] =
+                  this.getNumericValue(value);
+              }
             }
-            // Handle date fields
-            else if (mappedField.startsWith("pressure_date_day_")) {
-              pressureRecord[mappedField as keyof InsertPressureData] =
-                this.getDateValue(value);
-            }
-            // Other fields as is
+            // Other fields - only set if not empty
             else {
-              pressureRecord[mappedField as keyof InsertPressureData] = value;
+              if (value !== null && value !== undefined && value !== "") {
+                pressureRecord[mappedField as keyof InsertPressureData] = value;
+              }
             }
           }
 

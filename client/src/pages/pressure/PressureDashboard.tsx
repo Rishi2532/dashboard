@@ -691,10 +691,8 @@ const PressureDashboard: React.FC = () => {
           } else {
             above++;
           }
-        } else {
-          // Null/blank values are now counted as below range, not no data
-          belowRange++;
         }
+        // Null/blank values are NOT counted in any range category
       }
     });
 
@@ -740,10 +738,8 @@ const PressureDashboard: React.FC = () => {
           } else {
             above++;
           }
-        } else {
-          // Null/blank values are now counted as below range, not no data
-          belowRange++;
         }
+        // Null/blank values are NOT counted in any range category
       }
     });
 
