@@ -6,6 +6,15 @@ A comprehensive platform for managing water infrastructure in Maharashtra, provi
 
 ## Recent Changes
 
+### November 11, 2025
+- **PDF Report Routing Fix**: Fixed critical chatbot routing issue where PDF report requests were incorrectly sent to SQL query generator instead of PDF generation endpoint:
+  - Implemented early PDF intent detection with `detectPdfReportIntent()` function that checks for explicit PDF keywords ('pdf', 'smart report', 'download report') before any other query interpretation
+  - Added `resolveSchemeIdentifier()` helper that normalizes scheme IDs (numeric cleanup) and resolves scheme names via `/api/smart-reports/search` endpoint
+  - PDF detection happens at PRIORITY -3 (before correlation analysis, advanced queries, and enhanced interpretation) to short-circuit directly to smart report generation
+  - Added fallback logic that prevents API errors when scheme resolution fails - falls back to normal analytical handlers instead of breaking
+  - Refined keyword matching to prevent hijacking general analytical queries (e.g., "generate report on chlorine analyzers" now correctly routes to analytical handlers)
+  - Both numeric scheme IDs and full scheme names now work correctly for PDF generation (e.g., "pdf report of 20003791" or "smart report for Bidgaon Tarodi wss")
+
 ### October 10, 2025
 - **Historical Export Optimization**: Fixed critical crash issue in village LPCD historical export functionality:
   - Reduced record limit from 100,000 to 50,000 records to prevent memory exhaustion during Excel pivot table creation
