@@ -998,6 +998,73 @@ const CustomChatbot = ({
     "storage capacity": "esr capacity",
   };
 
+  // Function to detect PDF report intent before other interpretation (prevents SQL routing)
+  const detectPdfReportIntent = (text: string): boolean => {
+    const lowerText = text.toLowerCase().trim();
+    
+    // Require explicit PDF-specific keywords ONLY - no generic "report" matching
+    // This prevents hijacking analytical queries like "generate report on chlorine analyzers"
+    const explicitPdfKeywords = [
+      'pdf', 'smart report', 'download report'
+    ];
+    
+    // Check if query contains any explicit PDF keyword
+    return explicitPdfKeywords.some(keyword => lowerText.includes(keyword));
+  };
+
+  // Function to resolve scheme identifier (ID or name) to canonical scheme details
+  const resolveSchemeIdentifier = async (text: string): Promise<{
+    schemeId: string | null;
+    schemeName: string | null;
+  }> => {
+    // Step 1: Try to extract numeric ID (7-8 digits)
+    const numericMatch = text.match(/\b(\d{7,8})\b/);
+    if (numericMatch) {
+      const schemeId = numericMatch[1];
+      console.log(`Resolved numeric scheme ID: ${schemeId}`);
+      return { schemeId, schemeName: null };
+    }
+
+    // Step 2: Extract scheme name from text
+    let schemeName = text
+      .replace(/^.*?\b(smart|pdf|professional|comprehensive|detailed|performance)\s+(report|reports)\s+(for|of|on)\s+/i, '')
+      .replace(/^.*?\b(generate|create|download)\s+(report|reports)\s+(for|of|on)\s+/i, '')
+      .replace(/^.*?\b(report|reports)\s+(for|of|on)\s+/i, '')
+      .replace(/^(smart|pdf|professional|comprehensive|detailed|performance|report|reports|generate|create|download)\s+/gi, '')
+      .replace(/\s+(smart|pdf|professional|comprehensive|detailed|performance|report|reports)$/gi, '')
+      .trim();
+
+    if (!schemeName || schemeName === text) {
+      const forMatch = text.match(/\b(?:for|of|on)\s+(?:scheme\s+)?(.+?)(?:\s*$|[.?!])/i);
+      if (forMatch && forMatch[1]) {
+        schemeName = forMatch[1].trim();
+      }
+    }
+
+    if (!schemeName) {
+      console.log('No scheme identifier found');
+      return { schemeId: null, schemeName: null };
+    }
+
+    // Step 3: Search for scheme by name
+    try {
+      const searchResponse = await fetch(`/api/smart-reports/search?query=${encodeURIComponent(schemeName)}`);
+      if (searchResponse.ok) {
+        const searchResults = await searchResponse.json();
+        if (searchResults && searchResults.length > 0) {
+          const topResult = searchResults[0];
+          console.log(`Resolved scheme name "${schemeName}" to ID: ${topResult.scheme_id}`);
+          return { schemeId: topResult.scheme_id, schemeName: topResult.scheme_name };
+        }
+      }
+    } catch (error) {
+      console.error('Error searching for scheme:', error);
+    }
+
+    console.log(`Using scheme name as-is: ${schemeName}`);
+    return { schemeId: null, schemeName };
+  };
+
   // Function to interpret query using OpenAI
   const interpretQueryWithOpenAI = async (
     query: string,
@@ -1146,6 +1213,98 @@ const CustomChatbot = ({
           "pune",
           "konkan",
         ];
+
+        // PRIORITY -3: Check for PDF report queries (HIGHEST PRIORITY - prevents SQL routing)
+        if (detectPdfReportIntent(text)) {
+          console.log("🔍 PDF Report intent detected - short-circuiting to PDF generation");
+          
+          const resolved = await resolveSchemeIdentifier(text);
+          const identifier = resolved.schemeId || resolved.schemeName;
+          
+          if (!identifier) {
+            setMessages((prev) => [
+              ...prev,
+              {
+                type: "bot",
+                text: "Please specify which scheme you'd like a PDF report for. For example:\n• 'pdf report of 20003791'\n• 'smart report for Bidgaon Tarodi wss'\n• 'download report for [scheme name or ID]'",
+                autoSpeak: fromVoice,
+              },
+            ]);
+            setLoading(false);
+            return;
+          }
+
+          // Only proceed with PDF if we have a resolved scheme ID (more reliable)
+          if (!resolved.schemeId) {
+            console.log(`Could not resolve scheme identifier "${identifier}" to a scheme ID - falling back to normal handlers`);
+            // Fall through to normal interpretation path
+          } else {
+            setMessages((prev) => [
+              ...prev,
+              {
+                type: "bot",
+                text: `🔍 Generating professional report for: ${resolved.schemeName || identifier}...`,
+                autoSpeak: fromVoice,
+              },
+            ]);
+
+            try {
+              const response = await fetch(
+                `/api/smart-reports/scheme/${encodeURIComponent(resolved.schemeId)}`,
+              );
+
+              if (!response.ok) {
+                setMessages((prev) => [
+                  ...prev,
+                  {
+                    type: "bot",
+                    text: `❌ Could not find scheme: ${identifier}. Please check the scheme name or ID and try again.`,
+                    autoSpeak: fromVoice,
+                  },
+                ]);
+                setLoading(false);
+                return;
+              }
+
+              const schemeData = await response.json();
+
+              setMessages((prev) => [
+                ...prev,
+                {
+                  type: "bot",
+                  text: `📄 Preparing your professional report for ${schemeData.schemeInfo?.scheme_name || identifier}...`,
+                  autoSpeak: fromVoice,
+                },
+              ]);
+
+              await generateProfessionalSchemePDF(schemeData);
+
+              setMessages((prev) => [
+                ...prev,
+                {
+                  type: "bot",
+                  text: `✅ Report generated successfully! Your professional PDF report for **${schemeData.schemeInfo?.scheme_name || identifier}** has been downloaded.`,
+                  autoSpeak: fromVoice,
+                },
+              ]);
+              
+              setLoading(false);
+              return;
+            } catch (error) {
+              console.error("Error generating PDF report:", error);
+              setMessages((prev) => [
+                ...prev,
+                {
+                  type: "bot",
+                  text: `❌ Sorry, I encountered an error while generating the report. Please try again.`,
+                  autoSpeak: fromVoice,
+                },
+              ]);
+              setLoading(false);
+              return;
+            }
+          }
+        }
 
         // PRIORITY -2: Check for correlation analysis queries (highest priority for advanced features)
         try {
