@@ -49,6 +49,7 @@ interface RegionalChlorineStats {
   onlineWithoutWaterChlorineAbove: number;
   onlineWithoutWaterChlorineBelow: number;
   totalOffline: number;
+  dataLoss: number;
   offlineSince7Days: number;
   offlineSince30Days: number;
   offlineSince3Days: number;
@@ -147,7 +148,9 @@ const DetailedChlorinePage = () => {
     enabled: !!clickedCell,
     queryFn: async () => {
       const params = new URLSearchParams();
-      if (clickedCell?.region) params.append("region", clickedCell.region);
+      if (clickedCell?.region && clickedCell.region !== "All Regions") {
+        params.append("region", clickedCell.region);
+      }
 
       const response = await fetch(
         `/api/chlorine/details/${clickedCell?.statisticType}?${params.toString()}`,
@@ -172,7 +175,7 @@ const DetailedChlorinePage = () => {
   // Set initial selected region when data loads
   useEffect(() => {
     if (regionalStats && regionalStats.length > 0 && !selectedRegion) {
-      setSelectedRegion(regionalStats[0].region);
+      setSelectedRegion("All Regions");
     }
   }, [regionalStats, selectedRegion]);
 
@@ -180,6 +183,7 @@ const DetailedChlorinePage = () => {
   const totals = useMemo(() => {
     if (!regionalStats || regionalStats.length === 0) {
       return {
+        region: "All Regions",
         totalConnected: 0,
         totalOnline: 0,
         onlineWithWater: 0,
@@ -191,6 +195,7 @@ const DetailedChlorinePage = () => {
         onlineWithoutWaterChlorineAbove: 0,
         onlineWithoutWaterChlorineBelow: 0,
         totalOffline: 0,
+        dataLoss: 0,
         offlineSince7Days: 0,
         offlineSince30Days: 0,
         offlineSince3Days: 0,
@@ -199,6 +204,7 @@ const DetailedChlorinePage = () => {
 
     return regionalStats.reduce(
       (acc, stat) => ({
+        region: "All Regions",
         totalConnected: acc.totalConnected + stat.totalConnected,
         totalOnline: acc.totalOnline + stat.totalOnline,
         onlineWithWater: acc.onlineWithWater + stat.onlineWithWater,
@@ -210,11 +216,13 @@ const DetailedChlorinePage = () => {
         onlineWithoutWaterChlorineAbove: acc.onlineWithoutWaterChlorineAbove + stat.onlineWithoutWaterChlorineAbove,
         onlineWithoutWaterChlorineBelow: acc.onlineWithoutWaterChlorineBelow + stat.onlineWithoutWaterChlorineBelow,
         totalOffline: acc.totalOffline + stat.totalOffline,
+        dataLoss: acc.dataLoss + stat.dataLoss,
         offlineSince7Days: acc.offlineSince7Days + stat.offlineSince7Days,
         offlineSince30Days: acc.offlineSince30Days + stat.offlineSince30Days,
         offlineSince3Days: acc.offlineSince3Days + stat.offlineSince3Days,
       }),
       {
+        region: "All Regions",
         totalConnected: 0,
         totalOnline: 0,
         onlineWithWater: 0,
@@ -226,6 +234,7 @@ const DetailedChlorinePage = () => {
         onlineWithoutWaterChlorineAbove: 0,
         onlineWithoutWaterChlorineBelow: 0,
         totalOffline: 0,
+        dataLoss: 0,
         offlineSince7Days: 0,
         offlineSince30Days: 0,
         offlineSince3Days: 0,
@@ -245,7 +254,9 @@ const DetailedChlorinePage = () => {
     if (!clickedCell) return;
 
     const params = new URLSearchParams();
-    if (clickedCell.region) params.append("region", clickedCell.region);
+    if (clickedCell.region && clickedCell.region !== "All Regions") {
+      params.append("region", clickedCell.region);
+    }
 
     const url = `/api/chlorine/export/${clickedCell.statisticType}?${params.toString()}`;
     window.open(url, "_blank");
@@ -276,12 +287,9 @@ const DetailedChlorinePage = () => {
       { label: "Online + Water", statisticType: "online-with-water", value: stat.onlineWithWater, color: "#4ade80" },
       { label: "  Chlorine (0.2-0.5)", statisticType: "online-with-water-chlorine-optimal", value: stat.onlineWithWaterChlorineOptimal, color: "#14b8a6" },
       { label: "  Chlorine (>0.5)", statisticType: "online-with-water-chlorine-above", value: stat.onlineWithWaterChlorineAbove, color: "#a855f7" },
-      { label: "  Chlorine (<0.2)", statisticType: "online-with-water-chlorine-below", value: stat.onlineWithWaterChlorineBelow, color: "#eab308" },
-      { label: "Online - Water", statisticType: "online-without-water", value: stat.onlineWithoutWater, color: "#fb923c" },
-      { label: "  Chlorine (0.2-0.5)", statisticType: "online-without-water-chlorine-optimal", value: stat.onlineWithoutWaterChlorineOptimal, color: "#14b8a6" },
-      { label: "  Chlorine (>0.5)", statisticType: "online-without-water-chlorine-above", value: stat.onlineWithoutWaterChlorineAbove, color: "#a855f7" },
-      { label: "  Chlorine (<0.2)", statisticType: "online-without-water-chlorine-below", value: stat.onlineWithoutWaterChlorineBelow, color: "#eab308" },
-      { label: "Offline", statisticType: "offline", value: stat.totalOffline, color: "#ef4444" },
+      { label: "  Chlorine (<0.2)", statisticType: "online-with-water-chlorine-below", value: stat.onlineWithWaterChlorineBelow, color: "#ef4444" },
+      { label: "Offline", statisticType: "offline", value: stat.totalOffline, color: "#b91c1c" },
+      { label: "Data Loss", statisticType: "data-loss", value: stat.dataLoss, color: "#f97316" },
       { label: "Offline 3+ Days", statisticType: "offline-3days", value: stat.offlineSince3Days, color: "#f59e0b" },
       { label: "Offline 7+ Days", statisticType: "offline-7days", value: stat.offlineSince7Days, color: "#b91c1c" },
       { label: "Offline 30+ Days", statisticType: "offline-30days", value: stat.offlineSince30Days, color: "#7f1d1d" },
@@ -298,7 +306,7 @@ const DetailedChlorinePage = () => {
             <BarChart
               data={chartData}
               layout="vertical"
-              margin={{ top: 5, right: 30, left: 200, bottom: 5 }}
+              margin={{ top: 5, right: 30, left: 160, bottom: 5 }}
               barCategoryGap={0}
               barGap={0}
             >
@@ -307,8 +315,8 @@ const DetailedChlorinePage = () => {
               <YAxis 
                 type="category" 
                 dataKey="label" 
-                width={190}
-                tick={{ fill: '#374151', fontSize: 12 }}
+                width={150}
+                tick={{ fill: '#1f2937', fontSize: 14, fontWeight: 'bold' }}
               />
               <Tooltip 
                 cursor={{ fill: 'rgba(0, 0, 0, 0.1)' }}
@@ -404,12 +412,18 @@ const DetailedChlorinePage = () => {
                 ) : (
                   <Tabs value={selectedRegion} onValueChange={setSelectedRegion}>
                     <TabsList className="mb-4">
+                      <TabsTrigger key="All Regions" value="All Regions" data-testid="tab-all-regions">
+                        All Regions
+                      </TabsTrigger>
                       {regionalStats.map((stat) => (
                         <TabsTrigger key={stat.region} value={stat.region} data-testid={`tab-${stat.region}`}>
                           {stat.region}
                         </TabsTrigger>
                       ))}
                     </TabsList>
+                    <TabsContent key="All Regions" value="All Regions">
+                      {renderRegionBar(totals)}
+                    </TabsContent>
                     {regionalStats.map((stat) => (
                       <TabsContent key={stat.region} value={stat.region}>
                         {renderRegionBar(stat)}

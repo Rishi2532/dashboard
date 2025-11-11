@@ -297,6 +297,10 @@ router.get("/details/:statisticType", async (req, res) => {
         filters.push(sql`cs.last_seen IS NOT NULL`);
         filters.push(sql`CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '3 days'`);
         break;
+      case 'data-loss':
+        filters.push(sql`cs.chlorine_status = 'Offline'`);
+        filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        break;
       default:
         return res.status(400).json({ error: "Invalid statistic type" });
     }
@@ -480,6 +484,10 @@ router.get("/export/:statisticType", async (req, res) => {
         filters.push(sql`cs.chlorine_status = 'Offline'`);
         filters.push(sql`cs.last_seen IS NOT NULL`);
         filters.push(sql`CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '3 days'`);
+        break;
+      case 'data-loss':
+        filters.push(sql`cs.chlorine_status = 'Offline'`);
+        filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
         break;
       default:
         return res.status(400).json({ error: "Invalid statistic type" });

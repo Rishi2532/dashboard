@@ -3050,6 +3050,7 @@ export class PostgresStorage implements IStorage {
     onlineWithoutWaterChlorineAbove: number;
     onlineWithoutWaterChlorineBelow: number;
     totalOffline: number;
+    dataLoss: number;
     offlineSince7Days: number;
     offlineSince30Days: number;
     offlineSince3Days: number;
@@ -3174,7 +3175,15 @@ export class PostgresStorage implements IStorage {
                   AND cs.last_seen IS NOT NULL
                   AND CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '3 days'
                 THEN cs.id 
-              END) as offline_since_3days
+              END) as offline_since_3days,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Offline' 
+                  AND wc.water_value_day7 IS NOT NULL
+                  AND CAST(wc.water_value_day7 AS text) NOT IN ('0','0.0','0.00')
+                  AND wc.water_value_day7 > 0
+                THEN cs.id 
+              END) as data_loss
             FROM communication_status cs
             LEFT JOIN water_consumption wc ON (
               cs.region = wc.region AND
@@ -3217,6 +3226,7 @@ export class PostgresStorage implements IStorage {
             onlineWithoutWaterChlorineAbove: Number(row.online_without_water_chlorine_above) || 0,
             onlineWithoutWaterChlorineBelow: Number(row.online_without_water_chlorine_below) || 0,
             totalOffline: Number(row.total_offline) || 0,
+            dataLoss: Number(row.data_loss) || 0,
             offlineSince7Days: Number(row.offline_since_7days) || 0,
             offlineSince30Days: Number(row.offline_since_30days) || 0,
             offlineSince3Days: Number(row.offline_since_3days) || 0,
