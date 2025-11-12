@@ -349,6 +349,25 @@ export interface IStorage {
     below_0_2: number;
     above_0_5: number;
   }>>;
+  getChlorineSensorsByDayWiseCriteria(
+    metric: 'offline' | 'below_0_2' | 'above_0_5',
+    days: number,
+    regionName?: string
+  ): Promise<Array<{
+    region: string;
+    circle: string;
+    division: string;
+    sub_division: string;
+    block: string;
+    scheme_id: string;
+    scheme_name: string;
+    village_name: string;
+    esr_name: string;
+    chlorine_connected: string;
+    chlorine_status: string;
+    last_seen: string | null;
+    consecutive_days: number;
+  }>>;
 
   // Pressure Data operations
   getAllPressureData(filter?: PressureDataFilter): Promise<PressureData[]>;
@@ -3383,6 +3402,172 @@ export class PostgresStorage implements IStorage {
       }));
     } catch (error) {
       console.error("Error calculating day-wise breakdown:", error);
+      return [];
+    }
+  }
+
+  async getChlorineSensorsByDayWiseCriteria(
+    metric: 'offline' | 'below_0_2' | 'above_0_5',
+    days: number,
+    regionName?: string
+  ): Promise<Array<{
+    region: string;
+    circle: string;
+    division: string;
+    sub_division: string;
+    block: string;
+    scheme_id: string;
+    scheme_name: string;
+    village_name: string;
+    esr_name: string;
+    chlorine_connected: string;
+    chlorine_status: string;
+    last_seen: string | null;
+    consecutive_days: number;
+  }>> {
+    await this.initialized;
+    const db = await this.ensureInitialized();
+
+    try {
+      console.log(`Fetching sensors for metric: ${metric}, days: ${days}, region: ${regionName || 'all'}`);
+
+      const regionFilter = regionName ? sql`AND cs.region = ${regionName}` : sql``;
+
+      if (metric === 'offline') {
+        // Get sensors offline for exactly N days
+        const query = sql`
+          SELECT 
+            cs.region,
+            cs.circle,
+            cs.division,
+            cs.sub_division,
+            cs.block,
+            cs.scheme_id,
+            cs.scheme_name,
+            cs.village_name,
+            cs.esr_name,
+            cs.chlorine_connected,
+            cs.chlorine_status,
+            cs.last_seen,
+            EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer as consecutive_days
+          FROM communication_status cs
+          WHERE cs.chlorine_connected = 'Connected'
+            AND cs.chlorine_status = 'Offline'
+            AND cs.last_seen IS NOT NULL
+            AND EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer = ${days}
+            ${regionFilter}
+          ORDER BY cs.region, cs.scheme_id, cs.village_name, cs.esr_name
+        `;
+
+        const result = await db.execute(query);
+        return (result.rows || []).map((row: any) => ({
+          region: row.region,
+          circle: row.circle,
+          division: row.division,
+          sub_division: row.sub_division,
+          block: row.block,
+          scheme_id: row.scheme_id,
+          scheme_name: row.scheme_name,
+          village_name: row.village_name,
+          esr_name: row.esr_name,
+          chlorine_connected: row.chlorine_connected,
+          chlorine_status: row.chlorine_status,
+          last_seen: row.last_seen,
+          consecutive_days: Number(row.consecutive_days) || 0,
+        }));
+      } else {
+        // Get sensors with consecutive chlorine readings below 0.2 or above 0.5
+        const chlorineCondition = metric === 'below_0_2' 
+          ? sql`ch.chlorine_value < 0.2`
+          : sql`ch.chlorine_value > 0.5`;
+        
+        const query = sql`
+          WITH ranked_history AS (
+            SELECT 
+              ch.scheme_id,
+              ch.village_name,
+              ch.esr_name,
+              ch.chlorine_value,
+              TO_DATE(ch.chlorine_date, 'DD-Mon-YY') as date_val,
+              ROW_NUMBER() OVER (
+                PARTITION BY ch.scheme_id, ch.village_name, ch.esr_name 
+                ORDER BY TO_DATE(ch.chlorine_date, 'DD-Mon-YY') DESC
+              ) as rn,
+              CASE WHEN ${chlorineCondition} THEN 1 ELSE 0 END as meets_condition
+            FROM chlorine_history ch
+            WHERE TO_DATE(ch.chlorine_date, 'DD-Mon-YY') >= CURRENT_DATE - INTERVAL '30 days'
+              AND TO_DATE(ch.chlorine_date, 'DD-Mon-YY') <= CURRENT_DATE
+              AND ch.chlorine_value IS NOT NULL
+              ${regionName ? sql`AND ch.region = ${regionName}` : sql``}
+          ),
+          sensor_streaks AS (
+            SELECT 
+              rh1.scheme_id,
+              rh1.village_name,
+              rh1.esr_name,
+              COALESCE((
+                SELECT COUNT(*)
+                FROM ranked_history rh2
+                WHERE rh2.scheme_id = rh1.scheme_id
+                  AND rh2.village_name = rh1.village_name
+                  AND rh2.esr_name = rh1.esr_name
+                  AND rh2.rn <= COALESCE((
+                    SELECT MIN(rh3.rn) - 1
+                    FROM ranked_history rh3
+                    WHERE rh3.scheme_id = rh1.scheme_id
+                      AND rh3.village_name = rh1.village_name
+                      AND rh3.esr_name = rh1.esr_name
+                      AND rh3.meets_condition = 0
+                      AND rh3.rn > 0
+                  ), 30)
+                  AND rh2.meets_condition = 1
+              ), 0) as consecutive_days
+            FROM (SELECT DISTINCT scheme_id, village_name, esr_name FROM ranked_history) rh1
+          )
+          SELECT 
+            cs.region,
+            cs.circle,
+            cs.division,
+            cs.sub_division,
+            cs.block,
+            cs.scheme_id,
+            cs.scheme_name,
+            cs.village_name,
+            cs.esr_name,
+            cs.chlorine_connected,
+            cs.chlorine_status,
+            cs.last_seen,
+            ss.consecutive_days
+          FROM sensor_streaks ss
+          JOIN communication_status cs ON (
+            ss.scheme_id = cs.scheme_id
+            AND ss.village_name = cs.village_name
+            AND ss.esr_name = cs.esr_name
+          )
+          WHERE ss.consecutive_days = ${days}
+            ${regionFilter}
+          ORDER BY cs.region, cs.scheme_id, cs.village_name, cs.esr_name
+        `;
+
+        const result = await db.execute(query);
+        return (result.rows || []).map((row: any) => ({
+          region: row.region,
+          circle: row.circle,
+          division: row.division,
+          sub_division: row.sub_division,
+          block: row.block,
+          scheme_id: row.scheme_id,
+          scheme_name: row.scheme_name,
+          village_name: row.village_name,
+          esr_name: row.esr_name,
+          chlorine_connected: row.chlorine_connected,
+          chlorine_status: row.chlorine_status,
+          last_seen: row.last_seen,
+          consecutive_days: Number(row.consecutive_days) || 0,
+        }));
+      }
+    } catch (error) {
+      console.error(`Error fetching sensors by day-wise criteria (${metric}, ${days} days):`, error);
       return [];
     }
   }

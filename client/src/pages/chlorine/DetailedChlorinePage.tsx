@@ -110,6 +110,28 @@ interface DayWiseBreakdown {
   above_0_5: number;
 }
 
+interface DayWiseClickedCell {
+  metric: 'offline' | 'below_0_2' | 'above_0_5';
+  days: number;
+  label: string;
+}
+
+interface DayWiseSensor {
+  region: string;
+  circle: string;
+  division: string;
+  sub_division: string;
+  block: string;
+  scheme_id: string;
+  scheme_name: string;
+  village_name: string;
+  esr_name: string;
+  chlorine_connected: string;
+  chlorine_status: string;
+  last_seen: string | null;
+  consecutive_days: number;
+}
+
 const DetailedChlorinePage = () => {
   const { toast } = useToast();
   const [clickedCell, setClickedCell] = useState<ClickedCell | null>(null);
@@ -117,6 +139,8 @@ const DetailedChlorinePage = () => {
     null,
   );
   const [selectedRegion, setSelectedRegion] = useState<string>("");
+  const [dayWiseRegion, setDayWiseRegion] = useState<string>("");
+  const [clickedDayWiseCell, setClickedDayWiseCell] = useState<DayWiseClickedCell | null>(null);
 
   // Helper function to format date
   const formatDate = (dateStr: string | null) => {
@@ -174,12 +198,12 @@ const DetailedChlorinePage = () => {
     data: DayWiseBreakdown[];
     region: string;
   }>({
-    queryKey: ["/api/chlorine/day-wise-breakdown", selectedRegion],
-    enabled: !!selectedRegion,
+    queryKey: ["/api/chlorine/day-wise-breakdown", dayWiseRegion],
+    enabled: !!dayWiseRegion,
     queryFn: async () => {
       const params = new URLSearchParams();
-      if (selectedRegion && selectedRegion !== "All Regions") {
-        params.append("region", selectedRegion);
+      if (dayWiseRegion && dayWiseRegion !== "All Regions") {
+        params.append("region", dayWiseRegion);
       }
 
       const response = await fetch(
@@ -187,6 +211,34 @@ const DetailedChlorinePage = () => {
       );
 
       if (!response.ok) throw new Error("Failed to fetch day-wise breakdown");
+      return response.json();
+    },
+  });
+
+  // Fetch sensors for clicked day-wise cell
+  const { data: dayWiseSensors, isLoading: isLoadingDayWiseSensors } = useQuery<{
+    success: boolean;
+    data: DayWiseSensor[];
+    count: number;
+  }>({
+    queryKey: [
+      "/api/chlorine/day-wise-sensors",
+      clickedDayWiseCell?.metric,
+      clickedDayWiseCell?.days,
+      dayWiseRegion,
+    ],
+    enabled: !!clickedDayWiseCell,
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (dayWiseRegion && dayWiseRegion !== "All Regions") {
+        params.append("region", dayWiseRegion);
+      }
+
+      const response = await fetch(
+        `/api/chlorine/day-wise-sensors/${clickedDayWiseCell?.metric}/${clickedDayWiseCell?.days}?${params.toString()}`,
+      );
+
+      if (!response.ok) throw new Error("Failed to fetch day-wise sensors");
       return response.json();
     },
   });
@@ -208,6 +260,13 @@ const DetailedChlorinePage = () => {
       setSelectedRegion("All Regions");
     }
   }, [regionalStats, selectedRegion]);
+
+  // Set initial day-wise region when data loads
+  useEffect(() => {
+    if (regionalStats && regionalStats.length > 0 && !dayWiseRegion) {
+      setDayWiseRegion("All Regions");
+    }
+  }, [regionalStats, dayWiseRegion]);
 
   // Calculate totals across all regions
   const totals = useMemo(() => {
@@ -469,10 +528,27 @@ const DetailedChlorinePage = () => {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Droplet className="h-5 w-5 text-blue-600" />
-                  Day-Wise Breakdown - {selectedRegion || "All Regions"}
+                  Day-Wise Breakdown
                 </CardTitle>
               </CardHeader>
               <CardContent>
+                {/* Region Filter Tabs */}
+                <Tabs value={dayWiseRegion} onValueChange={(val) => {
+                  setDayWiseRegion(val);
+                  setClickedDayWiseCell(null); // Clear selection when changing regions
+                }}>
+                  <TabsList className="mb-4">
+                    <TabsTrigger value="All Regions" data-testid="tab-daywise-all-regions">
+                      All Regions
+                    </TabsTrigger>
+                    {regionalStats.map((stat) => (
+                      <TabsTrigger key={stat.region} value={stat.region} data-testid={`tab-daywise-${stat.region}`}>
+                        {stat.region}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                </Tabs>
+
                 {isLoadingDayWise ? (
                   <div className="space-y-2">
                     <Skeleton className="h-12 w-full" />
@@ -509,17 +585,56 @@ const DetailedChlorinePage = () => {
                               {row.days}
                             </TableCell>
                             <TableCell className="!px-4 !py-2.5 text-center font-sans" style={{ fontSize: '15px' }}>
-                              <Badge variant={row.offline > 0 ? "destructive" : "secondary"} data-testid={`badge-offline-${row.days}`}>
+                              <Badge 
+                                variant={row.offline > 0 ? "destructive" : "secondary"} 
+                                className={`cursor-pointer ${clickedDayWiseCell?.metric === 'offline' && clickedDayWiseCell?.days === row.days ? 'ring-2 ring-blue-500' : ''}`}
+                                onClick={() => {
+                                  if (row.offline > 0) {
+                                    setClickedDayWiseCell({
+                                      metric: 'offline',
+                                      days: row.days,
+                                      label: `Offline for ${row.days} day${row.days > 1 ? 's' : ''}`
+                                    });
+                                  }
+                                }}
+                                data-testid={`badge-offline-${row.days}`}
+                              >
                                 {row.offline}
                               </Badge>
                             </TableCell>
                             <TableCell className="!px-4 !py-2.5 text-center font-sans" style={{ fontSize: '15px' }}>
-                              <Badge variant={row.below_0_2 > 0 ? "destructive" : "secondary"} data-testid={`badge-below-${row.days}`}>
+                              <Badge 
+                                variant={row.below_0_2 > 0 ? "destructive" : "secondary"}
+                                className={`cursor-pointer ${clickedDayWiseCell?.metric === 'below_0_2' && clickedDayWiseCell?.days === row.days ? 'ring-2 ring-blue-500' : ''}`}
+                                onClick={() => {
+                                  if (row.below_0_2 > 0) {
+                                    setClickedDayWiseCell({
+                                      metric: 'below_0_2',
+                                      days: row.days,
+                                      label: `Chlorine <0.2 for ${row.days} day${row.days > 1 ? 's' : ''}`
+                                    });
+                                  }
+                                }}
+                                data-testid={`badge-below-${row.days}`}
+                              >
                                 {row.below_0_2}
                               </Badge>
                             </TableCell>
                             <TableCell className="!px-4 !py-2.5 text-center font-sans" style={{ fontSize: '15px' }}>
-                              <Badge variant={row.above_0_5 > 0 ? "destructive" : "secondary"} data-testid={`badge-above-${row.days}`}>
+                              <Badge 
+                                variant={row.above_0_5 > 0 ? "destructive" : "secondary"}
+                                className={`cursor-pointer ${clickedDayWiseCell?.metric === 'above_0_5' && clickedDayWiseCell?.days === row.days ? 'ring-2 ring-blue-500' : ''}`}
+                                onClick={() => {
+                                  if (row.above_0_5 > 0) {
+                                    setClickedDayWiseCell({
+                                      metric: 'above_0_5',
+                                      days: row.days,
+                                      label: `Chlorine >0.5 for ${row.days} day${row.days > 1 ? 's' : ''}`
+                                    });
+                                  }
+                                }}
+                                data-testid={`badge-above-${row.days}`}
+                              >
                                 {row.above_0_5}
                               </Badge>
                             </TableCell>
@@ -533,6 +648,81 @@ const DetailedChlorinePage = () => {
                 )}
               </CardContent>
             </Card>
+
+            {/* Day-Wise Sensor Details */}
+            {clickedDayWiseCell && (
+              <Card className="mt-6" data-testid="card-daywise-sensor-details">
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <CardTitle className="flex items-center gap-2">
+                    <Droplet className="h-5 w-5 text-blue-600" />
+                    {clickedDayWiseCell.label} - {dayWiseRegion || "All Regions"}
+                    <Badge variant="secondary" className="ml-2">
+                      {dayWiseSensors?.count || 0} sensors
+                    </Badge>
+                  </CardTitle>
+                  <Button
+                    onClick={() => setClickedDayWiseCell(null)}
+                    variant="ghost"
+                    size="sm"
+                    data-testid="button-close-daywise-details"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </CardHeader>
+                <CardContent>
+                  {isLoadingDayWiseSensors ? (
+                    <div className="space-y-2">
+                      <Skeleton className="h-12 w-full" />
+                      <Skeleton className="h-12 w-full" />
+                      <Skeleton className="h-12 w-full" />
+                    </div>
+                  ) : dayWiseSensors && dayWiseSensors.data.length > 0 ? (
+                    <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
+                      <Table>
+                        <TableHeader className="sticky top-0 bg-white dark:bg-gray-900 z-10">
+                          <TableRow className="bg-gray-50 dark:bg-gray-800">
+                            <TableHead className="font-bold !px-3 !py-2">Region</TableHead>
+                            <TableHead className="font-bold !px-3 !py-2">Scheme ID</TableHead>
+                            <TableHead className="font-bold !px-3 !py-2">Scheme Name</TableHead>
+                            <TableHead className="font-bold !px-3 !py-2">Village</TableHead>
+                            <TableHead className="font-bold !px-3 !py-2">ESR Name</TableHead>
+                            <TableHead className="font-bold !px-3 !py-2">Status</TableHead>
+                            <TableHead className="font-bold !px-3 !py-2">Consecutive Days</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {dayWiseSensors.data.map((sensor, index) => (
+                            <TableRow 
+                              key={`${sensor.scheme_id}-${sensor.village_name}-${sensor.esr_name}-${index}`}
+                              className="hover:bg-gray-50 dark:hover:bg-gray-800"
+                              data-testid={`row-daywise-sensor-${index}`}
+                            >
+                              <TableCell className="!px-3 !py-2">{sensor.region}</TableCell>
+                              <TableCell className="!px-3 !py-2">{sensor.scheme_id}</TableCell>
+                              <TableCell className="!px-3 !py-2">{sensor.scheme_name}</TableCell>
+                              <TableCell className="!px-3 !py-2">{sensor.village_name}</TableCell>
+                              <TableCell className="!px-3 !py-2">{sensor.esr_name}</TableCell>
+                              <TableCell className="!px-3 !py-2">
+                                <Badge variant={sensor.chlorine_status === 'Online' ? 'default' : 'destructive'}>
+                                  {sensor.chlorine_status}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="!px-3 !py-2">
+                                <Badge variant="secondary">
+                                  {sensor.consecutive_days} day{sensor.consecutive_days > 1 ? 's' : ''}
+                                </Badge>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  ) : (
+                    <p className="text-center text-gray-500 py-4">No sensors found</p>
+                  )}
+                </CardContent>
+              </Card>
+            )}
 
             {/* Detailed Sensor List */}
             {clickedCell && (

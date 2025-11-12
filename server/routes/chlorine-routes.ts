@@ -227,6 +227,52 @@ router.get("/day-wise-breakdown", async (req, res) => {
   }
 });
 
+// Get sensors by day-wise criteria (offline N days, below 0.2 for N days, above 0.5 for N days)
+router.get("/day-wise-sensors/:metric/:days", async (req, res) => {
+  try {
+    const { metric, days } = req.params;
+    const { region } = req.query;
+    
+    console.log(`Fetching sensors for metric: ${metric}, days: ${days}, region: ${region || 'all'}`);
+    
+    // Validate metric
+    if (!['offline', 'below_0_2', 'above_0_5'].includes(metric)) {
+      return res.status(400).json({ 
+        error: "Invalid metric. Must be 'offline', 'below_0_2', or 'above_0_5'" 
+      });
+    }
+    
+    // Validate days
+    const daysNum = parseInt(days);
+    if (isNaN(daysNum) || daysNum < 1 || daysNum > 30) {
+      return res.status(400).json({ 
+        error: "Invalid days. Must be a number between 1 and 30" 
+      });
+    }
+    
+    const sensors = await storage.getChlorineSensorsByDayWiseCriteria(
+      metric as 'offline' | 'below_0_2' | 'above_0_5',
+      daysNum,
+      region as string | undefined
+    );
+    
+    res.json({
+      success: true,
+      data: sensors,
+      count: sensors.length,
+      metric,
+      days: daysNum,
+      region: region || 'all'
+    });
+  } catch (error) {
+    console.error("Error getting sensors by day-wise criteria:", error);
+    res.status(500).json({ 
+      error: "Failed to get sensors",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
 // Get detailed list of sensors by statistic type
 router.get("/details/:statisticType", async (req, res) => {
   try {
