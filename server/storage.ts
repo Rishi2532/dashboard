@@ -328,48 +328,52 @@ export interface IStorage {
       chlorine_connected: string | null;
     }>;
   }>;
-  getRegionalChlorineStats(): Promise<Array<{
-    region: string;
-    totalConnected: number;
-    totalOnline: number;
-    onlineWithWater: number;
-    onlineWithoutWater: number;
-    totalOffline: number;
-    offlineWithWater: number;
-    offlineWithoutWater: number;
-    offlineSince7Days: number;
-    offlineSince3Days: number;
-    chlorineOptimal: number;
-    chlorineAboveOptimal: number;
-    chlorineBelowOptimal: number;
-  }>>;
-  getChlorineDayWiseBreakdown(regionName?: string): Promise<Array<{
-    days: number;
-    offline: number;
-    below_0_2: number;
-    above_0_5: number;
-  }>>;
+  getRegionalChlorineStats(): Promise<
+    Array<{
+      region: string;
+      totalConnected: number;
+      totalOnline: number;
+      onlineWithWater: number;
+      onlineWithoutWater: number;
+      totalOffline: number;
+      offlineWithWater: number;
+      offlineWithoutWater: number;
+      offlineSince7Days: number;
+      offlineSince3Days: number;
+      chlorineOptimal: number;
+      chlorineAboveOptimal: number;
+      chlorineBelowOptimal: number;
+    }>
+  >;
+  getChlorineDayWiseBreakdown(regionName?: string): Promise<
+    Array<{
+      days: number;
+      offline: number;
+      below_0_2: number;
+      above_0_5: number;
+    }>
+  >;
   getChlorineSensorsByDayWiseCriteria(
-    metric: 'offline' | 'below_0_2' | 'above_0_5',
+    metric: "offline" | "below_0_2" | "above_0_5",
     days: number,
-    regionName?: string
-  ): Promise<Array<{
-    region: string;
-    circle: string;
-    division: string;
-    sub_division: string;
-    block: string;
-    scheme_id: string;
-    scheme_name: string;
-    village_name: string;
-    esr_name: string;
-    chlorine_connected: string;
-    chlorine_status: string;
-    last_seen: string | null;
-    consecutive_days: number;
-    latest_chlorine_value: number | null;
-    latest_chlorine_date: string | null;
-  }>>;
+    regionName?: string,
+  ): Promise<
+    Array<{
+      region: string;
+      circle: string;
+      division: string;
+      sub_division: string;
+      block: string;
+      scheme_id: string;
+      scheme_name: string;
+      village_name: string;
+      esr_name: string;
+      chlorine_connected: string;
+      chlorine_status: string;
+      last_seen: string | null;
+      consecutive_days: number;
+    }>
+  >;
 
   // Pressure Data operations
   getAllPressureData(filter?: PressureDataFilter): Promise<PressureData[]>;
@@ -2376,7 +2380,8 @@ export class PostgresStorage implements IStorage {
               if (fieldName.startsWith("chlorine_value_")) {
                 // If value is blank/empty, set to null to replace old data
                 if (value === undefined || value === "" || value === null) {
-                  recordData[fieldName as keyof InsertChlorineData] = null as any;
+                  recordData[fieldName as keyof InsertChlorineData] =
+                    null as any;
                 } else {
                   recordData[fieldName as keyof InsertChlorineData] =
                     this.parseNumericValue(value) as any;
@@ -2399,7 +2404,8 @@ export class PostgresStorage implements IStorage {
               else if (fieldName.startsWith("chlorine_date_day_")) {
                 // If value is blank/empty, set to null to replace old data
                 if (value === undefined || value === "" || value === null) {
-                  recordData[fieldName as keyof InsertChlorineData] = null as any;
+                  recordData[fieldName as keyof InsertChlorineData] =
+                    null as any;
                 } else {
                   // Clean and standardize date format if needed
                   let dateStr = String(value).trim();
@@ -2416,7 +2422,8 @@ export class PostgresStorage implements IStorage {
                     dateStr = `${parts[2]}-${parts[1].padStart(2, "0")}-${parts[0].padStart(2, "0")}`;
                   }
 
-                  recordData[fieldName as keyof InsertChlorineData] = dateStr as any;
+                  recordData[fieldName as keyof InsertChlorineData] =
+                    dateStr as any;
                 }
               } else {
                 // For other fields, only set if not empty
@@ -3064,24 +3071,26 @@ export class PostgresStorage implements IStorage {
     }
   }
 
-  async getRegionalChlorineStats(): Promise<Array<{
-    region: string;
-    totalConnected: number;
-    totalOnline: number;
-    onlineWithWater: number;
-    onlineWithWaterChlorineOptimal: number;
-    onlineWithWaterChlorineAbove: number;
-    onlineWithWaterChlorineBelow: number;
-    onlineWithoutWater: number;
-    onlineWithoutWaterChlorineOptimal: number;
-    onlineWithoutWaterChlorineAbove: number;
-    onlineWithoutWaterChlorineBelow: number;
-    totalOffline: number;
-    dataLoss: number;
-    offlineSince7Days: number;
-    offlineSince30Days: number;
-    offlineSince3Days: number;
-  }>> {
+  async getRegionalChlorineStats(): Promise<
+    Array<{
+      region: string;
+      totalConnected: number;
+      totalOnline: number;
+      onlineWithWater: number;
+      onlineWithWaterChlorineOptimal: number;
+      onlineWithWaterChlorineAbove: number;
+      onlineWithWaterChlorineBelow: number;
+      onlineWithoutWater: number;
+      onlineWithoutWaterChlorineOptimal: number;
+      onlineWithoutWaterChlorineAbove: number;
+      onlineWithoutWaterChlorineBelow: number;
+      totalOffline: number;
+      dataLoss: number;
+      offlineSince7Days: number;
+      offlineSince30Days: number;
+      offlineSince3Days: number;
+    }>
+  > {
     await this.initialized;
     const db = await this.ensureInitialized();
 
@@ -3245,20 +3254,26 @@ export class PostgresStorage implements IStorage {
             totalConnected: Number(row.total_connected) || 0,
             totalOnline: Number(row.total_online) || 0,
             onlineWithWater: Number(row.online_with_water) || 0,
-            onlineWithWaterChlorineOptimal: Number(row.online_with_water_chlorine_optimal) || 0,
-            onlineWithWaterChlorineAbove: Number(row.online_with_water_chlorine_above) || 0,
-            onlineWithWaterChlorineBelow: Number(row.online_with_water_chlorine_below) || 0,
+            onlineWithWaterChlorineOptimal:
+              Number(row.online_with_water_chlorine_optimal) || 0,
+            onlineWithWaterChlorineAbove:
+              Number(row.online_with_water_chlorine_above) || 0,
+            onlineWithWaterChlorineBelow:
+              Number(row.online_with_water_chlorine_below) || 0,
             onlineWithoutWater: Number(row.online_without_water) || 0,
-            onlineWithoutWaterChlorineOptimal: Number(row.online_without_water_chlorine_optimal) || 0,
-            onlineWithoutWaterChlorineAbove: Number(row.online_without_water_chlorine_above) || 0,
-            onlineWithoutWaterChlorineBelow: Number(row.online_without_water_chlorine_below) || 0,
+            onlineWithoutWaterChlorineOptimal:
+              Number(row.online_without_water_chlorine_optimal) || 0,
+            onlineWithoutWaterChlorineAbove:
+              Number(row.online_without_water_chlorine_above) || 0,
+            onlineWithoutWaterChlorineBelow:
+              Number(row.online_without_water_chlorine_below) || 0,
             totalOffline: Number(row.total_offline) || 0,
             dataLoss: Number(row.data_loss) || 0,
             offlineSince7Days: Number(row.offline_since_7days) || 0,
             offlineSince30Days: Number(row.offline_since_30days) || 0,
             offlineSince3Days: Number(row.offline_since_3days) || 0,
           };
-        })
+        }),
       );
 
       console.log(`Calculated statistics for ${regionalStats.length} regions`);
@@ -3269,19 +3284,25 @@ export class PostgresStorage implements IStorage {
     }
   }
 
-  async getChlorineDayWiseBreakdown(regionName?: string): Promise<Array<{
-    days: number;
-    offline: number;
-    below_0_2: number;
-    above_0_5: number;
-  }>> {
+  async getChlorineDayWiseBreakdown(regionName?: string): Promise<
+    Array<{
+      days: number;
+      offline: number;
+      below_0_2: number;
+      above_0_5: number;
+    }>
+  > {
     await this.initialized;
     const db = await this.ensureInitialized();
 
     try {
-      console.log(`Calculating day-wise breakdown for region: ${regionName || 'all'}`);
+      console.log(
+        `Calculating day-wise breakdown for region: ${regionName || "all"}`,
+      );
 
-      const regionFilter = regionName ? sql`AND cs.region = ${regionName}` : sql``;
+      const regionFilter = regionName
+        ? sql`AND cs.region = ${regionName}`
+        : sql``;
 
       const query = sql`
         WITH 
@@ -3312,11 +3333,9 @@ export class PostgresStorage implements IStorage {
             CASE WHEN ch.chlorine_value < 0.2 THEN 1 ELSE 0 END as is_below,
             CASE WHEN ch.chlorine_value > 0.5 THEN 1 ELSE 0 END as is_above
           FROM chlorine_history ch
-          WHERE ch.chlorine_date IS NOT NULL
-            AND ch.chlorine_date ~ '^[0-3][0-9]-[A-Z][a-z][a-z]-[0-9][0-9]$'
-            AND ch.chlorine_value IS NOT NULL
-            AND TO_DATE(ch.chlorine_date, 'DD-Mon-YY') >= CURRENT_DATE - INTERVAL '30 days'
+          WHERE TO_DATE(ch.chlorine_date, 'DD-Mon-YY') >= CURRENT_DATE - INTERVAL '30 days'
             AND TO_DATE(ch.chlorine_date, 'DD-Mon-YY') <= CURRENT_DATE
+            AND ch.chlorine_value IS NOT NULL
             ${regionName ? sql`AND ch.region = ${regionName}` : sql``}
         ),
         chlorine_consecutive AS (
@@ -3397,7 +3416,7 @@ export class PostgresStorage implements IStorage {
       `;
 
       const result = await db.execute(query);
-      
+
       return (result.rows || []).map((row: any) => ({
         days: Number(row.days),
         offline: Number(row.offline) || 0,
@@ -3411,33 +3430,39 @@ export class PostgresStorage implements IStorage {
   }
 
   async getChlorineSensorsByDayWiseCriteria(
-    metric: 'offline' | 'below_0_2' | 'above_0_5',
+    metric: "offline" | "below_0_2" | "above_0_5",
     days: number,
-    regionName?: string
-  ): Promise<Array<{
-    region: string;
-    circle: string;
-    division: string;
-    sub_division: string;
-    block: string;
-    scheme_id: string;
-    scheme_name: string;
-    village_name: string;
-    esr_name: string;
-    chlorine_connected: string;
-    chlorine_status: string;
-    last_seen: string | null;
-    consecutive_days: number;
-  }>> {
+    regionName?: string,
+  ): Promise<
+    Array<{
+      region: string;
+      circle: string;
+      division: string;
+      sub_division: string;
+      block: string;
+      scheme_id: string;
+      scheme_name: string;
+      village_name: string;
+      esr_name: string;
+      chlorine_connected: string;
+      chlorine_status: string;
+      last_seen: string | null;
+      consecutive_days: number;
+    }>
+  > {
     await this.initialized;
     const db = await this.ensureInitialized();
 
     try {
-      console.log(`Fetching sensors for metric: ${metric}, days: ${days}, region: ${regionName || 'all'}`);
+      console.log(
+        `Fetching sensors for metric: ${metric}, days: ${days}, region: ${regionName || "all"}`,
+      );
 
-      const regionFilter = regionName ? sql`AND cs.region = ${regionName}` : sql``;
+      const regionFilter = regionName
+        ? sql`AND cs.region = ${regionName}`
+        : sql``;
 
-      if (metric === 'offline') {
+      if (metric === "offline") {
         // Get sensors offline for exactly N days
         const query = sql`
           SELECT 
@@ -3453,15 +3478,8 @@ export class PostgresStorage implements IStorage {
             cs.chlorine_connected,
             cs.chlorine_status,
             cs.last_seen,
-            EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer as consecutive_days,
-            cd.chlorine_value_7 as latest_chlorine_value,
-            cd.chlorine_date_day_7 as latest_chlorine_date
+            EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer as consecutive_days
           FROM communication_status cs
-          LEFT JOIN chlorine_data cd ON (
-            cs.scheme_id = cd.scheme_id
-            AND cs.village_name = cd.village_name
-            AND cs.esr_name = cd.esr_name
-          )
           WHERE cs.chlorine_connected = 'Connected'
             AND cs.chlorine_status = 'Offline'
             AND cs.last_seen IS NOT NULL
@@ -3485,15 +3503,14 @@ export class PostgresStorage implements IStorage {
           chlorine_status: row.chlorine_status,
           last_seen: row.last_seen,
           consecutive_days: Number(row.consecutive_days) || 0,
-          latest_chlorine_value: row.latest_chlorine_value ? Number(row.latest_chlorine_value) : null,
-          latest_chlorine_date: row.latest_chlorine_date,
         }));
       } else {
         // Get sensors with consecutive chlorine readings below 0.2 or above 0.5
-        const chlorineCondition = metric === 'below_0_2' 
-          ? sql`ch.chlorine_value < 0.2`
-          : sql`ch.chlorine_value > 0.5`;
-        
+        const chlorineCondition =
+          metric === "below_0_2"
+            ? sql`ch.chlorine_value < 0.2`
+            : sql`ch.chlorine_value > 0.5`;
+
         const query = sql`
           WITH ranked_history AS (
             SELECT 
@@ -3550,19 +3567,12 @@ export class PostgresStorage implements IStorage {
             cs.chlorine_connected,
             cs.chlorine_status,
             cs.last_seen,
-            ss.consecutive_days,
-            cd.chlorine_value_7 as latest_chlorine_value,
-            cd.chlorine_date_day_7 as latest_chlorine_date
+            ss.consecutive_days
           FROM sensor_streaks ss
           JOIN communication_status cs ON (
             ss.scheme_id = cs.scheme_id
             AND ss.village_name = cs.village_name
             AND ss.esr_name = cs.esr_name
-          )
-          LEFT JOIN chlorine_data cd ON (
-            ss.scheme_id = cd.scheme_id
-            AND ss.village_name = cd.village_name
-            AND ss.esr_name = cd.esr_name
           )
           WHERE ss.consecutive_days = ${days}
             ${regionFilter}
@@ -3584,12 +3594,13 @@ export class PostgresStorage implements IStorage {
           chlorine_status: row.chlorine_status,
           last_seen: row.last_seen,
           consecutive_days: Number(row.consecutive_days) || 0,
-          latest_chlorine_value: row.latest_chlorine_value ? Number(row.latest_chlorine_value) : null,
-          latest_chlorine_date: row.latest_chlorine_date,
         }));
       }
     } catch (error) {
-      console.error(`Error fetching sensors by day-wise criteria (${metric}, ${days} days):`, error);
+      console.error(
+        `Error fetching sensors by day-wise criteria (${metric}, ${days} days):`,
+        error,
+      );
       return [];
     }
   }
@@ -11574,37 +11585,55 @@ export class PostgresStorage implements IStorage {
               .from(communicationStatus)
               .where(
                 and(
-                  eq(communicationStatus.scheme_id, communicationRecord.scheme_id || ""),
-                  eq(communicationStatus.village_name, communicationRecord.village_name || ""),
-                  eq(communicationStatus.esr_name, communicationRecord.esr_name || "")
-                )
+                  eq(
+                    communicationStatus.scheme_id,
+                    communicationRecord.scheme_id || "",
+                  ),
+                  eq(
+                    communicationStatus.village_name,
+                    communicationRecord.village_name || "",
+                  ),
+                  eq(
+                    communicationStatus.esr_name,
+                    communicationRecord.esr_name || "",
+                  ),
+                ),
               )
               .limit(1);
 
             if (existingRecord.length > 0) {
               // Record exists - update it
-              const updateData: any = { 
+              const updateData: any = {
                 ...communicationRecord,
-                updated_at: new Date()
+                updated_at: new Date(),
               };
-              
+
               // Only update last_seen if new status is ONLINE (case-insensitive)
-              if (newChlorineStatus?.trim().toUpperCase() === 'ONLINE') {
+              if (newChlorineStatus?.trim().toUpperCase() === "ONLINE") {
                 updateData.last_seen = new Date();
               } else {
                 // Preserve existing last_seen value for offline/N/A devices
                 updateData.last_seen = existingRecord[0].last_seen;
               }
-              
+
               await db
                 .update(communicationStatus)
                 .set(updateData)
                 .where(
                   and(
-                    eq(communicationStatus.scheme_id, communicationRecord.scheme_id || ""),
-                    eq(communicationStatus.village_name, communicationRecord.village_name || ""),
-                    eq(communicationStatus.esr_name, communicationRecord.esr_name || "")
-                  )
+                    eq(
+                      communicationStatus.scheme_id,
+                      communicationRecord.scheme_id || "",
+                    ),
+                    eq(
+                      communicationStatus.village_name,
+                      communicationRecord.village_name || "",
+                    ),
+                    eq(
+                      communicationStatus.esr_name,
+                      communicationRecord.esr_name || "",
+                    ),
+                  ),
                 );
               updated++;
             } else {
