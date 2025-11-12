@@ -3312,9 +3312,11 @@ export class PostgresStorage implements IStorage {
             CASE WHEN ch.chlorine_value < 0.2 THEN 1 ELSE 0 END as is_below,
             CASE WHEN ch.chlorine_value > 0.5 THEN 1 ELSE 0 END as is_above
           FROM chlorine_history ch
-          WHERE TO_DATE(ch.chlorine_date, 'DD-Mon-YY') >= CURRENT_DATE - INTERVAL '30 days'
-            AND TO_DATE(ch.chlorine_date, 'DD-Mon-YY') <= CURRENT_DATE
+          WHERE ch.chlorine_date IS NOT NULL
+            AND ch.chlorine_date ~ '^[0-3][0-9]-[A-Z][a-z][a-z]-[0-9][0-9]$'
             AND ch.chlorine_value IS NOT NULL
+            AND TO_DATE(ch.chlorine_date, 'DD-Mon-YY') >= CURRENT_DATE - INTERVAL '30 days'
+            AND TO_DATE(ch.chlorine_date, 'DD-Mon-YY') <= CURRENT_DATE
             ${regionName ? sql`AND ch.region = ${regionName}` : sql``}
         ),
         chlorine_consecutive AS (
