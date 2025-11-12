@@ -103,6 +103,13 @@ interface ClickedCell {
   label: string;
 }
 
+interface DayWiseBreakdown {
+  days: number;
+  offline: number;
+  below_0_2: number;
+  above_0_5: number;
+}
+
 const DetailedChlorinePage = () => {
   const { toast } = useToast();
   const [clickedCell, setClickedCell] = useState<ClickedCell | null>(null);
@@ -157,6 +164,29 @@ const DetailedChlorinePage = () => {
       );
 
       if (!response.ok) throw new Error("Failed to fetch sensor details");
+      return response.json();
+    },
+  });
+
+  // Fetch day-wise breakdown
+  const { data: dayWiseData, isLoading: isLoadingDayWise } = useQuery<{
+    success: boolean;
+    data: DayWiseBreakdown[];
+    region: string;
+  }>({
+    queryKey: ["/api/chlorine/day-wise-breakdown", selectedRegion],
+    enabled: !!selectedRegion,
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (selectedRegion && selectedRegion !== "All Regions") {
+        params.append("region", selectedRegion);
+      }
+
+      const response = await fetch(
+        `/api/chlorine/day-wise-breakdown?${params.toString()}`,
+      );
+
+      if (!response.ok) throw new Error("Failed to fetch day-wise breakdown");
       return response.json();
     },
   });
@@ -430,6 +460,76 @@ const DetailedChlorinePage = () => {
                       </TabsContent>
                     ))}
                   </Tabs>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Day-Wise Breakdown Table */}
+            <Card className="mt-6" data-testid="card-day-wise-breakdown">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Droplet className="h-5 w-5 text-blue-600" />
+                  Day-Wise Breakdown - {selectedRegion || "All Regions"}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {isLoadingDayWise ? (
+                  <div className="space-y-2">
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                  </div>
+                ) : dayWiseData && dayWiseData.data.length > 0 ? (
+                  <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
+                    <Table>
+                      <TableHeader className="sticky top-0 bg-white dark:bg-gray-900 z-10">
+                        <TableRow className="bg-gray-50 dark:bg-gray-800">
+                          <TableHead className="font-bold !px-4 !py-3 text-center font-sans" style={{ fontSize: '15px' }}>
+                            Days Since
+                          </TableHead>
+                          <TableHead className="font-bold !px-4 !py-3 text-center font-sans" style={{ fontSize: '15px' }}>
+                            Offline
+                          </TableHead>
+                          <TableHead className="font-bold !px-4 !py-3 text-center font-sans" style={{ fontSize: '15px' }}>
+                            &lt;0.2
+                          </TableHead>
+                          <TableHead className="font-bold !px-4 !py-3 text-center font-sans" style={{ fontSize: '15px' }}>
+                            &gt;0.5
+                          </TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {dayWiseData.data.map((row) => (
+                          <TableRow
+                            key={row.days}
+                            className="hover:bg-gray-50 dark:hover:bg-gray-800"
+                            data-testid={`row-day-${row.days}`}
+                          >
+                            <TableCell className="!px-4 !py-2.5 text-center font-bold font-sans" style={{ fontSize: '15px' }}>
+                              {row.days}
+                            </TableCell>
+                            <TableCell className="!px-4 !py-2.5 text-center font-sans" style={{ fontSize: '15px' }}>
+                              <Badge variant={row.offline > 0 ? "destructive" : "secondary"} data-testid={`badge-offline-${row.days}`}>
+                                {row.offline}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="!px-4 !py-2.5 text-center font-sans" style={{ fontSize: '15px' }}>
+                              <Badge variant={row.below_0_2 > 0 ? "destructive" : "secondary"} data-testid={`badge-below-${row.days}`}>
+                                {row.below_0_2}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="!px-4 !py-2.5 text-center font-sans" style={{ fontSize: '15px' }}>
+                              <Badge variant={row.above_0_5 > 0 ? "destructive" : "secondary"} data-testid={`badge-above-${row.days}`}>
+                                {row.above_0_5}
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                ) : (
+                  <p className="text-center text-gray-500 py-4">No data available</p>
                 )}
               </CardContent>
             </Card>
