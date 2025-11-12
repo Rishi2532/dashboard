@@ -130,6 +130,8 @@ interface DayWiseSensor {
   chlorine_status: string;
   last_seen: string | null;
   consecutive_days: number;
+  latest_chlorine_value: number | null;
+  latest_chlorine_date: string | null;
 }
 
 const DetailedChlorinePage = () => {
@@ -660,14 +662,32 @@ const DetailedChlorinePage = () => {
                       {dayWiseSensors?.count || 0} sensors
                     </Badge>
                   </CardTitle>
-                  <Button
-                    onClick={() => setClickedDayWiseCell(null)}
-                    variant="ghost"
-                    size="sm"
-                    data-testid="button-close-daywise-details"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={() => {
+                        const params = new URLSearchParams();
+                        if (dayWiseRegion && dayWiseRegion !== "All Regions") {
+                          params.append("region", dayWiseRegion);
+                        }
+                        const url = `/api/chlorine/day-wise-sensors-export/${clickedDayWiseCell.metric}/${clickedDayWiseCell.days}?${params.toString()}`;
+                        window.open(url, "_blank");
+                      }}
+                      variant="outline"
+                      size="sm"
+                      data-testid="button-download-daywise-excel"
+                    >
+                      <Download className="h-4 w-4 mr-2" />
+                      Export to Excel
+                    </Button>
+                    <Button
+                      onClick={() => setClickedDayWiseCell(null)}
+                      variant="outline"
+                      size="sm"
+                      data-testid="button-close-daywise-details"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </CardHeader>
                 <CardContent>
                   {isLoadingDayWiseSensors ? (
@@ -687,7 +707,9 @@ const DetailedChlorinePage = () => {
                             <TableHead className="font-bold !px-3 !py-2">Village</TableHead>
                             <TableHead className="font-bold !px-3 !py-2">ESR Name</TableHead>
                             <TableHead className="font-bold !px-3 !py-2">Status</TableHead>
-                            <TableHead className="font-bold !px-3 !py-2">Consecutive Days</TableHead>
+                            <TableHead className="font-bold !px-3 !py-2 text-center">Latest Chlorine (mg/l)</TableHead>
+                            <TableHead className="font-bold !px-3 !py-2 text-center">Latest Date</TableHead>
+                            <TableHead className="font-bold !px-3 !py-2 text-center">Consecutive Days</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -707,7 +729,15 @@ const DetailedChlorinePage = () => {
                                   {sensor.chlorine_status}
                                 </Badge>
                               </TableCell>
-                              <TableCell className="!px-3 !py-2">
+                              <TableCell className="!px-3 !py-2 text-center tabular-nums">
+                                {sensor.latest_chlorine_value !== null && sensor.latest_chlorine_value !== undefined
+                                  ? Number(sensor.latest_chlorine_value).toFixed(2)
+                                  : "N/A"}
+                              </TableCell>
+                              <TableCell className="!px-3 !py-2 text-center">
+                                {formatDate(sensor.latest_chlorine_date)}
+                              </TableCell>
+                              <TableCell className="!px-3 !py-2 text-center">
                                 <Badge variant="secondary">
                                   {sensor.consecutive_days} day{sensor.consecutive_days > 1 ? 's' : ''}
                                 </Badge>

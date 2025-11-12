@@ -367,6 +367,8 @@ export interface IStorage {
     chlorine_status: string;
     last_seen: string | null;
     consecutive_days: number;
+    latest_chlorine_value: number | null;
+    latest_chlorine_date: string | null;
   }>>;
 
   // Pressure Data operations
@@ -3449,8 +3451,15 @@ export class PostgresStorage implements IStorage {
             cs.chlorine_connected,
             cs.chlorine_status,
             cs.last_seen,
-            EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer as consecutive_days
+            EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer as consecutive_days,
+            cd.chlorine_value_7 as latest_chlorine_value,
+            cd.chlorine_date_day_7 as latest_chlorine_date
           FROM communication_status cs
+          LEFT JOIN chlorine_data cd ON (
+            cs.scheme_id = cd.scheme_id
+            AND cs.village_name = cd.village_name
+            AND cs.esr_name = cd.esr_name
+          )
           WHERE cs.chlorine_connected = 'Connected'
             AND cs.chlorine_status = 'Offline'
             AND cs.last_seen IS NOT NULL
@@ -3474,6 +3483,8 @@ export class PostgresStorage implements IStorage {
           chlorine_status: row.chlorine_status,
           last_seen: row.last_seen,
           consecutive_days: Number(row.consecutive_days) || 0,
+          latest_chlorine_value: row.latest_chlorine_value ? Number(row.latest_chlorine_value) : null,
+          latest_chlorine_date: row.latest_chlorine_date,
         }));
       } else {
         // Get sensors with consecutive chlorine readings below 0.2 or above 0.5
@@ -3537,12 +3548,19 @@ export class PostgresStorage implements IStorage {
             cs.chlorine_connected,
             cs.chlorine_status,
             cs.last_seen,
-            ss.consecutive_days
+            ss.consecutive_days,
+            cd.chlorine_value_7 as latest_chlorine_value,
+            cd.chlorine_date_day_7 as latest_chlorine_date
           FROM sensor_streaks ss
           JOIN communication_status cs ON (
             ss.scheme_id = cs.scheme_id
             AND ss.village_name = cs.village_name
             AND ss.esr_name = cs.esr_name
+          )
+          LEFT JOIN chlorine_data cd ON (
+            ss.scheme_id = cd.scheme_id
+            AND ss.village_name = cd.village_name
+            AND ss.esr_name = cd.esr_name
           )
           WHERE ss.consecutive_days = ${days}
             ${regionFilter}
@@ -3564,6 +3582,8 @@ export class PostgresStorage implements IStorage {
           chlorine_status: row.chlorine_status,
           last_seen: row.last_seen,
           consecutive_days: Number(row.consecutive_days) || 0,
+          latest_chlorine_value: row.latest_chlorine_value ? Number(row.latest_chlorine_value) : null,
+          latest_chlorine_date: row.latest_chlorine_date,
         }));
       }
     } catch (error) {

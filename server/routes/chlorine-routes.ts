@@ -273,6 +273,111 @@ router.get("/day-wise-sensors/:metric/:days", async (req, res) => {
   }
 });
 
+// Export day-wise sensors to Excel
+router.get("/day-wise-sensors-export/:metric/:days", async (req, res) => {
+  try {
+    const { metric, days } = req.params;
+    const { region } = req.query;
+    
+    console.log(`Exporting sensors for metric: ${metric}, days: ${days}, region: ${region || 'all'}`);
+    
+    // Validate metric
+    if (!['offline', 'below_0_2', 'above_0_5'].includes(metric)) {
+      return res.status(400).json({ 
+        error: "Invalid metric. Must be 'offline', 'below_0_2', or 'above_0_5'" 
+      });
+    }
+    
+    // Validate days
+    const daysNum = parseInt(days);
+    if (isNaN(daysNum) || daysNum < 1 || daysNum > 30) {
+      return res.status(400).json({ 
+        error: "Invalid days. Must be a number between 1 and 30" 
+      });
+    }
+    
+    const sensors = await storage.getChlorineSensorsByDayWiseCriteria(
+      metric as 'offline' | 'below_0_2' | 'above_0_5',
+      daysNum,
+      region as string | undefined
+    );
+    
+    // Create Excel workbook
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Day-Wise Sensors');
+    
+    // Define metric label
+    let metricLabel = '';
+    if (metric === 'offline') {
+      metricLabel = `Offline for ${daysNum} days`;
+    } else if (metric === 'below_0_2') {
+      metricLabel = `Chlorine <0.2 for ${daysNum} consecutive days`;
+    } else {
+      metricLabel = `Chlorine >0.5 for ${daysNum} consecutive days`;
+    }
+    
+    // Add headers
+    worksheet.columns = [
+      { header: 'Region', key: 'region', width: 20 },
+      { header: 'Circle', key: 'circle', width: 20 },
+      { header: 'Division', key: 'division', width: 20 },
+      { header: 'Sub Division', key: 'sub_division', width: 20 },
+      { header: 'Block', key: 'block', width: 20 },
+      { header: 'Scheme ID', key: 'scheme_id', width: 20 },
+      { header: 'Scheme Name', key: 'scheme_name', width: 30 },
+      { header: 'Village', key: 'village_name', width: 25 },
+      { header: 'ESR Name', key: 'esr_name', width: 25 },
+      { header: 'Status', key: 'chlorine_status', width: 15 },
+      { header: 'Consecutive Days', key: 'consecutive_days', width: 18 },
+      { header: 'Latest Chlorine (mg/l)', key: 'latest_chlorine_value', width: 22 },
+      { header: 'Latest Chlorine Date', key: 'latest_chlorine_date', width: 22 },
+    ];
+    
+    // Style header row
+    worksheet.getRow(1).font = { bold: true };
+    worksheet.getRow(1).fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FF4472C4' }
+    };
+    worksheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    
+    // Add data rows
+    sensors.forEach((sensor) => {
+      worksheet.addRow({
+        region: sensor.region,
+        circle: sensor.circle,
+        division: sensor.division,
+        sub_division: sensor.sub_division,
+        block: sensor.block,
+        scheme_id: sensor.scheme_id,
+        scheme_name: sensor.scheme_name,
+        village_name: sensor.village_name,
+        esr_name: sensor.esr_name,
+        chlorine_status: sensor.chlorine_status,
+        consecutive_days: sensor.consecutive_days,
+        latest_chlorine_value: sensor.latest_chlorine_value !== null ? Number(sensor.latest_chlorine_value).toFixed(2) : 'N/A',
+        latest_chlorine_date: sensor.latest_chlorine_date || 'N/A',
+      });
+    });
+    
+    // Set response headers
+    const fileName = `${metricLabel.replace(/\s+/g, '_')}_${region || 'All'}_${new Date().toISOString().split('T')[0]}.xlsx`;
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    
+    // Write to response
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error) {
+    console.error("Error exporting day-wise sensors:", error);
+    res.status(500).json({ 
+      error: "Failed to export sensors",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
 // Get detailed list of sensors by statistic type
 router.get("/details/:statisticType", async (req, res) => {
   try {
