@@ -1201,26 +1201,28 @@ export async function initializeTables(db: any) {
       // Don't fail the entire setup if this migration fails
     }
 
-    // Create MQTT topic configurations table
+    // Create MQTT topic configurations table with updated schema
     await db.execute(`
       CREATE TABLE IF NOT EXISTS "mqtt_topic_configurations" (
         "id" SERIAL PRIMARY KEY,
-        "sr_no" VARCHAR(50),
-        "region" VARCHAR(100),
-        "circle" VARCHAR(100),
-        "division" VARCHAR(100),
-        "sub_division" VARCHAR(100),
-        "block" VARCHAR(100),
-        "scheme_id" VARCHAR(50),
-        "scheme_name" VARCHAR(255),
-        "village" VARCHAR(255),
-        "reservoir" VARCHAR(255),
-        "flow_meter_topic" TEXT,
-        "cl_topic" TEXT,
-        "cl_type" VARCHAR(50),
-        "pressure_topic" TEXT,
-        "submitted_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        "submitted_by" TEXT
+        "sr_no" INTEGER,
+        "server" TEXT,
+        "region" TEXT,
+        "circle" TEXT,
+        "division" TEXT,
+        "sub_division" TEXT,
+        "block" TEXT,
+        "scheme_id_name" TEXT,
+        "vendor" TEXT,
+        "village" TEXT,
+        "reservoir" TEXT,
+        "message_type" TEXT,
+        "topic_for_flow_meter" TEXT,
+        "topic_for_cl" TEXT,
+        "type_of_cl" TEXT,
+        "topic_for_pressure" TEXT,
+        "received_date" TEXT,
+        "date_of_integration" TEXT
       );
     `);
 
@@ -1231,13 +1233,8 @@ export async function initializeTables(db: any) {
     `);
 
     await db.execute(`
-      CREATE INDEX IF NOT EXISTS "idx_mqtt_topic_configurations_scheme_id" 
-      ON "mqtt_topic_configurations" ("scheme_id");
-    `);
-
-    await db.execute(`
-      CREATE INDEX IF NOT EXISTS "idx_mqtt_topic_configurations_submitted_by" 
-      ON "mqtt_topic_configurations" ("submitted_by");
+      CREATE INDEX IF NOT EXISTS "idx_mqtt_topic_configurations_server" 
+      ON "mqtt_topic_configurations" ("server");
     `);
 
     // Add unique constraints for region table and scheme_status table
