@@ -566,42 +566,6 @@ const DetailedChlorinePage = () => {
                   </div>
                 ) : dayWiseData && dayWiseData.data.length > 0 ? (
                   <div>
-                    {/* Summary Cards */}
-                    <div className="grid grid-cols-3 gap-4 mb-6">
-                      <div className="bg-red-50 dark:bg-red-900/20 border-2 border-red-200 dark:border-red-800 rounded-lg p-4">
-                        <div className="flex items-center gap-2 mb-2">
-                          <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-                          <h4 className="font-semibold text-red-700 dark:text-red-400">Offline Sensors</h4>
-                        </div>
-                        <p className="text-2xl font-bold text-red-600 dark:text-red-300">
-                          {dayWiseData.data.reduce((sum, row) => sum + row.offline, 0)}
-                        </p>
-                        <p className="text-xs text-red-600/70 dark:text-red-400/70 mt-1">Total across all days</p>
-                      </div>
-                      
-                      <div className="bg-orange-50 dark:bg-orange-900/20 border-2 border-orange-200 dark:border-orange-800 rounded-lg p-4">
-                        <div className="flex items-center gap-2 mb-2">
-                          <div className="w-3 h-3 bg-orange-500 rounded-full"></div>
-                          <h4 className="font-semibold text-orange-700 dark:text-orange-400">Below 0.2 mg/l</h4>
-                        </div>
-                        <p className="text-2xl font-bold text-orange-600 dark:text-orange-300">
-                          {dayWiseData.data.reduce((sum, row) => sum + row.below_0_2, 0)}
-                        </p>
-                        <p className="text-xs text-orange-600/70 dark:text-orange-400/70 mt-1">Total across all days</p>
-                      </div>
-                      
-                      <div className="bg-amber-50 dark:bg-amber-900/20 border-2 border-amber-200 dark:border-amber-800 rounded-lg p-4">
-                        <div className="flex items-center gap-2 mb-2">
-                          <div className="w-3 h-3 bg-amber-500 rounded-full"></div>
-                          <h4 className="font-semibold text-amber-700 dark:text-amber-400">Above 0.5 mg/l</h4>
-                        </div>
-                        <p className="text-2xl font-bold text-amber-600 dark:text-amber-300">
-                          {dayWiseData.data.reduce((sum, row) => sum + row.above_0_5, 0)}
-                        </p>
-                        <p className="text-xs text-amber-600/70 dark:text-amber-400/70 mt-1">Total across all days</p>
-                      </div>
-                    </div>
-
                     {/* Enhanced Table */}
                     <div className="overflow-x-auto max-h-[500px] overflow-y-auto rounded-lg border-2 border-gray-200 dark:border-gray-700">
                       <Table>
