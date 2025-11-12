@@ -205,6 +205,28 @@ router.get("/regional-stats", async (req, res) => {
   }
 });
 
+// Get day-wise breakdown for chlorine sensors
+router.get("/day-wise-breakdown", async (req, res) => {
+  try {
+    const { region } = req.query;
+    console.log(`Fetching day-wise breakdown for region: ${region || 'all'}`);
+    
+    const breakdown = await storage.getChlorineDayWiseBreakdown(region as string | undefined);
+    
+    res.json({
+      success: true,
+      data: breakdown,
+      region: region || 'all'
+    });
+  } catch (error) {
+    console.error("Error getting day-wise breakdown:", error);
+    res.status(500).json({ 
+      error: "Failed to get day-wise breakdown",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
 // Get detailed list of sensors by statistic type
 router.get("/details/:statisticType", async (req, res) => {
   try {

@@ -582,6 +582,15 @@ export class DatabaseStorage implements IStorage {
   }>> {
     return [];
   }
+
+  async getChlorineDayWiseBreakdown(regionName?: string): Promise<Array<{
+    days: number;
+    offline: number;
+    below_0_2: number;
+    above_0_5: number;
+  }>> {
+    return [];
+  }
   
   // Pressure Data operations
   async getAllPressureData(filter?: PressureDataFilter): Promise<PressureData[]> {

@@ -343,6 +343,12 @@ export interface IStorage {
     chlorineAboveOptimal: number;
     chlorineBelowOptimal: number;
   }>>;
+  getChlorineDayWiseBreakdown(regionName?: string): Promise<Array<{
+    days: number;
+    offline: number;
+    below_0_2: number;
+    above_0_5: number;
+  }>>;
 
   // Pressure Data operations
   getAllPressureData(filter?: PressureDataFilter): Promise<PressureData[]>;
@@ -3238,6 +3244,112 @@ export class PostgresStorage implements IStorage {
       return regionalStats;
     } catch (error) {
       console.error("Error calculating regional chlorine stats:", error);
+      return [];
+    }
+  }
+
+  async getChlorineDayWiseBreakdown(regionName?: string): Promise<Array<{
+    days: number;
+    offline: number;
+    below_0_2: number;
+    above_0_5: number;
+  }>> {
+    await this.initialized;
+    const db = await this.ensureInitialized();
+
+    try {
+      console.log(`Calculating day-wise breakdown for region: ${regionName || 'all'}`);
+
+      const regionFilter = regionName ? sql`AND cs.region = ${regionName}` : sql``;
+
+      const query = sql`
+        WITH 
+        -- Calculate offline days for each sensor
+        offline_sensors AS (
+          SELECT 
+            cs.scheme_id,
+            cs.village_name,
+            cs.esr_name,
+            CASE 
+              WHEN cs.chlorine_status = 'Offline' AND cs.last_seen IS NOT NULL 
+              THEN EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer
+              ELSE 0
+            END as offline_days
+          FROM communication_status cs
+          WHERE cs.chlorine_connected = 'Connected'
+            ${regionFilter}
+        ),
+        -- Calculate consecutive days below 0.2 and above 0.5 from chlorine_history
+        chlorine_consecutive AS (
+          SELECT 
+            scheme_id,
+            village_name,
+            esr_name,
+            SUM(CASE WHEN chlorine_value < 0.2 THEN 1 ELSE 0 END) as consecutive_below_0_2,
+            SUM(CASE WHEN chlorine_value > 0.5 THEN 1 ELSE 0 END) as consecutive_above_0_5
+          FROM (
+            SELECT 
+              ch.scheme_id,
+              ch.village_name,
+              ch.esr_name,
+              ch.chlorine_value,
+              ch.chlorine_date,
+              TO_DATE(ch.chlorine_date, 'DD-Mon-YY') as date_val,
+              ROW_NUMBER() OVER (PARTITION BY ch.scheme_id, ch.village_name, ch.esr_name ORDER BY TO_DATE(ch.chlorine_date, 'DD-Mon-YY') DESC) as rn
+            FROM chlorine_history ch
+            WHERE TO_DATE(ch.chlorine_date, 'DD-Mon-YY') >= CURRENT_DATE - INTERVAL '30 days'
+              AND TO_DATE(ch.chlorine_date, 'DD-Mon-YY') <= CURRENT_DATE
+              ${regionName ? sql`AND ch.region = ${regionName}` : sql``}
+          ) recent
+          WHERE rn <= 30
+          GROUP BY scheme_id, village_name, esr_name
+        ),
+        -- Combine all metrics
+        day_counts AS (
+          SELECT 
+            GREATEST(offline_days, 0) as days_count,
+            'offline' as metric_type
+          FROM offline_sensors
+          WHERE offline_days > 0 AND offline_days <= 30
+          
+          UNION ALL
+          
+          SELECT 
+            LEAST(consecutive_below_0_2, 30) as days_count,
+            'below_0_2' as metric_type
+          FROM chlorine_consecutive
+          WHERE consecutive_below_0_2 > 0
+          
+          UNION ALL
+          
+          SELECT 
+            LEAST(consecutive_above_0_5, 30) as days_count,
+            'above_0_5' as metric_type
+          FROM chlorine_consecutive
+          WHERE consecutive_above_0_5 > 0
+        )
+        -- Aggregate by day number
+        SELECT 
+          generate_series as days,
+          COALESCE(SUM(CASE WHEN metric_type = 'offline' THEN 1 ELSE 0 END), 0)::integer as offline,
+          COALESCE(SUM(CASE WHEN metric_type = 'below_0_2' THEN 1 ELSE 0 END), 0)::integer as below_0_2,
+          COALESCE(SUM(CASE WHEN metric_type = 'above_0_5' THEN 1 ELSE 0 END), 0)::integer as above_0_5
+        FROM generate_series(1, 30) 
+        LEFT JOIN day_counts ON day_counts.days_count = generate_series
+        GROUP BY generate_series
+        ORDER BY generate_series DESC
+      `;
+
+      const result = await db.execute(query);
+      
+      return (result.rows || []).map((row: any) => ({
+        days: Number(row.days),
+        offline: Number(row.offline) || 0,
+        below_0_2: Number(row.below_0_2) || 0,
+        above_0_5: Number(row.above_0_5) || 0,
+      }));
+    } catch (error) {
+      console.error("Error calculating day-wise breakdown:", error);
       return [];
     }
   }
