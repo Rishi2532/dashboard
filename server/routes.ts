@@ -51,6 +51,7 @@ import schemeAnalysisRoutes from "./routes/scheme-analysis-routes";
 import categoryDataRoutes from "./routes/category-data-routes";
 import nlpChatbotRoutes from "./routes/nlp-chatbot-routes";
 import smartReportsRoutes from "./routes/smart-reports-routes";
+import chatbotHelpdeskRoutes from "./routes/chatbot/helpdesk-routes";
 import { mqttService } from "./mqtt-service";
 
 const exec = promisify(cp.exec);
@@ -140,6 +141,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Mount helpdesk routes (protected)
   app.use("/api/helpdesk", requireAuth, helpdeskRoutes);
+
+  // Mount chatbot helpdesk routes (protected)
+  app.use("/api/chatbot/helpdesk", requireAuth, chatbotHelpdeskRoutes);
 
   // Mount scheme analysis routes
   app.use("/api/scheme-analysis", schemeAnalysisRoutes);

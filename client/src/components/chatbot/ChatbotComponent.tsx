@@ -93,6 +93,10 @@ import ESRCapacityWidget from "./widgets/ESRCapacityWidget";
 import ReliableWaterConsumptionWidget from "./widgets/ReliableWaterConsumptionWidget";
 // Import Suggestions Sidebar
 import ChatbotSuggestions from "./ChatbotSuggestions";
+// Import Helpdesk widgets
+import HelpdeskTicketWidget from "./widgets/HelpdeskTicketWidget";
+import HelpdeskTicketListWidget from "./widgets/HelpdeskTicketListWidget";
+import HelpdeskAnalyticsWidget from "./widgets/HelpdeskAnalyticsWidget";
 // Import OpenAI integration
 import {
   getOpenAICompletion,
@@ -105,6 +109,20 @@ import {
   fetchDataForParsing,
   type ParsedQuery,
 } from "@/services/nlp-service";
+// Import Helpdesk integration
+import {
+  detectHelpdeskIntent,
+  startTicketCreation,
+  processTicketMessage,
+  createTicket,
+  getUserTickets,
+  getTicketById,
+  getTicketAnalytics,
+  performTicketAction,
+  findSimilarTickets,
+  type Ticket,
+  type TicketAnalytics,
+} from "@/services/chatbot-helpdesk-service";
 // Import PDF generator
 import { generateProfessionalSchemePDF } from "@/lib/pdf-generator-professional";
 
@@ -168,6 +186,10 @@ interface ChatMessage {
   combinedPressureCounts?: any;
   // Chart widget data
   villageData?: any;
+  // Helpdesk data
+  ticket?: Ticket;
+  tickets?: Ticket[];
+  ticketAnalytics?: TicketAnalytics;
 }
 
 // Custom Chatbot Components for simplicity - avoiding JSX in widget functions
@@ -188,7 +210,259 @@ const CustomChatbot = ({
   const [loading, setLoading] = React.useState(false);
   const [selectedLanguage, setSelectedLanguage] = React.useState("en-IN");
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
+  const latestMessagesRef = React.useRef<ChatMessage[]>([]);
   const filterContext = useContext(FilterContext);
+
+  // Helpdesk conversation state - synced with backend session
+  const helpdeskState = React.useRef<{
+    active: boolean;
+    conversationId?: number;
+    collectedData?: any;
+    pendingStep?: string;
+  }>({
+    active: false,
+  });
+
+  // Keep latestMessagesRef in sync
+  React.useEffect(() => {
+    latestMessagesRef.current = messages;
+  }, [messages]);
+
+  // Helpdesk intent handler - processes help desk ticket queries
+  const handleHelpdeskIntent = async (
+    text: string,
+    recentMessages: ChatMessage[],
+    fromVoice: boolean = false
+  ): Promise<{
+    handled: boolean;
+    newMessages: ChatMessage[];
+  }> => {
+    const intent = detectHelpdeskIntent(text);
+
+    if (!intent.isHelpdeskQuery) {
+      return { handled: false, newMessages: [] };
+    }
+
+    const newMessages: ChatMessage[] = [];
+
+    try {
+      switch (intent.intent) {
+        case "create": {
+          // Start or continue ticket creation
+          if (!helpdeskState.current.active) {
+            // Start new ticket creation
+            const result = await startTicketCreation(text);
+            
+            if (result.success) {
+              helpdeskState.current.active = true;
+              helpdeskState.current.conversationId = result.conversationId;
+              helpdeskState.current.collectedData = result.extracted || {};
+              helpdeskState.current.pendingStep = result.nextStep;
+
+              let response = "🎫 I'll help you create a support ticket. ";
+              
+              if (result.autoCategorization && result.autoCategorization.confidence > 0.6) {
+                response += `\n\nI've analyzed your issue:\n` +
+                  `• **Category**: ${result.autoCategorization.category}\n` +
+                  `• **Issue**: ${result.autoCategorization.specific_issue}\n` +
+                  `• **Priority**: ${result.autoCategorization.priority}\n\n`;
+              }
+              
+              response += result.nextStep || "Please describe your issue in detail.";
+
+              newMessages.push({
+                type: "bot",
+                text: response,
+                autoSpeak: fromVoice,
+              });
+            } else {
+              newMessages.push({
+                type: "bot",
+                text: `❌ ${result.message}`,
+                autoSpeak: fromVoice,
+              });
+            }
+          } else {
+            // Continue existing ticket creation
+            const result = await processTicketMessage(text);
+            
+            helpdeskState.current.collectedData = result.collectedData;
+            helpdeskState.current.pendingStep = result.nextStep;
+
+            if (result.isComplete) {
+              // Ready to create ticket
+              const createResult = await createTicket();
+              
+              if (createResult.success && createResult.ticket) {
+                newMessages.push({
+                  type: "bot",
+                  text: `✅ Ticket created successfully!\n\nYour ticket ID is **${createResult.ticket.ticket_id}**\n\nEmail notifications have been sent to you and the regional vendor team.`,
+                  autoSpeak: fromVoice,
+                  widget: "helpdeskTicket",
+                  ticket: createResult.ticket,
+                });
+                
+                // Reset state
+                helpdeskState.current = { active: false };
+              } else {
+                newMessages.push({
+                  type: "bot",
+                  text: `❌ ${createResult.message || "Failed to create ticket"}`,
+                  autoSpeak: fromVoice,
+                });
+              }
+            } else {
+              // Continue collecting information
+              let response = "✍️ Got it! ";
+              
+              if (result.autoCategorization && result.autoCategorization.confidence > 0.6) {
+                response += `I've categorized this as **${result.autoCategorization.category}** - **${result.autoCategorization.specific_issue}**.\n\n`;
+              }
+              
+              response += result.nextStep;
+
+              newMessages.push({
+                type: "bot",
+                text: response,
+                autoSpeak: fromVoice,
+              });
+            }
+          }
+          break;
+        }
+
+        case "view": {
+          // Get user's tickets
+          const tickets = await getUserTickets({ limit: 10 });
+          
+          if (tickets.length > 0) {
+            newMessages.push({
+              type: "bot",
+              text: `📋 Here are your recent tickets:`,
+              widget: "helpdeskTicketList",
+              tickets,
+              autoSpeak: fromVoice,
+            });
+          } else {
+            newMessages.push({
+              type: "bot",
+              text: "You haven't created any tickets yet. Say 'create a ticket' to report an issue.",
+              autoSpeak: fromVoice,
+            });
+          }
+          break;
+        }
+
+        case "status": {
+          // Extract ticket ID from message
+          const ticketIdMatch = text.match(/HD-\d{6}/);
+          
+          if (ticketIdMatch) {
+            const ticketId = ticketIdMatch[0];
+            const ticket = await getTicketById(ticketId);
+            
+            if (ticket) {
+              newMessages.push({
+                type: "bot",
+                text: `Here's the status of your ticket **${ticketId}**:`,
+                widget: "helpdeskTicket",
+                ticket,
+                autoSpeak: fromVoice,
+              });
+            } else {
+              newMessages.push({
+                type: "bot",
+                text: `Ticket ${ticketId} not found or you don't have permission to view it.`,
+                autoSpeak: fromVoice,
+              });
+            }
+          } else {
+            newMessages.push({
+              type: "bot",
+              text: "Please provide a ticket ID (e.g., HD-000001) to check its status.",
+              autoSpeak: fromVoice,
+            });
+          }
+          break;
+        }
+
+        case "analytics": {
+          // Get ticket analytics
+          const analytics = await getTicketAnalytics();
+          
+          if (analytics) {
+            newMessages.push({
+              type: "bot",
+              text: `📊 Here's your helpdesk analytics:`,
+              widget: "helpdeskAnalytics",
+              ticketAnalytics: analytics,
+              autoSpeak: fromVoice,
+            });
+          } else {
+            newMessages.push({
+              type: "bot",
+              text: "Unable to retrieve analytics at the moment.",
+              autoSpeak: fromVoice,
+            });
+          }
+          break;
+        }
+
+        case "action": {
+          // Extract ticket ID and action
+          const ticketIdMatch = text.match(/HD-\d{6}/);
+          const isReopen = /reopen/i.test(text);
+          const isClose = /close/i.test(text);
+          
+          if (ticketIdMatch && (isReopen || isClose)) {
+            const ticketId = ticketIdMatch[0];
+            const action = isReopen ? "reopen" : "close";
+            
+            const result = await performTicketAction(ticketId, action);
+            
+            if (result.success) {
+              newMessages.push({
+                type: "bot",
+                text: `✅ ${result.message}`,
+                widget: result.ticket ? "helpdeskTicket" : undefined,
+                ticket: result.ticket,
+                autoSpeak: fromVoice,
+              });
+            } else {
+              newMessages.push({
+                type: "bot",
+                text: `❌ ${result.message}`,
+                autoSpeak: fromVoice,
+              });
+            }
+          } else {
+            newMessages.push({
+              type: "bot",
+              text: "Please specify a ticket ID and action (e.g., 'reopen ticket HD-000001').",
+              autoSpeak: fromVoice,
+            });
+          }
+          break;
+        }
+
+        default: {
+          return { handled: false, newMessages: [] };
+        }
+      }
+
+      return { handled: true, newMessages };
+    } catch (error) {
+      console.error("Helpdesk handler error:", error);
+      return {
+        handled: true,
+        newMessages: [{
+          type: "bot",
+          text: "Sorry, I encountered an error processing your helpdesk request. Please try again.",
+          autoSpeak: fromVoice,
+        }],
+      };
+    }
+  };
 
   // Handle external input from suggestions
   React.useEffect(() => {
@@ -1214,6 +1488,14 @@ const CustomChatbot = ({
     // Using setTimeout to simulate processing time
     setTimeout(async () => {
       try {
+        // PRIORITY -5: HELPDESK intent check (highest priority)
+        const helpdeskResult = await handleHelpdeskIntent(text, latestMessagesRef.current, fromVoice);
+        if (helpdeskResult.handled) {
+          setMessages((prev) => [...prev, ...helpdeskResult.newMessages]);
+          setLoading(false);
+          return; // Early exit - don't process other handlers
+        }
+
         let response = "";
         let filters: {
           region?: string;
@@ -13315,6 +13597,67 @@ const CustomChatbot = ({
                       selectedScheme={msg.selectedScheme || "all"}
                       selectedVillage={msg.selectedVillage || "all"}
                     />
+                  </div>
+                )}
+
+                {/* Render Helpdesk Ticket Widget */}
+                {msg.widget === "helpdeskTicket" && msg.ticket && (
+                  <div className="mt-3">
+                    <HelpdeskTicketWidget
+                      ticket={msg.ticket}
+                      onAction={async (action, ticketId) => {
+                        const result = await performTicketAction(ticketId, action as "reopen" | "close");
+                        if (result.success) {
+                          setMessages((prev) => [
+                            ...prev,
+                            {
+                              type: "bot",
+                              text: `✅ ${result.message}`,
+                              widget: result.ticket ? "helpdeskTicket" : undefined,
+                              ticket: result.ticket,
+                            },
+                          ]);
+                        } else {
+                          setMessages((prev) => [
+                            ...prev,
+                            {
+                              type: "bot",
+                              text: `❌ ${result.message}`,
+                            },
+                          ]);
+                        }
+                      }}
+                    />
+                  </div>
+                )}
+
+                {/* Render Helpdesk Ticket List Widget */}
+                {msg.widget === "helpdeskTicketList" && msg.tickets && (
+                  <div className="mt-3">
+                    <HelpdeskTicketListWidget
+                      tickets={msg.tickets}
+                      onTicketClick={async (ticketId) => {
+                        const ticket = await getTicketById(ticketId);
+                        if (ticket) {
+                          setMessages((prev) => [
+                            ...prev,
+                            {
+                              type: "bot",
+                              text: `Here's the details for ticket **${ticketId}**:`,
+                              widget: "helpdeskTicket",
+                              ticket,
+                            },
+                          ]);
+                        }
+                      }}
+                    />
+                  </div>
+                )}
+
+                {/* Render Helpdesk Analytics Widget */}
+                {msg.widget === "helpdeskAnalytics" && msg.ticketAnalytics && (
+                  <div className="mt-3">
+                    <HelpdeskAnalyticsWidget analytics={msg.ticketAnalytics} />
                   </div>
                 )}
 
