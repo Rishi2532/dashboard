@@ -9,6 +9,18 @@ import { helpdeskTickets, vendors, users } from "@shared/schema";
 import { eq, desc, and, like, gte, lte, sql } from "drizzle-orm";
 import { sendTicketCreatedEmail, sendVendorNotificationEmail } from "./email-service";
 
+// Conversation steps enum
+export enum ConversationStep {
+  SELECT_REGION = "SELECT_REGION",
+  SELECT_CATEGORY = "SELECT_CATEGORY",
+  SELECT_SPECIFIC_ISSUE = "SELECT_SPECIFIC_ISSUE",
+  SELECT_LOCATION_LEVEL = "SELECT_LOCATION_LEVEL",
+  ENTER_LOCATION_NAME = "ENTER_LOCATION_NAME",
+  ENTER_DESCRIPTION = "ENTER_DESCRIPTION",
+  ATTACH_IMAGES = "ATTACH_IMAGES",
+  CONFIRM_TICKET = "CONFIRM_TICKET"
+}
+
 // Helpdesk categories with their specific issues
 export const HELPDESK_CATEGORIES = {
   "Data Issues": [
@@ -58,15 +70,14 @@ export const LOCATION_LEVELS = [
   "ESR"
 ];
 
-// Regions
+// Regions (6 regions as specified)
 export const REGIONS = [
   "Amravati",
-  "Nashik",
-  "Chhatrapati Sambhajinagar",
   "Nagpur",
+  "Nashik",
   "Pune",
   "Konkan",
-  "Aurangabad"
+  "Chhatrapati Sambhajinagar"
 ];
 
 // Priority levels
@@ -77,7 +88,7 @@ export const PRIORITY_LEVELS = ["Low", "Medium", "High"];
  */
 export interface TicketConversationState {
   userId: number;
-  step: number;
+  currentStep: ConversationStep;
   collectedData: {
     title?: string;
     category?: string;
@@ -98,12 +109,36 @@ export interface TicketConversationState {
     contact_name?: string;
     contact_phone?: string;
     contact_email?: string;
+    vendor_emails?: string[]; // Auto-selected vendor emails based on region
   };
+  pendingUploads?: Array<{
+    path: string;
+    filename: string;
+  }>;
   createdAt: Date;
 }
 
 // In-memory storage for conversation states (in production, use Redis or database)
 const conversationStates = new Map<number, TicketConversationState>();
+
+/**
+ * Get vendor emails for a region
+ */
+export async function getVendorEmailsByRegion(region: string): Promise<string[]> {
+  try {
+    const db = await getDB();
+    const regionVendors = await db.select()
+      .from(vendors)
+      .where(eq(vendors.region, region));
+    
+    return regionVendors
+      .filter((v: any) => v.email)
+      .map((v: any) => v.email as string);
+  } catch (error) {
+    console.error("Error fetching vendor emails:", error);
+    return [];
+  }
+}
 
 /**
  * Auto-categorize issue based on description using OpenAI
@@ -327,7 +362,8 @@ export async function generateTicketId(): Promise<string> {
  */
 export async function createTicketFromChatbot(
   ticketData: TicketConversationState["collectedData"],
-  userId: number
+  userId: number,
+  pendingUploads: Array<{ path: string; filename: string }> = []
 ): Promise<{
   success: boolean;
   ticket?: any;
@@ -335,7 +371,7 @@ export async function createTicketFromChatbot(
 }> {
   try {
     // Validate required fields
-    const required = ["title", "category", "specific_issue", "description", "level", "region", "contact_name", "contact_email"];
+    const required = ["title", "category", "specific_issue", "description", "level", "region"];
     const missing = required.filter(field => !ticketData[field as keyof typeof ticketData]);
     
     if (missing.length > 0) {
@@ -345,7 +381,7 @@ export async function createTicketFromChatbot(
       };
     }
 
-    // Get user details for contact info if not provided
+    // Get user details for contact info (auto-populate)
     const db = await getDB();
     const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
     
@@ -359,7 +395,7 @@ export async function createTicketFromChatbot(
     // Generate ticket ID
     const ticketId = await generateTicketId();
     
-    // Prepare ticket data
+    // Auto-populate contact info from logged-in user
     const finalTicketData = {
       ticket_id: ticketId,
       title: ticketData.title!,
@@ -378,9 +414,9 @@ export async function createTicketFromChatbot(
       esr_name: ticketData.esr_name || null,
       priority: ticketData.priority || "Medium",
       dashboard_url: ticketData.dashboard_url || null,
-      contact_name: ticketData.contact_name || user.name || user.username,
-      contact_phone: ticketData.contact_phone || user.phone || null,
-      contact_email: ticketData.contact_email || user.email || "",
+      contact_name: user.name || user.username,
+      contact_phone: user.phone || null,
+      contact_email: user.email || "",
       created_by: userId,
       attachment_path: null,
       attachment_filename: null,
@@ -392,6 +428,21 @@ export async function createTicketFromChatbot(
     const [newTicket] = await db.insert(helpdeskTickets)
       .values(finalTicketData)
       .returning();
+
+    // Handle file attachments if any
+    if (pendingUploads && pendingUploads.length > 0) {
+      const { helpdeskAttachments } = await import("@shared/schema");
+      for (const upload of pendingUploads) {
+        await db.insert(helpdeskAttachments).values({
+          ticket_id: newTicket.id,
+          file_path: upload.path,
+          file_name: upload.filename,
+          file_size: null,
+          mime_type: null,
+          uploaded_at: new Date()
+        });
+      }
+    }
 
     // Send email notifications
     try {
@@ -463,11 +514,224 @@ export function updateConversationState(userId: number, state: Partial<TicketCon
   } else {
     conversationStates.set(userId, {
       userId,
-      step: 0,
+      currentStep: ConversationStep.SELECT_REGION,
       collectedData: {},
       createdAt: new Date(),
       ...state
     });
+  }
+}
+
+/**
+ * Advance conversation to next step based on user input
+ */
+export async function advanceConversation(
+  userId: number,
+  userInput: string,
+  inputType: 'selection' | 'text' = 'selection'
+): Promise<{
+  success: boolean;
+  message: string;
+  currentStep: ConversationStep;
+  nextStep?: ConversationStep;
+  options?: any;
+  collectedData?: any;
+  error?: string;
+}> {
+  const state = getConversationState(userId);
+  
+  if (!state) {
+    return {
+      success: false,
+      message: "No active conversation. Please start a new ticket.",
+      currentStep: ConversationStep.SELECT_REGION,
+      error: "No active conversation"
+    };
+  }
+
+  const updatedData = { ...state.collectedData };
+  let nextStep = state.currentStep;
+  let message = "";
+  let options: any = null;
+
+  try {
+    switch (state.currentStep) {
+      case ConversationStep.SELECT_REGION:
+        if (!REGIONS.includes(userInput)) {
+          return {
+            success: false,
+            message: "Invalid region. Please select from the provided options.",
+            currentStep: state.currentStep,
+            options: { regions: REGIONS },
+            error: "Invalid region"
+          };
+        }
+        updatedData.region = userInput;
+        // Auto-fetch vendor emails
+        updatedData.vendor_emails = await getVendorEmailsByRegion(userInput);
+        nextStep = ConversationStep.SELECT_CATEGORY;
+        message = `✅ Region selected: ${userInput}\n\nNow, please select the issue category:`;
+        options = { categories: Object.keys(HELPDESK_CATEGORIES) };
+        break;
+
+      case ConversationStep.SELECT_CATEGORY:
+        if (!Object.keys(HELPDESK_CATEGORIES).includes(userInput)) {
+          return {
+            success: false,
+            message: "Invalid category. Please select from the provided options.",
+            currentStep: state.currentStep,
+            options: { categories: Object.keys(HELPDESK_CATEGORIES) },
+            error: "Invalid category"
+          };
+        }
+        updatedData.category = userInput;
+        nextStep = ConversationStep.SELECT_SPECIFIC_ISSUE;
+        message = `✅ Category selected: ${userInput}\n\nPlease select the specific issue:`;
+        options = { issues: HELPDESK_CATEGORIES[userInput as keyof typeof HELPDESK_CATEGORIES] };
+        break;
+
+      case ConversationStep.SELECT_SPECIFIC_ISSUE:
+        const categoryIssues = HELPDESK_CATEGORIES[updatedData.category as keyof typeof HELPDESK_CATEGORIES] || [];
+        if (!categoryIssues.includes(userInput)) {
+          return {
+            success: false,
+            message: "Invalid issue. Please select from the provided options.",
+            currentStep: state.currentStep,
+            options: { issues: categoryIssues },
+            error: "Invalid issue"
+          };
+        }
+        updatedData.specific_issue = userInput;
+        updatedData.title = `${updatedData.category} - ${userInput}`;
+        nextStep = ConversationStep.SELECT_LOCATION_LEVEL;
+        message = `✅ Issue selected: ${userInput}\n\nPlease select the location level:`;
+        options = { levels: LOCATION_LEVELS };
+        break;
+
+      case ConversationStep.SELECT_LOCATION_LEVEL:
+        if (!LOCATION_LEVELS.includes(userInput)) {
+          return {
+            success: false,
+            message: "Invalid location level. Please select from the provided options.",
+            currentStep: state.currentStep,
+            options: { levels: LOCATION_LEVELS },
+            error: "Invalid level"
+          };
+        }
+        updatedData.level = userInput;
+        nextStep = ConversationStep.ENTER_LOCATION_NAME;
+        // Determine what to ask based on level
+        const levelPrompts: Record<string, string> = {
+          "Region": "region name",
+          "Circle": "circle name",
+          "Division": "division name",
+          "Subdivision": "subdivision name",
+          "Block": "block name",
+          "Scheme": "scheme name",
+          "Village": "village name",
+          "ESR": "ESR name"
+        };
+        message = `✅ Location level selected: ${userInput}\n\nPlease enter the ${levelPrompts[userInput]}:`;
+        options = { inputType: "text", placeholder: `Enter ${levelPrompts[userInput]}` };
+        break;
+
+      case ConversationStep.ENTER_LOCATION_NAME:
+        if (!userInput || userInput.trim().length < 2) {
+          return {
+            success: false,
+            message: "Please enter a valid location name (at least 2 characters).",
+            currentStep: state.currentStep,
+            error: "Invalid location name"
+          };
+        }
+        // Store location name based on level
+        const level = updatedData.level;
+        if (level === "Scheme") {
+          updatedData.scheme_name = userInput.trim();
+        } else if (level === "Village") {
+          updatedData.village_name = userInput.trim();
+        } else if (level === "ESR") {
+          updatedData.esr_name = userInput.trim();
+        } else if (level === "Circle") {
+          updatedData.circle = userInput.trim();
+        } else if (level === "Division") {
+          updatedData.division = userInput.trim();
+        } else if (level === "Subdivision") {
+          updatedData.subdivision = userInput.trim();
+        } else if (level === "Block") {
+          updatedData.block = userInput.trim();
+        }
+        nextStep = ConversationStep.ENTER_DESCRIPTION;
+        message = `✅ Location: ${userInput}\n\nPlease describe the issue in detail:`;
+        options = { inputType: "text", placeholder: "Describe your issue in detail..." };
+        break;
+
+      case ConversationStep.ENTER_DESCRIPTION:
+        if (!userInput || userInput.trim().length < 10) {
+          return {
+            success: false,
+            message: "Please provide a detailed description (at least 10 characters).",
+            currentStep: state.currentStep,
+            error: "Description too short"
+          };
+        }
+        updatedData.description = userInput.trim();
+        // Auto-categorize priority based on description if needed
+        try {
+          const autoCat = await autoCategorizeIssue(userInput);
+          if (autoCat.confidence > 0.6) {
+            updatedData.priority = autoCat.priority;
+          }
+        } catch (e) {
+          updatedData.priority = "Medium";
+        }
+        nextStep = ConversationStep.ATTACH_IMAGES;
+        message = `✅ Description recorded.\n\nWould you like to attach images or screenshots? (Optional)`;
+        options = { 
+          allowUpload: true, 
+          skipOption: true,
+          uploadMessage: "You can upload up to 5 images (JPEG, PNG, GIF, PDF, max 10MB each)"
+        };
+        break;
+
+      case ConversationStep.ATTACH_IMAGES:
+        // This step is handled separately through upload endpoint
+        // User can either skip or confirm after uploading
+        nextStep = ConversationStep.CONFIRM_TICKET;
+        message = "📋 Let's review your ticket before submitting:";
+        options = { showSummary: true, actions: ["Submit", "Cancel"] };
+        break;
+
+      default:
+        return {
+          success: false,
+          message: "Unknown step in conversation.",
+          currentStep: state.currentStep,
+          error: "Unknown step"
+        };
+    }
+
+    // Update state with new data and step
+    updateConversationState(userId, {
+      currentStep: nextStep,
+      collectedData: updatedData
+    });
+
+    return {
+      success: true,
+      message,
+      currentStep: nextStep,
+      options,
+      collectedData: updatedData
+    };
+  } catch (error) {
+    console.error("Error advancing conversation:", error);
+    return {
+      success: false,
+      message: "An error occurred processing your input.",
+      currentStep: state.currentStep,
+      error: error instanceof Error ? error.message : "Unknown error"
+    };
   }
 }
 

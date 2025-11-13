@@ -4,6 +4,9 @@
  */
 
 import express from "express";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
 import {
   autoCategorizeIssue,
   extractTicketEntities,
@@ -16,6 +19,8 @@ import {
   findSimilarTickets,
   getTicketAnalytics,
   performTicketAction,
+  advanceConversation,
+  ConversationStep,
   HELPDESK_CATEGORIES,
   REGIONS,
   LOCATION_LEVELS,
@@ -25,52 +30,61 @@ import { z } from "zod";
 
 const router = express.Router();
 
-// POST /api/chatbot/helpdesk/start-ticket - Start voice ticket creation
+// Configure multer for chatbot image uploads (same as standalone helpdesk)
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => {
+      const uploadDir = "./uploads/helpdesk";
+      if (!fs.existsSync(uploadDir)) {
+        fs.mkdirSync(uploadDir, { recursive: true });
+      }
+      cb(null, uploadDir);
+    },
+    filename: (req, file, cb) => {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      cb(null, 'chatbot-' + uniqueSuffix + path.extname(file.originalname));
+    }
+  }),
+  limits: { 
+    fileSize: 10 * 1024 * 1024, // 10MB per file
+    files: 5 // Maximum 5 files per ticket
+  },
+  fileFilter: (req, file, cb) => {
+    // Allow images and PDFs
+    const allowedTypes = /jpeg|jpg|png|gif|pdf/;
+    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+    const mimetype = allowedTypes.test(file.mimetype);
+    
+    if (mimetype && extname) {
+      return cb(null, true);
+    } else {
+      cb(new Error('Only images (JPEG, JPG, PNG, GIF) and PDF files are allowed!'));
+    }
+  }
+});
+
+// POST /api/chatbot/helpdesk/start-ticket - Start conversational ticket creation
 router.post("/start-ticket", async (req, res) => {
   try {
     if (!req.session?.userId) {
       return res.status(401).json({ success: false, message: "Unauthorized" });
     }
 
-    const { initialMessage } = req.body;
-
-    // Initialize conversation state
+    // Initialize conversation state with step-by-step flow
     updateConversationState(req.session.userId, {
-      step: 1,
+      currentStep: ConversationStep.SELECT_REGION,
       collectedData: {},
+      pendingUploads: [],
       createdAt: new Date()
     });
 
-    // Try to extract entities from initial message
-    let extracted = {};
-    if (initialMessage) {
-      const extraction = await extractTicketEntities(initialMessage, {});
-      extracted = extraction.extracted;
-    }
-
-    // Auto-categorize if description is provided
-    let autoCategorization = null;
-    if (extracted && 'description' in extracted && extracted.description) {
-      autoCategorization = await autoCategorizeIssue(extracted.description as string);
-    }
-
-    // Update state with extracted data
-    if (Object.keys(extracted).length > 0) {
-      const state = getConversationState(req.session.userId);
-      if (state) {
-        updateConversationState(req.session.userId, {
-          collectedData: { ...state.collectedData, ...extracted }
-        });
-      }
-    }
-
     res.json({
       success: true,
-      message: "Ticket creation started. I'll help you create a support ticket step by step.",
-      conversationId: req.session.userId,
-      extracted,
-      autoCategorization,
-      nextStep: "Please describe the issue you're experiencing in detail."
+      message: "🎫 I'll help you create a support ticket. Let's start with selecting the region.",
+      currentStep: ConversationStep.SELECT_REGION,
+      options: {
+        regions: REGIONS
+      }
     });
   } catch (error) {
     console.error("Start ticket error:", error);
@@ -88,79 +102,77 @@ router.post("/process-message", async (req, res) => {
       return res.status(401).json({ success: false, message: "Unauthorized" });
     }
 
-    const { message } = req.body;
+    const { message, inputType = 'selection' } = req.body;
     
     if (!message || typeof message !== 'string') {
       return res.status(400).json({ success: false, message: "Message is required" });
     }
 
-    // Get conversation state
-    const state = getConversationState(req.session.userId);
-    
-    if (!state) {
-      return res.status(400).json({ 
-        success: false, 
-        message: "No active ticket creation session. Please start a new ticket." 
-      });
-    }
+    // Use the conversation advancement logic
+    const result = await advanceConversation(
+      req.session.userId,
+      message.trim(),
+      inputType
+    );
 
-    // Extract entities from message
-    const extraction = await extractTicketEntities(message, state.collectedData);
-    
-    // Merge extracted data
-    const updatedData = { ...state.collectedData, ...extraction.extracted };
-    updateConversationState(req.session.userId, {
-      collectedData: updatedData
-    });
-
-    // Auto-categorize if we have description but no category yet
-    let autoCategorization = null;
-    if (updatedData.description && !updatedData.category) {
-      autoCategorization = await autoCategorizeIssue(updatedData.description);
-      
-      // Apply auto-categorization if confidence is high
-      if (autoCategorization.confidence > 0.6) {
-        updatedData.category = autoCategorization.category;
-        updatedData.specific_issue = autoCategorization.specific_issue;
-        updatedData.priority = autoCategorization.priority;
-        
-        updateConversationState(req.session.userId, {
-          collectedData: updatedData
-        });
-      }
-    }
-
-    // Determine what's missing
-    const required = ["title", "category", "specific_issue", "description", "level", "region", "contact_name", "contact_email"];
-    const missing = required.filter(field => !updatedData[field as keyof typeof updatedData]);
-
-    // Check level-specific requirements
-    const level = updatedData.level;
-    if (level && ["Scheme", "Village", "ESR"].includes(level)) {
-      if (!updatedData.scheme_id) missing.push("scheme_id");
-      if (!updatedData.scheme_name) missing.push("scheme_name");
-    }
-    if (level && ["Village", "ESR"].includes(level)) {
-      if (!updatedData.village_name) missing.push("village_name");
-    }
-    if (level === "ESR") {
-      if (!updatedData.esr_name) missing.push("esr_name");
-    }
-
-    res.json({
-      success: true,
-      collectedData: updatedData,
-      extracted: extraction.extracted,
-      autoCategorization,
-      missing,
-      isComplete: missing.length === 0,
-      nextStep: missing.length > 0 ? `Please provide: ${missing[0]}` : "All information collected. Ready to create ticket."
-    });
+    res.json(result);
   } catch (error) {
     console.error("Process message error:", error);
     res.status(500).json({ 
       success: false, 
-      message: error instanceof Error ? error.message : "Failed to process message" 
+      message: error instanceof Error ? error.message : "Failed to process message",
+      currentStep: ConversationStep.SELECT_REGION
+    });
+  }
+});
+
+// POST /api/chatbot/helpdesk/upload - Upload images during ticket creation
+router.post("/upload", upload.array('attachments', 5), async (req, res) => {
+  try {
+    if (!req.session?.userId) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
+    const state = getConversationState(req.session.userId);
+    if (!state) {
+      return res.status(400).json({ 
+        success: false, 
+        message: "No active ticket creation session" 
+      });
+    }
+
+    // Get uploaded files
+    const files = req.files as Express.Multer.File[];
+    if (!files || files.length === 0) {
+      return res.status(400).json({ 
+        success: false, 
+        message: "No files uploaded" 
+      });
+    }
+
+    // Store file metadata in pending uploads
+    const uploads = files.map(file => ({
+      path: file.path,
+      filename: file.originalname
+    }));
+
+    // Update conversation state with uploads
+    updateConversationState(req.session.userId, {
+      pendingUploads: [...(state.pendingUploads || []), ...uploads]
+    });
+
+    res.json({
+      success: true,
+      message: `${files.length} file(s) uploaded successfully`,
+      uploadCount: files.length,
+      totalUploads: (state.pendingUploads || []).length + files.length,
+      files: uploads.map(u => u.filename)
+    });
+  } catch (error) {
+    console.error("Upload error:", error);
+    res.status(500).json({ 
+      success: false, 
+      message: error instanceof Error ? error.message : "Failed to upload files" 
     });
   }
 });
@@ -172,23 +184,24 @@ router.post("/create-ticket", async (req, res) => {
       return res.status(401).json({ success: false, message: "Unauthorized" });
     }
 
-    const { ticketData } = req.body;
-    
-    // Get conversation state or use provided data
-    let dataToUse = ticketData;
-    if (!dataToUse) {
-      const state = getConversationState(req.session.userId);
-      if (!state) {
-        return res.status(400).json({ 
-          success: false, 
-          message: "No ticket data provided and no active session found" 
-        });
-      }
-      dataToUse = state.collectedData;
+    // Get conversation state with all collected data
+    const state = getConversationState(req.session.userId);
+    if (!state) {
+      return res.status(400).json({ 
+        success: false, 
+        message: "No active ticket creation session" 
+      });
     }
 
-    // Create ticket
-    const result = await createTicketFromChatbot(dataToUse, req.session.userId);
+    // Auto-populate contact info from user if not provided
+    // This will be done in createTicketFromChatbot function
+
+    // Create ticket with uploaded attachments
+    const result = await createTicketFromChatbot(
+      state.collectedData, 
+      req.session.userId,
+      state.pendingUploads || []
+    );
     
     if (result.success) {
       // Clear conversation state

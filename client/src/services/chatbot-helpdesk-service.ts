@@ -30,16 +30,9 @@ export interface TicketConversationData {
 export interface ProcessMessageResponse {
   success: boolean;
   collectedData: TicketConversationData;
-  extracted: Partial<TicketConversationData>;
-  autoCategorization?: {
-    category: string;
-    specific_issue: string;
-    priority: string;
-    confidence: number;
-  };
-  missing: string[];
-  isComplete: boolean;
-  nextStep: string;
+  currentStep: string;
+  options?: any[];
+  message?: string;
 }
 
 export interface CreateTicketResponse {
@@ -121,11 +114,11 @@ export async function startTicketCreation(initialMessage?: string): Promise<{
 /**
  * Process a user message during ticket creation
  */
-export async function processTicketMessage(message: string): Promise<ProcessMessageResponse> {
+export async function processTicketMessage(message: string, inputType: 'selection' | 'text' = 'text'): Promise<ProcessMessageResponse> {
   try {
     const response = await apiRequest("/api/chatbot/helpdesk/process-message", {
       method: "POST",
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, inputType }),
       headers: {
         "Content-Type": "application/json",
       },
@@ -135,6 +128,41 @@ export async function processTicketMessage(message: string): Promise<ProcessMess
   } catch (error) {
     console.error("Process ticket message error:", error);
     throw error;
+  }
+}
+
+/**
+ * Upload files for a helpdesk ticket
+ */
+export async function uploadHelpdeskFiles(files: File[]): Promise<{
+  success: boolean;
+  fileNames?: string[];
+  message?: string;
+}> {
+  try {
+    const formData = new FormData();
+    files.forEach((file) => {
+      formData.append('attachments', file); // Must match backend multer field name
+    });
+
+    const response = await fetch("/api/chatbot/helpdesk/upload", {
+      method: "POST",
+      body: formData,
+      credentials: "include",
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({ error: "Upload failed" }));
+      throw new Error(errorData.error || "Failed to upload files");
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("Upload files error:", error);
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to upload files",
+    };
   }
 }
 

@@ -120,6 +120,7 @@ import {
   getTicketAnalytics,
   performTicketAction,
   findSimilarTickets,
+  uploadHelpdeskFiles,
   type Ticket,
   type TicketAnalytics,
 } from "@/services/chatbot-helpdesk-service";
@@ -190,6 +191,10 @@ interface ChatMessage {
   ticket?: Ticket;
   tickets?: Ticket[];
   ticketAnalytics?: TicketAnalytics;
+  // Helpdesk interactive state
+  helpdeskStep?: string;
+  helpdeskOptions?: any[];
+  helpdeskCollectedData?: any;
 }
 
 // Custom Chatbot Components for simplicity - avoiding JSX in widget functions
@@ -216,9 +221,9 @@ const CustomChatbot = ({
   // Helpdesk conversation state - synced with backend session
   const helpdeskState = React.useRef<{
     active: boolean;
-    conversationId?: number;
+    currentStep?: string;
     collectedData?: any;
-    pendingStep?: string;
+    uploadedFiles?: string[];
   }>({
     active: false,
   });
@@ -239,94 +244,93 @@ const CustomChatbot = ({
   }> => {
     const intent = detectHelpdeskIntent(text);
 
-    if (!intent.isHelpdeskQuery) {
+    if (!intent.isHelpdeskQuery && !helpdeskState.current.active) {
       return { handled: false, newMessages: [] };
     }
 
     const newMessages: ChatMessage[] = [];
 
     try {
+      // Handle ongoing ticket creation
+      if (helpdeskState.current.active && intent.intent !== "view" && intent.intent !== "status" && intent.intent !== "analytics" && intent.intent !== "action") {
+        // User is in an active ticket creation flow
+        const inputType = helpdeskState.current.currentStep?.includes("SELECT") ? "selection" : "text";
+        const result = await processTicketMessage(text, inputType);
+        
+        helpdeskState.current.collectedData = result.collectedData;
+        helpdeskState.current.currentStep = result.currentStep;
+
+        // Handle different steps
+        if (result.currentStep === "CONFIRM_TICKET") {
+          // Show confirmation summary
+          newMessages.push({
+            type: "bot",
+            text: result.message || "📋 Please review your ticket details below:",
+            helpdeskStep: "CONFIRM_TICKET",
+            helpdeskCollectedData: result.collectedData,
+            autoSpeak: fromVoice,
+          });
+        } else if (result.currentStep && result.options) {
+          // Show interactive options
+          newMessages.push({
+            type: "bot",
+            text: result.message || "Please select from the options below:",
+            helpdeskStep: result.currentStep,
+            helpdeskOptions: result.options,
+            helpdeskCollectedData: result.collectedData,
+            autoSpeak: fromVoice,
+          });
+        } else {
+          // Simple text response
+          newMessages.push({
+            type: "bot",
+            text: result.message || "Please provide more information.",
+            helpdeskStep: result.currentStep,
+            helpdeskCollectedData: result.collectedData,
+            autoSpeak: fromVoice,
+          });
+        }
+
+        return { handled: true, newMessages };
+      }
+
+      // Handle intent-based actions (start new ticket, view, etc.)
       switch (intent.intent) {
         case "create": {
-          // Start or continue ticket creation
-          if (!helpdeskState.current.active) {
-            // Start new ticket creation
-            const result = await startTicketCreation(text);
-            
-            if (result.success) {
-              helpdeskState.current.active = true;
-              helpdeskState.current.conversationId = result.conversationId;
-              helpdeskState.current.collectedData = result.extracted || {};
-              helpdeskState.current.pendingStep = result.nextStep;
+          // Start new ticket creation
+          const result = await startTicketCreation(text);
+          
+          if (result.success) {
+            helpdeskState.current.active = true;
+            helpdeskState.current.conversationId = result.conversationId;
+            helpdeskState.current.collectedData = result.extracted || {};
+            helpdeskState.current.currentStep = result.nextStep;
 
-              let response = "🎫 I'll help you create a support ticket. ";
-              
-              if (result.autoCategorization && result.autoCategorization.confidence > 0.6) {
-                response += `\n\nI've analyzed your issue:\n` +
-                  `• **Category**: ${result.autoCategorization.category}\n` +
-                  `• **Issue**: ${result.autoCategorization.specific_issue}\n` +
-                  `• **Priority**: ${result.autoCategorization.priority}\n\n`;
-              }
-              
-              response += result.nextStep || "Please describe your issue in detail.";
-
+            // Check if we have options to display
+            if (result.nextStep && result.options) {
               newMessages.push({
                 type: "bot",
-                text: response,
+                text: result.message || "🎫 I'll help you create a support ticket.",
+                helpdeskStep: result.nextStep,
+                helpdeskOptions: result.options,
+                helpdeskCollectedData: result.extracted || {},
                 autoSpeak: fromVoice,
               });
             } else {
               newMessages.push({
                 type: "bot",
-                text: `❌ ${result.message}`,
+                text: result.message || "🎫 I'll help you create a support ticket. Please describe your issue in detail.",
+                helpdeskStep: result.nextStep,
+                helpdeskCollectedData: result.extracted || {},
                 autoSpeak: fromVoice,
               });
             }
           } else {
-            // Continue existing ticket creation
-            const result = await processTicketMessage(text);
-            
-            helpdeskState.current.collectedData = result.collectedData;
-            helpdeskState.current.pendingStep = result.nextStep;
-
-            if (result.isComplete) {
-              // Ready to create ticket
-              const createResult = await createTicket();
-              
-              if (createResult.success && createResult.ticket) {
-                newMessages.push({
-                  type: "bot",
-                  text: `✅ Ticket created successfully!\n\nYour ticket ID is **${createResult.ticket.ticket_id}**\n\nEmail notifications have been sent to you and the regional vendor team.`,
-                  autoSpeak: fromVoice,
-                  widget: "helpdeskTicket",
-                  ticket: createResult.ticket,
-                });
-                
-                // Reset state
-                helpdeskState.current = { active: false };
-              } else {
-                newMessages.push({
-                  type: "bot",
-                  text: `❌ ${createResult.message || "Failed to create ticket"}`,
-                  autoSpeak: fromVoice,
-                });
-              }
-            } else {
-              // Continue collecting information
-              let response = "✍️ Got it! ";
-              
-              if (result.autoCategorization && result.autoCategorization.confidence > 0.6) {
-                response += `I've categorized this as **${result.autoCategorization.category}** - **${result.autoCategorization.specific_issue}**.\n\n`;
-              }
-              
-              response += result.nextStep;
-
-              newMessages.push({
-                type: "bot",
-                text: response,
-                autoSpeak: fromVoice,
-              });
-            }
+            newMessages.push({
+              type: "bot",
+              text: `❌ ${result.message}`,
+              autoSpeak: fromVoice,
+            });
           }
           break;
         }
@@ -13658,6 +13662,412 @@ const CustomChatbot = ({
                 {msg.widget === "helpdeskAnalytics" && msg.ticketAnalytics && (
                   <div className="mt-3">
                     <HelpdeskAnalyticsWidget analytics={msg.ticketAnalytics} />
+                  </div>
+                )}
+
+                {/* Render Interactive Helpdesk Steps */}
+                {msg.helpdeskStep === "SELECT_REGION" && msg.helpdeskOptions && (
+                  <div className="mt-3 p-3 bg-blue-50 rounded-lg border border-blue-200" data-testid="helpdesk-select-region">
+                    <p className="text-sm font-semibold mb-2 text-gray-700">Select Region:</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {msg.helpdeskOptions.map((region: string) => (
+                        <Button
+                          key={region}
+                          size="sm"
+                          variant="outline"
+                          className="text-xs bg-white hover:bg-blue-100"
+                          data-testid={`region-button-${region.toLowerCase().replace(/\s+/g, '-')}`}
+                          onClick={async () => {
+                            setMessages((prev) => [...prev, { type: "user", text: region }]);
+                            const result = await processTicketMessage(region, 'selection');
+                            helpdeskState.current.collectedData = result.collectedData;
+                            helpdeskState.current.currentStep = result.currentStep;
+                            
+                            if (result.currentStep === "CONFIRM_TICKET") {
+                              setMessages((prev) => [...prev, {
+                                type: "bot",
+                                text: result.message || "📋 Please review your ticket details:",
+                                helpdeskStep: "CONFIRM_TICKET",
+                                helpdeskCollectedData: result.collectedData,
+                              }]);
+                            } else {
+                              setMessages((prev) => [...prev, {
+                                type: "bot",
+                                text: result.message || "Next step...",
+                                helpdeskStep: result.currentStep,
+                                helpdeskOptions: result.options,
+                                helpdeskCollectedData: result.collectedData,
+                              }]);
+                            }
+                          }}
+                        >
+                          📍 {region}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {msg.helpdeskStep === "SELECT_CATEGORY" && msg.helpdeskOptions && (
+                  <div className="mt-3 p-3 bg-purple-50 rounded-lg border border-purple-200" data-testid="helpdesk-select-category">
+                    <p className="text-sm font-semibold mb-2 text-gray-700">Select Issue Category:</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {msg.helpdeskOptions.map((category: string) => (
+                        <Button
+                          key={category}
+                          size="sm"
+                          variant="outline"
+                          className="text-xs bg-white hover:bg-purple-100"
+                          data-testid={`category-button-${category.toLowerCase().replace(/\s+/g, '-')}`}
+                          onClick={async () => {
+                            setMessages((prev) => [...prev, { type: "user", text: category }]);
+                            const result = await processTicketMessage(category, 'selection');
+                            helpdeskState.current.collectedData = result.collectedData;
+                            helpdeskState.current.currentStep = result.currentStep;
+                            
+                            setMessages((prev) => [...prev, {
+                              type: "bot",
+                              text: result.message || "Next step...",
+                              helpdeskStep: result.currentStep,
+                              helpdeskOptions: result.options,
+                              helpdeskCollectedData: result.collectedData,
+                            }]);
+                          }}
+                        >
+                          🏷️ {category}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {msg.helpdeskStep === "SELECT_SPECIFIC_ISSUE" && msg.helpdeskOptions && (
+                  <div className="mt-3 p-3 bg-orange-50 rounded-lg border border-orange-200" data-testid="helpdesk-select-specific-issue">
+                    <p className="text-sm font-semibold mb-2 text-gray-700">Select Specific Issue:</p>
+                    <div className="grid grid-cols-1 gap-2">
+                      {msg.helpdeskOptions.map((issue: string) => (
+                        <Button
+                          key={issue}
+                          size="sm"
+                          variant="outline"
+                          className="text-xs bg-white hover:bg-orange-100 text-left justify-start"
+                          data-testid={`issue-button-${issue.toLowerCase().replace(/\s+/g, '-')}`}
+                          onClick={async () => {
+                            setMessages((prev) => [...prev, { type: "user", text: issue }]);
+                            const result = await processTicketMessage(issue, 'selection');
+                            helpdeskState.current.collectedData = result.collectedData;
+                            helpdeskState.current.currentStep = result.currentStep;
+                            
+                            setMessages((prev) => [...prev, {
+                              type: "bot",
+                              text: result.message || "Next step...",
+                              helpdeskStep: result.currentStep,
+                              helpdeskOptions: result.options,
+                              helpdeskCollectedData: result.collectedData,
+                            }]);
+                          }}
+                        >
+                          🔧 {issue}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {msg.helpdeskStep === "SELECT_LOCATION_LEVEL" && msg.helpdeskOptions && (
+                  <div className="mt-3 p-3 bg-green-50 rounded-lg border border-green-200" data-testid="helpdesk-select-location-level">
+                    <p className="text-sm font-semibold mb-2 text-gray-700">Select Location Level:</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {msg.helpdeskOptions.map((level: string) => (
+                        <Button
+                          key={level}
+                          size="sm"
+                          variant="outline"
+                          className="text-xs bg-white hover:bg-green-100"
+                          data-testid={`level-button-${level.toLowerCase().replace(/\s+/g, '-')}`}
+                          onClick={async () => {
+                            setMessages((prev) => [...prev, { type: "user", text: level }]);
+                            const result = await processTicketMessage(level, 'selection');
+                            helpdeskState.current.collectedData = result.collectedData;
+                            helpdeskState.current.currentStep = result.currentStep;
+                            
+                            setMessages((prev) => [...prev, {
+                              type: "bot",
+                              text: result.message || "Next step...",
+                              helpdeskStep: result.currentStep,
+                              helpdeskOptions: result.options,
+                              helpdeskCollectedData: result.collectedData,
+                            }]);
+                          }}
+                        >
+                          📌 {level}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {msg.helpdeskStep === "ENTER_LOCATION_NAME" && (
+                  <div className="mt-3 p-3 bg-teal-50 rounded-lg border border-teal-200" data-testid="helpdesk-enter-location-name">
+                    <p className="text-sm font-semibold mb-2 text-gray-700">Enter Location Name:</p>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="Type location name and press Enter..."
+                        className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        data-testid="input-location-name"
+                        onKeyPress={async (e) => {
+                          if (e.key === 'Enter' && e.currentTarget.value.trim()) {
+                            const locationName = e.currentTarget.value.trim();
+                            setMessages((prev) => [...prev, { type: "user", text: locationName }]);
+                            const result = await processTicketMessage(locationName, 'text');
+                            helpdeskState.current.collectedData = result.collectedData;
+                            helpdeskState.current.currentStep = result.currentStep;
+                            
+                            setMessages((prev) => [...prev, {
+                              type: "bot",
+                              text: result.message || "Next step...",
+                              helpdeskStep: result.currentStep,
+                              helpdeskOptions: result.options,
+                              helpdeskCollectedData: result.collectedData,
+                            }]);
+                            e.currentTarget.value = '';
+                          }
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {msg.helpdeskStep === "ENTER_DESCRIPTION" && (
+                  <div className="mt-3 p-3 bg-yellow-50 rounded-lg border border-yellow-200" data-testid="helpdesk-enter-description">
+                    <p className="text-sm font-semibold mb-2 text-gray-700">Describe the Issue:</p>
+                    <div className="space-y-2">
+                      <textarea
+                        placeholder="Describe the issue in detail..."
+                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 min-h-[80px]"
+                        data-testid="textarea-description"
+                        onKeyPress={async (e) => {
+                          if (e.key === 'Enter' && !e.shiftKey && e.currentTarget.value.trim()) {
+                            e.preventDefault();
+                            const description = e.currentTarget.value.trim();
+                            setMessages((prev) => [...prev, { type: "user", text: description }]);
+                            const result = await processTicketMessage(description, 'text');
+                            helpdeskState.current.collectedData = result.collectedData;
+                            helpdeskState.current.currentStep = result.currentStep;
+                            
+                            setMessages((prev) => [...prev, {
+                              type: "bot",
+                              text: result.message || "Next step...",
+                              helpdeskStep: result.currentStep,
+                              helpdeskOptions: result.options,
+                              helpdeskCollectedData: result.collectedData,
+                            }]);
+                            e.currentTarget.value = '';
+                          }
+                        }}
+                      />
+                      <p className="text-xs text-gray-500">Press Enter to submit, Shift+Enter for new line</p>
+                    </div>
+                  </div>
+                )}
+
+                {msg.helpdeskStep === "ATTACH_IMAGES" && (
+                  <div className="mt-3 p-3 bg-indigo-50 rounded-lg border border-indigo-200" data-testid="helpdesk-attach-images">
+                    <p className="text-sm font-semibold mb-2 text-gray-700">Attach Images (Optional):</p>
+                    <div className="space-y-2">
+                      <input
+                        type="file"
+                        accept=".jpg,.jpeg,.png,.gif,.pdf"
+                        multiple
+                        max={5}
+                        className="hidden"
+                        id={`file-upload-${i}`}
+                        data-testid="input-file-upload"
+                        onChange={async (e) => {
+                          const files = Array.from(e.target.files || []);
+                          if (files.length > 5) {
+                            setMessages((prev) => [...prev, {
+                              type: "bot",
+                              text: "❌ You can only upload up to 5 files.",
+                            }]);
+                            return;
+                          }
+
+                          if (files.length > 0) {
+                            setMessages((prev) => [...prev, {
+                              type: "user",
+                              text: `📎 Uploading ${files.length} file(s)...`,
+                            }]);
+
+                            const uploadResult = await uploadHelpdeskFiles(files);
+                            
+                            if (uploadResult.success && uploadResult.fileNames) {
+                              helpdeskState.current.uploadedFiles = uploadResult.fileNames;
+                              
+                              setMessages((prev) => [...prev, {
+                                type: "bot",
+                                text: `✅ Successfully uploaded ${uploadResult.fileNames.length} file(s): ${uploadResult.fileNames.join(', ')}`,
+                              }]);
+
+                              const result = await processTicketMessage("Files uploaded", 'text');
+                              helpdeskState.current.collectedData = result.collectedData;
+                              helpdeskState.current.currentStep = result.currentStep;
+                              
+                              setMessages((prev) => [...prev, {
+                                type: "bot",
+                                text: result.message || "Next step...",
+                                helpdeskStep: result.currentStep,
+                                helpdeskOptions: result.options,
+                                helpdeskCollectedData: result.collectedData,
+                              }]);
+                            } else {
+                              setMessages((prev) => [...prev, {
+                                type: "bot",
+                                text: `❌ Upload failed: ${uploadResult.message}`,
+                              }]);
+                            }
+                          }
+                        }}
+                      />
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="flex-1"
+                          data-testid="button-choose-files"
+                          onClick={() => {
+                            document.getElementById(`file-upload-${i}`)?.click();
+                          }}
+                        >
+                          📎 Choose Files
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="flex-1"
+                          data-testid="button-skip-upload"
+                          onClick={async () => {
+                            setMessages((prev) => [...prev, { type: "user", text: "Skip file upload" }]);
+                            const result = await processTicketMessage("skip", 'text');
+                            helpdeskState.current.collectedData = result.collectedData;
+                            helpdeskState.current.currentStep = result.currentStep;
+                            
+                            setMessages((prev) => [...prev, {
+                              type: "bot",
+                              text: result.message || "Next step...",
+                              helpdeskStep: result.currentStep,
+                              helpdeskOptions: result.options,
+                              helpdeskCollectedData: result.collectedData,
+                            }]);
+                          }}
+                        >
+                          ⏭️ Skip
+                        </Button>
+                      </div>
+                      <p className="text-xs text-gray-500">Supports JPEG, PNG, GIF, PDF (max 5 files)</p>
+                      {helpdeskState.current.uploadedFiles && helpdeskState.current.uploadedFiles.length > 0 && (
+                        <div className="mt-2 p-2 bg-white rounded border border-indigo-200">
+                          <p className="text-xs font-semibold mb-1">Uploaded Files:</p>
+                          <ul className="text-xs space-y-1">
+                            {helpdeskState.current.uploadedFiles.map((file, idx) => (
+                              <li key={idx}>📄 {file}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {msg.helpdeskStep === "CONFIRM_TICKET" && msg.helpdeskCollectedData && (
+                  <div className="mt-3 p-3 bg-green-50 rounded-lg border border-green-200" data-testid="helpdesk-confirm-ticket">
+                    <p className="text-sm font-semibold mb-3 text-gray-700">📋 Ticket Summary:</p>
+                    <div className="space-y-2 bg-white p-3 rounded-lg border border-gray-200 text-sm">
+                      {msg.helpdeskCollectedData.region && (
+                        <div><span className="font-semibold">Region:</span> {msg.helpdeskCollectedData.region}</div>
+                      )}
+                      {msg.helpdeskCollectedData.category && (
+                        <div><span className="font-semibold">Category:</span> {msg.helpdeskCollectedData.category}</div>
+                      )}
+                      {msg.helpdeskCollectedData.specific_issue && (
+                        <div><span className="font-semibold">Issue:</span> {msg.helpdeskCollectedData.specific_issue}</div>
+                      )}
+                      {msg.helpdeskCollectedData.description && (
+                        <div><span className="font-semibold">Description:</span> {msg.helpdeskCollectedData.description}</div>
+                      )}
+                      {msg.helpdeskCollectedData.level && (
+                        <div><span className="font-semibold">Level:</span> {msg.helpdeskCollectedData.level}</div>
+                      )}
+                      {msg.helpdeskCollectedData.scheme_name && (
+                        <div><span className="font-semibold">Scheme:</span> {msg.helpdeskCollectedData.scheme_name}</div>
+                      )}
+                      {msg.helpdeskCollectedData.village_name && (
+                        <div><span className="font-semibold">Village:</span> {msg.helpdeskCollectedData.village_name}</div>
+                      )}
+                      {msg.helpdeskCollectedData.esr_name && (
+                        <div><span className="font-semibold">ESR:</span> {msg.helpdeskCollectedData.esr_name}</div>
+                      )}
+                      {helpdeskState.current.uploadedFiles && helpdeskState.current.uploadedFiles.length > 0 && (
+                        <div>
+                          <span className="font-semibold">Attachments:</span>
+                          <ul className="ml-4 mt-1">
+                            {helpdeskState.current.uploadedFiles.map((file, idx) => (
+                              <li key={idx}>📄 {file}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                    <div className="mt-3 flex gap-2">
+                      <Button
+                        size="sm"
+                        className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+                        data-testid="button-submit-ticket"
+                        onClick={async () => {
+                          setMessages((prev) => [...prev, { type: "user", text: "Submit ticket" }]);
+                          setLoading(true);
+                          
+                          const createResult = await createTicket();
+                          
+                          if (createResult.success && createResult.ticket) {
+                            setMessages((prev) => [...prev, {
+                              type: "bot",
+                              text: `✅ Ticket created successfully!\n\nYour ticket ID is **${createResult.ticket.ticket_id}**\n\nEmail notifications have been sent to you and the regional vendor team.`,
+                              widget: "helpdeskTicket",
+                              ticket: createResult.ticket,
+                            }]);
+                            
+                            helpdeskState.current = { active: false };
+                          } else {
+                            setMessages((prev) => [...prev, {
+                              type: "bot",
+                              text: `❌ ${createResult.message || "Failed to create ticket"}`,
+                            }]);
+                          }
+                          
+                          setLoading(false);
+                        }}
+                      >
+                        ✅ Submit Ticket
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="flex-1 border-red-300 text-red-600 hover:bg-red-50"
+                        data-testid="button-cancel-ticket"
+                        onClick={() => {
+                          setMessages((prev) => [...prev, { type: "user", text: "Cancel ticket creation" }]);
+                          setMessages((prev) => [...prev, {
+                            type: "bot",
+                            text: "❌ Ticket creation cancelled. You can start a new ticket anytime by saying 'create a ticket'.",
+                          }]);
+                          helpdeskState.current = { active: false };
+                        }}
+                      >
+                        ❌ Cancel
+                      </Button>
+                    </div>
                   </div>
                 )}
 
