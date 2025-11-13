@@ -193,7 +193,7 @@ interface ChatMessage {
   ticketAnalytics?: TicketAnalytics;
   // Helpdesk interactive state
   helpdeskStep?: string;
-  helpdeskOptions?: any[];
+  helpdeskOptions?: any[] | { regions?: string[]; categories?: string[]; issues?: string[]; levels?: string[] };
   helpdeskCollectedData?: any;
 }
 
@@ -13670,7 +13670,7 @@ const CustomChatbot = ({
                   <div className="mt-3 p-3 bg-blue-50 rounded-lg border border-blue-200" data-testid="helpdesk-select-region">
                     <p className="text-sm font-semibold mb-2 text-gray-700">Select Region:</p>
                     <div className="grid grid-cols-2 gap-2">
-                      {msg.helpdeskOptions.map((region: string) => (
+                      {(Array.isArray(msg.helpdeskOptions) ? msg.helpdeskOptions : msg.helpdeskOptions.regions || []).map((region: string) => (
                         <Button
                           key={region}
                           size="sm"
@@ -13712,7 +13712,7 @@ const CustomChatbot = ({
                   <div className="mt-3 p-3 bg-purple-50 rounded-lg border border-purple-200" data-testid="helpdesk-select-category">
                     <p className="text-sm font-semibold mb-2 text-gray-700">Select Issue Category:</p>
                     <div className="grid grid-cols-2 gap-2">
-                      {msg.helpdeskOptions.map((category: string) => (
+                      {(Array.isArray(msg.helpdeskOptions) ? msg.helpdeskOptions : msg.helpdeskOptions.categories || []).map((category: string) => (
                         <Button
                           key={category}
                           size="sm"
@@ -13745,7 +13745,7 @@ const CustomChatbot = ({
                   <div className="mt-3 p-3 bg-orange-50 rounded-lg border border-orange-200" data-testid="helpdesk-select-specific-issue">
                     <p className="text-sm font-semibold mb-2 text-gray-700">Select Specific Issue:</p>
                     <div className="grid grid-cols-1 gap-2">
-                      {msg.helpdeskOptions.map((issue: string) => (
+                      {(Array.isArray(msg.helpdeskOptions) ? msg.helpdeskOptions : msg.helpdeskOptions.issues || []).map((issue: string) => (
                         <Button
                           key={issue}
                           size="sm"
@@ -13778,7 +13778,7 @@ const CustomChatbot = ({
                   <div className="mt-3 p-3 bg-green-50 rounded-lg border border-green-200" data-testid="helpdesk-select-location-level">
                     <p className="text-sm font-semibold mb-2 text-gray-700">Select Location Level:</p>
                     <div className="grid grid-cols-2 gap-2">
-                      {msg.helpdeskOptions.map((level: string) => (
+                      {(Array.isArray(msg.helpdeskOptions) ? msg.helpdeskOptions : msg.helpdeskOptions.levels || []).map((level: string) => (
                         <Button
                           key={level}
                           size="sm"
