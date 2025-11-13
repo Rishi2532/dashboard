@@ -91,6 +91,8 @@ export async function startTicketCreation(initialMessage?: string): Promise<{
   extracted?: Partial<TicketConversationData>;
   autoCategorization?: any;
   nextStep?: string;
+  currentStep?: string;
+  options?: any[] | { regions?: string[]; categories?: string[]; issues?: string[]; levels?: string[] };
 }> {
   try {
     const response = await apiRequest("/api/chatbot/helpdesk/start-ticket", {

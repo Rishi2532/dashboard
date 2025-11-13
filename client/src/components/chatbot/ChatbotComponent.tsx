@@ -13819,6 +13819,7 @@ const CustomChatbot = ({
                         onKeyPress={async (e) => {
                           if (e.key === 'Enter' && e.currentTarget.value.trim()) {
                             const locationName = e.currentTarget.value.trim();
+                            const inputElement = e.currentTarget;
                             setMessages((prev) => [...prev, { type: "user", text: locationName }]);
                             const result = await processTicketMessage(locationName, 'text');
                             helpdeskState.current.collectedData = result.collectedData;
@@ -13831,7 +13832,7 @@ const CustomChatbot = ({
                               helpdeskOptions: result.options,
                               helpdeskCollectedData: result.collectedData,
                             }]);
-                            e.currentTarget.value = '';
+                            if (inputElement) inputElement.value = '';
                           }
                         }}
                       />
@@ -13851,6 +13852,7 @@ const CustomChatbot = ({
                           if (e.key === 'Enter' && !e.shiftKey && e.currentTarget.value.trim()) {
                             e.preventDefault();
                             const description = e.currentTarget.value.trim();
+                            const textareaElement = e.currentTarget;
                             setMessages((prev) => [...prev, { type: "user", text: description }]);
                             const result = await processTicketMessage(description, 'text');
                             helpdeskState.current.collectedData = result.collectedData;
@@ -13863,7 +13865,7 @@ const CustomChatbot = ({
                               helpdeskOptions: result.options,
                               helpdeskCollectedData: result.collectedData,
                             }]);
-                            e.currentTarget.value = '';
+                            if (textareaElement) textareaElement.value = '';
                           }
                         }}
                       />
