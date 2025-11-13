@@ -249,74 +249,6 @@ const CustomChatbot = ({
     }
   };
 
-  // Historical data export helper function
-  const triggerPressureHistoricalExport = async (
-    startDate: string,
-    endDate: string,
-    region?: string,
-  ) => {
-    try {
-      console.log(
-        `Triggering pressure historical export from ${startDate} to ${endDate} for region: ${
-          region || "all"
-        }`,
-      );
-
-      // Build query parameters for the API request
-      const params = new URLSearchParams();
-      params.append("startDate", startDate);
-      params.append("endDate", endDate);
-
-      if (region && region !== "all") {
-        params.append("region", region);
-      }
-
-      const queryString = params.toString();
-      const url = `/api/pressure/export/historical?${queryString}`;
-
-      console.log(`Calling pressure historical export API: ${url}`);
-
-      const response = await fetch(url);
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(
-          errorData.error || "Failed to export historical pressure data",
-        );
-      }
-
-      // Get the filename from response headers
-      const contentDisposition = response.headers.get("content-disposition");
-      let filename = `Pressure_Historical_Data_${startDate}_to_${endDate}.xlsx`;
-
-      if (contentDisposition) {
-        const filenameMatch = contentDisposition.match(/filename=(.+)/);
-        if (filenameMatch) {
-          filename = filenameMatch[1];
-        }
-      }
-
-      // Create blob and download
-      const blob = await response.blob();
-      const downloadUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = downloadUrl;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(downloadUrl);
-
-      console.log(
-        `Successfully downloaded pressure historical data: ${filename}`,
-      );
-    } catch (error) {
-      console.error("Error exporting pressure historical data:", error);
-      // Fallback to UI interaction approach
-      triggerHistoricalExport(startDate, endDate, region);
-    }
-  };
-
   // Comprehensive scheme Excel export helper function
   const triggerComprehensiveSchemeExport = async (identifier: string) => {
     try {
@@ -371,210 +303,6 @@ const CustomChatbot = ({
     } catch (error) {
       console.error("Error exporting comprehensive scheme data:", error);
       return false;
-    }
-  };
-
-  const triggerHistoricalExport = async (
-    startDate: string,
-    endDate: string,
-    region?: string,
-  ) => {
-    try {
-      console.log(
-        `Triggering direct API historical export from ${startDate} to ${endDate} for region: ${
-          region || "all"
-        }`,
-      );
-
-      // Determine which dashboard we're on based on the current URL
-      const currentPath = window.location.pathname;
-      let apiEndpoint = "";
-      let dataType = "";
-
-      if (currentPath.includes("/chlorine")) {
-        apiEndpoint = "/api/chlorine/export/historical";
-        dataType = "chlorine";
-      } else if (currentPath.includes("/pressure")) {
-        apiEndpoint = "/api/pressure/export/historical";
-        dataType = "pressure";
-      } else if (currentPath.includes("/water-scheme")) {
-        apiEndpoint = "/api/water-scheme-data/export/history";
-        dataType = "water scheme";
-      } else {
-        console.log(
-          "Not on a supported dashboard, falling back to UI interaction",
-        );
-        triggerUIBasedHistoricalExport(startDate, endDate, region);
-        return;
-      }
-
-      // Build query parameters
-      const params = new URLSearchParams();
-      params.append("startDate", startDate);
-      params.append("endDate", endDate);
-      if (region && region !== "all") {
-        params.append("region", region);
-      }
-
-      const url = `${apiEndpoint}?${params.toString()}`;
-      console.log(`Making direct API call to: ${url}`);
-
-      // Make the API call
-      const response = await fetch(url);
-
-      if (!response.ok) {
-        const errorData = await response
-          .json()
-          .catch(() => ({ error: "Unknown error" }));
-        throw new Error(errorData.error || `Failed to export ${dataType} data`);
-      }
-
-      // Get the file blob and create download
-      const blob = await response.blob();
-      const downloadUrl = window.URL.createObjectURL(blob);
-
-      // Create and trigger download
-      const link = document.createElement("a");
-      link.href = downloadUrl;
-
-      // Extract filename from Content-Disposition header or create default
-      const contentDisposition = response.headers.get("content-disposition");
-      let filename = `${dataType}_historical_data_${startDate}_to_${endDate}.xlsx`;
-
-      if (contentDisposition) {
-        const filenameMatch = contentDisposition.match(
-          /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/,
-        );
-        if (filenameMatch) {
-          filename = filenameMatch[1].replace(/['"]/g, "");
-        }
-      }
-
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(downloadUrl);
-
-      console.log(
-        `Successfully exported ${dataType} historical data for date range ${startDate} to ${endDate}`,
-      );
-    } catch (error) {
-      console.error("Error with direct API export:", error);
-      // Fallback to UI interaction
-      triggerUIBasedHistoricalExport(startDate, endDate, region);
-    }
-  };
-
-  // Fallback function for UI-based historical export
-  const triggerUIBasedHistoricalExport = (
-    startDate: string,
-    endDate: string,
-    region?: string,
-  ) => {
-    try {
-      console.log("Using UI-based historical export fallback");
-
-      // Find historical data button
-      const historicalButtons = Array.from(document.querySelectorAll("button"));
-      const historicalButton = historicalButtons.find((btn) => {
-        const text = btn.textContent?.toLowerCase() || "";
-        return (
-          text.includes("historical data") ||
-          (text.includes("historical") && text.includes("data"))
-        );
-      });
-
-      if (historicalButton) {
-        console.log("Found historical data button, clicking to open modal");
-        (historicalButton as HTMLButtonElement).click();
-
-        // Wait for modal to open, then populate date fields
-        setTimeout(() => {
-          try {
-            // Find and populate start date field
-            const startDateInput = document.querySelector(
-              'input[type="date"]',
-            ) as HTMLInputElement;
-            if (startDateInput) {
-              startDateInput.value = startDate;
-              startDateInput.dispatchEvent(
-                new Event("change", { bubbles: true }),
-              );
-            }
-
-            // Find and populate end date field
-            const dateInputs = document.querySelectorAll('input[type="date"]');
-            if (dateInputs.length > 1) {
-              const endDateInput = dateInputs[1] as HTMLInputElement;
-              endDateInput.value = endDate;
-              endDateInput.dispatchEvent(
-                new Event("change", { bubbles: true }),
-              );
-            }
-
-            // Set region if specified
-            if (region) {
-              setTimeout(() => {
-                const regionSelects = Array.from(
-                  document.querySelectorAll('select, [role="combobox"]'),
-                );
-                for (const select of regionSelects) {
-                  const options = Array.from(
-                    select.querySelectorAll('option, [role="option"]'),
-                  );
-                  for (const option of options) {
-                    if (
-                      option.textContent
-                        ?.toLowerCase()
-                        .includes(region.toLowerCase())
-                    ) {
-                      (option as HTMLElement).click();
-                      break;
-                    }
-                  }
-                }
-              }, 200);
-            }
-
-            // Trigger the export
-            setTimeout(() => {
-              const exportButtons = document.querySelectorAll("button");
-              const exportButton = Array.from(exportButtons).find((btn) => {
-                const text = btn.textContent?.toLowerCase() || "";
-                return (
-                  (text.includes("export to excel") && text.includes("(")) ||
-                  (text.includes("export") && text.includes("excel"))
-                );
-              });
-
-              if (exportButton) {
-                console.log(
-                  "Found historical export button, triggering export",
-                );
-                (exportButton as HTMLButtonElement).click();
-              } else {
-                console.log("Export button not found, trying fallback");
-                const fallbackButton = Array.from(exportButtons).find((btn) => {
-                  const text = btn.textContent?.toLowerCase() || "";
-                  return text.includes("export") || text.includes("download");
-                });
-                if (fallbackButton) {
-                  (fallbackButton as HTMLButtonElement).click();
-                }
-              }
-            }, 800);
-          } catch (error) {
-            console.error("Error setting up historical export:", error);
-          }
-        }, 300);
-      } else {
-        console.warn("Historical data button not found - using regular export");
-        triggerExcelExport();
-      }
-    } catch (error) {
-      console.error("Error triggering UI-based historical export:", error);
-      triggerExcelExport();
     }
   };
 
@@ -838,6 +566,195 @@ const CustomChatbot = ({
     }
 
     return dateRange;
+  };
+
+  // Detect data type from user query (LPCD, Chlorine, Pressure)
+  const detectDataType = (text: string): 'lpcd' | 'chlorine' | 'pressure' | 'all' | null => {
+    const normalizedText = text.toLowerCase();
+    
+    // LPCD/Water keywords (expanded)
+    if (normalizedText.includes('lpcd') || 
+        normalizedText.includes('water consumption') ||
+        normalizedText.includes('water scheme') ||
+        normalizedText.includes('per capita') ||
+        normalizedText.includes('consumption') ||
+        normalizedText.includes('water supply') ||
+        normalizedText.includes('village water')) {
+      return 'lpcd';
+    }
+    
+    // Chlorine keywords (expanded)
+    if (normalizedText.includes('chlorine') ||
+        normalizedText.includes('rca') ||
+        normalizedText.includes('residual chlorine') ||
+        normalizedText.includes('residual') ||
+        normalizedText.includes('water quality')) {
+      return 'chlorine';
+    }
+    
+    // Pressure keywords (expanded)
+    if (normalizedText.includes('pressure') ||
+        normalizedText.includes('transmitter') ||
+        normalizedText.includes('pressure sensor') ||
+        normalizedText.includes('psi') ||
+        normalizedText.includes('bar')) {
+      return 'pressure';
+    }
+    
+    // All data types
+    if (normalizedText.includes('all historical') ||
+        normalizedText.includes('complete historical') ||
+        normalizedText.includes('all data')) {
+      return 'all';
+    }
+    
+    return null;
+  };
+
+  // Helper function to download blob as file
+  const downloadBlob = (blob: Blob, filename: string) => {
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  };
+
+  // Download LPCD historical data
+  const downloadLpcdHistoricalData = async (
+    startDate: string,
+    endDate: string,
+    region?: string
+  ): Promise<void> => {
+    const params = new URLSearchParams({ startDate, endDate });
+    if (region && region !== 'all') {
+      params.append('region', region);
+    }
+    
+    const url = `/api/water-scheme-data/export/history?${params}`;
+    console.log(`Downloading LPCD historical data from: ${url}`);
+    
+    const response = await fetch(url);
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+      throw new Error(errorData.error || 'Failed to export LPCD historical data');
+    }
+    
+    const blob = await response.blob();
+    const filename = `LPCD_Historical_${startDate}_to_${endDate}${region && region !== 'all' ? `_${region}` : ''}.xlsx`;
+    downloadBlob(blob, filename);
+    console.log(`✅ Successfully downloaded: ${filename}`);
+  };
+
+  // Download Chlorine historical data
+  const downloadChlorineHistoricalData = async (
+    startDate: string,
+    endDate: string,
+    region?: string
+  ): Promise<void> => {
+    const params = new URLSearchParams({ startDate, endDate });
+    if (region && region !== 'all') {
+      params.append('region', region);
+    }
+    
+    const url = `/api/chlorine/export/historical?${params}`;
+    console.log(`Downloading Chlorine historical data from: ${url}`);
+    
+    const response = await fetch(url);
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+      throw new Error(errorData.error || 'Failed to export Chlorine historical data');
+    }
+    
+    const blob = await response.blob();
+    const filename = `Chlorine_Historical_${startDate}_to_${endDate}${region && region !== 'all' ? `_${region}` : ''}.xlsx`;
+    downloadBlob(blob, filename);
+    console.log(`✅ Successfully downloaded: ${filename}`);
+  };
+
+  // Download Pressure historical data
+  const downloadPressureHistoricalData = async (
+    startDate: string,
+    endDate: string,
+    region?: string
+  ): Promise<void> => {
+    const params = new URLSearchParams({ startDate, endDate });
+    if (region && region !== 'all') {
+      params.append('region', region);
+    }
+    
+    const url = `/api/pressure/export/historical?${params}`;
+    console.log(`Downloading Pressure historical data from: ${url}`);
+    
+    const response = await fetch(url);
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+      throw new Error(errorData.error || 'Failed to export Pressure historical data');
+    }
+    
+    const blob = await response.blob();
+    const filename = `Pressure_Historical_${startDate}_to_${endDate}${region && region !== 'all' ? `_${region}` : ''}.xlsx`;
+    downloadBlob(blob, filename);
+    console.log(`✅ Successfully downloaded: ${filename}`);
+  };
+
+  // Orchestrator function to execute historical exports
+  const executeHistoricalExport = async (
+    dataType: 'lpcd' | 'chlorine' | 'pressure' | 'all',
+    startDate: string,
+    endDate: string,
+    region?: string
+  ): Promise<{ success: boolean; count: number; error?: any }> => {
+    try {
+      // Validate dates
+      if (!startDate || !endDate) {
+        throw new Error('Both start and end dates are required');
+      }
+
+      const start = new Date(startDate);
+      const end = new Date(endDate);
+      
+      if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+        throw new Error('Invalid date format');
+      }
+      
+      if (start > end) {
+        throw new Error('Start date must be before end date');
+      }
+
+      if (dataType === 'all') {
+        // Download all three types sequentially with delays to prevent browser blocking
+        await downloadLpcdHistoricalData(startDate, endDate, region);
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        await downloadChlorineHistoricalData(startDate, endDate, region);
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        await downloadPressureHistoricalData(startDate, endDate, region);
+        
+        return { success: true, count: 3 };
+      } else if (dataType === 'lpcd') {
+        await downloadLpcdHistoricalData(startDate, endDate, region);
+        return { success: true, count: 1 };
+      } else if (dataType === 'chlorine') {
+        await downloadChlorineHistoricalData(startDate, endDate, region);
+        return { success: true, count: 1 };
+      } else if (dataType === 'pressure') {
+        await downloadPressureHistoricalData(startDate, endDate, region);
+        return { success: true, count: 1 };
+      }
+      
+      return { success: false, count: 0, error: 'Unknown data type' };
+    } catch (error) {
+      console.error('Historical export error:', error);
+      return { success: false, count: 0, error };
+    }
   };
 
   // Helper function to parse various date formats
@@ -11884,40 +11801,67 @@ const CustomChatbot = ({
           if (isHistoricalRequest) {
             console.log("Historical data export request detected");
 
-            let dateDescription = `from ${dateRange.startDate} to ${dateRange.endDate}`;
-            if (region) {
-              response = `I'll help you download historical data for ${region} region ${dateDescription}. Opening the historical data export with your specified date range.`;
-            } else {
-              response = `I'll help you download historical data ${dateDescription}. Opening the historical data export with your specified date range.`;
+            // Detect data type from query
+            let dataType = detectDataType(text);
+            
+            // If data type not detected from keywords, try to infer from current page
+            if (!dataType) {
+              const currentPath = window.location.pathname;
+              if (currentPath.includes('/lpcd') || currentPath.includes('/water-scheme')) {
+                dataType = 'lpcd';
+                console.log('Inferred LPCD data type from current page');
+              } else if (currentPath.includes('/chlorine')) {
+                dataType = 'chlorine';
+                console.log('Inferred Chlorine data type from current page');
+              } else if (currentPath.includes('/pressure')) {
+                dataType = 'pressure';
+                console.log('Inferred Pressure data type from current page');
+              } else {
+                // Ambiguous request - ask user for clarification
+                response = `Please specify which historical data you'd like to download:\n• **LPCD** (water consumption data)\n• **Chlorine** (residual chlorine levels)\n• **Pressure** (pressure transmitter data)\n\nExample: "download lpcd historical data from ${dateRange.startDate} to ${dateRange.endDate}"`;
+                setMessages([...messages, { type: 'user', text }, { type: 'bot', text: response }]);
+                setLoading(false);
+                return;
+              }
             }
 
-            // Trigger export with current filters from dashboard instead of historical API
-            setTimeout(() => {
-              const currentPath = window.location.pathname;
-              let pageType = "unknown";
+            const dateDescription = `from ${dateRange.startDate} to ${dateRange.endDate}`;
+            const regionDescription = region ? ` for ${region} region` : '';
+            const dataTypeName = dataType === 'all' ? 'all historical' : dataType.toUpperCase();
+            
+            response = `📥 Downloading ${dataTypeName} historical data ${dateDescription}${regionDescription}...\n\nPlease wait while I prepare your ${dataType === 'all' ? '3 Excel files' : 'Excel file'}.`;
 
-              if (currentPath.includes("/pressure")) {
-                pageType = "pressure";
-              } else if (currentPath.includes("/chlorine")) {
-                pageType = "chlorine";
-              } else if (currentPath.includes("/communication")) {
-                pageType = "communication";
-              } else if (currentPath.includes("/water-consumption")) {
-                pageType = "water-consumption";
-              } else if (currentPath.includes("/schemes")) {
-                pageType = "schemes";
+            // Add user and bot messages first
+            const userMsg: ChatMessage = { type: 'user', text };
+            const botMsg: ChatMessage = { type: 'bot', text: response };
+            setMessages([...messages, userMsg, botMsg]);
+            setLoading(false);
+
+            // Execute the export asynchronously
+            setTimeout(async () => {
+              const result = await executeHistoricalExport(
+                dataType!,
+                dateRange.startDate!,
+                dateRange.endDate!,
+                region || undefined
+              );
+
+              if (result.success) {
+                const successMsg: ChatMessage = {
+                  type: 'bot',
+                  text: `✅ **Success!** Downloaded ${result.count} historical data file${result.count > 1 ? 's' : ''}!\n\n${dataType === 'all' ? '• LPCD Historical Data\n• Chlorine Historical Data\n• Pressure Historical Data' : `• ${dataTypeName} Historical Data`}\n\nDate Range: ${dateRange.startDate} to ${dateRange.endDate}${regionDescription}`
+                };
+                setMessages(prev => [...prev, successMsg]);
+              } else {
+                const errorMsg: ChatMessage = {
+                  type: 'bot',
+                  text: `❌ **Failed to download historical data**\n\nError: ${result.error instanceof Error ? result.error.message : 'Unknown error'}\n\nPlease check:\n• Date range is valid\n• You have an active internet connection\n• The data exists for the specified period`
+                };
+                setMessages(prev => [...prev, errorMsg]);
               }
+            }, 500);
 
-              // Use the same event-based approach as regular export to respect current filters
-              const exportEvent = new CustomEvent("chatbot-export-excel", {
-                detail: {
-                  pageType: pageType,
-                  region: region || undefined,
-                  dateRange: dateRange,
-                },
-              });
-              window.dispatchEvent(exportEvent);
-            }, 1000);
+            return; // Exit early since we've handled the messages
           } else {
             // Regular export without date range
             if (region) {
