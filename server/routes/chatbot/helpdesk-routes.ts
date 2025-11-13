@@ -150,10 +150,12 @@ router.post("/upload", upload.array('attachments', 5), async (req, res) => {
       });
     }
 
-    // Store file metadata in pending uploads
+    // Store file metadata in pending uploads with size and mimetype
     const uploads = files.map(file => ({
       path: file.path,
-      filename: file.originalname
+      filename: file.originalname,
+      size: file.size,
+      mimeType: file.mimetype
     }));
 
     // Update conversation state with uploads

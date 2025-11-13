@@ -114,6 +114,8 @@ export interface TicketConversationState {
   pendingUploads?: Array<{
     path: string;
     filename: string;
+    size: number;
+    mimeType: string;
   }>;
   createdAt: Date;
 }
@@ -363,7 +365,7 @@ export async function generateTicketId(): Promise<string> {
 export async function createTicketFromChatbot(
   ticketData: TicketConversationState["collectedData"],
   userId: number,
-  pendingUploads: Array<{ path: string; filename: string }> = []
+  pendingUploads: Array<{ path: string; filename: string; size: number; mimeType: string }> = []
 ): Promise<{
   success: boolean;
   ticket?: any;
@@ -435,14 +437,18 @@ export async function createTicketFromChatbot(
       for (const upload of pendingUploads) {
         await db.insert(helpdeskAttachments).values({
           ticket_id: newTicket.id,
+          original_filename: upload.filename,
+          stored_filename: upload.path.split('/').pop() || upload.filename,
           file_path: upload.path,
-          file_name: upload.filename,
-          file_size: null,
-          mime_type: null,
-          uploaded_at: new Date()
+          file_size: upload.size,
+          mime_type: upload.mimeType
+          // uploaded_at has defaultNow() in schema, will be set automatically
         });
       }
     }
+    
+    // Clear pending uploads after successful insertion
+    conversationStates.get(userId)?.pendingUploads?.splice(0);
 
     // Send email notifications
     try {
@@ -569,9 +575,39 @@ export async function advanceConversation(
         updatedData.region = userInput;
         // Auto-fetch vendor emails
         updatedData.vendor_emails = await getVendorEmailsByRegion(userInput);
-        nextStep = ConversationStep.SELECT_CATEGORY;
-        message = `✅ Region selected: ${userInput}\n\nNow, please select the issue category:`;
-        options = { categories: Object.keys(HELPDESK_CATEGORIES) };
+        nextStep = ConversationStep.SELECT_LOCATION_LEVEL;
+        message = `✅ Region selected: ${userInput}\n\nPlease select the location level:`;
+        options = { levels: LOCATION_LEVELS };
+        break;
+
+      case ConversationStep.SELECT_LOCATION_LEVEL:
+        if (!LOCATION_LEVELS.includes(userInput)) {
+          return {
+            success: false,
+            message: "Invalid location level. Please select from the provided options.",
+            currentStep: state.currentStep,
+            options: { levels: LOCATION_LEVELS },
+            error: "Invalid level"
+          };
+        }
+        updatedData.level = userInput;
+        
+        // Only ask for location name if level is Scheme, Village, or ESR
+        if (userInput === "Scheme" || userInput === "Village" || userInput === "ESR") {
+          nextStep = ConversationStep.ENTER_LOCATION_NAME;
+          const levelPrompts: Record<string, string> = {
+            "Scheme": "scheme name or ID",
+            "Village": "village name",
+            "ESR": "ESR name"
+          };
+          message = `✅ Location level selected: ${userInput}\n\nPlease enter the ${levelPrompts[userInput]}:`;
+          options = { inputType: "text", placeholder: `Enter ${levelPrompts[userInput]}` };
+        } else {
+          // Skip location name for Region/Circle/Division/Subdivision/Block
+          nextStep = ConversationStep.SELECT_CATEGORY;
+          message = `✅ Location level selected: ${userInput}\n\nNow, please select the issue category:`;
+          options = { categories: Object.keys(HELPDESK_CATEGORIES) };
+        }
         break;
 
       case ConversationStep.SELECT_CATEGORY:
@@ -603,36 +639,9 @@ export async function advanceConversation(
         }
         updatedData.specific_issue = userInput;
         updatedData.title = `${updatedData.category} - ${userInput}`;
-        nextStep = ConversationStep.SELECT_LOCATION_LEVEL;
-        message = `✅ Issue selected: ${userInput}\n\nPlease select the location level:`;
-        options = { levels: LOCATION_LEVELS };
-        break;
-
-      case ConversationStep.SELECT_LOCATION_LEVEL:
-        if (!LOCATION_LEVELS.includes(userInput)) {
-          return {
-            success: false,
-            message: "Invalid location level. Please select from the provided options.",
-            currentStep: state.currentStep,
-            options: { levels: LOCATION_LEVELS },
-            error: "Invalid level"
-          };
-        }
-        updatedData.level = userInput;
-        nextStep = ConversationStep.ENTER_LOCATION_NAME;
-        // Determine what to ask based on level
-        const levelPrompts: Record<string, string> = {
-          "Region": "region name",
-          "Circle": "circle name",
-          "Division": "division name",
-          "Subdivision": "subdivision name",
-          "Block": "block name",
-          "Scheme": "scheme name",
-          "Village": "village name",
-          "ESR": "ESR name"
-        };
-        message = `✅ Location level selected: ${userInput}\n\nPlease enter the ${levelPrompts[userInput]}:`;
-        options = { inputType: "text", placeholder: `Enter ${levelPrompts[userInput]}` };
+        nextStep = ConversationStep.ENTER_DESCRIPTION;
+        message = `✅ Issue selected: ${userInput}\n\nPlease describe the issue in detail:`;
+        options = { inputType: "text", placeholder: "Describe your issue in detail..." };
         break;
 
       case ConversationStep.ENTER_LOCATION_NAME:
@@ -648,22 +657,18 @@ export async function advanceConversation(
         const level = updatedData.level;
         if (level === "Scheme") {
           updatedData.scheme_name = userInput.trim();
+          // If it's a numeric ID, also store it as scheme_id
+          if (/^[0-9]+$/.test(userInput.trim())) {
+            updatedData.scheme_id = userInput.trim();
+          }
         } else if (level === "Village") {
           updatedData.village_name = userInput.trim();
         } else if (level === "ESR") {
           updatedData.esr_name = userInput.trim();
-        } else if (level === "Circle") {
-          updatedData.circle = userInput.trim();
-        } else if (level === "Division") {
-          updatedData.division = userInput.trim();
-        } else if (level === "Subdivision") {
-          updatedData.subdivision = userInput.trim();
-        } else if (level === "Block") {
-          updatedData.block = userInput.trim();
         }
-        nextStep = ConversationStep.ENTER_DESCRIPTION;
-        message = `✅ Location: ${userInput}\n\nPlease describe the issue in detail:`;
-        options = { inputType: "text", placeholder: "Describe your issue in detail..." };
+        nextStep = ConversationStep.SELECT_CATEGORY;
+        message = `✅ Location: ${userInput}\n\nNow, please select the issue category:`;
+        options = { categories: Object.keys(HELPDESK_CATEGORIES) };
         break;
 
       case ConversationStep.ENTER_DESCRIPTION:
