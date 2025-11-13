@@ -6362,8 +6362,42 @@ const CustomChatbot = ({
         }
 
         // Combined LPCD Analysis - Use combined API for comprehensive LPCD statistics
+        // IMPORTANT: Skip if this is an export/download request with dates
+        const isExportRequest = (
+          lowerText.includes("excel") ||
+          lowerText.includes("download") ||
+          lowerText.includes("export") ||
+          lowerText.includes("get excel") ||
+          lowerText.includes("give me excel") ||
+          lowerText.includes("generate excel")
+        );
+        
+        const hasDateIndicators = (
+          lowerText.includes("from") ||
+          lowerText.includes("to") ||
+          lowerText.includes("between") ||
+          lowerText.includes("historical") ||
+          lowerText.includes("january") ||
+          lowerText.includes("february") ||
+          lowerText.includes("march") ||
+          lowerText.includes("april") ||
+          lowerText.includes("may") ||
+          lowerText.includes("june") ||
+          lowerText.includes("july") ||
+          lowerText.includes("august") ||
+          lowerText.includes("september") ||
+          lowerText.includes("october") ||
+          lowerText.includes("november") ||
+          lowerText.includes("december") ||
+          lowerText.includes("last week") ||
+          lowerText.includes("last month") ||
+          lowerText.includes("yesterday")
+        );
+
         if (
-          processedText.includes("lpcd statistics") ||
+          !isExportRequest && // Don't trigger if it's an export request
+          !hasDateIndicators && // Don't trigger if dates are mentioned
+          (processedText.includes("lpcd statistics") ||
           processedText.includes("lpcd values") ||
           processedText.includes("lpcd analysis") ||
           processedText.includes("lpcd data") ||
@@ -6376,7 +6410,7 @@ const CustomChatbot = ({
           (processedText.includes("lpcd") &&
             (lowerText.includes(" in ") || lowerText.includes(" for "))) ||
           /\blpcd\s+in\s+\w+/.test(lowerText) ||
-          /\blpcd\s+for\s+\w+/.test(lowerText)
+          /\blpcd\s+for\s+\w+/.test(lowerText))
         ) {
           console.log("Combined LPCD analysis query detected");
 
