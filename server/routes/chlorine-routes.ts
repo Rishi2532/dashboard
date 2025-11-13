@@ -566,6 +566,267 @@ router.get("/details/:statisticType", async (req, res) => {
   }
 });
 
+// Export chlorine historical data to Excel (MUST be before /export/:statisticType)
+router.get("/export/historical", async (req, res) => {
+  try {
+    const { startDate, endDate, region, scheme_id, village_name, esr_name } = req.query;
+    
+    if (!startDate || !endDate) {
+      return res.status(400).json({ 
+        error: "Both startDate and endDate are required. Format: YYYY-MM-DD" 
+      });
+    }
+    
+    console.log("Exporting Chlorine Historical Data:", {
+      startDate,
+      endDate,
+      region,
+      scheme_id,
+      village_name,
+      esr_name
+    });
+    
+    // Get historical data using the existing method
+    const historicalData = await storage.getChlorineHistoricalDataByDateRange(
+      startDate as string,
+      endDate as string,
+      region as string,
+      scheme_id as string,
+      village_name as string
+    );
+    
+    // Filter by ESR name if specified
+    let filteredData = historicalData;
+    if (esr_name) {
+      filteredData = historicalData.filter(record => 
+        record.esr_name === esr_name
+      );
+    }
+    
+    if (filteredData.length === 0) {
+      return res.status(404).json({ 
+        error: "No chlorine data found for the specified date range and filters" 
+      });
+    }
+    
+    // Transform data for Excel export - clean format as specified
+    // Group by ESR and create date-wise columns (one column per date)
+    const esrMap = new Map();
+    
+    // Helper function to format date for column headers
+    const formatDateForColumn = (dateStr: string): string => {
+      // Handle different date formats and convert to a standard display format
+      const date = parseDate(dateStr);
+      if (date) {
+        return date.toISOString().split('T')[0]; // YYYY-MM-DD format
+      }
+      return dateStr; // fallback to original string
+    };
+    
+    // Helper function to parse various date formats (same as in storage)
+    const parseDate = (dateStr: string): Date | null => {
+      if (!dateStr) return null;
+      
+      // Handle YYYY-MM-DD format
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        return new Date(dateStr);
+      }
+      
+      // Handle DD-MMM-YY format (e.g., "03-Jun-25")
+      if (/^\d{1,2}-[A-Za-z]{3}-\d{2}$/.test(dateStr)) {
+        const [day, month, year] = dateStr.split('-');
+        const fullYear = parseInt(year) + 2000; // Assume 20xx
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
+                           'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const monthIndex = monthNames.indexOf(month);
+        if (monthIndex !== -1) {
+          return new Date(fullYear, monthIndex, parseInt(day));
+        }
+      }
+      
+      // Handle DD-MMM-YYYY format (e.g., "31-Jul-2025")
+      if (/^\d{1,2}-[A-Za-z]{3}-\d{4}$/.test(dateStr)) {
+        const [day, month, year] = dateStr.split('-');
+        const fullYear = parseInt(year);
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
+                           'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const monthIndex = monthNames.indexOf(month);
+        if (monthIndex !== -1) {
+          return new Date(fullYear, monthIndex, parseInt(day));
+        }
+      }
+      
+      // Handle Excel numeric date format
+      if (/^\d+\.?\d*$/.test(dateStr)) {
+        const daysSince1900 = parseFloat(dateStr);
+        const baseDate = new Date(1900, 0, 1);
+        return new Date(baseDate.getTime() + (daysSince1900 - 2) * 24 * 60 * 60 * 1000);
+      }
+      
+      return null;
+    };
+    
+    // Generate ALL dates in the range (not just dates with data)
+    const generateDateRange = (start: string, end: string): string[] => {
+      const startDate = new Date(start);
+      const endDate = new Date(end);
+      const dates = [];
+      
+      const currentDate = new Date(startDate);
+      while (currentDate <= endDate) {
+        dates.push(currentDate.toISOString().split('T')[0]); // YYYY-MM-DD format
+        currentDate.setDate(currentDate.getDate() + 1);
+      }
+      
+      return dates;
+    };
+    
+    // Get complete date range in ascending order
+    const sortedDates = generateDateRange(startDate as string, endDate as string);
+    
+    // Also collect dates that exist in data for comparison
+    const dataDateSet = new Set<string>();
+    filteredData.forEach(record => {
+      const formattedDate = formatDateForColumn(record.chlorine_date);
+      dataDateSet.add(formattedDate);
+    });
+    
+    console.log(`Sorted dates for export: ${sortedDates.slice(0, 5).join(', ')}...`);
+    
+    // Log sample data to understand what values we're working with
+    const sampleRecords = filteredData.slice(0, 5);
+    console.log('Sample chlorine records:', sampleRecords.map(r => ({
+      scheme_id: r.scheme_id,
+      village_name: r.village_name,
+      esr_name: r.esr_name,
+      chlorine_value: r.chlorine_value,
+      chlorine_date: r.chlorine_date
+    })));
+    
+    filteredData.forEach(record => {
+      const esrKey = `${record.scheme_id}_${record.village_name}_${record.esr_name}`;
+      
+      if (!esrMap.has(esrKey)) {
+        const baseData: any = {
+          'Scheme ID': record.scheme_id,
+          'Scheme Name': record.scheme_name,
+          'Village Name': record.village_name,
+          'ESR Name': record.esr_name,
+          'Region': record.region,
+          'Circle': record.circle,
+          'Division': record.division,
+          'Sub Division': record.sub_division,
+          'Block': record.block
+        };
+        
+        // Initialize all date columns with null values in sorted order
+        sortedDates.forEach(date => {
+          baseData[date] = null;
+        });
+        
+        esrMap.set(esrKey, baseData);
+      }
+      
+      // Add chlorine value for the specific date
+      const formattedDate = formatDateForColumn(record.chlorine_date);
+      const esrData = esrMap.get(esrKey);
+      if (esrData) {
+        const chlorineValue = String(record.chlorine_value || '');
+        // Handle string decimal values from database (numeric type comes as string)
+        if (chlorineValue === '0' || chlorineValue === '0.0' || chlorineValue === '0.00') {
+          esrData[formattedDate] = 0;
+        } else if (chlorineValue && chlorineValue.trim() !== '') {
+          const parsed = parseFloat(chlorineValue);
+          esrData[formattedDate] = isNaN(parsed) ? null : parsed;
+        } else {
+          esrData[formattedDate] = null;
+        }
+      }
+    });
+    
+    // Create workbook and worksheet using ExcelJS
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet("Chlorine Historical Data");
+    
+    // Build header row
+    const headerRow = [
+      'Scheme ID', 'Scheme Name', 'Village Name', 'ESR Name',
+      'Region', 'Circle', 'Division', 'Sub Division', 'Block',
+      ...sortedDates
+    ];
+    
+    worksheet.addRow(headerRow);
+    
+    // Add data rows
+    Array.from(esrMap.values()).forEach((row: any) => {
+      const dataRow = [
+        row['Scheme ID'],
+        row['Scheme Name'],
+        row['Village Name'],
+        row['ESR Name'],
+        row['Region'],
+        row['Circle'],
+        row['Division'],
+        row['Sub Division'],
+        row['Block'],
+        ...sortedDates.map(date => row[date] !== null && row[date] !== undefined ? row[date] : '')
+      ];
+      worksheet.addRow(dataRow);
+    });
+    
+    // Style header row with sky blue background
+    const headerRowObj = worksheet.getRow(1);
+    headerRowObj.eachCell((cell) => {
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FF87CEEB' } // Sky blue color
+      };
+      cell.font = { color: { argb: 'FFFFFFFF' }, bold: true }; // White bold text
+      cell.alignment = { horizontal: 'center' };
+      cell.border = {
+        top: { style: 'thin' },
+        bottom: { style: 'thin' },
+        left: { style: 'thin' },
+        right: { style: 'thin' }
+      };
+    });
+    
+    // Set column widths
+    worksheet.columns = [
+      { width: 12 },  // Scheme ID
+      { width: 25 },  // Scheme Name
+      { width: 20 },  // Village Name
+      { width: 20 },  // ESR Name
+      { width: 15 },  // Region
+      { width: 15 },  // Circle
+      { width: 15 },  // Division
+      { width: 18 },  // Sub Division
+      { width: 15 },  // Block
+      ...sortedDates.map(() => ({ width: 12 })) // Date columns
+    ];
+    
+    // Generate Excel buffer
+    const excelBuffer = await workbook.xlsx.writeBuffer();
+    
+    // Set response headers for file download
+    const fileName = `Chlorine_Data_${region || 'all'}_${scheme_id || 'all'}_${new Date().toISOString().split('T')[0]}_${Date.now()}.xlsx`;
+    
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename=${fileName}`);
+    
+    console.log(`Exporting ${esrMap.size} ESRs with historical chlorine data to Excel`);
+    
+    res.send(excelBuffer);
+  } catch (error) {
+    console.error("Error exporting chlorine historical data:", error);
+    res.status(500).json({ 
+      error: "Failed to export chlorine historical data",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
 // Export detailed list to Excel
 router.get("/export/:statisticType", async (req, res) => {
   try {
@@ -1078,267 +1339,6 @@ router.get("/history/esr/:schemeId/:villageName/:esrName", async (req, res) => {
     res.status(500).json({ 
       error: "Failed to fetch ESR historical data",
       details: error.message 
-    });
-  }
-});
-
-// Export chlorine historical data to Excel
-router.get("/export/historical", async (req, res) => {
-  try {
-    const { startDate, endDate, region, scheme_id, village_name, esr_name } = req.query;
-    
-    if (!startDate || !endDate) {
-      return res.status(400).json({ 
-        error: "Both startDate and endDate are required. Format: YYYY-MM-DD" 
-      });
-    }
-    
-    console.log("Exporting Chlorine Historical Data:", {
-      startDate,
-      endDate,
-      region,
-      scheme_id,
-      village_name,
-      esr_name
-    });
-    
-    // Get historical data using the existing method
-    const historicalData = await storage.getChlorineHistoricalDataByDateRange(
-      startDate as string,
-      endDate as string,
-      region as string,
-      scheme_id as string,
-      village_name as string
-    );
-    
-    // Filter by ESR name if specified
-    let filteredData = historicalData;
-    if (esr_name) {
-      filteredData = historicalData.filter(record => 
-        record.esr_name === esr_name
-      );
-    }
-    
-    if (filteredData.length === 0) {
-      return res.status(404).json({ 
-        error: "No chlorine data found for the specified date range and filters" 
-      });
-    }
-    
-    // Transform data for Excel export - clean format as specified
-    // Group by ESR and create date-wise columns (one column per date)
-    const esrMap = new Map();
-    
-    // Helper function to format date for column headers
-    const formatDateForColumn = (dateStr: string): string => {
-      // Handle different date formats and convert to a standard display format
-      const date = parseDate(dateStr);
-      if (date) {
-        return date.toISOString().split('T')[0]; // YYYY-MM-DD format
-      }
-      return dateStr; // fallback to original string
-    };
-    
-    // Helper function to parse various date formats (same as in storage)
-    const parseDate = (dateStr: string): Date | null => {
-      if (!dateStr) return null;
-      
-      // Handle YYYY-MM-DD format
-      if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-        return new Date(dateStr);
-      }
-      
-      // Handle DD-MMM-YY format (e.g., "03-Jun-25")
-      if (/^\d{1,2}-[A-Za-z]{3}-\d{2}$/.test(dateStr)) {
-        const [day, month, year] = dateStr.split('-');
-        const fullYear = parseInt(year) + 2000; // Assume 20xx
-        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
-                           'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        const monthIndex = monthNames.indexOf(month);
-        if (monthIndex !== -1) {
-          return new Date(fullYear, monthIndex, parseInt(day));
-        }
-      }
-      
-      // Handle DD-MMM-YYYY format (e.g., "31-Jul-2025")
-      if (/^\d{1,2}-[A-Za-z]{3}-\d{4}$/.test(dateStr)) {
-        const [day, month, year] = dateStr.split('-');
-        const fullYear = parseInt(year);
-        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
-                           'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        const monthIndex = monthNames.indexOf(month);
-        if (monthIndex !== -1) {
-          return new Date(fullYear, monthIndex, parseInt(day));
-        }
-      }
-      
-      // Handle Excel numeric date format
-      if (/^\d+\.?\d*$/.test(dateStr)) {
-        const daysSince1900 = parseFloat(dateStr);
-        const baseDate = new Date(1900, 0, 1);
-        return new Date(baseDate.getTime() + (daysSince1900 - 2) * 24 * 60 * 60 * 1000);
-      }
-      
-      return null;
-    };
-    
-    // Generate ALL dates in the range (not just dates with data)
-    const generateDateRange = (start: string, end: string): string[] => {
-      const startDate = new Date(start);
-      const endDate = new Date(end);
-      const dates = [];
-      
-      const currentDate = new Date(startDate);
-      while (currentDate <= endDate) {
-        dates.push(currentDate.toISOString().split('T')[0]); // YYYY-MM-DD format
-        currentDate.setDate(currentDate.getDate() + 1);
-      }
-      
-      return dates;
-    };
-    
-    // Get complete date range in ascending order
-    const sortedDates = generateDateRange(startDate as string, endDate as string);
-    
-    // Also collect dates that exist in data for comparison
-    const dataDateSet = new Set<string>();
-    filteredData.forEach(record => {
-      const formattedDate = formatDateForColumn(record.chlorine_date);
-      dataDateSet.add(formattedDate);
-    });
-    
-    console.log(`Sorted dates for export: ${sortedDates.slice(0, 5).join(', ')}...`);
-    
-    // Log sample data to understand what values we're working with
-    const sampleRecords = filteredData.slice(0, 5);
-    console.log('Sample chlorine records:', sampleRecords.map(r => ({
-      scheme_id: r.scheme_id,
-      village_name: r.village_name,
-      esr_name: r.esr_name,
-      chlorine_value: r.chlorine_value,
-      chlorine_date: r.chlorine_date
-    })));
-    
-    filteredData.forEach(record => {
-      const esrKey = `${record.scheme_id}_${record.village_name}_${record.esr_name}`;
-      
-      if (!esrMap.has(esrKey)) {
-        const baseData: any = {
-          'Scheme ID': record.scheme_id,
-          'Scheme Name': record.scheme_name,
-          'Village Name': record.village_name,
-          'ESR Name': record.esr_name,
-          'Region': record.region,
-          'Circle': record.circle,
-          'Division': record.division,
-          'Sub Division': record.sub_division,
-          'Block': record.block
-        };
-        
-        // Initialize all date columns with null values in sorted order
-        sortedDates.forEach(date => {
-          baseData[date] = null;
-        });
-        
-        esrMap.set(esrKey, baseData);
-      }
-      
-      // Add chlorine value for the specific date
-      const formattedDate = formatDateForColumn(record.chlorine_date);
-      const esrData = esrMap.get(esrKey);
-      if (esrData) {
-        const chlorineValue = String(record.chlorine_value || '');
-        // Handle string decimal values from database (numeric type comes as string)
-        if (chlorineValue === '0' || chlorineValue === '0.0' || chlorineValue === '0.00') {
-          esrData[formattedDate] = 0;
-        } else if (chlorineValue && chlorineValue.trim() !== '') {
-          const parsed = parseFloat(chlorineValue);
-          esrData[formattedDate] = isNaN(parsed) ? null : parsed;
-        } else {
-          esrData[formattedDate] = null;
-        }
-      }
-    });
-    
-    // Create workbook and worksheet using ExcelJS
-    const workbook = new ExcelJS.Workbook();
-    const worksheet = workbook.addWorksheet("Chlorine Historical Data");
-    
-    // Build header row
-    const headerRow = [
-      'Scheme ID', 'Scheme Name', 'Village Name', 'ESR Name',
-      'Region', 'Circle', 'Division', 'Sub Division', 'Block',
-      ...sortedDates
-    ];
-    
-    worksheet.addRow(headerRow);
-    
-    // Add data rows
-    Array.from(esrMap.values()).forEach((row: any) => {
-      const dataRow = [
-        row['Scheme ID'],
-        row['Scheme Name'],
-        row['Village Name'],
-        row['ESR Name'],
-        row['Region'],
-        row['Circle'],
-        row['Division'],
-        row['Sub Division'],
-        row['Block'],
-        ...sortedDates.map(date => row[date] !== null && row[date] !== undefined ? row[date] : '')
-      ];
-      worksheet.addRow(dataRow);
-    });
-    
-    // Style header row with sky blue background
-    const headerRowObj = worksheet.getRow(1);
-    headerRowObj.eachCell((cell) => {
-      cell.fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: 'FF87CEEB' } // Sky blue color
-      };
-      cell.font = { color: { argb: 'FFFFFFFF' }, bold: true }; // White bold text
-      cell.alignment = { horizontal: 'center' };
-      cell.border = {
-        top: { style: 'thin' },
-        bottom: { style: 'thin' },
-        left: { style: 'thin' },
-        right: { style: 'thin' }
-      };
-    });
-    
-    // Set column widths
-    worksheet.columns = [
-      { width: 12 },  // Scheme ID
-      { width: 25 },  // Scheme Name
-      { width: 20 },  // Village Name
-      { width: 20 },  // ESR Name
-      { width: 15 },  // Region
-      { width: 15 },  // Circle
-      { width: 15 },  // Division
-      { width: 18 },  // Sub Division
-      { width: 15 },  // Block
-      ...sortedDates.map(() => ({ width: 12 })) // Date columns
-    ];
-    
-    // Generate Excel buffer
-    const excelBuffer = await workbook.xlsx.writeBuffer();
-    
-    // Set response headers for file download
-    const fileName = `Chlorine_Data_${region || 'all'}_${scheme_id || 'all'}_${new Date().toISOString().split('T')[0]}_${Date.now()}.xlsx`;
-    
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', `attachment; filename=${fileName}`);
-    
-    console.log(`Exporting ${esrMap.size} ESRs with historical chlorine data to Excel`);
-    
-    res.send(excelBuffer);
-  } catch (error) {
-    console.error("Error exporting chlorine historical data:", error);
-    res.status(500).json({ 
-      error: "Failed to export chlorine historical data",
-      details: error instanceof Error ? error.message : String(error)
     });
   }
 });
