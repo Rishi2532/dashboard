@@ -759,9 +759,49 @@ const CustomChatbot = ({
 
     const dateRange: { startDate?: string; endDate?: string } = {};
 
-    // Pattern 1: "from X to Y" format
+    // Check for relative date phrases first
+    if (
+      normalizedText.includes("last week") ||
+      normalizedText.includes("past week")
+    ) {
+      const today = new Date();
+      const lastWeek = new Date(today);
+      lastWeek.setDate(lastWeek.getDate() - 7);
+      dateRange.startDate = lastWeek.toISOString().split("T")[0];
+      dateRange.endDate = today.toISOString().split("T")[0];
+      return dateRange;
+    }
+
+    if (
+      normalizedText.includes("last month") ||
+      normalizedText.includes("past month")
+    ) {
+      const today = new Date();
+      const lastMonth = new Date(today);
+      lastMonth.setMonth(lastMonth.getMonth() - 1);
+      dateRange.startDate = lastMonth.toISOString().split("T")[0];
+      dateRange.endDate = today.toISOString().split("T")[0];
+      return dateRange;
+    }
+
+    if (normalizedText.includes("yesterday")) {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      dateRange.startDate = yesterday.toISOString().split("T")[0];
+      dateRange.endDate = yesterday.toISOString().split("T")[0];
+      return dateRange;
+    }
+
+    if (normalizedText.includes("today")) {
+      const today = new Date();
+      dateRange.startDate = today.toISOString().split("T")[0];
+      dateRange.endDate = today.toISOString().split("T")[0];
+      return dateRange;
+    }
+
+    // Pattern 1: "from X to Y" format - RELAXED to allow dates without years
     const fromToPattern =
-      /from\s+(\d{1,2}[\s\/\-]\d{1,2}[\s\/\-]\d{4}|\d{1,2}(?:st|nd|rd|th)?\s+\w+\s+\d{4})\s+to\s+(\d{1,2}[\s\/\-]\d{1,2}[\s\/\-]\d{4}|\d{1,2}(?:st|nd|rd|th)?\s+\w+\s+\d{4})/i;
+      /from\s+([\d]{1,2}[\s\/\-][\d]{1,2}[\s\/\-][\d]{4}|[\d]{1,2}(?:st|nd|rd|th)?\s+\w+(?:\s+[\d]{4})?)\s+to\s+([\d]{1,2}[\s\/\-][\d]{1,2}[\s\/\-][\d]{4}|[\d]{1,2}(?:st|nd|rd|th)?\s+\w+(?:\s+[\d]{4})?)/i;
     const fromToMatch = text.match(fromToPattern);
 
     if (fromToMatch) {
@@ -770,9 +810,9 @@ const CustomChatbot = ({
       return dateRange;
     }
 
-    // Pattern 2: "between X and Y" format
+    // Pattern 2: "between X and Y" format - RELAXED to allow dates without years
     const betweenPattern =
-      /between\s+(\d{1,2}[\s\/\-]\d{1,2}[\s\/\-]\d{4}|\d{1,2}(?:st|nd|rd|th)?\s+\w+\s+\d{4})\s+and\s+(\d{1,2}[\s\/\-]\d{1,2}[\s\/\-]\d{4}|\d{1,2}(?:st|nd|rd|th)?\s+\w+\s+\d{4})/i;
+      /between\s+([\d]{1,2}[\s\/\-][\d]{1,2}[\s\/\-][\d]{4}|[\d]{1,2}(?:st|nd|rd|th)?\s+\w+(?:\s+[\d]{4})?)\s+and\s+([\d]{1,2}[\s\/\-][\d]{1,2}[\s\/\-][\d]{4}|[\d]{1,2}(?:st|nd|rd|th)?\s+\w+(?:\s+[\d]{4})?)/i;
     const betweenMatch = text.match(betweenPattern);
 
     if (betweenMatch) {
@@ -781,9 +821,9 @@ const CustomChatbot = ({
       return dateRange;
     }
 
-    // Pattern 3: Single date mentioned - use as end date with 30 days before as start
+    // Pattern 3: Single date mentioned - RELAXED to allow dates without years
     const singleDatePattern =
-      /(\d{1,2}[\s\/\-]\d{1,2}[\s\/\-]\d{4}|\d{1,2}(?:st|nd|rd|th)?\s+\w+\s+\d{4})/i;
+      /([\d]{1,2}[\s\/\-][\d]{1,2}[\s\/\-][\d]{4}|[\d]{1,2}(?:st|nd|rd|th)?\s+\w+(?:\s+[\d]{4})?)/i;
     const singleMatch = text.match(singleDatePattern);
 
     if (singleMatch) {
@@ -804,10 +844,10 @@ const CustomChatbot = ({
   const parseDate = (dateStr: string): string | undefined => {
     try {
       // Clean up the date string
-      const cleaned = dateStr.trim().replace(/[\s\-]/g, "/");
+      const cleaned = dateStr.trim();
 
-      // Handle formats like "2nd june 2025", "9th june", etc.
-      const monthNames = {
+      // Handle formats like "2nd june 2025", "9th june", "24th november", etc.
+      const monthNames: Record<string, string> = {
         january: "01",
         jan: "01",
         february: "02",
@@ -833,14 +873,37 @@ const CustomChatbot = ({
         dec: "12",
       };
 
-      // Pattern for "2nd june 2025" format
+      // Pattern 1: "24th november" or "24 november 2024" (with or without year)
       const monthPattern = /(\d{1,2})(?:st|nd|rd|th)?\s+(\w+)\s*(\d{4})?/i;
-      const monthMatch = dateStr.match(monthPattern);
+      const monthMatch = cleaned.match(monthPattern);
 
       if (monthMatch) {
         const day = monthMatch[1].padStart(2, "0");
         const monthName = monthMatch[2].toLowerCase();
-        const year = monthMatch[3] || "2025"; // Default to 2025 if no year specified
+        let year = monthMatch[3];
+
+        // If no year specified, intelligently determine the year
+        if (!year) {
+          const currentDate = new Date();
+          const currentYear = currentDate.getFullYear();
+          const currentMonth = currentDate.getMonth() + 1;
+          const parsedMonth = parseInt(
+            monthNames[monthName as keyof typeof monthNames] || "0",
+          );
+
+          // If the month is in the future this year, use current year
+          // Otherwise use current year (assume user means recent data)
+          year = currentYear.toString();
+
+          // Special case: if month is December and we're in January, user likely means last year
+          if (parsedMonth === 12 && currentMonth === 1) {
+            year = (currentYear - 1).toString();
+          }
+          // Special case: if month is later than current month + 1, user likely means last year
+          else if (parsedMonth > currentMonth + 1) {
+            year = (currentYear - 1).toString();
+          }
+        }
 
         if (monthNames[monthName as keyof typeof monthNames]) {
           const month = monthNames[monthName as keyof typeof monthNames];
@@ -848,8 +911,9 @@ const CustomChatbot = ({
         }
       }
 
-      // Pattern for numeric dates like "2/6/2025", "02/06/2025"
-      const numericPattern = /(\d{1,2})\/(\d{1,2})\/(\d{4})/;
+      // Pattern 2: Numeric dates like "2/6/2025", "02/06/2025", "2-6-2025"
+      const numericPattern =
+        /(\d{1,2})[\s\/\-](\d{1,2})[\s\/\-](\d{4})/;
       const numericMatch = cleaned.match(numericPattern);
 
       if (numericMatch) {
@@ -859,8 +923,45 @@ const CustomChatbot = ({
         return `${year}-${month}-${day}`;
       }
 
+      // Pattern 3: ISO format "2024-11-24"
+      const isoPattern = /(\d{4})-(\d{1,2})-(\d{1,2})/;
+      const isoMatch = cleaned.match(isoPattern);
+
+      if (isoMatch) {
+        const year = isoMatch[1];
+        const month = isoMatch[2].padStart(2, "0");
+        const day = isoMatch[3].padStart(2, "0");
+        return `${year}-${month}-${day}`;
+      }
+
+      // Pattern 4: Relative dates like "today", "yesterday", "last week"
+      const lowerCleaned = cleaned.toLowerCase();
+      const today = new Date();
+
+      if (lowerCleaned.includes("today")) {
+        return today.toISOString().split("T")[0];
+      }
+
+      if (lowerCleaned.includes("yesterday")) {
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+        return yesterday.toISOString().split("T")[0];
+      }
+
+      if (lowerCleaned.includes("last week")) {
+        const lastWeek = new Date(today);
+        lastWeek.setDate(lastWeek.getDate() - 7);
+        return lastWeek.toISOString().split("T")[0];
+      }
+
+      if (lowerCleaned.includes("last month")) {
+        const lastMonth = new Date(today);
+        lastMonth.setMonth(lastMonth.getMonth() - 1);
+        return lastMonth.toISOString().split("T")[0];
+      }
+
       // Try to parse as a standard date
-      const parsed = new Date(dateStr);
+      const parsed = new Date(cleaned);
       if (!isNaN(parsed.getTime())) {
         return parsed.toISOString().split("T")[0];
       }
