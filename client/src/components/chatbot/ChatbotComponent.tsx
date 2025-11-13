@@ -623,18 +623,23 @@ const CustomChatbot = ({
     window.URL.revokeObjectURL(url);
   };
 
-  // Download LPCD historical data
+  // Download LPCD historical data (using the correct dashboard endpoint)
   const downloadLpcdHistoricalData = async (
     startDate: string,
     endDate: string,
     region?: string
   ): Promise<void> => {
-    const params = new URLSearchParams({ startDate, endDate });
+    const params = new URLSearchParams({ 
+      startDate, 
+      endDate,
+      format: 'xlsx'
+    });
     if (region && region !== 'all') {
       params.append('region', region);
     }
     
-    const url = `/api/water-scheme-data/export/history?${params}`;
+    // Use the same endpoint as the LPCD dashboard
+    const url = `/api/water-scheme-data/download/village-lpcd-history?${params}`;
     console.log(`Downloading LPCD historical data from: ${url}`);
     
     const response = await fetch(url);
@@ -1231,6 +1236,92 @@ const CustomChatbot = ({
           "pune",
           "konkan",
         ];
+
+        // PRIORITY -4: Check for HISTORICAL DATA EXPORT requests (before all other logic)
+        // This must be first to prevent LPCD statistics handlers from intercepting
+        const isExportKeywordPresent = (
+          lowerText.includes("excel") ||
+          lowerText.includes("download") ||
+          lowerText.includes("export") ||
+          lowerText.includes("get excel") ||
+          lowerText.includes("give me excel") ||
+          lowerText.includes("generate excel")
+        );
+        
+        if (isExportKeywordPresent) {
+          // Extract date range and region
+          const dateRange = extractDateRange(text);
+          const region = regions.find((r) => lowerText.includes(r.toLowerCase()));
+          
+          // Check if this is a historical data request (date range specified)
+          const isHistoricalRequest = dateRange.startDate && dateRange.endDate;
+
+          if (isHistoricalRequest) {
+            console.log("✅ Historical data export request detected - BYPASSING all other handlers");
+
+            // Detect data type from query
+            let dataType = detectDataType(text);
+            
+            // If data type not detected from keywords, try to infer from current page
+            if (!dataType) {
+              const currentPath = window.location.pathname;
+              if (currentPath.includes('/lpcd') || currentPath.includes('/water-scheme')) {
+                dataType = 'lpcd';
+                console.log('Inferred LPCD data type from current page');
+              } else if (currentPath.includes('/chlorine')) {
+                dataType = 'chlorine';
+                console.log('Inferred Chlorine data type from current page');
+              } else if (currentPath.includes('/pressure')) {
+                dataType = 'pressure';
+                console.log('Inferred Pressure data type from current page');
+              } else {
+                // Ambiguous request - ask user for clarification
+                response = `Please specify which historical data you'd like to download:\n• **LPCD** (water consumption data)\n• **Chlorine** (residual chlorine levels)\n• **Pressure** (pressure transmitter data)\n\nExample: "download lpcd historical data from ${dateRange.startDate} to ${dateRange.endDate}"`;
+                setMessages([...messages, { type: 'user', text }, { type: 'bot', text: response }]);
+                setLoading(false);
+                return;
+              }
+            }
+
+            const dateDescription = `from ${dateRange.startDate} to ${dateRange.endDate}`;
+            const regionDescription = region ? ` for ${region} region` : '';
+            const dataTypeName = dataType === 'all' ? 'all historical' : dataType.toUpperCase();
+            
+            response = `📥 Downloading ${dataTypeName} historical data ${dateDescription}${regionDescription}...\n\nPlease wait while I prepare your ${dataType === 'all' ? '3 Excel files' : 'Excel file'}.`;
+
+            // Add user and bot messages first
+            const userMsg: ChatMessage = { type: 'user', text };
+            const botMsg: ChatMessage = { type: 'bot', text: response };
+            setMessages([...messages, userMsg, botMsg]);
+            setLoading(false);
+
+            // Execute the export asynchronously
+            setTimeout(async () => {
+              const result = await executeHistoricalExport(
+                dataType!,
+                dateRange.startDate!,
+                dateRange.endDate!,
+                region || undefined
+              );
+
+              if (result.success) {
+                const successMsg: ChatMessage = {
+                  type: 'bot',
+                  text: `✅ **Success!** Downloaded ${result.count} historical data file${result.count > 1 ? 's' : ''}!\n\n${dataType === 'all' ? '• LPCD Historical Data\n• Chlorine Historical Data\n• Pressure Historical Data' : `• ${dataTypeName} Historical Data`}\n\nDate Range: ${dateRange.startDate} to ${dateRange.endDate}${regionDescription}`
+                };
+                setMessages(prev => [...prev, successMsg]);
+              } else {
+                const errorMsg: ChatMessage = {
+                  type: 'bot',
+                  text: `❌ **Failed to download historical data**\n\nError: ${result.error instanceof Error ? result.error.message : 'Unknown error'}\n\nPlease check:\n• Date range is valid\n• You have an active internet connection\n• The data exists for the specified period`
+                };
+                setMessages(prev => [...prev, errorMsg]);
+              }
+            }, 500);
+
+            return; // Exit early - bypass ALL other logic
+          }
+        }
 
         // PRIORITY -3: Check for PDF report queries (HIGHEST PRIORITY - prevents SQL routing)
         if (detectPdfReportIntent(text)) {
@@ -9405,7 +9496,7 @@ const CustomChatbot = ({
                   .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
                   .join(" ");
 
-          // Detect current page context
+          // Detect current page context (page validation removed - exports work from any page now)
           const currentPath = window.location.pathname;
           let pageType = "";
           let exportDescription = "";
@@ -9426,7 +9517,7 @@ const CustomChatbot = ({
             currentPath.includes("/scheme-lpcd") ||
             currentPath.includes("/SchemeLpcdPage")
           ) {
-            pageType = "schemes"; // This will match the scheme LPCD dashboard logic
+            pageType = "schemes";
             exportDescription = "Scheme LPCD data";
           } else if (currentPath.includes("/schemes")) {
             pageType = "schemes";
@@ -9435,10 +9526,9 @@ const CustomChatbot = ({
             pageType = "communication";
             exportDescription = "Communication status data";
           } else {
-            response = `I detected that you want to download Excel data for ${regionToUse} region, but this page doesn't support Excel exports. Please navigate to one of these pages first:\n\n• Village LPCD Dashboard (/lpcd)\n• Chlorine Monitoring (/chlorine)\n• Pressure Monitoring (/pressure)\n• Water Consumption (/water-consumption)\n• Schemes (/schemes)`;
-            setMessages((prev) => [...prev, { type: "bot", text: response }]);
-            setLoading(false);
-            return;
+            // Default to schemes if page not recognized
+            pageType = "schemes";
+            exportDescription = "data";
           }
 
           response = `Initiating Excel download for ${regionToUse} region ${exportDescription}...`;
@@ -11818,7 +11908,7 @@ const CustomChatbot = ({
 
           response = `I've filtered the dashboard to show ${statusDescription} schemes across Maharashtra.`;
         }
-        // Handle Excel download requests
+        // Handle Excel download requests (non-historical)
         else if (
           lowerText.includes("excel") ||
           lowerText.includes("download") ||
@@ -11827,77 +11917,9 @@ const CustomChatbot = ({
           lowerText.includes("give me excel") ||
           lowerText.includes("generate excel")
         ) {
-          console.log("Excel download request detected");
+          console.log("Excel download request detected (non-historical)");
 
-          // Check if this is a historical data request (date range specified)
-          const isHistoricalRequest = dateRange.startDate && dateRange.endDate;
-
-          if (isHistoricalRequest) {
-            console.log("Historical data export request detected");
-
-            // Detect data type from query
-            let dataType = detectDataType(text);
-            
-            // If data type not detected from keywords, try to infer from current page
-            if (!dataType) {
-              const currentPath = window.location.pathname;
-              if (currentPath.includes('/lpcd') || currentPath.includes('/water-scheme')) {
-                dataType = 'lpcd';
-                console.log('Inferred LPCD data type from current page');
-              } else if (currentPath.includes('/chlorine')) {
-                dataType = 'chlorine';
-                console.log('Inferred Chlorine data type from current page');
-              } else if (currentPath.includes('/pressure')) {
-                dataType = 'pressure';
-                console.log('Inferred Pressure data type from current page');
-              } else {
-                // Ambiguous request - ask user for clarification
-                response = `Please specify which historical data you'd like to download:\n• **LPCD** (water consumption data)\n• **Chlorine** (residual chlorine levels)\n• **Pressure** (pressure transmitter data)\n\nExample: "download lpcd historical data from ${dateRange.startDate} to ${dateRange.endDate}"`;
-                setMessages([...messages, { type: 'user', text }, { type: 'bot', text: response }]);
-                setLoading(false);
-                return;
-              }
-            }
-
-            const dateDescription = `from ${dateRange.startDate} to ${dateRange.endDate}`;
-            const regionDescription = region ? ` for ${region} region` : '';
-            const dataTypeName = dataType === 'all' ? 'all historical' : dataType.toUpperCase();
-            
-            response = `📥 Downloading ${dataTypeName} historical data ${dateDescription}${regionDescription}...\n\nPlease wait while I prepare your ${dataType === 'all' ? '3 Excel files' : 'Excel file'}.`;
-
-            // Add user and bot messages first
-            const userMsg: ChatMessage = { type: 'user', text };
-            const botMsg: ChatMessage = { type: 'bot', text: response };
-            setMessages([...messages, userMsg, botMsg]);
-            setLoading(false);
-
-            // Execute the export asynchronously
-            setTimeout(async () => {
-              const result = await executeHistoricalExport(
-                dataType!,
-                dateRange.startDate!,
-                dateRange.endDate!,
-                region || undefined
-              );
-
-              if (result.success) {
-                const successMsg: ChatMessage = {
-                  type: 'bot',
-                  text: `✅ **Success!** Downloaded ${result.count} historical data file${result.count > 1 ? 's' : ''}!\n\n${dataType === 'all' ? '• LPCD Historical Data\n• Chlorine Historical Data\n• Pressure Historical Data' : `• ${dataTypeName} Historical Data`}\n\nDate Range: ${dateRange.startDate} to ${dateRange.endDate}${regionDescription}`
-                };
-                setMessages(prev => [...prev, successMsg]);
-              } else {
-                const errorMsg: ChatMessage = {
-                  type: 'bot',
-                  text: `❌ **Failed to download historical data**\n\nError: ${result.error instanceof Error ? result.error.message : 'Unknown error'}\n\nPlease check:\n• Date range is valid\n• You have an active internet connection\n• The data exists for the specified period`
-                };
-                setMessages(prev => [...prev, errorMsg]);
-              }
-            }, 500);
-
-            return; // Exit early since we've handled the messages
-          } else {
-            // Regular export without date range
+          // Regular export without date range (historical exports handled at top of function)
             if (region) {
               filters = { region };
 
@@ -11985,7 +12007,6 @@ const CustomChatbot = ({
               // Trigger immediate export for all regions
               triggerExcelExport();
             }
-          }
         }
         // Handle standalone Excel export requests without other keywords
         else if (
