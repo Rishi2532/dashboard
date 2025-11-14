@@ -12612,37 +12612,46 @@ const CustomChatbot = ({
           }
         }
 
-        // FINAL FALLBACK: If no keyword handler was triggered, use OpenAI for free-form response
+        // FINAL FALLBACK: If no keyword handler was triggered, use conversational AI with context
         if (!response || response.trim() === "") {
           console.log(
-            "No keyword handler matched, falling back to OpenAI free-form response...",
+            "No keyword handler matched, falling back to conversational AI with context...",
           );
           try {
-            const gptResponse = await fetch("/api/ai/chat", {
+            // Build conversation history (last 8 messages = 4 exchanges)
+            // Map internal "bot" message type to "bot" role (server will handle OpenAI compatibility)
+            const conversationHistory = messages.slice(-8).map((msg) => ({
+              role: msg.type === "user" ? "user" : "bot",
+              text: msg.text,
+            }));
+
+            // Detect language from selected language setting
+            const languageCode = selectedLanguage.split("-")[0]; // "en-IN" -> "en"
+            const apiLanguage = ["en", "hi", "mr"].includes(languageCode) ? languageCode : "en";
+
+            const gptResponse = await fetch("/api/ai/conversational-fallback", {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
               },
               body: JSON.stringify({
-                prompt: text,
-                maxTokens: 200,
-                temperature: 0.7,
+                query: text,
+                conversationHistory: conversationHistory,
+                language: apiLanguage,
               }),
             });
 
             if (gptResponse.ok) {
               const gptData = await gptResponse.json();
-              response =
-                gptData.text ||
-                "I'm sorry, I couldn't process your request. Please try asking about water infrastructure data, schemes, or regions.";
-              console.log("OpenAI free-form response generated:", response);
+              response = gptData.reply || "I'm sorry, I couldn't process your request. Please try asking about water infrastructure data, schemes, or regions.";
+              console.log("✅ Conversational AI response generated:", response);
             } else {
-              console.error("OpenAI chat API error:", gptResponse.status);
+              console.error("Conversational AI API error:", gptResponse.status);
               response =
                 "I'm sorry, I couldn't understand your request. Please try asking about flow meters, ESRs, villages, or water supply data.";
             }
           } catch (error) {
-            console.error("Error calling OpenAI chat API:", error);
+            console.error("Error calling conversational AI API:", error);
             response =
               "I'm sorry, I couldn't understand your request. Please try asking about flow meters, ESRs, villages with water, or water supply statistics.";
           }
