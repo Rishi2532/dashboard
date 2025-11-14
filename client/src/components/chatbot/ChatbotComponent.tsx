@@ -13904,12 +13904,13 @@ const CustomChatbot = ({
 
                             const uploadResult = await uploadHelpdeskFiles(files);
                             
-                            if (uploadResult.success && uploadResult.fileNames) {
-                              helpdeskState.current.uploadedFiles = uploadResult.fileNames;
+                            const filesList = (uploadResult as any).files || (uploadResult as any).fileNames;
+                            if (uploadResult.success && filesList) {
+                              helpdeskState.current.uploadedFiles = filesList;
                               
                               setMessages((prev) => [...prev, {
                                 type: "bot",
-                                text: `✅ Successfully uploaded ${uploadResult.fileNames.length} file(s): ${uploadResult.fileNames.join(', ')}`,
+                                text: `✅ Successfully uploaded ${filesList.length} file(s): ${filesList.join(', ')}`,
                               }]);
 
                               const result = await processTicketMessage("Files uploaded", 'text');
@@ -13982,6 +13983,51 @@ const CustomChatbot = ({
                   </div>
                 )}
 
+                {msg.helpdeskStep === "SELECT_PRIORITY" && msg.helpdeskOptions && (
+                  <div className="mt-3 p-3 bg-red-50 rounded-lg border border-red-200" data-testid="helpdesk-select-priority">
+                    <p className="text-sm font-semibold mb-2 text-gray-700">Select Priority Level:</p>
+                    <div className="grid grid-cols-1 gap-2">
+                      {(msg.helpdeskOptions as any).priorities?.map((priority: string, idx: number) => {
+                        const priorityStyles = {
+                          "High": "bg-red-100 hover:bg-red-200 border-red-300 text-red-800",
+                          "Medium": "bg-yellow-100 hover:bg-yellow-200 border-yellow-300 text-yellow-800",
+                          "Low": "bg-blue-100 hover:bg-blue-200 border-blue-300 text-blue-800"
+                        };
+                        const priorityIcons = {
+                          "High": "🔴",
+                          "Medium": "🟡",
+                          "Low": "🟢"
+                        };
+                        return (
+                          <Button
+                            key={idx}
+                            size="sm"
+                            variant="outline"
+                            className={`justify-start ${priorityStyles[priority as keyof typeof priorityStyles] || ''}`}
+                            data-testid={`button-priority-${priority.toLowerCase()}`}
+                            onClick={async () => {
+                              setMessages((prev) => [...prev, { type: "user", text: priority }]);
+                              const result = await processTicketMessage(priority, 'selection');
+                              helpdeskState.current.collectedData = result.collectedData;
+                              helpdeskState.current.currentStep = result.currentStep;
+                              
+                              setMessages((prev) => [...prev, {
+                                type: "bot",
+                                text: result.message || "Next step...",
+                                helpdeskStep: result.currentStep,
+                                helpdeskOptions: result.options,
+                                helpdeskCollectedData: result.collectedData,
+                              }]);
+                            }}
+                          >
+                            {priorityIcons[priority as keyof typeof priorityIcons]} {priority}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {msg.helpdeskStep === "CONFIRM_TICKET" && msg.helpdeskCollectedData && (
                   <div className="mt-3 p-3 bg-green-50 rounded-lg border border-green-200" data-testid="helpdesk-confirm-ticket">
                     <p className="text-sm font-semibold mb-3 text-gray-700">📋 Ticket Summary:</p>
@@ -14009,6 +14055,18 @@ const CustomChatbot = ({
                       )}
                       {msg.helpdeskCollectedData.esr_name && (
                         <div><span className="font-semibold">ESR:</span> {msg.helpdeskCollectedData.esr_name}</div>
+                      )}
+                      {msg.helpdeskCollectedData.priority && (
+                        <div>
+                          <span className="font-semibold">Priority:</span>{' '}
+                          <span className={`px-2 py-1 rounded text-xs font-semibold ${
+                            msg.helpdeskCollectedData.priority === 'High' ? 'bg-red-100 text-red-800' :
+                            msg.helpdeskCollectedData.priority === 'Medium' ? 'bg-yellow-100 text-yellow-800' :
+                            'bg-blue-100 text-blue-800'
+                          }`}>
+                            {msg.helpdeskCollectedData.priority}
+                          </span>
+                        </div>
                       )}
                       {helpdeskState.current.uploadedFiles && helpdeskState.current.uploadedFiles.length > 0 && (
                         <div>
@@ -14040,7 +14098,12 @@ const CustomChatbot = ({
                               ticket: createResult.ticket,
                             }]);
                             
-                            helpdeskState.current = { active: false };
+                            setMessages((prev) => [...prev, {
+                              type: "bot",
+                              text: "Would you like to share this ticket?",
+                              helpdeskStep: "SHARE_TICKET",
+                              ticket: createResult.ticket,
+                            }]);
                           } else {
                             setMessages((prev) => [...prev, {
                               type: "bot",
@@ -14068,6 +14131,61 @@ const CustomChatbot = ({
                         }}
                       >
                         ❌ Cancel
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {msg.helpdeskStep === "SHARE_TICKET" && msg.ticket && (
+                  <div className="mt-3 p-3 bg-blue-50 rounded-lg border border-blue-200" data-testid="helpdesk-share-ticket">
+                    <p className="text-sm font-semibold mb-3 text-gray-700">📤 Share Ticket Link:</p>
+                    <div className="bg-white p-3 rounded border border-blue-200 mb-3">
+                      <p className="text-xs text-gray-600 mb-2">Share this link to track the ticket:</p>
+                      <div className="flex gap-2 items-center">
+                        <code className="flex-1 bg-gray-100 px-2 py-1 rounded text-xs overflow-x-auto">
+                          {window.location.origin}/helpdesk/ticket/{msg.ticket.ticket_id}
+                        </code>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
+                        data-testid="button-copy-ticket-link"
+                        onClick={() => {
+                          const ticketLink = `${window.location.origin}/helpdesk/ticket/${msg.ticket.ticket_id}`;
+                          navigator.clipboard.writeText(ticketLink).then(() => {
+                            setMessages((prev) => [...prev, { type: "user", text: "Copy link" }]);
+                            setMessages((prev) => [...prev, {
+                              type: "bot",
+                              text: "✅ Ticket link copied to clipboard! You can now paste and share it with others.",
+                            }]);
+                            helpdeskState.current = { active: false };
+                          }).catch(() => {
+                            setMessages((prev) => [...prev, {
+                              type: "bot",
+                              text: "❌ Failed to copy link. Please copy it manually from above.",
+                            }]);
+                          });
+                        }}
+                      >
+                        📋 Copy Link
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="flex-1"
+                        data-testid="button-skip-share"
+                        onClick={() => {
+                          setMessages((prev) => [...prev, { type: "user", text: "Skip sharing" }]);
+                          setMessages((prev) => [...prev, {
+                            type: "bot",
+                            text: "✅ Got it! You can always find your tickets in the Helpdesk section. Feel free to ask me anything else!",
+                          }]);
+                          helpdeskState.current = { active: false };
+                        }}
+                      >
+                        ⏭️ Skip
                       </Button>
                     </div>
                   </div>

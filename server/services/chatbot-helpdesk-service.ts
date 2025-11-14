@@ -18,6 +18,7 @@ export enum ConversationStep {
   ENTER_LOCATION_NAME = "ENTER_LOCATION_NAME",
   ENTER_DESCRIPTION = "ENTER_DESCRIPTION",
   ATTACH_IMAGES = "ATTACH_IMAGES",
+  SELECT_PRIORITY = "SELECT_PRIORITY",
   CONFIRM_TICKET = "CONFIRM_TICKET"
 }
 
@@ -702,6 +703,22 @@ export async function advanceConversation(
       case ConversationStep.ATTACH_IMAGES:
         // This step is handled separately through upload endpoint
         // User can either skip or confirm after uploading
+        nextStep = ConversationStep.SELECT_PRIORITY;
+        message = `${updatedData.priority ? `ℹ️ We've suggested "${updatedData.priority}" priority based on your description.\n\n` : ''}Please select the priority level for this ticket:`;
+        options = { priorities: PRIORITY_LEVELS };
+        break;
+
+      case ConversationStep.SELECT_PRIORITY:
+        if (!PRIORITY_LEVELS.includes(userInput)) {
+          return {
+            success: false,
+            message: "Invalid priority. Please select from the provided options.",
+            currentStep: state.currentStep,
+            options: { priorities: PRIORITY_LEVELS },
+            error: "Invalid priority"
+          };
+        }
+        updatedData.priority = userInput;
         nextStep = ConversationStep.CONFIRM_TICKET;
         message = "📋 Let's review your ticket before submitting:";
         options = { showSummary: true, actions: ["Submit", "Cancel"] };
