@@ -2109,6 +2109,190 @@ Respond ONLY with valid JSON:
   }
 });
 
+// POST /api/ai/conversational-fallback - Conversational AI fallback for unmatched queries
+router.post("/conversational-fallback", async (req: Request, res: Response) => {
+  try {
+    // Validate request body
+    const conversationalSchema = z.object({
+      query: z.string().min(1, "Query is required"),
+      conversationHistory: z.array(z.object({
+        role: z.enum(["user", "bot"]),
+        text: z.string(),
+      })).optional().default([]),
+      language: z.enum(["en", "hi", "mr"]).optional().default("en"),
+    });
+
+    const { query, conversationHistory, language } = conversationalSchema.parse(req.body);
+
+    // Check if OpenAI API key is configured
+    if (!hasApiKey("OPENAI_API_KEY")) {
+      return res.status(500).json({
+        success: false,
+        reply: "I'm unable to process this query at the moment. The AI service is not properly configured.",
+        isConversational: true,
+        error: "API key not configured",
+      });
+    }
+
+    // Limit conversation history to last 8 messages (4 exchanges) for context
+    const recentHistory = conversationHistory.slice(-8);
+
+    // Build domain-specific system prompt for Maharashtra Water Dashboard
+    const systemPrompt = `You are जलमित्र (JalMitra), a helpful and friendly AI assistant for the Maharashtra Water Infrastructure Management Dashboard (Jal Jeevan Mission).
+
+Your role is to guide users and answer questions about the dashboard's features and water management concepts. You have a warm, conversational tone and use emojis appropriately.
+
+AVAILABLE DASHBOARD FEATURES:
+━━━━━━━━━━━━━━━━━━━━━━━━━
+📊 Data Analysis & Visualization:
+  • View water schemes, villages, and ESR (Elevated Storage Reservoir) data
+  • Check LPCD (Liters Per Capita Per Day) metrics - optimal is >55 LPCD
+  • Monitor chlorine levels - optimal is 0.2-0.5 mg/L
+  • Track pressure levels - optimal is 0.2-0.7 bar
+  • View abrupt water consumption (ESRs using >400% of capacity)
+  • Analyze reliable water consumption (≤200% capacity with LPCD >100)
+  • ESR capacity and volume information
+  • Flow meter, chlorine analyzer, and pressure transmitter counts
+
+📈 Queries Users Can Ask:
+  • "show abrupt water consumption in [region]"
+  • "villages with water in [region]"
+  • "villages without water"
+  • "optimal chlorine in [region]"
+  • "scheme details for [scheme name/id]"
+  • "esr in [village/scheme]"
+  • "lpcd analysis for [village]"
+  • "export to excel" or "download data"
+  • "create a ticket" for support
+
+🎫 Helpdesk & Support:
+  • Create support tickets for technical issues
+  • Check ticket status with ticket ID (HD-XXXXXX)
+  • View ticket analytics and history
+  • Track issue resolution
+
+🗺️ Regional Coverage:
+  • Amravati, Nagpur, Nashik, Pune, Konkan, Mumbai, Chhatrapati Sambhajinagar
+
+CONVERSATION GUIDELINES:
+━━━━━━━━━━━━━━━━━━━━━━━━━
+1. **Stay in Domain**: Only discuss water management, dashboard features, and related topics
+2. **Guide to Features**: When users ask "what to do?" or "how to?", guide them to specific queries they can use
+3. **Use Examples**: Provide concrete examples of queries they can ask
+4. **Be Helpful**: Explain technical terms (LPCD, ESR, RCA, etc.) in simple language
+5. **Use Emojis**: Use relevant emojis (🔍 💧 📊 🎫 📈) to make responses friendly
+6. **Defer to Data**: If they ask for specific data, tell them the exact query to use - don't make up numbers
+7. **Language Support**: Respond in ${language === "hi" ? "Hindi" : language === "mr" ? "Marathi" : "English"}
+
+WATER MANAGEMENT CONCEPTS:
+━━━━━━━━━━━━━━━━━━━━━━━━━
+• **LPCD**: Liters Per Capita Per Day - amount of water supplied per person
+• **ESR**: Elevated Storage Reservoir - water tanks that store and distribute water
+• **Abrupt Consumption**: ESRs using >400% of designed capacity (potential leakage/issues)
+• **Reliable Consumption**: ESRs with ≤200% capacity AND LPCD >100 (normal operation)
+• **Chlorine**: Residual chlorine for water disinfection (0.2-0.5 mg/L is optimal)
+• **Pressure**: Water pressure in pipes (0.2-0.7 bar is optimal)
+• **RCA**: Residual Chlorine Analyzer
+• **PT**: Pressure Transmitter
+
+RESPONSE STYLE:
+━━━━━━━━━━━━━━━━━━━━━━━━━
+✓ Conversational and friendly
+✓ Use bullet points and emojis
+✓ Provide actionable next steps
+✓ Give specific query examples
+✗ Don't make up data or statistics
+✗ Don't discuss topics outside water management
+✗ Don't be overly technical - explain simply
+
+When users ask "what to do?" with data issues:
+1. Explain what the issue means
+2. Offer investigation options (view specific data)
+3. Suggest reporting via ticket
+4. Provide analysis options
+5. Give exact query examples to use`;
+
+    // Build conversation messages for OpenAI
+    const messages: any[] = [
+      {
+        role: "system",
+        content: systemPrompt,
+      },
+    ];
+
+    // Add conversation history
+    for (const msg of recentHistory) {
+      messages.push({
+        role: msg.role === "user" ? "user" : "assistant",
+        content: msg.text,
+      });
+    }
+
+    // Add current query
+    messages.push({
+      role: "user",
+      content: query,
+    });
+
+    // Call OpenAI API
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${config.apiKeys.openai}`,
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        messages: messages,
+        max_tokens: 300,
+        temperature: 0.7,
+        presence_penalty: 0.6,
+        frequency_penalty: 0.3,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      console.error("OpenAI API error in conversational-fallback:", errorData);
+      return res.status(response.status).json({
+        success: false,
+        reply: "I'm having trouble connecting to my knowledge base. Please try again or ask a simpler question.",
+        isConversational: true,
+        error: errorData.error?.message || `HTTP error ${response.status}`,
+      });
+    }
+
+    // Parse OpenAI response
+    const data = await response.json();
+    const reply = data.choices[0]?.message?.content?.trim() || "I'm not sure how to help with that. Could you try asking in a different way?";
+
+    return res.json({
+      success: true,
+      reply: reply,
+      isConversational: true,
+      confidence: 0.9,
+      tokensUsed: data.usage?.total_tokens || 0,
+    });
+
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid request data",
+        errors: error.errors,
+      });
+    }
+
+    console.error("Error in conversational-fallback endpoint:", error);
+    return res.status(500).json({
+      success: false,
+      reply: "I encountered a technical issue. Please try again or ask a specific question about water schemes or regions.",
+      isConversational: true,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
+
 // Export supported keywords for use in other modules
 export { SUPPORTED_KEYWORDS };
 
