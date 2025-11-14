@@ -6,6 +6,7 @@ import { createChatBotMessage } from "react-chatbot-kit"; // Check for village-s
 import "react-chatbot-kit/build/main.css";
 // Import UI components
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -221,7 +222,7 @@ const CustomChatbot = ({
   // Helpdesk conversation state - synced with backend session
   const helpdeskState = React.useRef<{
     active: boolean;
-    conversationId?: string;
+    conversationId?: number;
     currentStep?: string;
     collectedData?: any;
     uploadedFiles?: string[];
@@ -14039,7 +14040,7 @@ const CustomChatbot = ({
                       placeholder="https://example.com/dashboard/..."
                       className="w-full mb-3"
                       data-testid="input-dashboard-link"
-                      onKeyDown={(e) => {
+                      onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
                         if (e.key === 'Enter') {
                           const input = e.currentTarget;
                           const url = input.value.trim();
