@@ -6,6 +6,17 @@ A comprehensive platform for managing water infrastructure in Maharashtra, provi
 
 ## Recent Changes
 
+### November 14, 2025
+- **Conversational AI Chatbot Enhancement**: Implemented ChatGPT-like conversational capabilities as the chatbot's final fallback system:
+  - **New Endpoint**: `/api/ai/conversational-fallback` provides domain-specific, context-aware responses for queries that don't match existing keywords or database patterns
+  - **Conversation Context**: Tracks rolling 8-message window (4 conversation exchanges) to maintain context across multiple turns
+  - **Domain-Specific Guidance**: Acts as जलमित्र (JalMitra - Water Friend), providing water management expertise and guiding users to specific dashboard features
+  - **Multilingual Support**: Responds in English, Hindi, or Marathi based on user's language selection
+  - **Intelligent Fallback Pipeline**: Helpdesk → Keywords → Database queries → Widgets → Conversational AI (only when nothing else matches)
+  - **User Guidance**: When users ask general questions (e.g., "what is LPCD?", "how do I check abrupt consumption?"), the chatbot explains concepts and suggests specific queries to use
+  - **Seamless Integration**: All 40+ existing widgets, keywords, and data handlers continue to work exactly as before - conversational AI only activates for unhandled queries
+  - **Example interactions**: "i have found abrupt data what to do?" → Helpful guidance with actionable options | "what is LPCD?" → Explains concept and suggests queries | "show abrupt water consumption in nagpur" → Triggers existing widget (not conversational)
+
 ### November 11, 2025
 - **PDF Report Routing Fix**: Fixed critical chatbot routing issue where PDF report requests were incorrectly sent to SQL query generator instead of PDF generation endpoint:
   - Implemented early PDF intent detection with `detectPdfReportIntent()` function that checks for explicit PDF keywords ('pdf', 'smart report', 'download report') before any other query interpretation
