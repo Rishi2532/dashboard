@@ -6265,8 +6265,8 @@ const CustomChatbot = ({
                 ]);
                 setLoading(false);
                 return;
-              } else if (!sqlData.success) {
-                // Text-to-SQL failed with actionable error
+              } else if (!sqlData.success && !sqlData.isConversational) {
+                // Text-to-SQL failed with actionable error (but not conversational)
                 console.warn(
                   "Text-to-SQL error:",
                   sqlData.message,
@@ -6297,6 +6297,10 @@ const CustomChatbot = ({
                 ]);
                 setLoading(false);
                 return;
+              } else if (sqlData.isConversational) {
+                // Query is conversational - skip error, continue to conversational fallback
+                console.log("💬 Query detected as conversational, continuing to AI fallback");
+                // Don't return - let execution continue to conversational fallback below
               }
             }
           } catch (textToSqlError) {
@@ -6304,32 +6308,62 @@ const CustomChatbot = ({
             // Continue to final fallback message
           }
 
-          // FINAL FALLBACK: Show help message
+          // FINAL FALLBACK: Use conversational AI for smart ChatGPT-like responses
           console.log(
-            "All fallbacks failed - showing help message with suggestions",
+            "All pattern matching failed - using conversational AI fallback",
           );
 
-          const fallbackMessage =
-            `❓ **I can help you with these types of questions:**\n\n` +
-            `📊 **Scheme Information:**\n` +
-            `• "scheme details" - Show comprehensive scheme analysis\n` +
-            `• "ESR in [scheme name]" - Get ESR data for a specific scheme\n` +
-            `• "villages in [scheme name]" - Get village data for a specific scheme\n\n` +
-            `🏘️ **Village Information:**\n` +
-            `• "ESR in [village name]" - Get ESR data for a specific village\n` +
-            `• "water consumption in [village name]" - Get latest water consumption\n` +
-            `• "LPCD in [village name]" - Get latest LPCD values\n` +
-            `• "ESR level water consumption in [village name]" - Get consumption by each ESR\n\n` +
-            `📈 **General Queries:**\n` +
-            `• Flow meters, pressure transmitters, chlorine analyzers\n` +
-            `• Water consumption analysis, LPCD analysis\n` +
-            `• Fully completed schemes, villages with water\n` +
-            `• Regional statistics and summaries\n\n` +
-            `💡 **Example:** Try asking "ESR in Bidgaon Tarodi wss scheme" or "water consumption in Bidgaon village"`;
+          try {
+            // Build conversation history from recent messages (last 6 messages = 3 exchanges)
+            const conversationHistory = messages.slice(-6).map(msg => ({
+              role: msg.type === "user" ? "user" : "bot",
+              text: msg.text
+            }));
 
+            // Normalize language code: en-IN → en, hi-IN → hi, mr-IN → mr
+            const normalizedLanguage = selectedLanguage.split('-')[0] as "en" | "hi" | "mr";
+
+            // Call conversational fallback endpoint
+            const conversationalResponse = await fetch("/api/ai/conversational-fallback", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                query: text,
+                conversationHistory: conversationHistory,
+                language: normalizedLanguage,
+              }),
+            });
+
+            if (conversationalResponse.ok) {
+              const data = await conversationalResponse.json();
+              
+              if (data.success && data.reply) {
+                console.log("✅ Conversational AI response received");
+                setMessages((prev) => [
+                  ...prev,
+                  {
+                    type: "bot",
+                    text: data.reply,
+                    autoSpeak: fromVoice,
+                  },
+                ]);
+                setLoading(false);
+                return;
+              }
+            }
+            
+            // If conversational API fails, show minimal fallback
+            console.warn("Conversational API failed, using minimal fallback");
+          } catch (conversationalError) {
+            console.error("Conversational fallback error:", conversationalError);
+          }
+
+          // Ultra-minimal fallback if conversational AI fails
+          const minimalFallback = `I'm not sure I understood that. Try asking about:\n• Scheme details\n• Village water data\n• ESR information\n• Regional statistics`;
+          
           setMessages((prev) => [
             ...prev,
-            { type: "bot", text: fallbackMessage },
+            { type: "bot", text: minimalFallback, autoSpeak: fromVoice },
           ]);
           setLoading(false);
           return;
