@@ -221,6 +221,7 @@ const CustomChatbot = ({
   // Helpdesk conversation state - synced with backend session
   const helpdeskState = React.useRef<{
     active: boolean;
+    conversationId?: string;
     currentStep?: string;
     collectedData?: any;
     uploadedFiles?: string[];
@@ -14028,6 +14029,99 @@ const CustomChatbot = ({
                   </div>
                 )}
 
+                {msg.helpdeskStep === "DASHBOARD_LINK" && (
+                  <div className="mt-3 p-3 bg-purple-50 rounded-lg border border-purple-200" data-testid="helpdesk-dashboard-link">
+                    <p className="text-sm font-semibold mb-2 text-gray-700">🔗 Dashboard Link (Optional):</p>
+                    <p className="text-xs text-gray-600 mb-3">Paste a dashboard URL you're referring to in your issue (if applicable):</p>
+                    <Input
+                      id={`dashboard-link-${Date.now()}`}
+                      type="url"
+                      placeholder="https://example.com/dashboard/..."
+                      className="w-full mb-3"
+                      data-testid="input-dashboard-link"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          const input = e.currentTarget;
+                          const url = input.value.trim();
+                          
+                          (async () => {
+                            if (url) {
+                              setMessages((prev) => [...prev, { type: "user", text: `Dashboard Link: ${url}` }]);
+                            } else {
+                              setMessages((prev) => [...prev, { type: "user", text: "Skip dashboard link" }]);
+                            }
+                            
+                            const result = await processTicketMessage(url || 'skip', 'text');
+                            helpdeskState.current.collectedData = result.collectedData;
+                            helpdeskState.current.currentStep = result.currentStep;
+                            
+                            setMessages((prev) => [...prev, {
+                              type: "bot",
+                              text: result.message || "Next step...",
+                              helpdeskStep: result.currentStep,
+                              helpdeskOptions: result.options,
+                              helpdeskCollectedData: result.collectedData,
+                            }]);
+                          })();
+                        }
+                      }}
+                    />
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        className="flex-1 bg-purple-600 hover:bg-purple-700 text-white"
+                        data-testid="button-submit-dashboard-link"
+                        onClick={async () => {
+                          const input = document.getElementById(`dashboard-link-${Date.now() - 1000}`) as HTMLInputElement;
+                          const url = input?.value.trim() || '';
+                          
+                          if (url) {
+                            setMessages((prev) => [...prev, { type: "user", text: `Dashboard Link: ${url}` }]);
+                          } else {
+                            setMessages((prev) => [...prev, { type: "user", text: "Skip dashboard link" }]);
+                          }
+                          
+                          const result = await processTicketMessage(url || 'skip', 'text');
+                          helpdeskState.current.collectedData = result.collectedData;
+                          helpdeskState.current.currentStep = result.currentStep;
+                          
+                          setMessages((prev) => [...prev, {
+                            type: "bot",
+                            text: result.message || "Next step...",
+                            helpdeskStep: result.currentStep,
+                            helpdeskOptions: result.options,
+                            helpdeskCollectedData: result.collectedData,
+                          }]);
+                        }}
+                      >
+                        ✅ Continue
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="flex-1"
+                        data-testid="button-skip-dashboard-link"
+                        onClick={async () => {
+                          setMessages((prev) => [...prev, { type: "user", text: "Skip dashboard link" }]);
+                          const result = await processTicketMessage('skip', 'text');
+                          helpdeskState.current.collectedData = result.collectedData;
+                          helpdeskState.current.currentStep = result.currentStep;
+                          
+                          setMessages((prev) => [...prev, {
+                            type: "bot",
+                            text: result.message || "Next step...",
+                            helpdeskStep: result.currentStep,
+                            helpdeskOptions: result.options,
+                            helpdeskCollectedData: result.collectedData,
+                          }]);
+                        }}
+                      >
+                        ⏭️ Skip
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
                 {msg.helpdeskStep === "CONFIRM_TICKET" && msg.helpdeskCollectedData && (
                   <div className="mt-3 p-3 bg-green-50 rounded-lg border border-green-200" data-testid="helpdesk-confirm-ticket">
                     <p className="text-sm font-semibold mb-3 text-gray-700">📋 Ticket Summary:</p>
@@ -14068,6 +14162,14 @@ const CustomChatbot = ({
                           </span>
                         </div>
                       )}
+                      {msg.helpdeskCollectedData.dashboard_url && (
+                        <div>
+                          <span className="font-semibold">Dashboard Link:</span>{' '}
+                          <a href={msg.helpdeskCollectedData.dashboard_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-xs break-all">
+                            {msg.helpdeskCollectedData.dashboard_url}
+                          </a>
+                        </div>
+                      )}
                       {helpdeskState.current.uploadedFiles && helpdeskState.current.uploadedFiles.length > 0 && (
                         <div>
                           <span className="font-semibold">Attachments:</span>
@@ -14098,12 +14200,7 @@ const CustomChatbot = ({
                               ticket: createResult.ticket,
                             }]);
                             
-                            setMessages((prev) => [...prev, {
-                              type: "bot",
-                              text: "Would you like to share this ticket?",
-                              helpdeskStep: "SHARE_TICKET",
-                              ticket: createResult.ticket,
-                            }]);
+                            helpdeskState.current = { active: false };
                           } else {
                             setMessages((prev) => [...prev, {
                               type: "bot",
@@ -14131,61 +14228,6 @@ const CustomChatbot = ({
                         }}
                       >
                         ❌ Cancel
-                      </Button>
-                    </div>
-                  </div>
-                )}
-
-                {msg.helpdeskStep === "SHARE_TICKET" && msg.ticket && (
-                  <div className="mt-3 p-3 bg-blue-50 rounded-lg border border-blue-200" data-testid="helpdesk-share-ticket">
-                    <p className="text-sm font-semibold mb-3 text-gray-700">📤 Share Ticket Link:</p>
-                    <div className="bg-white p-3 rounded border border-blue-200 mb-3">
-                      <p className="text-xs text-gray-600 mb-2">Share this link to track the ticket:</p>
-                      <div className="flex gap-2 items-center">
-                        <code className="flex-1 bg-gray-100 px-2 py-1 rounded text-xs overflow-x-auto">
-                          {window.location.origin}/helpdesk/ticket/{msg.ticket.ticket_id}
-                        </code>
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
-                        data-testid="button-copy-ticket-link"
-                        onClick={() => {
-                          const ticketLink = `${window.location.origin}/helpdesk/ticket/${msg.ticket.ticket_id}`;
-                          navigator.clipboard.writeText(ticketLink).then(() => {
-                            setMessages((prev) => [...prev, { type: "user", text: "Copy link" }]);
-                            setMessages((prev) => [...prev, {
-                              type: "bot",
-                              text: "✅ Ticket link copied to clipboard! You can now paste and share it with others.",
-                            }]);
-                            helpdeskState.current = { active: false };
-                          }).catch(() => {
-                            setMessages((prev) => [...prev, {
-                              type: "bot",
-                              text: "❌ Failed to copy link. Please copy it manually from above.",
-                            }]);
-                          });
-                        }}
-                      >
-                        📋 Copy Link
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="flex-1"
-                        data-testid="button-skip-share"
-                        onClick={() => {
-                          setMessages((prev) => [...prev, { type: "user", text: "Skip sharing" }]);
-                          setMessages((prev) => [...prev, {
-                            type: "bot",
-                            text: "✅ Got it! You can always find your tickets in the Helpdesk section. Feel free to ask me anything else!",
-                          }]);
-                          helpdeskState.current = { active: false };
-                        }}
-                      >
-                        ⏭️ Skip
                       </Button>
                     </div>
                   </div>
