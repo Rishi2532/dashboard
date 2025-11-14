@@ -1657,6 +1657,107 @@ router.post("/text-to-sql", async (req: Request, res: Response) => {
       });
     }
 
+    // STAGE 1: Fast lexical heuristic to detect conversational queries
+    const lowerQuery = query.toLowerCase();
+    const conversationalPatterns = [
+      // Advice/help seeking
+      /what (should|can|do) (i|we) do/i,
+      /how (do|can|should) (i|we)/i,
+      /what to do/i,
+      /need help/i,
+      /can you help/i,
+      /how to (fix|solve|handle|resolve|deal with)/i,
+      
+      // Troubleshooting/explanation
+      /why is/i,
+      /what does .* mean/i,
+      /explain/i,
+      /tell me about/i,
+      /what is/i,
+      /define/i,
+      /difference between/i,
+      
+      // Problem reporting
+      /found (a )?problem/i,
+      /issue with/i,
+      /error in/i,
+      /something wrong/i,
+      /not working/i,
+      
+      // General conversation
+      /thank you/i,
+      /thanks/i,
+      /hello/i,
+      /hi\b/i,
+      /good (morning|afternoon|evening)/i,
+    ];
+
+    const isObviouslyConversational = conversationalPatterns.some(pattern => pattern.test(query));
+
+    if (isObviouslyConversational) {
+      console.log(`⚠️ Text-to-SQL: Query detected as conversational via heuristic, skipping SQL generation: "${query}"`);
+      return res.json({
+        success: false,
+        isConversational: true,
+        message: "This appears to be a conversational query rather than a data query",
+        sql: null,
+        results: null,
+        formattedResponse: null,
+      });
+    }
+
+    // STAGE 2: For inconclusive cases, use OpenAI to classify intent
+    // Quick classification to avoid expensive SQL generation for non-data queries
+    const classificationPrompt = `Classify this query as either "data_query" (requesting specific data/statistics from database) or "conversational" (asking for advice, help, explanations, troubleshooting, greetings, or general conversation).
+
+Query: "${query}"
+
+Respond ONLY with valid JSON:
+{"intent": "data_query" | "conversational", "confidence": <0-1>}`;
+
+    const classificationResponse = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${config.apiKeys.openai}`,
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        messages: [
+          { role: "system", content: "You are a query intent classifier." },
+          { role: "user", content: classificationPrompt },
+        ],
+        max_tokens: 50,
+        temperature: 0.1,
+        response_format: { type: "json_object" },
+      }),
+    });
+
+    if (classificationResponse.ok) {
+      const classificationData = await classificationResponse.json();
+      const classificationText = classificationData.choices[0]?.message?.content?.trim() || "{}";
+      
+      try {
+        const classification = JSON.parse(classificationText);
+        
+        if (classification.intent === "conversational" && classification.confidence >= 0.7) {
+          console.log(`⚠️ Text-to-SQL: Query classified as conversational by AI (confidence: ${classification.confidence}), skipping SQL generation: "${query}"`);
+          return res.json({
+            success: false,
+            isConversational: true,
+            message: "This appears to be a conversational query rather than a data query",
+            sql: null,
+            results: null,
+            formattedResponse: null,
+          });
+        }
+      } catch (parseError) {
+        console.warn("Failed to parse intent classification, proceeding with SQL generation");
+      }
+    }
+
+    console.log(`📊 Text-to-SQL: Query classified as data query, proceeding with SQL generation: "${query}"`);
+
     // Import the OpenAI service
     const { generateSQLFromText, formatSQLResultsAsConversation } = await import("../../services/openai-service");
 
