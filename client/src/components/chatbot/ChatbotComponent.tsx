@@ -1544,10 +1544,13 @@ const CustomChatbot = ({
           ];
 
           const detectedRegion = regions.find((r) => lowerText.includes(r.toLowerCase()));
-          const regionFilter = detectedRegion || "all";
+          let regionFilter = detectedRegion ? 
+            (detectedRegion === "aurangabad" ? "Aurangabad" : 
+             detectedRegion.charAt(0).toUpperCase() + detectedRegion.slice(1)) 
+            : "all";
           
           const scopeText = detectedRegion 
-            ? ` for ${detectedRegion} region` 
+            ? ` for ${regionFilter} region` 
             : " across all regions";
 
           // Create introduction message
@@ -1555,53 +1558,130 @@ const CustomChatbot = ({
             ...prev,
             {
               type: "bot",
-              text: `📊 **Showing comprehensive water infrastructure data${scopeText}:**\n\nHere's a detailed view of all metrics - LPCD, Chlorine, Pressure, and Water Consumption analysis.`,
+              text: `📊 **Showing comprehensive water infrastructure data${scopeText}:**\n\nHere's a detailed view of all metrics - Village Status, LPCD, Chlorine, Pressure, and Water Consumption analysis.`,
               autoSpeak: fromVoice,
             },
           ]);
 
-          // Small delay to show messages sequentially
-          setTimeout(() => {
+          // Fetch chlorine and pressure data in parallel
+          try {
+            const chlorineApiUrl = regionFilter !== "all" 
+              ? `/api/chlorine/combined?region=${encodeURIComponent(regionFilter)}`
+              : `/api/chlorine/combined`;
+            
+            const pressureApiUrl = regionFilter !== "all"
+              ? `/api/pressure/combined?region=${encodeURIComponent(regionFilter)}`
+              : `/api/pressure/combined`;
+
+            console.log(`Fetching chlorine data: ${chlorineApiUrl}`);
+            console.log(`Fetching pressure data: ${pressureApiUrl}`);
+
+            const [chlorineResponse, pressureResponse] = await Promise.all([
+              fetch(chlorineApiUrl),
+              fetch(pressureApiUrl)
+            ]);
+
+            const chlorineData = await chlorineResponse.json();
+            const pressureData = await pressureResponse.json();
+
+            // Display all widgets with fetched data
+            setTimeout(() => {
+              setMessages((prev) => [
+                ...prev,
+                // 1. Village Water Status (Village-level widget)
+                {
+                  type: "bot",
+                  text: `🏘️ **Village Water Status${scopeText}:**`,
+                  widget: "combinedWaterStatus",
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                // 2. LPCD Analysis
+                {
+                  type: "bot",
+                  text: `💧 **LPCD (Water Supply) Analysis${scopeText}:**`,
+                  widget: "combinedLpcdStatus",
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                // 3. Chlorine Analysis (with fetched data)
+                {
+                  type: "bot",
+                  text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
+                  widget: "combine-chlorine-status",
+                  combinedChlorineData: chlorineData.data || [],
+                  combinedChlorineCounts: chlorineData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                // 4. Pressure Analysis (with fetched data)
+                {
+                  type: "bot",
+                  text: `⚡ **Pressure Analysis${scopeText}:**`,
+                  widget: "combine-pressure-status",
+                  combinedPressureData: pressureData.data || [],
+                  combinedPressureCounts: pressureData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                // 5. Water Consumption
+                {
+                  type: "bot",
+                  text: `📈 **Water Consumption (ESR Capacity Usage)${scopeText}:**`,
+                  widget: "esrWaterConsumption",
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+              ]);
+            }, 300);
+
+          } catch (error) {
+            console.error("Error fetching all data widgets:", error);
             setMessages((prev) => [
               ...prev,
-              // 1. LPCD Analysis
               {
                 type: "bot",
-                text: `💧 **LPCD (Water Supply) Analysis${scopeText}:**`,
-                widget: "combinedLpcdStatus",
-                selectedRegion: regionFilter,
-                selectedScheme: "all",
-                autoSpeak: false,
-              },
-              // 2. Chlorine Analysis
-              {
-                type: "bot",
-                text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
-                widget: "combine-chlorine-status",
-                selectedRegion: regionFilter,
-                selectedScheme: "all",
-                autoSpeak: false,
-              },
-              // 3. Pressure Analysis
-              {
-                type: "bot",
-                text: `⚡ **Pressure Analysis${scopeText}:**`,
-                widget: "combine-pressure-status",
-                selectedRegion: regionFilter,
-                selectedScheme: "all",
-                autoSpeak: false,
-              },
-              // 4. Water Consumption
-              {
-                type: "bot",
-                text: `📈 **Water Consumption (ESR Capacity Usage)${scopeText}:**`,
-                widget: "esrWaterConsumption",
-                selectedRegion: regionFilter,
-                selectedScheme: "all",
-                autoSpeak: false,
+                text: `⚠️ I encountered an error fetching some data${scopeText}. Showing available widgets...`,
+                autoSpeak: fromVoice,
               },
             ]);
-          }, 300);
+
+            // Still show widgets that don't require fetched data
+            setTimeout(() => {
+              setMessages((prev) => [
+                ...prev,
+                {
+                  type: "bot",
+                  text: `🏘️ **Village Water Status${scopeText}:**`,
+                  widget: "combinedWaterStatus",
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                {
+                  type: "bot",
+                  text: `💧 **LPCD (Water Supply) Analysis${scopeText}:**`,
+                  widget: "combinedLpcdStatus",
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                {
+                  type: "bot",
+                  text: `📈 **Water Consumption (ESR Capacity Usage)${scopeText}:**`,
+                  widget: "esrWaterConsumption",
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+              ]);
+            }, 300);
+          }
 
           setLoading(false);
           return; // Early exit - all data widgets shown
