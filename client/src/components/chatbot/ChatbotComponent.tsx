@@ -1687,6 +1687,357 @@ const CustomChatbot = ({
           return; // Early exit - all data widgets shown
         }
 
+        // PRIORITY -4.7: COMBINATION QUERIES - Handle multiple widgets or regions in one query
+        // Examples: "show villages with water and no water", "chlorine and pressure", "chlorine in Amravati and Nagpur"
+        
+        // Define regions array for use throughout the function
+        const regions = [
+          "amravati",
+          "nagpur",
+          "chhatrapati sambhajinagar",
+          "aurangabad",
+          "nashik",
+          "pune",
+          "konkan",
+        ];
+        
+        // Detect multiple regions in the query
+        const detectedRegions = regions.filter((r) => lowerText.includes(r.toLowerCase()));
+        
+        // CASE 1: Villages with water AND no water
+        const isVillagesCombinationQuery = (
+          (lowerText.includes("villages with water") || lowerText.includes("village with water")) &&
+          (lowerText.includes("no water") || lowerText.includes("without water")) &&
+          (lowerText.includes("and") || lowerText.includes("both"))
+        );
+
+        if (isVillagesCombinationQuery) {
+          console.log("🔄 COMBINATION QUERY: Villages with water AND no water");
+          
+          const regionFilter = detectedRegions.length === 1 ? 
+            (detectedRegions[0] === "aurangabad" ? "Aurangabad" : 
+             detectedRegions[0].charAt(0).toUpperCase() + detectedRegions[0].slice(1)) 
+            : "all";
+          
+          const scopeText = detectedRegions.length === 1 ? ` in ${regionFilter} region` : " across all regions";
+
+          setMessages((prev) => [
+            ...prev,
+            {
+              type: "bot",
+              text: `📊 Showing village water status${scopeText}:`,
+              autoSpeak: fromVoice,
+            },
+          ]);
+
+          setTimeout(() => {
+            setMessages((prev) => [
+              ...prev,
+              {
+                type: "bot",
+                text: `🏘️ **Combined Village Water Status${scopeText}:**`,
+                widget: "combinedWaterStatus",
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              },
+            ]);
+          }, 300);
+
+          setLoading(false);
+          return;
+        }
+
+        // CASE 2: Chlorine AND Pressure together
+        const isChlorinePressureCombination = (
+          (lowerText.includes("chlorine") || lowerText.includes("rca")) &&
+          (lowerText.includes("pressure") || lowerText.includes("pt")) &&
+          (lowerText.includes("and") || lowerText.includes("both") || lowerText.includes("show me"))
+        );
+
+        if (isChlorinePressureCombination) {
+          console.log("🔄 COMBINATION QUERY: Chlorine AND Pressure");
+          
+          const regionFilter = detectedRegions.length === 1 ? 
+            (detectedRegions[0] === "aurangabad" ? "Aurangabad" : 
+             detectedRegions[0].charAt(0).toUpperCase() + detectedRegions[0].slice(1)) 
+            : "all";
+          
+          const scopeText = detectedRegions.length === 1 ? ` for ${regionFilter} region` : " across all regions";
+
+          setMessages((prev) => [
+            ...prev,
+            {
+              type: "bot",
+              text: `📊 Showing chlorine and pressure analysis${scopeText}:`,
+              autoSpeak: fromVoice,
+            },
+          ]);
+
+          // Fetch both datasets
+          try {
+            const chlorineApiUrl = regionFilter !== "all" 
+              ? `/api/category-data/chlorine/combined?region=${encodeURIComponent(regionFilter)}`
+              : `/api/category-data/chlorine/combined`;
+            
+            const pressureApiUrl = regionFilter !== "all"
+              ? `/api/category-data/pressure/combined?region=${encodeURIComponent(regionFilter)}`
+              : `/api/category-data/pressure/combined`;
+
+            const [chlorineResponse, pressureResponse] = await Promise.all([
+              fetch(chlorineApiUrl),
+              fetch(pressureApiUrl)
+            ]);
+
+            const chlorineData = await chlorineResponse.json();
+            const pressureData = await pressureResponse.json();
+
+            setTimeout(() => {
+              setMessages((prev) => [
+                ...prev,
+                {
+                  type: "bot",
+                  text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
+                  widget: "combine-chlorine-status",
+                  combinedChlorineData: chlorineData.data || [],
+                  combinedChlorineCounts: chlorineData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                {
+                  type: "bot",
+                  text: `⚡ **Pressure Analysis${scopeText}:**`,
+                  widget: "combine-pressure-status",
+                  combinedPressureData: pressureData.data || [],
+                  combinedPressureCounts: pressureData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+              ]);
+            }, 300);
+          } catch (error) {
+            console.error("Error fetching combination data:", error);
+            setMessages((prev) => [
+              ...prev,
+              {
+                type: "bot",
+                text: `⚠️ I encountered an error fetching the data. Please try again.`,
+                autoSpeak: fromVoice,
+              },
+            ]);
+          }
+
+          setLoading(false);
+          return;
+        }
+
+        // CASE 3: Same widget for multiple regions (e.g., "chlorine in Amravati and Nagpur")
+        const isMultiRegionSameWidget = detectedRegions.length >= 2;
+
+        if (isMultiRegionSameWidget) {
+          console.log(`🔄 MULTI-REGION QUERY: ${detectedRegions.length} regions detected:`, detectedRegions);
+
+          // Detect which widget type is requested
+          const isChlorineRequest = lowerText.includes("chlorine") || lowerText.includes("rca");
+          const isPressureRequest = lowerText.includes("pressure") || lowerText.includes("pt");
+          const isLpcdRequest = lowerText.includes("lpcd") || lowerText.includes("water supply");
+          const isVillageRequest = lowerText.includes("village");
+
+          if (isChlorineRequest) {
+            console.log("🧪 Multi-region chlorine query");
+            
+            setMessages((prev) => [
+              ...prev,
+              {
+                type: "bot",
+                text: `🧪 Showing chlorine analysis for ${detectedRegions.length} regions: ${detectedRegions.map(r => r.charAt(0).toUpperCase() + r.slice(1)).join(", ")}`,
+                autoSpeak: fromVoice,
+              },
+            ]);
+
+            // Fetch chlorine data for each region
+            try {
+              const fetchPromises = detectedRegions.map(async (region) => {
+                const regionName = region === "aurangabad" ? "Aurangabad" : 
+                  region.charAt(0).toUpperCase() + region.slice(1);
+                
+                const apiUrl = `/api/category-data/chlorine/combined?region=${encodeURIComponent(regionName)}`;
+                const response = await fetch(apiUrl);
+                const data = await response.json();
+                
+                return {
+                  region: regionName,
+                  data: data.data || [],
+                  counts: data.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 }
+                };
+              });
+
+              const allRegionData = await Promise.all(fetchPromises);
+
+              setTimeout(() => {
+                const widgets = allRegionData.map((regionData) => ({
+                  type: "bot" as const,
+                  text: `🧪 **Chlorine Analysis - ${regionData.region} Region:**`,
+                  widget: "combine-chlorine-status",
+                  combinedChlorineData: regionData.data,
+                  combinedChlorineCounts: regionData.counts,
+                  selectedRegion: regionData.region,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                }));
+
+                setMessages((prev) => [...prev, ...widgets]);
+              }, 300);
+
+            } catch (error) {
+              console.error("Error fetching multi-region chlorine data:", error);
+              setMessages((prev) => [
+                ...prev,
+                {
+                  type: "bot",
+                  text: `⚠️ I encountered an error fetching chlorine data for multiple regions. Please try again.`,
+                  autoSpeak: fromVoice,
+                },
+              ]);
+            }
+
+            setLoading(false);
+            return;
+          }
+
+          if (isPressureRequest) {
+            console.log("⚡ Multi-region pressure query");
+            
+            setMessages((prev) => [
+              ...prev,
+              {
+                type: "bot",
+                text: `⚡ Showing pressure analysis for ${detectedRegions.length} regions: ${detectedRegions.map(r => r.charAt(0).toUpperCase() + r.slice(1)).join(", ")}`,
+                autoSpeak: fromVoice,
+              },
+            ]);
+
+            // Fetch pressure data for each region
+            try {
+              const fetchPromises = detectedRegions.map(async (region) => {
+                const regionName = region === "aurangabad" ? "Aurangabad" : 
+                  region.charAt(0).toUpperCase() + region.slice(1);
+                
+                const apiUrl = `/api/category-data/pressure/combined?region=${encodeURIComponent(regionName)}`;
+                const response = await fetch(apiUrl);
+                const data = await response.json();
+                
+                return {
+                  region: regionName,
+                  data: data.data || [],
+                  counts: data.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 }
+                };
+              });
+
+              const allRegionData = await Promise.all(fetchPromises);
+
+              setTimeout(() => {
+                const widgets = allRegionData.map((regionData) => ({
+                  type: "bot" as const,
+                  text: `⚡ **Pressure Analysis - ${regionData.region} Region:**`,
+                  widget: "combine-pressure-status",
+                  combinedPressureData: regionData.data,
+                  combinedPressureCounts: regionData.counts,
+                  selectedRegion: regionData.region,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                }));
+
+                setMessages((prev) => [...prev, ...widgets]);
+              }, 300);
+
+            } catch (error) {
+              console.error("Error fetching multi-region pressure data:", error);
+              setMessages((prev) => [
+                ...prev,
+                {
+                  type: "bot",
+                  text: `⚠️ I encountered an error fetching pressure data for multiple regions. Please try again.`,
+                  autoSpeak: fromVoice,
+                },
+              ]);
+            }
+
+            setLoading(false);
+            return;
+          }
+
+          if (isLpcdRequest) {
+            console.log("💧 Multi-region LPCD query");
+            
+            setMessages((prev) => [
+              ...prev,
+              {
+                type: "bot",
+                text: `💧 Showing LPCD analysis for ${detectedRegions.length} regions: ${detectedRegions.map(r => r.charAt(0).toUpperCase() + r.slice(1)).join(", ")}`,
+                autoSpeak: fromVoice,
+              },
+            ]);
+
+            setTimeout(() => {
+              const widgets = detectedRegions.map((region) => {
+                const regionName = region === "aurangabad" ? "Aurangabad" : 
+                  region.charAt(0).toUpperCase() + region.slice(1);
+                
+                return {
+                  type: "bot" as const,
+                  text: `💧 **LPCD Analysis - ${regionName} Region:**`,
+                  widget: "combinedLpcdStatus",
+                  selectedRegion: regionName,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                };
+              });
+
+              setMessages((prev) => [...prev, ...widgets]);
+            }, 300);
+
+            setLoading(false);
+            return;
+          }
+
+          if (isVillageRequest) {
+            console.log("🏘️ Multi-region village query");
+            
+            setMessages((prev) => [
+              ...prev,
+              {
+                type: "bot",
+                text: `🏘️ Showing village water status for ${detectedRegions.length} regions: ${detectedRegions.map(r => r.charAt(0).toUpperCase() + r.slice(1)).join(", ")}`,
+                autoSpeak: fromVoice,
+              },
+            ]);
+
+            setTimeout(() => {
+              const widgets = detectedRegions.map((region) => {
+                const regionName = region === "aurangabad" ? "Aurangabad" : 
+                  region.charAt(0).toUpperCase() + region.slice(1);
+                
+                return {
+                  type: "bot" as const,
+                  text: `🏘️ **Village Water Status - ${regionName} Region:**`,
+                  widget: "combinedWaterStatus",
+                  selectedRegion: regionName,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                };
+              });
+
+              setMessages((prev) => [...prev, ...widgets]);
+            }, 300);
+
+            setLoading(false);
+            return;
+          }
+        }
+
         // PRIORITY -4.5: GUIDANCE/HELP INTENT - Detect when users need help/guidance (not just data)
         // If user is asking "what to do", "help", "guide me", skip widget detection and go to conversational AI
         const isGuidanceRequest = (
@@ -1757,17 +2108,6 @@ const CustomChatbot = ({
           setLoading(false);
           return; // Early exit - guidance provided, don't show widgets
         }
-
-        // Define regions array for use throughout the function
-        const regions = [
-          "amravati",
-          "nagpur",
-          "chhatrapati sambhajinagar",
-          "aurangabad",
-          "nashik",
-          "pune",
-          "konkan",
-        ];
 
         // PRIORITY -4: Check for HISTORICAL DATA EXPORT requests (before all other logic)
         // This must be first to prevent LPCD statistics handlers from intercepting
