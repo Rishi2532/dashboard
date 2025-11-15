@@ -1514,6 +1514,77 @@ const CustomChatbot = ({
         const lowerText = text.toLowerCase();
         console.log(`Processing query: "${lowerText}"`);
 
+        // PRIORITY -4.5: GUIDANCE/HELP INTENT - Detect when users need help/guidance (not just data)
+        // If user is asking "what to do", "help", "guide me", skip widget detection and go to conversational AI
+        const isGuidanceRequest = (
+          (lowerText.includes("what to do") || 
+           lowerText.includes("what should i do") || 
+           lowerText.includes("what can i do") ||
+           lowerText.includes("help me") || 
+           lowerText.includes("guide me") ||
+           lowerText.includes("how to fix") ||
+           lowerText.includes("how do i fix") ||
+           lowerText.includes("ticket please") ||
+           lowerText.includes("create ticket") ||
+           lowerText.includes("make a ticket")) &&
+          // But NOT if they're asking for specific data (show, display, view)
+          !(lowerText.startsWith("show ") || 
+            lowerText.startsWith("display ") || 
+            lowerText.startsWith("view ") ||
+            lowerText.startsWith("get "))
+        );
+
+        if (isGuidanceRequest) {
+          console.log("🎯 GUIDANCE REQUEST DETECTED - Skipping widget detection, going straight to conversational AI");
+          
+          try {
+            // Build conversation history (last 8 messages = 4 exchanges)
+            const conversationHistory = messages.slice(-8).map((msg) => ({
+              role: msg.type === "user" ? "user" : "bot",
+              text: msg.text,
+            }));
+
+            // Detect language from selected language setting
+            const languageCode = selectedLanguage.split("-")[0]; // "en-IN" -> "en"
+            const apiLanguage = ["en", "hi", "mr"].includes(languageCode) ? languageCode : "en";
+
+            const gptResponse = await fetch("/api/ai/conversational-fallback", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                query: text,
+                conversationHistory: conversationHistory,
+                language: apiLanguage,
+              }),
+            });
+
+            if (gptResponse.ok) {
+              const gptData = await gptResponse.json();
+              response = gptData.reply || "I'm sorry, I couldn't process your request. Please try asking about water infrastructure data, schemes, or regions.";
+              console.log("✅ Conversational AI response for guidance:", response);
+            } else {
+              console.error("Conversational AI API error:", gptResponse.status);
+              response = "I'm here to help! Could you be more specific about what you need assistance with?";
+            }
+          } catch (error) {
+            console.error("Error calling conversational AI API:", error);
+            response = "I'm sorry, I encountered an error. Please try rephrasing your question.";
+          }
+
+          setMessages((prev) => [
+            ...prev,
+            {
+              type: "bot",
+              text: response,
+              autoSpeak: fromVoice,
+            },
+          ]);
+          setLoading(false);
+          return; // Early exit - guidance provided, don't show widgets
+        }
+
         // Define regions array for use throughout the function
         const regions = [
           "amravati",
