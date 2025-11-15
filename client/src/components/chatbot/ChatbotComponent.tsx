@@ -1566,12 +1566,12 @@ const CustomChatbot = ({
           // Fetch chlorine and pressure data in parallel
           try {
             const chlorineApiUrl = regionFilter !== "all" 
-              ? `/api/chlorine/combined?region=${encodeURIComponent(regionFilter)}`
-              : `/api/chlorine/combined`;
+              ? `/api/category-data/chlorine/combined?region=${encodeURIComponent(regionFilter)}`
+              : `/api/category-data/chlorine/combined`;
             
             const pressureApiUrl = regionFilter !== "all"
-              ? `/api/pressure/combined?region=${encodeURIComponent(regionFilter)}`
-              : `/api/pressure/combined`;
+              ? `/api/category-data/pressure/combined?region=${encodeURIComponent(regionFilter)}`
+              : `/api/category-data/pressure/combined`;
 
             console.log(`Fetching chlorine data: ${chlorineApiUrl}`);
             console.log(`Fetching pressure data: ${pressureApiUrl}`);
