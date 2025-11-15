@@ -1514,6 +1514,99 @@ const CustomChatbot = ({
         const lowerText = text.toLowerCase();
         console.log(`Processing query: "${lowerText}"`);
 
+        // PRIORITY -4.8: ALL DATA REQUEST - Show all widgets when user asks for comprehensive data
+        const isAllDataRequest = (
+          (lowerText.includes("all data") ||
+           lowerText.includes("all the data") ||
+           lowerText.includes("everything") ||
+           lowerText.includes("complete data") ||
+           lowerText.includes("full data") ||
+           lowerText.includes("comprehensive data")) &&
+          (lowerText.includes("detail") ||
+           lowerText.includes("show") ||
+           lowerText.includes("display") ||
+           lowerText.includes("see") ||
+           lowerText.includes("view"))
+        );
+
+        if (isAllDataRequest) {
+          console.log("📊 ALL DATA REQUEST DETECTED - Showing multiple widgets");
+
+          // Extract region/scheme/village if mentioned
+          const regions = [
+            "amravati",
+            "nagpur",
+            "chhatrapati sambhajinagar",
+            "aurangabad",
+            "nashik",
+            "pune",
+            "konkan",
+          ];
+
+          const detectedRegion = regions.find((r) => lowerText.includes(r.toLowerCase()));
+          const regionFilter = detectedRegion || "all";
+          
+          const scopeText = detectedRegion 
+            ? ` for ${detectedRegion} region` 
+            : " across all regions";
+
+          // Create introduction message
+          setMessages((prev) => [
+            ...prev,
+            {
+              type: "bot",
+              text: `📊 **Showing comprehensive water infrastructure data${scopeText}:**\n\nHere's a detailed view of all metrics - LPCD, Chlorine, Pressure, and Water Consumption analysis.`,
+              autoSpeak: fromVoice,
+            },
+          ]);
+
+          // Small delay to show messages sequentially
+          setTimeout(() => {
+            setMessages((prev) => [
+              ...prev,
+              // 1. LPCD Analysis
+              {
+                type: "bot",
+                text: `💧 **LPCD (Water Supply) Analysis${scopeText}:**`,
+                widget: "combinedLpcdStatus",
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              },
+              // 2. Chlorine Analysis
+              {
+                type: "bot",
+                text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
+                widget: "combine-chlorine-status",
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              },
+              // 3. Pressure Analysis
+              {
+                type: "bot",
+                text: `⚡ **Pressure Analysis${scopeText}:**`,
+                widget: "combine-pressure-status",
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              },
+              // 4. Water Consumption
+              {
+                type: "bot",
+                text: `📈 **Water Consumption (ESR Capacity Usage)${scopeText}:**`,
+                widget: "esrWaterConsumption",
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              },
+            ]);
+          }, 300);
+
+          setLoading(false);
+          return; // Early exit - all data widgets shown
+        }
+
         // PRIORITY -4.5: GUIDANCE/HELP INTENT - Detect when users need help/guidance (not just data)
         // If user is asking "what to do", "help", "guide me", skip widget detection and go to conversational AI
         const isGuidanceRequest = (
