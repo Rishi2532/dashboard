@@ -5422,15 +5422,15 @@ const CustomChatbot = ({
           if (schemeIdentifier) {
             try {
               const equipmentResponse = await fetch(
-                `/api/category-data/schemes/${encodeURIComponent(
+                `/api/category-data/equipment-combination/${encodeURIComponent(
                   schemeIdentifier,
-                )}/equipment`,
+                )}?type=scheme`,
               );
 
               if (equipmentResponse.ok) {
                 const schemeData = await equipmentResponse.json();
 
-                let equipmentResponseText = `🔧 **Equipment Status for ${schemeData.scheme_name}:**\n\n`;
+                let equipmentResponseText = `🔧 **Equipment Status for ${schemeData.identifier}:**\n\n`;
 
                 // Determine which equipment was requested
                 if (
@@ -5439,17 +5439,17 @@ const CustomChatbot = ({
                   lowerText.includes("fm")
                 ) {
                   equipmentResponseText += `📊 **Flow Meters Connected:** ${
-                    schemeData.flow_meters_connected || 0
+                    schemeData.equipment.flow_meter_count || 0
                   }\n`;
                   equipmentResponseText += `🏗️ **Total ESRs:** ${
-                    schemeData.total_number_of_esr || 0
+                    schemeData.equipment.esr_count || 0
                   }\n`;
                   equipmentResponseText += `📈 **Coverage:** ${
-                    schemeData.flow_meters_connected &&
-                    schemeData.total_number_of_esr
+                    schemeData.equipment.flow_meter_count &&
+                    schemeData.equipment.esr_count
                       ? (
-                          (schemeData.flow_meters_connected /
-                            schemeData.total_number_of_esr) *
+                          (schemeData.equipment.flow_meter_count /
+                            schemeData.equipment.esr_count) *
                           100
                         ).toFixed(1)
                       : 0
@@ -5460,17 +5460,17 @@ const CustomChatbot = ({
                     lowerText.includes("integrat"))
                 ) {
                   equipmentResponseText += `🧪 **Chlorine Analyzers Connected:** ${
-                    schemeData.residual_chlorine_analyzer_connected || 0
+                    schemeData.equipment.chlorine_count || 0
                   }\n`;
                   equipmentResponseText += `🏗️ **Total ESRs:** ${
-                    schemeData.total_number_of_esr || 0
+                    schemeData.equipment.esr_count || 0
                   }\n`;
                   equipmentResponseText += `📈 **Coverage:** ${
-                    schemeData.residual_chlorine_analyzer_connected &&
-                    schemeData.total_number_of_esr
+                    schemeData.equipment.chlorine_count &&
+                    schemeData.equipment.esr_count
                       ? (
-                          (schemeData.residual_chlorine_analyzer_connected /
-                            schemeData.total_number_of_esr) *
+                          (schemeData.equipment.chlorine_count /
+                            schemeData.equipment.esr_count) *
                           100
                         ).toFixed(1)
                       : 0
@@ -5481,24 +5481,24 @@ const CustomChatbot = ({
                     lowerText.includes("integrat"))
                 ) {
                   equipmentResponseText += `⚡ **Pressure Transmitters Connected:** ${
-                    schemeData.pressure_transmitter_connected || 0
+                    schemeData.equipment.pressure_count || 0
                   }\n`;
                   equipmentResponseText += `🏗️ **Total ESRs:** ${
-                    schemeData.total_number_of_esr || 0
+                    schemeData.equipment.esr_count || 0
                   }\n`;
                   equipmentResponseText += `📈 **Coverage:** ${
-                    schemeData.pressure_transmitter_connected &&
-                    schemeData.total_number_of_esr
+                    schemeData.equipment.pressure_count &&
+                    schemeData.equipment.esr_count
                       ? (
-                          (schemeData.pressure_transmitter_connected /
-                            schemeData.total_number_of_esr) *
+                          (schemeData.equipment.pressure_count /
+                            schemeData.equipment.esr_count) *
                           100
                         ).toFixed(1)
                       : 0
                   }% of ESRs have pressure transmitters\n`;
                 }
 
-                equipmentResponseText += `\n📍 **Location:** ${schemeData.region} > ${schemeData.circle} > ${schemeData.division} > ${schemeData.block}`;
+                equipmentResponseText += `\n📍 **Location:** ${schemeData.location.region}${schemeData.location.circle ? ` > ${schemeData.location.circle}` : ''}${schemeData.location.division ? ` > ${schemeData.location.division}` : ''}`;
 
                 setChatMessages((prev) => [
                   ...prev,
@@ -5853,14 +5853,40 @@ const CustomChatbot = ({
           console.log("Chlorine analyzers query detected");
 
           try {
-            const regionResponse = await fetch("/api/regions");
-            const regions = await regionResponse.json();
-            const totalChlorineAnalyzers = regions.reduce(
-              (sum: number, region: any) => sum + (region.rca_integrated || 0),
-              0,
-            );
-            response = `📊 **Total Chlorine Analyzers (RCA) across all regions**: **${totalChlorineAnalyzers.toLocaleString()}**`;
+            // Check if a specific region is mentioned (match actual database region names)
+            const regionNames = ["amravati", "nagpur", "nashik", "pune", "konkan", "chhatrapati sambhajinagar", "aurangabad"];
+            const detectedRegion = regionNames.find(region => lowerText.includes(region));
+            
+            if (detectedRegion) {
+              // Region-specific query
+              const regionIdentifier = detectedRegion === "aurangabad" ? "chhatrapati sambhajinagar" : detectedRegion;
+              const equipmentResponse = await fetch(
+                `/api/category-data/chlorine-count/${encodeURIComponent(regionIdentifier)}?type=region`
+              );
+              
+              if (equipmentResponse.ok) {
+                const data = await equipmentResponse.json();
+                response = `📊 **Chlorine Analyzers (RCA) in ${data.identifier}**: **${(data.chlorine_count || 0).toLocaleString()}**\n\n📍 **Location:** ${data.location.region}`;
+              } else if (equipmentResponse.status === 404) {
+                response = `Sorry, I couldn't find data for "${regionIdentifier}" region. Please check the region name and try again.`;
+              } else {
+                response = "Sorry, I couldn't fetch the chlorine analyzer data for that region. Please try again.";
+              }
+            } else {
+              // Total across all regions
+              const regionResponse = await fetch("/api/regions");
+              if (!regionResponse.ok) {
+                throw new Error("Failed to fetch region data");
+              }
+              const regions = await regionResponse.json();
+              const totalChlorineAnalyzers = regions.reduce(
+                (sum: number, region: any) => sum + (region.rca_integrated || 0),
+                0,
+              );
+              response = `📊 **Total Chlorine Analyzers (RCA) across all regions**: **${totalChlorineAnalyzers.toLocaleString()}**`;
+            }
           } catch (error) {
+            console.error("Error fetching chlorine analyzer data:", error);
             response =
               "Sorry, I couldn't fetch the chlorine analyzer data. Please try again.";
           }
