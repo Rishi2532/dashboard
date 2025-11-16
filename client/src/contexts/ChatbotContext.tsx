@@ -26,7 +26,14 @@ interface ChatMessage {
   tickets?: any[];
   ticketAnalytics?: any;
   helpdeskStep?: string;
-  helpdeskOptions?: any[] | { regions?: string[]; categories?: string[]; issues?: string[]; levels?: string[] };
+  helpdeskOptions?:
+    | any[]
+    | {
+        regions?: string[];
+        categories?: string[];
+        issues?: string[];
+        levels?: string[];
+      };
   helpdeskCollectedData?: any;
 }
 
@@ -59,26 +66,30 @@ const ChatbotContext = createContext<ChatbotContextType | undefined>(undefined);
 
 const DEFAULT_SIZE: ChatbotSize = {
   width: 1200,
-  height: 700,
+  height: 650,
 };
 
 const DEFAULT_POSITION: ChatbotPosition = {
   x: 100,
-  y: 50,
+  y: 40,
 };
 
 export function ChatbotProvider({ children }: { children: ReactNode }) {
   const [showChatbot, setShowChatbot] = useState(false);
-  
+
   // In-memory state - resets on browser refresh, persists during navigation
-  const [chatMessages, setChatMessagesState] = useState<ChatMessage[]>([{
-    type: "bot",
-    text: "Hello! I'm your JJM Assistant. How can I help you today?",
-  }]);
+  const [chatMessages, setChatMessagesState] = useState<ChatMessage[]>([
+    {
+      type: "bot",
+      text: "Hello! I'm your JJM Assistant. How can I help you today?",
+    },
+  ]);
 
-  const [chatbotPosition, setChatbotPositionState] = useState<ChatbotPosition>(DEFAULT_POSITION);
+  const [chatbotPosition, setChatbotPositionState] =
+    useState<ChatbotPosition>(DEFAULT_POSITION);
 
-  const [chatbotSize, setChatbotSizeState] = useState<ChatbotSize>(DEFAULT_SIZE);
+  const [chatbotSize, setChatbotSizeState] =
+    useState<ChatbotSize>(DEFAULT_SIZE);
 
   const toggleChatbot = () => {
     setShowChatbot(!showChatbot);
@@ -97,7 +108,7 @@ export function ChatbotProvider({ children }: { children: ReactNode }) {
   };
 
   const addMessage = (message: ChatMessage) => {
-    setChatMessagesState(prev => [...prev, message]);
+    setChatMessagesState((prev) => [...prev, message]);
   };
 
   const clearMessages = () => {
@@ -118,10 +129,10 @@ export function ChatbotProvider({ children }: { children: ReactNode }) {
 
   return (
     <ChatbotContext.Provider
-      value={{ 
-        showChatbot, 
-        toggleChatbot, 
-        openChatbot, 
+      value={{
+        showChatbot,
+        toggleChatbot,
+        openChatbot,
         closeChatbot,
         chatMessages,
         setChatMessages,
