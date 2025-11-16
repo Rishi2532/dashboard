@@ -1,5 +1,6 @@
 // Import this instead of using full React object
 import React, { useState, useEffect, createContext, useContext } from "react";
+import { Rnd } from "react-rnd";
 import { useChatbot } from "@/contexts/ChatbotContext";
 // Import the chatbot component
 import { createChatBotMessage } from "react-chatbot-kit"; // Check for village-specific queries if no scheme detected
@@ -206,12 +207,7 @@ const CustomChatbot = ({
   onClose: () => void;
   externalInput?: string;
 }) => {
-  const [messages, setMessages] = React.useState<ChatMessage[]>([
-    {
-      type: "bot",
-      text: "Hello! I'm your JJM Assistant. How can I help you today?",
-    },
-  ]);
+  const { chatMessages, setChatMessages } = useChatbot();
   const [input, setInput] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const [selectedLanguage, setSelectedLanguage] = React.useState("en-IN");
@@ -232,8 +228,8 @@ const CustomChatbot = ({
 
   // Keep latestMessagesRef in sync
   React.useEffect(() => {
-    latestMessagesRef.current = messages;
-  }, [messages]);
+    latestMessagesRef.current = chatMessages;
+  }, [chatMessages]);
 
   // Helpdesk intent handler - processes help desk ticket queries
   const handleHelpdeskIntent = async (
@@ -486,7 +482,7 @@ const CustomChatbot = ({
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
-  }, [messages]);
+  }, [chatMessages]);
 
   // Excel export helper function
   const triggerExcelExport = () => {
@@ -1487,7 +1483,7 @@ const CustomChatbot = ({
     // Add user message
     // Track if this message came from voice input
     const fromVoice = text !== input; // If text doesn't match input, it came from voice
-    setMessages((prev) => [...prev, { type: "user", text, fromVoice }]);
+    setChatMessages((prev) => [...prev, { type: "user", text, fromVoice }]);
     setInput("");
     setLoading(true);
 
@@ -1497,7 +1493,7 @@ const CustomChatbot = ({
         // PRIORITY -5: HELPDESK intent check (highest priority)
         const helpdeskResult = await handleHelpdeskIntent(text, latestMessagesRef.current, fromVoice);
         if (helpdeskResult.handled) {
-          setMessages((prev) => [...prev, ...helpdeskResult.newMessages]);
+          setChatMessages((prev) => [...prev, ...helpdeskResult.newMessages]);
           setLoading(false);
           return; // Early exit - don't process other handlers
         }
@@ -1554,7 +1550,7 @@ const CustomChatbot = ({
             : " across all regions";
 
           // Create introduction message
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -1586,7 +1582,7 @@ const CustomChatbot = ({
 
             // Display all widgets with fetched data
             setTimeout(() => {
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 // 1. Village Water Status (Village-level widget)
                 {
@@ -1642,7 +1638,7 @@ const CustomChatbot = ({
 
           } catch (error) {
             console.error("Error fetching all data widgets:", error);
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -1653,7 +1649,7 @@ const CustomChatbot = ({
 
             // Still show widgets that don't require fetched data
             setTimeout(() => {
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -1721,7 +1717,7 @@ const CustomChatbot = ({
           
           const scopeText = detectedRegions.length === 1 ? ` in ${regionFilter} region` : " across all regions";
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -1731,7 +1727,7 @@ const CustomChatbot = ({
           ]);
 
           setTimeout(() => {
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -1765,7 +1761,7 @@ const CustomChatbot = ({
           
           const scopeText = detectedRegions.length === 1 ? ` for ${regionFilter} region` : " across all regions";
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -1793,7 +1789,7 @@ const CustomChatbot = ({
             const pressureData = await pressureResponse.json();
 
             setTimeout(() => {
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -1819,7 +1815,7 @@ const CustomChatbot = ({
             }, 300);
           } catch (error) {
             console.error("Error fetching combination data:", error);
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -1848,7 +1844,7 @@ const CustomChatbot = ({
           if (isChlorineRequest) {
             console.log("🧪 Multi-region chlorine query");
             
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -1888,12 +1884,12 @@ const CustomChatbot = ({
                   autoSpeak: false,
                 }));
 
-                setMessages((prev) => [...prev, ...widgets]);
+                setChatMessages((prev) => [...prev, ...widgets]);
               }, 300);
 
             } catch (error) {
               console.error("Error fetching multi-region chlorine data:", error);
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -1910,7 +1906,7 @@ const CustomChatbot = ({
           if (isPressureRequest) {
             console.log("⚡ Multi-region pressure query");
             
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -1950,12 +1946,12 @@ const CustomChatbot = ({
                   autoSpeak: false,
                 }));
 
-                setMessages((prev) => [...prev, ...widgets]);
+                setChatMessages((prev) => [...prev, ...widgets]);
               }, 300);
 
             } catch (error) {
               console.error("Error fetching multi-region pressure data:", error);
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -1972,7 +1968,7 @@ const CustomChatbot = ({
           if (isLpcdRequest) {
             console.log("💧 Multi-region LPCD query");
             
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -1996,7 +1992,7 @@ const CustomChatbot = ({
                 };
               });
 
-              setMessages((prev) => [...prev, ...widgets]);
+              setChatMessages((prev) => [...prev, ...widgets]);
             }, 300);
 
             setLoading(false);
@@ -2006,7 +2002,7 @@ const CustomChatbot = ({
           if (isVillageRequest) {
             console.log("🏘️ Multi-region village query");
             
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -2030,7 +2026,7 @@ const CustomChatbot = ({
                 };
               });
 
-              setMessages((prev) => [...prev, ...widgets]);
+              setChatMessages((prev) => [...prev, ...widgets]);
             }, 300);
 
             setLoading(false);
@@ -2063,7 +2059,7 @@ const CustomChatbot = ({
           
           try {
             // Build conversation history (last 8 messages = 4 exchanges)
-            const conversationHistory = messages.slice(-8).map((msg) => ({
+            const conversationHistory = chatMessages.slice(-8).map((msg) => ({
               role: msg.type === "user" ? "user" : "bot",
               text: msg.text,
             }));
@@ -2097,7 +2093,7 @@ const CustomChatbot = ({
             response = "I'm sorry, I encountered an error. Please try rephrasing your question.";
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -2149,7 +2145,7 @@ const CustomChatbot = ({
               } else {
                 // Ambiguous request - ask user for clarification
                 response = `Please specify which historical data you'd like to download:\n• **LPCD** (water consumption data)\n• **Chlorine** (residual chlorine levels)\n• **Pressure** (pressure transmitter data)\n\nExample: "download lpcd historical data from ${dateRange.startDate} to ${dateRange.endDate}"`;
-                setMessages([...messages, { type: 'user', text }, { type: 'bot', text: response }]);
+                setChatMessages([...chatMessages, { type: 'user', text }, { type: 'bot', text: response }]);
                 setLoading(false);
                 return;
               }
@@ -2164,7 +2160,7 @@ const CustomChatbot = ({
             // Add user and bot messages first
             const userMsg: ChatMessage = { type: 'user', text };
             const botMsg: ChatMessage = { type: 'bot', text: response };
-            setMessages([...messages, userMsg, botMsg]);
+            setChatMessages([...chatMessages, userMsg, botMsg]);
             setLoading(false);
 
             // Execute the export asynchronously
@@ -2181,13 +2177,13 @@ const CustomChatbot = ({
                   type: 'bot',
                   text: `✅ **Success!** Downloaded ${result.count} historical data file${result.count > 1 ? 's' : ''}!\n\n${dataType === 'all' ? '• LPCD Historical Data\n• Chlorine Historical Data\n• Pressure Historical Data' : `• ${dataTypeName} Historical Data`}\n\nDate Range: ${dateRange.startDate} to ${dateRange.endDate}${regionDescription}`
                 };
-                setMessages(prev => [...prev, successMsg]);
+                setChatMessages(prev => [...prev, successMsg]);
               } else {
                 const errorMsg: ChatMessage = {
                   type: 'bot',
                   text: `❌ **Failed to download historical data**\n\nError: ${result.error instanceof Error ? result.error.message : 'Unknown error'}\n\nPlease check:\n• Date range is valid\n• You have an active internet connection\n• The data exists for the specified period`
                 };
-                setMessages(prev => [...prev, errorMsg]);
+                setChatMessages(prev => [...prev, errorMsg]);
               }
             }, 500);
 
@@ -2203,7 +2199,7 @@ const CustomChatbot = ({
           const identifier = resolved.schemeId || resolved.schemeName;
           
           if (!identifier) {
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -2220,7 +2216,7 @@ const CustomChatbot = ({
             console.log(`Could not resolve scheme identifier "${identifier}" to a scheme ID - falling back to normal handlers`);
             // Fall through to normal interpretation path
           } else {
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -2235,7 +2231,7 @@ const CustomChatbot = ({
               );
 
               if (!response.ok) {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -2249,7 +2245,7 @@ const CustomChatbot = ({
 
               const schemeData = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -2260,7 +2256,7 @@ const CustomChatbot = ({
 
               await generateProfessionalSchemePDF(schemeData);
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -2273,7 +2269,7 @@ const CustomChatbot = ({
               return;
             } catch (error) {
               console.error("Error generating PDF report:", error);
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -2315,7 +2311,7 @@ const CustomChatbot = ({
                   "./widgets/CorrelationAnalysisWidget"
                 );
 
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -2380,7 +2376,7 @@ const CustomChatbot = ({
                       "./widgets/AdvancedQueryWidget"
                     );
 
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       {
                         type: "bot",
@@ -2538,7 +2534,7 @@ const CustomChatbot = ({
                       comprehensiveText += `• Fully Completed Villages: ${data.village_completion_data.fully_completed_villages_count}\n`;
                       comprehensiveText += `• Partial Villages: ${data.village_completion_data.partial_villages_count}`;
 
-                      setMessages((prev) => [
+                      setChatMessages((prev) => [
                         ...prev,
                         {
                           type: "bot",
@@ -2549,7 +2545,7 @@ const CustomChatbot = ({
                         },
                       ]);
                     } else {
-                      setMessages((prev) => [
+                      setChatMessages((prev) => [
                         ...prev,
                         {
                           type: "bot",
@@ -2563,7 +2559,7 @@ const CustomChatbot = ({
                       "Error fetching comprehensive scheme analysis:",
                       error,
                     );
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       {
                         type: "bot",
@@ -2573,7 +2569,7 @@ const CustomChatbot = ({
                     ]);
                   }
                 } else {
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -2593,7 +2589,7 @@ const CustomChatbot = ({
               //     );
               //     if (response.ok) {
               //       const schemes = await response.json();
-              //       setMessages((prev) => [
+              //       setChatMessages((prev) => [
               //         ...prev,
               //         {
               //           type: "bot",
@@ -2605,7 +2601,7 @@ const CustomChatbot = ({
               //         },
               //       ]);
               //     } else {
-              //       setMessages((prev) => [
+              //       setChatMessages((prev) => [
               //         ...prev,
               //         {
               //           type: "bot",
@@ -2616,7 +2612,7 @@ const CustomChatbot = ({
               //     }
               //   } catch (error) {
               //     console.error("Error fetching schemes data:", error);
-              //     setMessages((prev) => [
+              //     setChatMessages((prev) => [
               //       ...prev,
               //       {
               //         type: "bot",
@@ -2645,12 +2641,12 @@ const CustomChatbot = ({
                       `✅ **Completed ESRs:** ${data.esr_summary.no_fully_completed_esr}\n` +
                       `⏳ **Remaining ESRs:** ${data.esr_summary.balance_to_complete_esr}`;
 
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       { type: "bot", text: responseText, autoSpeak: fromVoice },
                     ]);
                   } else {
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       {
                         type: "bot",
@@ -2660,7 +2656,7 @@ const CustomChatbot = ({
                     ]);
                   }
                 } else {
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -2693,12 +2689,12 @@ const CustomChatbot = ({
                         "Not specified"
                       }`;
 
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       { type: "bot", text: responseText, autoSpeak: fromVoice },
                     ]);
                   } else {
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       {
                         type: "bot",
@@ -2708,7 +2704,7 @@ const CustomChatbot = ({
                     ]);
                   }
                 } else {
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -2742,7 +2738,7 @@ const CustomChatbot = ({
                   abruptScopeText = " across all regions";
                 }
 
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -2779,7 +2775,7 @@ const CustomChatbot = ({
                   reliableScopeText = " across all regions";
                 }
 
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -2811,7 +2807,7 @@ const CustomChatbot = ({
                   scopeText = ` for ${schemeParam} scheme`;
                 }
 
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -2844,12 +2840,12 @@ const CustomChatbot = ({
                       `❌ **Non-functional Villages:** ${data.village_summary.no_of_non_functional_village}\n` +
                       `🏁 **Fully Completed Villages:** ${data.village_summary.fully_completed_villages}`;
 
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       { type: "bot", text: responseText, autoSpeak: fromVoice },
                     ]);
                   } else {
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       {
                         type: "bot",
@@ -2859,7 +2855,7 @@ const CustomChatbot = ({
                     ]);
                   }
                 } else {
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -2910,12 +2906,12 @@ const CustomChatbot = ({
                         }\n\n`;
                     });
 
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       { type: "bot", text: responseText, autoSpeak: fromVoice },
                     ]);
                   } else {
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       {
                         type: "bot",
@@ -2925,7 +2921,7 @@ const CustomChatbot = ({
                     ]);
                   }
                 } else {
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3036,12 +3032,12 @@ const CustomChatbot = ({
                       }
                     }
 
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       { type: "bot", text: responseText, autoSpeak: fromVoice },
                     ]);
                   } else {
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       {
                         type: "bot",
@@ -3052,7 +3048,7 @@ const CustomChatbot = ({
                   }
                 } catch (error) {
                   console.error("Error fetching ESR capacity data:", error);
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3066,7 +3062,7 @@ const CustomChatbot = ({
             }
           } catch (error) {
             console.error("Error handling enhanced intent:", error);
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -3132,7 +3128,7 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3163,7 +3159,7 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3196,7 +3192,7 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3227,7 +3223,7 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3258,7 +3254,7 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3289,7 +3285,7 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3320,7 +3316,7 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3353,7 +3349,7 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3387,7 +3383,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const villages = result.data || result;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3419,7 +3415,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const villages = result.data || result;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3451,7 +3447,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3483,7 +3479,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3515,7 +3511,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3547,7 +3543,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3581,7 +3577,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3615,7 +3611,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3649,7 +3645,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3683,7 +3679,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3717,7 +3713,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3751,7 +3747,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3783,7 +3779,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3815,7 +3811,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3847,7 +3843,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3881,7 +3877,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3915,7 +3911,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3949,7 +3945,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -3983,7 +3979,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -4017,7 +4013,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -4045,7 +4041,7 @@ const CustomChatbot = ({
             }
           } catch (error) {
             console.error("Error handling widget intent:", error);
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -4330,7 +4326,7 @@ const CustomChatbot = ({
                     }
                   }
 
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -4348,7 +4344,7 @@ const CustomChatbot = ({
                   );
 
                   const fallbackText = `❌ No ${dataType} data found for ${villageName} village on ${dateStr}. Please check if the village name and date are correct.`;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     { type: "bot", text: fallbackText, autoSpeak: fromVoice },
                   ]);
@@ -4359,7 +4355,7 @@ const CustomChatbot = ({
             } catch (error) {
               console.error("❌ Error fetching historical data:", error);
               const errorText = `❌ Sorry, I encountered an error while fetching historical data for ${villageName} village. Please try again.`;
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 { type: "bot", text: errorText, autoSpeak: fromVoice },
               ]);
@@ -4491,7 +4487,7 @@ const CustomChatbot = ({
                       ? data.village_name
                       : data[0]?.village_name;
 
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -4508,7 +4504,7 @@ const CustomChatbot = ({
                     "7-day ",
                     "",
                   )} data found for ${villageName} village. Please check if the village name is correct.`;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     { type: "bot", text: fallbackText, autoSpeak: fromVoice },
                   ]);
@@ -4521,7 +4517,7 @@ const CustomChatbot = ({
                   chartResponse.status,
                 );
                 const errorText = `❌ Sorry, I couldn't fetch ${chartType} data for ${villageName} village. Please try again.`;
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   { type: "bot", text: errorText, autoSpeak: fromVoice },
                 ]);
@@ -4531,7 +4527,7 @@ const CustomChatbot = ({
             } catch (error) {
               console.error("❌ Error fetching chart data:", error);
               const errorText = `❌ Sorry, I encountered an error while creating the chart for ${villageName} village. Please try again.`;
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 { type: "bot", text: errorText, autoSpeak: fromVoice },
               ]);
@@ -4632,7 +4628,7 @@ const CustomChatbot = ({
               const analysisData = await analysisResponse.json();
 
               if (analysisData.error) {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -4809,7 +4805,7 @@ const CustomChatbot = ({
                 }\n`;
 
                 // Add the comprehensive summary message
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -4825,7 +4821,7 @@ const CustomChatbot = ({
                   widget: "comprehensiveSchemeAnalysisOptions",
                   schemeAnalysis: analysisData,
                 };
-                setMessages((prev) => [...prev, schemeAnalysisMessage]);
+                setChatMessages((prev) => [...prev, schemeAnalysisMessage]);
               }
 
               setLoading(false);
@@ -4972,7 +4968,7 @@ const CustomChatbot = ({
 
                 equipmentResponseText += `\n📍 **Location:** ${schemeData.region} > ${schemeData.circle} > ${schemeData.division} > ${schemeData.block}`;
 
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -5084,7 +5080,7 @@ const CustomChatbot = ({
                     equipmentResponseText += `📍 **Location:** ${data.location.region} > ${data.location.circle} > ${data.location.division}`;
                   }
 
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -5195,7 +5191,7 @@ const CustomChatbot = ({
             }
           }
 
-          setMessages((prev) => [...prev, { type: "bot", text: response }]);
+          setChatMessages((prev) => [...prev, { type: "bot", text: response }]);
           setLoading(false);
           return;
         }
@@ -5259,7 +5255,7 @@ const CustomChatbot = ({
             }
           }
 
-          setMessages((prev) => [...prev, { type: "bot", text: response }]);
+          setChatMessages((prev) => [...prev, { type: "bot", text: response }]);
           setLoading(false);
           return;
         }
@@ -5312,7 +5308,7 @@ const CustomChatbot = ({
               "Sorry, I couldn't fetch the summary statistics. Please try again.";
           }
 
-          setMessages((prev) => [...prev, { type: "bot", text: response }]);
+          setChatMessages((prev) => [...prev, { type: "bot", text: response }]);
           setLoading(false);
           return;
         }
@@ -5337,7 +5333,7 @@ const CustomChatbot = ({
               "Sorry, I couldn't fetch the chlorine analyzer data. Please try again.";
           }
 
-          setMessages((prev) => [...prev, { type: "bot", text: response }]);
+          setChatMessages((prev) => [...prev, { type: "bot", text: response }]);
           setLoading(false);
           return;
         }
@@ -5355,14 +5351,14 @@ const CustomChatbot = ({
               // Add the specific response message
               const responseMessage =
                 "The SWSM IoT Project, under the Jal Jeevan Mission, is being implemented across six regions of Maharashtra Jeevan Pradhikaran — Nagpur (27 Schemes), Chhatrapati Sambhajinagar (49 SChemes), Amravati(70 Schemes), Nashik (111 Schemes), Pune(63 Schemes), and Konkan (69 Schemes). The initiative leverages IoT-based solutions to monitor and manage rural water supply systems in real time. By ensuring transparency, operational efficiency, and reliable service delivery, the project supports the mission's vision of providing every rural household with adequate, safe, and sustainable drinking water on a long-term basis. There are total 389 Schemes across all regions";
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 { type: "bot", text: responseMessage },
               ]);
 
               // Add widget with region data and download button
               if (regions && regions.length > 0) {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -5372,7 +5368,7 @@ const CustomChatbot = ({
                   },
                 ]);
               } else {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -5389,7 +5385,7 @@ const CustomChatbot = ({
           }
 
           // Fallback to simple message
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -5437,14 +5433,14 @@ const CustomChatbot = ({
 
               // Add message with count
               const responseMessage = `I found ${schemes.length} fully completed schemes${scopeText}.`;
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 { type: "bot", text: responseMessage },
               ]);
 
               // Add widget with schemes and download button
               if (schemes && schemes.length > 0) {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -5455,7 +5451,7 @@ const CustomChatbot = ({
                   },
                 ]);
               } else {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -5472,7 +5468,7 @@ const CustomChatbot = ({
           }
 
           // Fallback to simple message
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -5531,14 +5527,14 @@ const CustomChatbot = ({
 
               // Add message with count
               const responseMessage = `Here's the comprehensive scheme analysis${scopeText} - found ${schemes.length} schemes.`;
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 { type: "bot", text: responseMessage },
               ]);
 
               // Show CombinedSchemesWidget
               if (schemes && schemes.length > 0) {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -5549,7 +5545,7 @@ const CustomChatbot = ({
                   },
                 ]);
               } else {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -5565,7 +5561,7 @@ const CustomChatbot = ({
             console.error("Error fetching scheme details:", error);
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -5641,7 +5637,7 @@ const CustomChatbot = ({
           }
 
           if (!schemeIdentifier) {
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -5653,7 +5649,7 @@ const CustomChatbot = ({
             return;
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -5671,7 +5667,7 @@ const CustomChatbot = ({
             );
 
             if (!response.ok) {
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -5686,7 +5682,7 @@ const CustomChatbot = ({
             const schemeData = await response.json();
 
             // Generate PDF using the professional PDF generator
-            setMessages((prev) => [
+            setChatMessages((prev) => [
                 ...prev,
               {
                 type: "bot",
@@ -5697,7 +5693,7 @@ const CustomChatbot = ({
 
             await generateProfessionalSchemePDF(schemeData);
 
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -5707,7 +5703,7 @@ const CustomChatbot = ({
             ]);
           } catch (error) {
             console.error("Error generating smart report:", error);
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -5774,12 +5770,12 @@ const CustomChatbot = ({
                   }\n` +
                   `📍 **Region:** ${data.region || "Not specified"}`;
 
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   { type: "bot", text: esrResponse },
                 ]);
               } else {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -5789,7 +5785,7 @@ const CustomChatbot = ({
               }
             } catch (error) {
               console.error("Error fetching scheme ESR data:", error);
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -5798,7 +5794,7 @@ const CustomChatbot = ({
               ]);
             }
           } else {
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -5865,12 +5861,12 @@ const CustomChatbot = ({
                   `📍 **Scheme:** ${data.scheme_name || "Not specified"}\n` +
                   `🗺️ **Region:** ${data.region || "Not specified"}`;
 
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   { type: "bot", text: esrResponse },
                 ]);
               } else {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -5880,7 +5876,7 @@ const CustomChatbot = ({
               }
             } catch (error) {
               console.error("Error fetching village ESR data:", error);
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -5889,7 +5885,7 @@ const CustomChatbot = ({
               ]);
             }
           } else {
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -5961,12 +5957,12 @@ const CustomChatbot = ({
                   }\n` +
                   `📍 **Region:** ${data.region || "Not specified"}`;
 
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   { type: "bot", text: villagesResponse },
                 ]);
               } else {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -5976,7 +5972,7 @@ const CustomChatbot = ({
               }
             } catch (error) {
               console.error("Error fetching scheme villages data:", error);
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -5985,7 +5981,7 @@ const CustomChatbot = ({
               ]);
             }
           } else {
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -6066,12 +6062,12 @@ const CustomChatbot = ({
                       `📍 **Scheme:** ${data.scheme_name || "Not specified"}\n` +
                       `🗺️ **Region:** ${data.region || "Not specified"}`;
 
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       { type: "bot", text: waterResponse },
                     ]);
                   } else {
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       {
                         type: "bot",
@@ -6084,7 +6080,7 @@ const CustomChatbot = ({
                     "Error fetching village water consumption:",
                     error,
                   );
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -6093,7 +6089,7 @@ const CustomChatbot = ({
                   ]);
                 }
               } else {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -6187,12 +6183,12 @@ const CustomChatbot = ({
                       `📍 **Scheme:** ${data.scheme_name || "Not specified"}\n` +
                       `🗺️ **Region:** ${data.region || "Not specified"}`;
 
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       { type: "bot", text: lpcdResponse },
                     ]);
                   } else {
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       {
                         type: "bot",
@@ -6202,7 +6198,7 @@ const CustomChatbot = ({
                   }
                 } catch (error) {
                   console.error("Error fetching village LPCD:", error);
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -6211,7 +6207,7 @@ const CustomChatbot = ({
                   ]);
                 }
               } else {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -6312,12 +6308,12 @@ const CustomChatbot = ({
                       `📍 **Scheme:** ${data.scheme_name || "Not specified"}\n` +
                       `🗺️ **Region:** ${data.region || "Not specified"}`;
 
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       { type: "bot", text: chlorineResponse },
                     ]);
                   } else {
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       {
                         type: "bot",
@@ -6327,7 +6323,7 @@ const CustomChatbot = ({
                   }
                 } catch (error) {
                   console.error("Error fetching village chlorine data:", error);
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -6336,7 +6332,7 @@ const CustomChatbot = ({
                   ]);
                 }
               } else {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -6437,12 +6433,12 @@ const CustomChatbot = ({
                       `📍 **Scheme:** ${data.scheme_name || "Not specified"}\n` +
                       `🗺️ **Region:** ${data.region || "Not specified"}`;
 
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       { type: "bot", text: pressureResponse },
                     ]);
                   } else {
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       {
                         type: "bot",
@@ -6452,7 +6448,7 @@ const CustomChatbot = ({
                   }
                 } catch (error) {
                   console.error("Error fetching village pressure data:", error);
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -6461,7 +6457,7 @@ const CustomChatbot = ({
                   ]);
                 }
               } else {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -6588,7 +6584,7 @@ const CustomChatbot = ({
             }
 
             // Add response message
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -6597,7 +6593,7 @@ const CustomChatbot = ({
             ]);
 
             // Add widget with enhanced filtering
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -6615,7 +6611,7 @@ const CustomChatbot = ({
             );
 
             // Fallback to simple response
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -6623,7 +6619,7 @@ const CustomChatbot = ({
               },
             ]);
 
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -6737,7 +6733,7 @@ const CustomChatbot = ({
             }
 
             // Add response message
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -6747,7 +6743,7 @@ const CustomChatbot = ({
             ]);
 
             // Add widget with filtering
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -6762,7 +6758,7 @@ const CustomChatbot = ({
             console.error("Error in ESR capacity processing:", error);
 
             // Fallback to simple response
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -6771,7 +6767,7 @@ const CustomChatbot = ({
               },
             ]);
 
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -6823,7 +6819,7 @@ const CustomChatbot = ({
                   sqlData.formattedResponse ||
                   "I found some data but couldn't format it properly.";
 
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -6839,7 +6835,7 @@ const CustomChatbot = ({
                 sqlData.results.length === 0
               ) {
                 // Query executed successfully but returned no results
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -6875,7 +6871,7 @@ const CustomChatbot = ({
                   errorResponse += `💡 Try asking your question in a different way.`;
                 }
 
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   { type: "bot", text: errorResponse, autoSpeak: fromVoice },
                 ]);
@@ -6899,7 +6895,7 @@ const CustomChatbot = ({
 
           try {
             // Build conversation history from recent messages (last 6 messages = 3 exchanges)
-            const conversationHistory = messages.slice(-6).map(msg => ({
+            const conversationHistory = chatMessages.slice(-6).map(msg => ({
               role: msg.type === "user" ? "user" : "bot",
               text: msg.text
             }));
@@ -6923,7 +6919,7 @@ const CustomChatbot = ({
               
               if (data.success && data.reply) {
                 console.log("✅ Conversational AI response received");
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -6945,7 +6941,7 @@ const CustomChatbot = ({
           // Ultra-minimal fallback if conversational AI fails
           const minimalFallback = `I'm not sure I understood that. Try asking about:\n• Scheme details\n• Village water data\n• ESR information\n• Regional statistics`;
           
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             { type: "bot", text: minimalFallback, autoSpeak: fromVoice },
           ]);
@@ -7046,14 +7042,14 @@ const CustomChatbot = ({
               }).length;
 
               const responseMessage = `I found ${schemes.length} schemes${scopeText} (${fullyCompleted} fully completed, ${inProgress} in progress).`;
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 { type: "bot", text: responseMessage },
               ]);
 
               // Add widget with combined schemes and download button
               if (schemes && schemes.length > 0) {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -7064,7 +7060,7 @@ const CustomChatbot = ({
                   },
                 ]);
               } else {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -7081,7 +7077,7 @@ const CustomChatbot = ({
           }
 
           // Fallback to simple message
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -7165,14 +7161,14 @@ const CustomChatbot = ({
 
               // Add message with count
               const responseMessage = `I found ${villages.length} fully completed villages${scopeText}.`;
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 { type: "bot", text: responseMessage },
               ]);
 
               // Add widget with villages and download button
               if (villages && villages.length > 0) {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -7183,7 +7179,7 @@ const CustomChatbot = ({
                   },
                 ]);
               } else {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -7200,7 +7196,7 @@ const CustomChatbot = ({
           }
 
           // Fallback to simple message
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -7329,7 +7325,7 @@ const CustomChatbot = ({
               const data = await response.json();
 
               // Add message with comprehensive water consumption analysis
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -7347,7 +7343,7 @@ const CustomChatbot = ({
             console.error("Error fetching combined water status:", error);
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -7508,7 +7504,7 @@ const CustomChatbot = ({
               const data = await response.json();
 
               // Add message with comprehensive LPCD analysis
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -7526,7 +7522,7 @@ const CustomChatbot = ({
             console.error("Error fetching combined LPCD status:", error);
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -7615,7 +7611,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const villages = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -7637,7 +7633,7 @@ const CustomChatbot = ({
             );
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -7720,7 +7716,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const villages = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -7739,7 +7735,7 @@ const CustomChatbot = ({
             console.error("Error fetching villages with water:", error);
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -7819,7 +7815,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const villages = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -7838,7 +7834,7 @@ const CustomChatbot = ({
             console.error("Error fetching villages with no water:", error);
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -7918,7 +7914,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const villages = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -7940,7 +7936,7 @@ const CustomChatbot = ({
             );
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -8042,7 +8038,7 @@ const CustomChatbot = ({
             selectedVillage = detectedVillage;
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -8093,7 +8089,7 @@ const CustomChatbot = ({
             selectedRegion = regionName;
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -8142,7 +8138,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const schemes = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -8160,7 +8156,7 @@ const CustomChatbot = ({
             console.error("Error fetching schemes above 55 LPCD:", error);
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -8206,7 +8202,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const schemes = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -8224,7 +8220,7 @@ const CustomChatbot = ({
             console.error("Error fetching schemes below 55 LPCD:", error);
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -8306,7 +8302,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const villages = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -8325,7 +8321,7 @@ const CustomChatbot = ({
             console.error("Error fetching villages above 55 LPCD:", error);
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -8406,7 +8402,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const villages = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -8425,7 +8421,7 @@ const CustomChatbot = ({
             console.error("Error fetching villages below 55 LPCD:", error);
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -8505,7 +8501,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const villages = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -8527,7 +8523,7 @@ const CustomChatbot = ({
             );
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -8607,7 +8603,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const villages = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -8629,7 +8625,7 @@ const CustomChatbot = ({
             );
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -8707,7 +8703,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const esrs = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -8729,7 +8725,7 @@ const CustomChatbot = ({
             );
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -8806,7 +8802,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const esrs = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -8828,7 +8824,7 @@ const CustomChatbot = ({
             );
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -8905,7 +8901,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const esrs = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -8927,7 +8923,7 @@ const CustomChatbot = ({
             );
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -9005,7 +9001,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const esrs = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -9027,7 +9023,7 @@ const CustomChatbot = ({
             );
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -9104,7 +9100,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const esrs = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -9126,7 +9122,7 @@ const CustomChatbot = ({
             );
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -9203,7 +9199,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const esrs = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -9225,7 +9221,7 @@ const CustomChatbot = ({
             );
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -9311,7 +9307,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const esrs = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -9330,7 +9326,7 @@ const CustomChatbot = ({
             console.error("Error fetching ESRs with optimal pressure:", error);
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -9416,7 +9412,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const esrs = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -9435,7 +9431,7 @@ const CustomChatbot = ({
             console.error("Error fetching ESRs with below pressure:", error);
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -9521,7 +9517,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const esrs = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -9540,7 +9536,7 @@ const CustomChatbot = ({
             console.error("Error fetching ESRs with above pressure:", error);
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -9676,7 +9672,7 @@ const CustomChatbot = ({
             const combinedData = await response.json();
 
             if (response.ok && combinedData.data) {
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -9693,7 +9689,7 @@ const CustomChatbot = ({
             }
           } catch (error) {
             console.error("Error fetching combined chlorine data:", error);
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -9829,7 +9825,7 @@ const CustomChatbot = ({
             const combinedData = await response.json();
 
             if (response.ok && combinedData.data) {
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -9846,7 +9842,7 @@ const CustomChatbot = ({
             }
           } catch (error) {
             console.error("Error fetching combined pressure data:", error);
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -9935,7 +9931,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const esrs = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -9954,7 +9950,7 @@ const CustomChatbot = ({
             console.error("Error fetching ESRs with optimal chlorine:", error);
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -10042,7 +10038,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const esrs = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -10061,7 +10057,7 @@ const CustomChatbot = ({
             console.error("Error fetching ESRs with below chlorine:", error);
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -10150,7 +10146,7 @@ const CustomChatbot = ({
             if (response.ok) {
               const esrs = await response.json();
 
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 {
                   type: "bot",
@@ -10169,7 +10165,7 @@ const CustomChatbot = ({
             console.error("Error fetching ESRs with above chlorine:", error);
           }
 
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -10223,14 +10219,14 @@ const CustomChatbot = ({
 
               // Add message with count
               const responseMessage = `I found ${schemes.length} ${schemeType} schemes${scopeText}.`;
-              setMessages((prev) => [
+              setChatMessages((prev) => [
                 ...prev,
                 { type: "bot", text: responseMessage },
               ]);
 
               // Add widget with schemes and download button
               if (schemes && schemes.length > 0) {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -10242,7 +10238,7 @@ const CustomChatbot = ({
                   },
                 ]);
               } else {
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -10259,7 +10255,7 @@ const CustomChatbot = ({
           }
 
           // Fallback to simple message
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -10374,7 +10370,7 @@ const CustomChatbot = ({
               "Please specify a scheme name, for example: 'fully completed villages in Bidgaon Tarodi WSS'";
           }
 
-          setMessages((prev) => [...prev, { type: "bot", text: response }]);
+          setChatMessages((prev) => [...prev, { type: "bot", text: response }]);
           setLoading(false);
           return;
         }
@@ -10438,7 +10434,7 @@ const CustomChatbot = ({
           }
 
           response = `Initiating Excel download for ${regionToUse} region ${exportDescription}...`;
-          setMessages((prev) => [...prev, { type: "bot", text: response }]);
+          setChatMessages((prev) => [...prev, { type: "bot", text: response }]);
 
           // Set the region filter first
           const regionFilterEvent = new CustomEvent("chatbot-region-filter", {
@@ -10456,7 +10452,7 @@ const CustomChatbot = ({
             });
             window.dispatchEvent(exportEvent);
 
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -10541,7 +10537,7 @@ const CustomChatbot = ({
           }, 500);
 
           // Add bot response and exit early
-          setMessages((prev) => [...prev, { type: "bot", text: response }]);
+          setChatMessages((prev) => [...prev, { type: "bot", text: response }]);
           setLoading(false);
           return;
         }
@@ -10788,7 +10784,7 @@ const CustomChatbot = ({
                       }
                     }
 
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       { type: "bot", text: response, autoSpeak: fromVoice },
                     ]);
@@ -10980,7 +10976,7 @@ const CustomChatbot = ({
                       }
                     }
 
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       { type: "bot", text: response, autoSpeak: fromVoice },
                     ]);
@@ -11118,7 +11114,7 @@ const CustomChatbot = ({
                   else if (parsedAI.category.includes("optimal-pressure"))
                     widget = "optimalPressure";
 
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -11374,7 +11370,7 @@ const CustomChatbot = ({
             }
 
             // Add response and exit early
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -11398,7 +11394,7 @@ const CustomChatbot = ({
               response += `Please try again later or check your network connection.`;
             }
 
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -11786,7 +11782,7 @@ const CustomChatbot = ({
                 response = summary;
 
                 // Add the summary first
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -11802,7 +11798,7 @@ const CustomChatbot = ({
                   widget: "comprehensiveSchemeAnalysisOptions",
                   schemeAnalysis: analysisData,
                 };
-                setMessages((prev) => [...prev, schemeAnalysisMessage]);
+                setChatMessages((prev) => [...prev, schemeAnalysisMessage]);
                 setLoading(false);
                 return;
               }
@@ -11817,7 +11813,7 @@ const CustomChatbot = ({
           }
 
           // Add messages and return
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "user",
@@ -11825,7 +11821,7 @@ const CustomChatbot = ({
               fromVoice: fromVoice,
             },
           ]);
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -11937,7 +11933,7 @@ const CustomChatbot = ({
                       response = `I couldn't find "${searchIdentifier}" exactly. Did you mean **${topMatch.scheme_name}**?\n\nType 'yes' to analyze this scheme, or try a different search.`;
 
                       // Store the suggestion for potential confirmation
-                      setMessages((prev) => [
+                      setChatMessages((prev) => [
                         ...prev,
                         {
                           type: "user",
@@ -11946,7 +11942,7 @@ const CustomChatbot = ({
                         },
                       ]);
 
-                      setMessages((prev) => [
+                      setChatMessages((prev) => [
                         ...prev,
                         {
                           type: "bot",
@@ -12111,7 +12107,7 @@ const CustomChatbot = ({
                     }
 
                     response = specificResponse;
-                    setMessages((prev) => [
+                    setChatMessages((prev) => [
                       ...prev,
                       {
                         type: "bot",
@@ -12142,7 +12138,7 @@ const CustomChatbot = ({
                   summary += `Below is a detailed breakdown of water supply, LPCD levels, and sensor performance for this scheme.\n\n`;
 
                   // Use the response for the comprehensive analysis message
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "user",
@@ -12151,7 +12147,7 @@ const CustomChatbot = ({
                     },
                   ]);
 
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -12307,7 +12303,7 @@ const CustomChatbot = ({
                   }
 
                   response = specificResponse;
-                  setMessages((prev) => [
+                  setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
@@ -12513,7 +12509,7 @@ const CustomChatbot = ({
                 };
 
                 // Add the summary first
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -12523,7 +12519,7 @@ const CustomChatbot = ({
                 ]);
 
                 // Then add the interactive buttons
-                setMessages((prev) => [...prev, schemeAnalysisMessage]);
+                setChatMessages((prev) => [...prev, schemeAnalysisMessage]);
                 setLoading(false);
                 return;
               }
@@ -12538,7 +12534,7 @@ const CustomChatbot = ({
 
           // If scheme analysis succeeded, add response and return
           if (response) {
-            setMessages((prev) => [
+            setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
@@ -13160,7 +13156,7 @@ const CustomChatbot = ({
                   "./widgets/NaturalLanguageSQLWidget"
                 );
 
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -13198,7 +13194,7 @@ const CustomChatbot = ({
                   "./widgets/NaturalLanguageSQLWidget"
                 );
 
-                setMessages((prev) => [
+                setChatMessages((prev) => [
                   ...prev,
                   {
                     type: "bot",
@@ -13238,7 +13234,7 @@ const CustomChatbot = ({
           try {
             // Build conversation history (last 8 messages = 4 exchanges)
             // Map internal "bot" message type to "bot" role (server will handle OpenAI compatibility)
-            const conversationHistory = messages.slice(-8).map((msg) => ({
+            const conversationHistory = chatMessages.slice(-8).map((msg) => ({
               role: msg.type === "user" ? "user" : "bot",
               text: msg.text,
             }));
@@ -13276,12 +13272,12 @@ const CustomChatbot = ({
         }
 
         // Check if previous message was from voice input to enable auto-speak
-        const prevMessage = messages[messages.length - 1];
+        const prevMessage = chatMessages[chatMessages.length - 1];
         const autoSpeak = prevMessage?.fromVoice === true;
 
         // Add response message with filters if any were applied
         if (filters.region || filters.status) {
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -13291,7 +13287,7 @@ const CustomChatbot = ({
             },
           ]);
         } else {
-          setMessages((prev) => [
+          setChatMessages((prev) => [
             ...prev,
             {
               type: "bot",
@@ -13303,10 +13299,10 @@ const CustomChatbot = ({
       } catch (error) {
         console.error("Error processing message:", error);
         // Check if previous message was from voice input to enable auto-speak
-        const prevMessage = messages[messages.length - 1];
+        const prevMessage = chatMessages[chatMessages.length - 1];
         const autoSpeak = prevMessage?.fromVoice === true;
 
-        setMessages((prev) => [
+        setChatMessages((prev) => [
           ...prev,
           {
             type: "bot",
@@ -13334,7 +13330,7 @@ const CustomChatbot = ({
         style={{ maxHeight: "calc(85vh - 180px)" }}
       >
         <div className="message-container space-y-4">
-          {messages.map((msg: ChatMessage, i) => (
+          {chatMessages.map((msg: ChatMessage, i) => (
             <div
               key={i}
               className={`flex ${
@@ -13448,7 +13444,7 @@ const CustomChatbot = ({
                               document.body.removeChild(link);
                               window.URL.revokeObjectURL(url);
 
-                              setMessages((prev) => [
+                              setChatMessages((prev) => [
                                 ...prev,
                                 {
                                   type: "bot",
@@ -13457,7 +13453,7 @@ const CustomChatbot = ({
                               ]);
                             } catch (error) {
                               console.error("Export error:", error);
-                              setMessages((prev) => [
+                              setChatMessages((prev) => [
                                 ...prev,
                                 {
                                   type: "bot",
@@ -13498,7 +13494,7 @@ const CustomChatbot = ({
                                       } LL`,
                                   )
                                   .join("\n");
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13508,7 +13504,7 @@ const CustomChatbot = ({
                                   },
                                 ]);
                               } catch (error) {
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13540,7 +13536,7 @@ const CustomChatbot = ({
                                       `${i + 1}. ${v.village_name} - No Water`,
                                   )
                                   .join("\n");
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13550,7 +13546,7 @@ const CustomChatbot = ({
                                   },
                                 ]);
                               } catch (error) {
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13584,7 +13580,7 @@ const CustomChatbot = ({
                                       } - Consistent 7 days`,
                                   )
                                   .join("\n");
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13594,7 +13590,7 @@ const CustomChatbot = ({
                                   },
                                 ]);
                               } catch (error) {
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13628,7 +13624,7 @@ const CustomChatbot = ({
                                       } - Zero for 7 days`,
                                   )
                                   .join("\n");
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13638,7 +13634,7 @@ const CustomChatbot = ({
                                   },
                                 ]);
                               } catch (error) {
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13672,7 +13668,7 @@ const CustomChatbot = ({
                                       } LPCD`,
                                   )
                                   .join("\n");
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13682,7 +13678,7 @@ const CustomChatbot = ({
                                   },
                                 ]);
                               } catch (error) {
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13716,7 +13712,7 @@ const CustomChatbot = ({
                                       } LPCD`,
                                   )
                                   .join("\n");
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13726,7 +13722,7 @@ const CustomChatbot = ({
                                   },
                                 ]);
                               } catch (error) {
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13760,7 +13756,7 @@ const CustomChatbot = ({
                                       } - Consistent 7 days`,
                                   )
                                   .join("\n");
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13770,7 +13766,7 @@ const CustomChatbot = ({
                                   },
                                 ]);
                               } catch (error) {
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13804,7 +13800,7 @@ const CustomChatbot = ({
                                       } - Consistent 7 days`,
                                   )
                                   .join("\n");
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13814,7 +13810,7 @@ const CustomChatbot = ({
                                   },
                                 ]);
                               } catch (error) {
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13856,7 +13852,7 @@ const CustomChatbot = ({
                                       } mg/L`,
                                   )
                                   .join("\n");
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13866,7 +13862,7 @@ const CustomChatbot = ({
                                   },
                                 ]);
                               } catch (error) {
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13900,7 +13896,7 @@ const CustomChatbot = ({
                                       } mg/L`,
                                   )
                                   .join("\n");
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13910,7 +13906,7 @@ const CustomChatbot = ({
                                   },
                                 ]);
                               } catch (error) {
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13944,7 +13940,7 @@ const CustomChatbot = ({
                                       } mg/L`,
                                   )
                                   .join("\n");
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13954,7 +13950,7 @@ const CustomChatbot = ({
                                   },
                                 ]);
                               } catch (error) {
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13988,7 +13984,7 @@ const CustomChatbot = ({
                                       } bar`,
                                   )
                                   .join("\n");
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -13998,7 +13994,7 @@ const CustomChatbot = ({
                                   },
                                 ]);
                               } catch (error) {
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -14032,7 +14028,7 @@ const CustomChatbot = ({
                                       } bar`,
                                   )
                                   .join("\n");
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -14042,7 +14038,7 @@ const CustomChatbot = ({
                                   },
                                 ]);
                               } catch (error) {
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -14076,7 +14072,7 @@ const CustomChatbot = ({
                                       } bar`,
                                   )
                                   .join("\n");
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -14086,7 +14082,7 @@ const CustomChatbot = ({
                                   },
                                 ]);
                               } catch (error) {
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -14112,7 +14108,7 @@ const CustomChatbot = ({
                             size="sm"
                             className="w-full text-xs bg-white text-green-700 border-green-400 hover:bg-green-50 font-semibold"
                             onClick={async () => {
-                              setMessages((prev) => [
+                              setChatMessages((prev) => [
                                 ...prev,
                                 {
                                   type: "bot",
@@ -14127,7 +14123,7 @@ const CustomChatbot = ({
                                 );
 
                               if (success) {
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -14135,7 +14131,7 @@ const CustomChatbot = ({
                                   },
                                 ]);
                               } else {
-                                setMessages((prev) => [
+                                setChatMessages((prev) => [
                                   ...prev,
                                   {
                                     type: "bot",
@@ -14241,7 +14237,7 @@ const CustomChatbot = ({
                       onAction={async (action, ticketId) => {
                         const result = await performTicketAction(ticketId, action as "reopen" | "close");
                         if (result.success) {
-                          setMessages((prev) => [
+                          setChatMessages((prev) => [
                             ...prev,
                             {
                               type: "bot",
@@ -14251,7 +14247,7 @@ const CustomChatbot = ({
                             },
                           ]);
                         } else {
-                          setMessages((prev) => [
+                          setChatMessages((prev) => [
                             ...prev,
                             {
                               type: "bot",
@@ -14272,7 +14268,7 @@ const CustomChatbot = ({
                       onTicketClick={async (ticketId) => {
                         const ticket = await getTicketById(ticketId);
                         if (ticket) {
-                          setMessages((prev) => [
+                          setChatMessages((prev) => [
                             ...prev,
                             {
                               type: "bot",
@@ -14307,20 +14303,20 @@ const CustomChatbot = ({
                           className="text-xs bg-white hover:bg-blue-100"
                           data-testid={`region-button-${region.toLowerCase().replace(/\s+/g, '-')}`}
                           onClick={async () => {
-                            setMessages((prev) => [...prev, { type: "user", text: region }]);
+                            setChatMessages((prev) => [...prev, { type: "user", text: region }]);
                             const result = await processTicketMessage(region, 'selection');
                             helpdeskState.current.collectedData = result.collectedData;
                             helpdeskState.current.currentStep = result.currentStep;
                             
                             if (result.currentStep === "CONFIRM_TICKET") {
-                              setMessages((prev) => [...prev, {
+                              setChatMessages((prev) => [...prev, {
                                 type: "bot",
                                 text: result.message || "📋 Please review your ticket details:",
                                 helpdeskStep: "CONFIRM_TICKET",
                                 helpdeskCollectedData: result.collectedData,
                               }]);
                             } else {
-                              setMessages((prev) => [...prev, {
+                              setChatMessages((prev) => [...prev, {
                                 type: "bot",
                                 text: result.message || "Next step...",
                                 helpdeskStep: result.currentStep,
@@ -14349,12 +14345,12 @@ const CustomChatbot = ({
                           className="text-xs bg-white hover:bg-purple-100"
                           data-testid={`category-button-${category.toLowerCase().replace(/\s+/g, '-')}`}
                           onClick={async () => {
-                            setMessages((prev) => [...prev, { type: "user", text: category }]);
+                            setChatMessages((prev) => [...prev, { type: "user", text: category }]);
                             const result = await processTicketMessage(category, 'selection');
                             helpdeskState.current.collectedData = result.collectedData;
                             helpdeskState.current.currentStep = result.currentStep;
                             
-                            setMessages((prev) => [...prev, {
+                            setChatMessages((prev) => [...prev, {
                               type: "bot",
                               text: result.message || "Next step...",
                               helpdeskStep: result.currentStep,
@@ -14382,12 +14378,12 @@ const CustomChatbot = ({
                           className="text-xs bg-white hover:bg-orange-100 text-left justify-start"
                           data-testid={`issue-button-${issue.toLowerCase().replace(/\s+/g, '-')}`}
                           onClick={async () => {
-                            setMessages((prev) => [...prev, { type: "user", text: issue }]);
+                            setChatMessages((prev) => [...prev, { type: "user", text: issue }]);
                             const result = await processTicketMessage(issue, 'selection');
                             helpdeskState.current.collectedData = result.collectedData;
                             helpdeskState.current.currentStep = result.currentStep;
                             
-                            setMessages((prev) => [...prev, {
+                            setChatMessages((prev) => [...prev, {
                               type: "bot",
                               text: result.message || "Next step...",
                               helpdeskStep: result.currentStep,
@@ -14415,12 +14411,12 @@ const CustomChatbot = ({
                           className="text-xs bg-white hover:bg-green-100"
                           data-testid={`level-button-${level.toLowerCase().replace(/\s+/g, '-')}`}
                           onClick={async () => {
-                            setMessages((prev) => [...prev, { type: "user", text: level }]);
+                            setChatMessages((prev) => [...prev, { type: "user", text: level }]);
                             const result = await processTicketMessage(level, 'selection');
                             helpdeskState.current.collectedData = result.collectedData;
                             helpdeskState.current.currentStep = result.currentStep;
                             
-                            setMessages((prev) => [...prev, {
+                            setChatMessages((prev) => [...prev, {
                               type: "bot",
                               text: result.message || "Next step...",
                               helpdeskStep: result.currentStep,
@@ -14449,12 +14445,12 @@ const CustomChatbot = ({
                           if (e.key === 'Enter' && e.currentTarget.value.trim()) {
                             const locationName = e.currentTarget.value.trim();
                             const inputElement = e.currentTarget;
-                            setMessages((prev) => [...prev, { type: "user", text: locationName }]);
+                            setChatMessages((prev) => [...prev, { type: "user", text: locationName }]);
                             const result = await processTicketMessage(locationName, 'text');
                             helpdeskState.current.collectedData = result.collectedData;
                             helpdeskState.current.currentStep = result.currentStep;
                             
-                            setMessages((prev) => [...prev, {
+                            setChatMessages((prev) => [...prev, {
                               type: "bot",
                               text: result.message || "Next step...",
                               helpdeskStep: result.currentStep,
@@ -14482,12 +14478,12 @@ const CustomChatbot = ({
                             e.preventDefault();
                             const description = e.currentTarget.value.trim();
                             const textareaElement = e.currentTarget;
-                            setMessages((prev) => [...prev, { type: "user", text: description }]);
+                            setChatMessages((prev) => [...prev, { type: "user", text: description }]);
                             const result = await processTicketMessage(description, 'text');
                             helpdeskState.current.collectedData = result.collectedData;
                             helpdeskState.current.currentStep = result.currentStep;
                             
-                            setMessages((prev) => [...prev, {
+                            setChatMessages((prev) => [...prev, {
                               type: "bot",
                               text: result.message || "Next step...",
                               helpdeskStep: result.currentStep,
@@ -14518,7 +14514,7 @@ const CustomChatbot = ({
                         onChange={async (e) => {
                           const files = Array.from(e.target.files || []);
                           if (files.length > 5) {
-                            setMessages((prev) => [...prev, {
+                            setChatMessages((prev) => [...prev, {
                               type: "bot",
                               text: "❌ You can only upload up to 5 files.",
                             }]);
@@ -14526,7 +14522,7 @@ const CustomChatbot = ({
                           }
 
                           if (files.length > 0) {
-                            setMessages((prev) => [...prev, {
+                            setChatMessages((prev) => [...prev, {
                               type: "user",
                               text: `📎 Uploading ${files.length} file(s)...`,
                             }]);
@@ -14537,7 +14533,7 @@ const CustomChatbot = ({
                             if (uploadResult.success && filesList) {
                               helpdeskState.current.uploadedFiles = filesList;
                               
-                              setMessages((prev) => [...prev, {
+                              setChatMessages((prev) => [...prev, {
                                 type: "bot",
                                 text: `✅ Successfully uploaded ${filesList.length} file(s): ${filesList.join(', ')}`,
                               }]);
@@ -14546,7 +14542,7 @@ const CustomChatbot = ({
                               helpdeskState.current.collectedData = result.collectedData;
                               helpdeskState.current.currentStep = result.currentStep;
                               
-                              setMessages((prev) => [...prev, {
+                              setChatMessages((prev) => [...prev, {
                                 type: "bot",
                                 text: result.message || "Next step...",
                                 helpdeskStep: result.currentStep,
@@ -14554,7 +14550,7 @@ const CustomChatbot = ({
                                 helpdeskCollectedData: result.collectedData,
                               }]);
                             } else {
-                              setMessages((prev) => [...prev, {
+                              setChatMessages((prev) => [...prev, {
                                 type: "bot",
                                 text: `❌ Upload failed: ${uploadResult.message}`,
                               }]);
@@ -14580,12 +14576,12 @@ const CustomChatbot = ({
                           className="flex-1"
                           data-testid="button-skip-upload"
                           onClick={async () => {
-                            setMessages((prev) => [...prev, { type: "user", text: "Skip file upload" }]);
+                            setChatMessages((prev) => [...prev, { type: "user", text: "Skip file upload" }]);
                             const result = await processTicketMessage("skip", 'text');
                             helpdeskState.current.collectedData = result.collectedData;
                             helpdeskState.current.currentStep = result.currentStep;
                             
-                            setMessages((prev) => [...prev, {
+                            setChatMessages((prev) => [...prev, {
                               type: "bot",
                               text: result.message || "Next step...",
                               helpdeskStep: result.currentStep,
@@ -14635,12 +14631,12 @@ const CustomChatbot = ({
                             className={`justify-start ${priorityStyles[priority as keyof typeof priorityStyles] || ''}`}
                             data-testid={`button-priority-${priority.toLowerCase()}`}
                             onClick={async () => {
-                              setMessages((prev) => [...prev, { type: "user", text: priority }]);
+                              setChatMessages((prev) => [...prev, { type: "user", text: priority }]);
                               const result = await processTicketMessage(priority, 'selection');
                               helpdeskState.current.collectedData = result.collectedData;
                               helpdeskState.current.currentStep = result.currentStep;
                               
-                              setMessages((prev) => [...prev, {
+                              setChatMessages((prev) => [...prev, {
                                 type: "bot",
                                 text: result.message || "Next step...",
                                 helpdeskStep: result.currentStep,
@@ -14674,16 +14670,16 @@ const CustomChatbot = ({
                           
                           (async () => {
                             if (url) {
-                              setMessages((prev) => [...prev, { type: "user", text: `Dashboard Link: ${url}` }]);
+                              setChatMessages((prev) => [...prev, { type: "user", text: `Dashboard Link: ${url}` }]);
                             } else {
-                              setMessages((prev) => [...prev, { type: "user", text: "Skip dashboard link" }]);
+                              setChatMessages((prev) => [...prev, { type: "user", text: "Skip dashboard link" }]);
                             }
                             
                             const result = await processTicketMessage(url || 'skip', 'text');
                             helpdeskState.current.collectedData = result.collectedData;
                             helpdeskState.current.currentStep = result.currentStep;
                             
-                            setMessages((prev) => [...prev, {
+                            setChatMessages((prev) => [...prev, {
                               type: "bot",
                               text: result.message || "Next step...",
                               helpdeskStep: result.currentStep,
@@ -14704,16 +14700,16 @@ const CustomChatbot = ({
                           const url = input?.value.trim() || '';
                           
                           if (url) {
-                            setMessages((prev) => [...prev, { type: "user", text: `Dashboard Link: ${url}` }]);
+                            setChatMessages((prev) => [...prev, { type: "user", text: `Dashboard Link: ${url}` }]);
                           } else {
-                            setMessages((prev) => [...prev, { type: "user", text: "Skip dashboard link" }]);
+                            setChatMessages((prev) => [...prev, { type: "user", text: "Skip dashboard link" }]);
                           }
                           
                           const result = await processTicketMessage(url || 'skip', 'text');
                           helpdeskState.current.collectedData = result.collectedData;
                           helpdeskState.current.currentStep = result.currentStep;
                           
-                          setMessages((prev) => [...prev, {
+                          setChatMessages((prev) => [...prev, {
                             type: "bot",
                             text: result.message || "Next step...",
                             helpdeskStep: result.currentStep,
@@ -14730,12 +14726,12 @@ const CustomChatbot = ({
                         className="flex-1"
                         data-testid="button-skip-dashboard-link"
                         onClick={async () => {
-                          setMessages((prev) => [...prev, { type: "user", text: "Skip dashboard link" }]);
+                          setChatMessages((prev) => [...prev, { type: "user", text: "Skip dashboard link" }]);
                           const result = await processTicketMessage('skip', 'text');
                           helpdeskState.current.collectedData = result.collectedData;
                           helpdeskState.current.currentStep = result.currentStep;
                           
-                          setMessages((prev) => [...prev, {
+                          setChatMessages((prev) => [...prev, {
                             type: "bot",
                             text: result.message || "Next step...",
                             helpdeskStep: result.currentStep,
@@ -14815,13 +14811,13 @@ const CustomChatbot = ({
                         className="flex-1 bg-green-600 hover:bg-green-700 text-white"
                         data-testid="button-submit-ticket"
                         onClick={async () => {
-                          setMessages((prev) => [...prev, { type: "user", text: "Submit ticket" }]);
+                          setChatMessages((prev) => [...prev, { type: "user", text: "Submit ticket" }]);
                           setLoading(true);
                           
                           const createResult = await createTicket();
                           
                           if (createResult.success && createResult.ticket) {
-                            setMessages((prev) => [...prev, {
+                            setChatMessages((prev) => [...prev, {
                               type: "bot",
                               text: `✅ Ticket created successfully!\n\nYour ticket ID is **${createResult.ticket.ticket_id}**\n\nEmail notifications have been sent to you and the regional vendor team.`,
                               widget: "helpdeskTicket",
@@ -14830,7 +14826,7 @@ const CustomChatbot = ({
                             
                             helpdeskState.current = { active: false };
                           } else {
-                            setMessages((prev) => [...prev, {
+                            setChatMessages((prev) => [...prev, {
                               type: "bot",
                               text: `❌ ${createResult.message || "Failed to create ticket"}`,
                             }]);
@@ -14847,8 +14843,8 @@ const CustomChatbot = ({
                         className="flex-1 border-red-300 text-red-600 hover:bg-red-50"
                         data-testid="button-cancel-ticket"
                         onClick={() => {
-                          setMessages((prev) => [...prev, { type: "user", text: "Cancel ticket creation" }]);
-                          setMessages((prev) => [...prev, {
+                          setChatMessages((prev) => [...prev, { type: "user", text: "Cancel ticket creation" }]);
+                          setChatMessages((prev) => [...prev, {
                             type: "bot",
                             text: "❌ Ticket creation cancelled. You can start a new ticket anytime by saying 'create a ticket'.",
                           }]);
@@ -15293,7 +15289,7 @@ const CustomChatbot = ({
             </div>
           )}
 
-          {messages.length === 1 && (
+          {chatMessages.length === 1 && (
             <>
               {/* Display the voice assistant guide */}
               <ChatbotGuide />
@@ -15412,7 +15408,15 @@ const CustomChatbot = ({
 
 const ChatbotComponent: React.FC = () => {
   // Use shared chatbot context so header and other components can open/close it
-  const { showChatbot, toggleChatbot, closeChatbot } = useChatbot();
+  const { 
+    showChatbot, 
+    toggleChatbot, 
+    closeChatbot,
+    chatbotPosition,
+    setChatbotPosition,
+    chatbotSize,
+    setChatbotSize,
+  } = useChatbot();
   const [modelLoading, setModelLoading] = useState(false);
   const [showWelcome, setShowWelcome] = useState(false);
   const [suggestionInput, setSuggestionInput] = useState<string>("");
@@ -15513,7 +15517,7 @@ const ChatbotComponent: React.FC = () => {
       {/* Partial-Screen Overlay */}
       {showChatbot && (
         <div
-          className="fixed inset-0 z-[99999] flex items-center justify-center p-4 animate-in fade-in duration-300"
+          className="fixed inset-0 z-[99999] animate-in fade-in duration-300"
           style={{
             position: "fixed",
             top: 0,
@@ -15528,14 +15532,45 @@ const ChatbotComponent: React.FC = () => {
           {/* Blurred Background */}
           <div className="absolute inset-0 bg-black/40 backdrop-blur-md"></div>
 
-          {/* Chatbot Overlay - Now wider to accommodate sidebar */}
-          <div
-            ref={overlayRef}
-            className="relative bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-7xl h-[85vh] max-h-[800px] flex flex-col border border-gray-200 dark:border-slate-700 animate-in zoom-in-95 duration-300 overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
+          {/* Chatbot Overlay - Draggable and Resizable */}
+          <Rnd
+            position={{ x: chatbotPosition.x, y: chatbotPosition.y }}
+            size={{ width: chatbotSize.width, height: chatbotSize.height }}
+            onDragStop={(e, d) => {
+              setChatbotPosition({ x: d.x, y: d.y });
+            }}
+            onResizeStop={(e, direction, ref, delta, position) => {
+              setChatbotSize({
+                width: parseInt(ref.style.width),
+                height: parseInt(ref.style.height),
+              });
+              setChatbotPosition(position);
+            }}
+            minWidth={800}
+            minHeight={500}
+            maxWidth={window.innerWidth - 40}
+            maxHeight={window.innerHeight - 40}
+            bounds="parent"
+            dragHandleClassName="chatbot-drag-handle"
+            enableResizing={{
+              top: true,
+              right: true,
+              bottom: true,
+              left: true,
+              topRight: true,
+              bottomRight: true,
+              bottomLeft: true,
+              topLeft: true,
+            }}
+            style={{ zIndex: 100000 }}
           >
-            {/* Header Bar */}
-            <div className="flex-shrink-0 flex items-center justify-between p-6 border-b border-gray-200 dark:border-slate-700 bg-gradient-to-r from-purple-50 via-blue-50 to-indigo-50 dark:from-slate-800 dark:via-slate-800 dark:to-slate-800 rounded-t-2xl">
+            <div
+              ref={overlayRef}
+              className="relative bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full h-full flex flex-col border border-gray-200 dark:border-slate-700 overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+            {/* Header Bar - Drag Handle */}
+            <div className="chatbot-drag-handle flex-shrink-0 flex items-center justify-between p-6 border-b border-gray-200 dark:border-slate-700 bg-gradient-to-r from-purple-50 via-blue-50 to-indigo-50 dark:from-slate-800 dark:via-slate-800 dark:to-slate-800 rounded-t-2xl cursor-move">
               <div className="flex items-center space-x-4">
                 <div className="w-12 h-12 bg-gradient-to-r from-purple-600 via-blue-600 to-indigo-600 rounded-2xl flex items-center justify-center shadow-lg">
                   <MessageSquare className="w-7 h-7 text-white" />
@@ -15602,6 +15637,7 @@ const ChatbotComponent: React.FC = () => {
               </div>
             </div>
           </div>
+          </Rnd>
         </div>
       )}
     </>
