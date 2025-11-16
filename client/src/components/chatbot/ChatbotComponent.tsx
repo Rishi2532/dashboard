@@ -1829,7 +1829,454 @@ const CustomChatbot = ({
           return;
         }
 
-        // CASE 3: Same widget for multiple regions (e.g., "chlorine in Amravati and Nagpur")
+        // CASE 3: Water Consumption AND LPCD together
+        const isWaterConsumptionLpcdCombination = (
+          (lowerText.includes("water consumption") || lowerText.includes("water supply") || lowerText.includes("consumption")) &&
+          (lowerText.includes("lpcd") || lowerText.includes("per capita")) &&
+          (lowerText.includes("and") || lowerText.includes("both") || lowerText.includes(","))
+        );
+
+        if (isWaterConsumptionLpcdCombination) {
+          console.log("🔄 COMBINATION QUERY: Water Consumption AND LPCD");
+          
+          const regionFilter = detectedRegions.length === 1 ? 
+            (detectedRegions[0] === "aurangabad" ? "Aurangabad" : 
+             detectedRegions[0].charAt(0).toUpperCase() + detectedRegions[0].slice(1)) 
+            : "all";
+          
+          const scopeText = detectedRegions.length === 1 ? ` for ${regionFilter} region` : " across all regions";
+
+          setChatMessages((prev) => [
+            ...prev,
+            {
+              type: "bot",
+              text: `📊 Showing water consumption and LPCD analysis${scopeText}:`,
+              autoSpeak: fromVoice,
+            },
+          ]);
+
+          setTimeout(() => {
+            setChatMessages((prev) => [
+              ...prev,
+              {
+                type: "bot",
+                text: `🏘️ **Village Water Status${scopeText}:**`,
+                widget: "combinedWaterStatus",
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              },
+              {
+                type: "bot",
+                text: `💧 **LPCD (Water Supply) Analysis${scopeText}:**`,
+                widget: "combinedLpcdStatus",
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              },
+            ]);
+          }, 300);
+
+          setLoading(false);
+          return;
+        }
+
+        // CASE 4: Chlorine AND Water Consumption together
+        const isChlorineWaterConsumptionCombination = (
+          (lowerText.includes("chlorine") || lowerText.includes("rca")) &&
+          (lowerText.includes("water consumption") || lowerText.includes("consumption") || lowerText.includes("water supply")) &&
+          !lowerText.includes("pressure") && // Exclude if pressure is also mentioned (handled by 3-way combo)
+          (lowerText.includes("and") || lowerText.includes("both") || lowerText.includes(","))
+        );
+
+        if (isChlorineWaterConsumptionCombination) {
+          console.log("🔄 COMBINATION QUERY: Chlorine AND Water Consumption");
+          
+          const regionFilter = detectedRegions.length === 1 ? 
+            (detectedRegions[0] === "aurangabad" ? "Aurangabad" : 
+             detectedRegions[0].charAt(0).toUpperCase() + detectedRegions[0].slice(1)) 
+            : "all";
+          
+          const scopeText = detectedRegions.length === 1 ? ` for ${regionFilter} region` : " across all regions";
+
+          setChatMessages((prev) => [
+            ...prev,
+            {
+              type: "bot",
+              text: `📊 Showing chlorine and water consumption analysis${scopeText}:`,
+              autoSpeak: fromVoice,
+            },
+          ]);
+
+          // Fetch chlorine data
+          try {
+            const chlorineApiUrl = regionFilter !== "all" 
+              ? `/api/category-data/chlorine/combined?region=${encodeURIComponent(regionFilter)}`
+              : `/api/category-data/chlorine/combined`;
+            
+            const chlorineResponse = await fetch(chlorineApiUrl);
+            const chlorineData = await chlorineResponse.json();
+
+            setTimeout(() => {
+              setChatMessages((prev) => [
+                ...prev,
+                {
+                  type: "bot",
+                  text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
+                  widget: "combine-chlorine-status",
+                  combinedChlorineData: chlorineData.data || [],
+                  combinedChlorineCounts: chlorineData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                {
+                  type: "bot",
+                  text: `🏘️ **Village Water Status${scopeText}:**`,
+                  widget: "combinedWaterStatus",
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+              ]);
+            }, 300);
+          } catch (error) {
+            console.error("Error fetching chlorine and water consumption data:", error);
+            setChatMessages((prev) => [
+              ...prev,
+              {
+                type: "bot",
+                text: `⚠️ I encountered an error fetching the data. Please try again.`,
+                autoSpeak: fromVoice,
+              },
+            ]);
+          }
+
+          setLoading(false);
+          return;
+        }
+
+        // CASE 5: Pressure AND LPCD together
+        const isPressureLpcdCombination = (
+          (lowerText.includes("pressure") || lowerText.includes("pt")) &&
+          (lowerText.includes("lpcd") || lowerText.includes("per capita")) &&
+          !lowerText.includes("water consumption") && // Exclude if water consumption is also mentioned
+          (lowerText.includes("and") || lowerText.includes("both") || lowerText.includes(","))
+        );
+
+        if (isPressureLpcdCombination) {
+          console.log("🔄 COMBINATION QUERY: Pressure AND LPCD");
+          
+          const regionFilter = detectedRegions.length === 1 ? 
+            (detectedRegions[0] === "aurangabad" ? "Aurangabad" : 
+             detectedRegions[0].charAt(0).toUpperCase() + detectedRegions[0].slice(1)) 
+            : "all";
+          
+          const scopeText = detectedRegions.length === 1 ? ` for ${regionFilter} region` : " across all regions";
+
+          setChatMessages((prev) => [
+            ...prev,
+            {
+              type: "bot",
+              text: `📊 Showing pressure and LPCD analysis${scopeText}:`,
+              autoSpeak: fromVoice,
+            },
+          ]);
+
+          // Fetch pressure data
+          try {
+            const pressureApiUrl = regionFilter !== "all"
+              ? `/api/category-data/pressure/combined?region=${encodeURIComponent(regionFilter)}`
+              : `/api/category-data/pressure/combined`;
+            
+            const pressureResponse = await fetch(pressureApiUrl);
+            const pressureData = await pressureResponse.json();
+
+            setTimeout(() => {
+              setChatMessages((prev) => [
+                ...prev,
+                {
+                  type: "bot",
+                  text: `⚡ **Pressure Analysis${scopeText}:**`,
+                  widget: "combine-pressure-status",
+                  combinedPressureData: pressureData.data || [],
+                  combinedPressureCounts: pressureData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                {
+                  type: "bot",
+                  text: `💧 **LPCD (Water Supply) Analysis${scopeText}:**`,
+                  widget: "combinedLpcdStatus",
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+              ]);
+            }, 300);
+          } catch (error) {
+            console.error("Error fetching pressure and LPCD data:", error);
+            setChatMessages((prev) => [
+              ...prev,
+              {
+                type: "bot",
+                text: `⚠️ I encountered an error fetching the data. Please try again.`,
+                autoSpeak: fromVoice,
+              },
+            ]);
+          }
+
+          setLoading(false);
+          return;
+        }
+
+        // CASE 6: Pressure AND Water Consumption together
+        const isPressureWaterConsumptionCombination = (
+          (lowerText.includes("pressure") || lowerText.includes("pt")) &&
+          (lowerText.includes("water consumption") || lowerText.includes("consumption") || lowerText.includes("water supply")) &&
+          !lowerText.includes("chlorine") && // Exclude if chlorine is also mentioned (handled by 3-way combo)
+          !lowerText.includes("lpcd") && // Exclude if LPCD is also mentioned
+          (lowerText.includes("and") || lowerText.includes("both") || lowerText.includes(","))
+        );
+
+        if (isPressureWaterConsumptionCombination) {
+          console.log("🔄 COMBINATION QUERY: Pressure AND Water Consumption");
+          
+          const regionFilter = detectedRegions.length === 1 ? 
+            (detectedRegions[0] === "aurangabad" ? "Aurangabad" : 
+             detectedRegions[0].charAt(0).toUpperCase() + detectedRegions[0].slice(1)) 
+            : "all";
+          
+          const scopeText = detectedRegions.length === 1 ? ` for ${regionFilter} region` : " across all regions";
+
+          setChatMessages((prev) => [
+            ...prev,
+            {
+              type: "bot",
+              text: `📊 Showing pressure and water consumption analysis${scopeText}:`,
+              autoSpeak: fromVoice,
+            },
+          ]);
+
+          // Fetch pressure data
+          try {
+            const pressureApiUrl = regionFilter !== "all"
+              ? `/api/category-data/pressure/combined?region=${encodeURIComponent(regionFilter)}`
+              : `/api/category-data/pressure/combined`;
+            
+            const pressureResponse = await fetch(pressureApiUrl);
+            const pressureData = await pressureResponse.json();
+
+            setTimeout(() => {
+              setChatMessages((prev) => [
+                ...prev,
+                {
+                  type: "bot",
+                  text: `⚡ **Pressure Analysis${scopeText}:**`,
+                  widget: "combine-pressure-status",
+                  combinedPressureData: pressureData.data || [],
+                  combinedPressureCounts: pressureData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                {
+                  type: "bot",
+                  text: `🏘️ **Village Water Status${scopeText}:**`,
+                  widget: "combinedWaterStatus",
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+              ]);
+            }, 300);
+          } catch (error) {
+            console.error("Error fetching pressure and water consumption data:", error);
+            setChatMessages((prev) => [
+              ...prev,
+              {
+                type: "bot",
+                text: `⚠️ I encountered an error fetching the data. Please try again.`,
+                autoSpeak: fromVoice,
+              },
+            ]);
+          }
+
+          setLoading(false);
+          return;
+        }
+
+        // CASE 7: Chlorine AND LPCD together
+        const isChlorineLpcdCombination = (
+          (lowerText.includes("chlorine") || lowerText.includes("rca")) &&
+          (lowerText.includes("lpcd") || lowerText.includes("per capita")) &&
+          !lowerText.includes("pressure") && // Exclude if pressure is also mentioned
+          (lowerText.includes("and") || lowerText.includes("both") || lowerText.includes(","))
+        );
+
+        if (isChlorineLpcdCombination) {
+          console.log("🔄 COMBINATION QUERY: Chlorine AND LPCD");
+          
+          const regionFilter = detectedRegions.length === 1 ? 
+            (detectedRegions[0] === "aurangabad" ? "Aurangabad" : 
+             detectedRegions[0].charAt(0).toUpperCase() + detectedRegions[0].slice(1)) 
+            : "all";
+          
+          const scopeText = detectedRegions.length === 1 ? ` for ${regionFilter} region` : " across all regions";
+
+          setChatMessages((prev) => [
+            ...prev,
+            {
+              type: "bot",
+              text: `📊 Showing chlorine and LPCD analysis${scopeText}:`,
+              autoSpeak: fromVoice,
+            },
+          ]);
+
+          // Fetch chlorine data
+          try {
+            const chlorineApiUrl = regionFilter !== "all" 
+              ? `/api/category-data/chlorine/combined?region=${encodeURIComponent(regionFilter)}`
+              : `/api/category-data/chlorine/combined`;
+            
+            const chlorineResponse = await fetch(chlorineApiUrl);
+            const chlorineData = await chlorineResponse.json();
+
+            setTimeout(() => {
+              setChatMessages((prev) => [
+                ...prev,
+                {
+                  type: "bot",
+                  text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
+                  widget: "combine-chlorine-status",
+                  combinedChlorineData: chlorineData.data || [],
+                  combinedChlorineCounts: chlorineData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                {
+                  type: "bot",
+                  text: `💧 **LPCD (Water Supply) Analysis${scopeText}:**`,
+                  widget: "combinedLpcdStatus",
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+              ]);
+            }, 300);
+          } catch (error) {
+            console.error("Error fetching chlorine and LPCD data:", error);
+            setChatMessages((prev) => [
+              ...prev,
+              {
+                type: "bot",
+                text: `⚠️ I encountered an error fetching the data. Please try again.`,
+                autoSpeak: fromVoice,
+              },
+            ]);
+          }
+
+          setLoading(false);
+          return;
+        }
+
+        // CASE 8: THREE-WAY COMBINATION - Pressure, Chlorine AND Water Consumption
+        const isPressureChlorineWaterCombination = (
+          (lowerText.includes("pressure") || lowerText.includes("pt")) &&
+          (lowerText.includes("chlorine") || lowerText.includes("rca")) &&
+          (lowerText.includes("water consumption") || lowerText.includes("consumption") || lowerText.includes("water supply")) &&
+          (lowerText.includes("and") || lowerText.includes(","))
+        );
+
+        if (isPressureChlorineWaterCombination) {
+          console.log("🔄 COMBINATION QUERY: Pressure, Chlorine AND Water Consumption (3-way)");
+          
+          const regionFilter = detectedRegions.length === 1 ? 
+            (detectedRegions[0] === "aurangabad" ? "Aurangabad" : 
+             detectedRegions[0].charAt(0).toUpperCase() + detectedRegions[0].slice(1)) 
+            : "all";
+          
+          const scopeText = detectedRegions.length === 1 ? ` for ${regionFilter} region` : " across all regions";
+
+          setChatMessages((prev) => [
+            ...prev,
+            {
+              type: "bot",
+              text: `📊 Showing comprehensive analysis: Pressure, Chlorine & Water Consumption${scopeText}:`,
+              autoSpeak: fromVoice,
+            },
+          ]);
+
+          // Fetch both chlorine and pressure data in parallel
+          try {
+            const chlorineApiUrl = regionFilter !== "all" 
+              ? `/api/category-data/chlorine/combined?region=${encodeURIComponent(regionFilter)}`
+              : `/api/category-data/chlorine/combined`;
+            
+            const pressureApiUrl = regionFilter !== "all"
+              ? `/api/category-data/pressure/combined?region=${encodeURIComponent(regionFilter)}`
+              : `/api/category-data/pressure/combined`;
+
+            const [chlorineResponse, pressureResponse] = await Promise.all([
+              fetch(chlorineApiUrl),
+              fetch(pressureApiUrl)
+            ]);
+
+            const chlorineData = await chlorineResponse.json();
+            const pressureData = await pressureResponse.json();
+
+            setTimeout(() => {
+              setChatMessages((prev) => [
+                ...prev,
+                {
+                  type: "bot",
+                  text: `⚡ **Pressure Analysis${scopeText}:**`,
+                  widget: "combine-pressure-status",
+                  combinedPressureData: pressureData.data || [],
+                  combinedPressureCounts: pressureData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                {
+                  type: "bot",
+                  text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
+                  widget: "combine-chlorine-status",
+                  combinedChlorineData: chlorineData.data || [],
+                  combinedChlorineCounts: chlorineData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                {
+                  type: "bot",
+                  text: `🏘️ **Village Water Status${scopeText}:**`,
+                  widget: "combinedWaterStatus",
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+              ]);
+            }, 300);
+          } catch (error) {
+            console.error("Error fetching 3-way combination data:", error);
+            setChatMessages((prev) => [
+              ...prev,
+              {
+                type: "bot",
+                text: `⚠️ I encountered an error fetching the data. Please try again.`,
+                autoSpeak: fromVoice,
+              },
+            ]);
+          }
+
+          setLoading(false);
+          return;
+        }
+
+        // CASE 9: Same widget for multiple regions (e.g., "chlorine in Amravati and Nagpur")
         const isMultiRegionSameWidget = detectedRegions.length >= 2;
 
         if (isMultiRegionSameWidget) {
