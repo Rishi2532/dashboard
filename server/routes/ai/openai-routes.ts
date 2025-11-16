@@ -786,14 +786,17 @@ Keywords: average above 55, average lpcd above 55, average above 55 lpcd, mean l
 1️⃣2️⃣ **AverageBelow55LpcdWidget**
 Keywords: average below 55, average lpcd below 55, average below 55 lpcd, mean lpcd below 55, avg lpcd < 55
 
-1️⃣3️⃣ **OptimalChlorineWidget** (BASE - NO "average" or "consistent" keyword)
+1️⃣3️⃣ **OptimalChlorineWidget** (BASE - ONLY when "optimal" is EXPLICITLY mentioned)
 Keywords: optimal chlorine, optimal range chlorine, chlorine optimal range, chlorine in optimal range, chlorine between 0.2-0.5, chlorine between 0.2 and 0.5, chlorine 0.2-0.5, chlorine in range 0.2-0.5, optimal chlorine range, chlorine optimal, good chlorine range, chlorine 0.2 0.5, esr with optimal chlorine, esr with optimal range chlorine, esr optimal chlorine, esr optimal range chlorine
+⚠️ **CRITICAL**: ONLY match if query contains "optimal", "0.2-0.5", "between 0.2 and 0.5", or "good" explicitly. DO NOT match for generic "chlorine" queries.
 
-1️⃣4️⃣ **BelowChlorineWidget** (BASE - NO "average" or "consistent" keyword)
+1️⃣4️⃣ **BelowChlorineWidget** (BASE - ONLY when "below"/"low" is EXPLICITLY mentioned)
 Keywords: below chlorine, below range chlorine, chlorine below range, low chlorine range, chlorine less than 0.2, chlorine<0.2, chlorine < 0.2, chlorine below optimal range, below optimal chlorine, low chlorine, esr with below chlorine, esr with below range chlorine, esr below chlorine, esr below range chlorine
+⚠️ **CRITICAL**: ONLY match if query contains "below", "low", "<0.2", or "less than" explicitly. DO NOT match for generic "chlorine" queries.
 
-1️⃣5️⃣ **AboveChlorineWidget** (BASE - NO "average" or "consistent" keyword)
+1️⃣5️⃣ **AboveChlorineWidget** (BASE - ONLY when "above"/"high" is EXPLICITLY mentioned)
 Keywords: above chlorine, above range chlorine, chlorine above range, high chlorine range, excess chlorine range, chlorine greater than 0.5, chlorine>0.5, chlorine > 0.5, chlorine above optimal range, above optimal chlorine, high chlorine, excess chlorine, esr with above chlorine, esr with above range chlorine, esr above chlorine, esr above range chlorine
+⚠️ **CRITICAL**: ONLY match if query contains "above", "high", "excess", ">0.5", or "greater than" explicitly. DO NOT match for generic "chlorine" queries.
 
 1️⃣6️⃣ **ConsistentOptimalChlorineWidget** (REQUIRES "consistent" keyword)
 Keywords: consistent optimal chlorine, consistent chlorine optimal, consistent chlorine 0.2 0.5, consistent optimal range chlorine, consistent chlorine in optimal range, esr with consistent optimal chlorine, esr with consistent optimal range chlorine, esr consistent optimal chlorine
@@ -840,13 +843,27 @@ Keywords: average pressure below 0.2, average pressure below optimal, average be
 3️⃣0️⃣ **AverageAbovePressureWidget** (REQUIRES "average" keyword)
 Keywords: average pressure above 0.7, average pressure above optimal, average above pressure, mean pressure above 0.7, avg pressure > 0.7, average above range pressure, esr with average above pressure, esr with average above range pressure, esr average above pressure
 
-3️⃣1️⃣ **CombineChlorineStatusWidget** (ONLY for current/latest chlorine data, NOT charts)
-Keywords: chlorine data, chlorine status, chlorine information, rca data, residual chlorine data (for schemes)
-⚠️ **Use when**: query asks for current/latest chlorine data for a scheme (contains WSS/RRWSS or scheme ID) AND no chart keywords
+3️⃣1️⃣ **CombineChlorineStatusWidget** (DEFAULT for ANY general chlorine query)
+Keywords: chlorine, chlorine data, chlorine status, chlorine information, rca, residual chlorine, chlorine levels, chlorine in [region], chlorine for [scheme]
+⚠️ **DEFAULT WIDGET FOR CHLORINE**: Use this widget when user asks about "chlorine" WITHOUT specifying "optimal", "above", "below", "average", or "consistent"
+⚠️ **Examples that MUST use CombineChlorineStatusWidget**:
+  - "chlorine in nagpur" → CombineChlorineStatusWidget
+  - "chlorine in pune" → CombineChlorineStatusWidget
+  - "chlorine data for bidgaon tarodi wss" → CombineChlorineStatusWidget
+  - "show me chlorine status in nashik" → CombineChlorineStatusWidget
+  - "rca in amravati" → CombineChlorineStatusWidget
+⚠️ **DO NOT use if**: query contains weekly/7 day/chart/graph/trend/historical OR "optimal"/"above"/"below"/"average"/"consistent"
 
-3️⃣2️⃣ **CombinePressureStatusWidget** (ONLY for current/latest pressure data, NOT charts)
-Keywords: pressure data, pressure status, pressure information, pt data, pressure transmitter data (for schemes)
-⚠️ **Use when**: query asks for current/latest pressure data for a scheme (contains WSS/RRWSS or scheme ID) AND no chart keywords
+3️⃣2️⃣ **CombinePressureStatusWidget** (DEFAULT for ANY general pressure query)
+Keywords: pressure, pressure data, pressure status, pressure information, pt, pressure transmitter, pressure levels, pressure in [region], pressure for [scheme]
+⚠️ **DEFAULT WIDGET FOR PRESSURE**: Use this widget when user asks about "pressure" WITHOUT specifying "optimal", "above", "below", "average", or "consistent"
+⚠️ **Examples that MUST use CombinePressureStatusWidget**:
+  - "pressure in nagpur" → CombinePressureStatusWidget
+  - "pressure in pune" → CombinePressureStatusWidget
+  - "pressure data for bidgaon tarodi wss" → CombinePressureStatusWidget
+  - "show me pressure status in nashik" → CombinePressureStatusWidget
+  - "pt in amravati" → CombinePressureStatusWidget
+⚠️ **DO NOT use if**: query contains weekly/7 day/chart/graph/trend/historical OR "optimal"/"above"/"below"/"average"/"consistent"
 
 3️⃣3️⃣ **ReliableWaterConsumptionWidget**
 Keywords: reliable water consumption, normal water consumption but abrupt lpcd, reliable consumption abrupt lpcd, esr with reliable water but high lpcd, villages with reliable supply but high lpcd, reliable esr high lpcd, normal consumption high lpcd, esr with reliable consumption but abrupt lpcd, villages with normal water but high lpcd, reliable water but abrupt lpcd, normal water abrupt lpcd, reliable esr abrupt lpcd
