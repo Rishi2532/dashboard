@@ -3738,18 +3738,71 @@ router.get("/scheme-village-summary/:identifier", async (req, res) => {
   }
 });
 
-// GET /api/category-data/chlorine-count/:identifier - Get chlorine analyzer count for a village or scheme
+// Helper function to normalize region names
+const normalizeRegionName = (identifier: string): string | null => {
+  const regionMap: Record<string, string> = {
+    "amravati": "Amravati",
+    "nagpur": "Nagpur",
+    "nashik": "Nashik",
+    "pune": "Pune",
+    "konkan": "Konkan",
+    "mumbai": "Mumbai",
+    "chhatrapati sambhajinagar": "Chhatrapati Sambhajinagar",
+    "aurangabad": "Chhatrapati Sambhajinagar"
+  };
+  
+  const lowerIdentifier = identifier.toLowerCase();
+  for (const [key, value] of Object.entries(regionMap)) {
+    if (lowerIdentifier.includes(key)) {
+      return value;
+    }
+  }
+  return null;
+};
+
+// GET /api/category-data/chlorine-count/:identifier - Get chlorine analyzer count for a region, village or scheme
 router.get("/chlorine-count/:identifier", async (req, res) => {
   try {
     const { identifier } = req.params;
-    const { type } = req.query; // "village" or "scheme"
+    const { type } = req.query; // "region", "village", or "scheme"
     const db = await getDB();
     
     let chlorineCount = 0;
     let location = {};
     let name = identifier;
+    let detectedType = type as string;
     
-    if (type === "scheme" || /^[0-9]+$/.test(identifier)) {
+    // Normalize region name
+    const normalizedRegion = normalizeRegionName(identifier);
+    const isRegion = normalizedRegion !== null;
+    
+    if (type === "region" || isRegion) {
+      // Query from region table with normalized region name
+      const regionToQuery = normalizedRegion || identifier;
+      const results = await db
+        .select({
+          region_name: regions.region_name,
+          rca_integrated: regions.rca_integrated
+        })
+        .from(regions)
+        .where(ilike(regions.region_name, regionToQuery))
+        .limit(1);
+      
+      if (results.length === 0) {
+        return res.status(404).json({
+          error: "Region not found",
+          message: `No region found for: ${identifier}`
+        });
+      }
+      
+      const region = results[0];
+      chlorineCount = region.rca_integrated || 0;
+      name = region.region_name;
+      location = {
+        region: region.region_name
+      };
+      detectedType = "region";
+    } else if (type === "scheme" || /^[0-9]+$/.test(identifier)) {
       // Query from scheme_status table
       let whereCondition;
       if (/^[0-9]+$/.test(identifier)) {
@@ -3786,6 +3839,7 @@ router.get("/chlorine-count/:identifier", async (req, res) => {
         circle: scheme.circle,
         division: scheme.division
       };
+      detectedType = "scheme";
     } else {
       // Query from communication_status table for village
       const results = await db.execute(sql`
@@ -3816,11 +3870,12 @@ router.get("/chlorine-count/:identifier", async (req, res) => {
         circle: village.circle,
         division: village.division
       };
+      detectedType = "village";
     }
     
     res.json({
       identifier: name,
-      type: type || ((/^[0-9]+$/.test(identifier)) ? "scheme" : "auto-detected"),
+      type: detectedType,
       location,
       chlorine_count: chlorineCount
     });
@@ -3833,18 +3888,49 @@ router.get("/chlorine-count/:identifier", async (req, res) => {
   }
 });
 
-// GET /api/category-data/pressure-count/:identifier - Get pressure transmitter count for a village or scheme
+// GET /api/category-data/pressure-count/:identifier - Get pressure transmitter count for a region, village or scheme
 router.get("/pressure-count/:identifier", async (req, res) => {
   try {
     const { identifier } = req.params;
-    const { type } = req.query; // "village" or "scheme"
+    const { type } = req.query; // "region", "village", or "scheme"
     const db = await getDB();
     
     let pressureCount = 0;
     let location = {};
     let name = identifier;
+    let detectedType = type as string;
     
-    if (type === "scheme" || /^[0-9]+$/.test(identifier)) {
+    // Normalize region name
+    const normalizedRegion = normalizeRegionName(identifier);
+    const isRegion = normalizedRegion !== null;
+    
+    if (type === "region" || isRegion) {
+      // Query from region table with normalized region name
+      const regionToQuery = normalizedRegion || identifier;
+      const results = await db
+        .select({
+          region_name: regions.region_name,
+          pressure_transmitter_integrated: regions.pressure_transmitter_integrated
+        })
+        .from(regions)
+        .where(ilike(regions.region_name, regionToQuery))
+        .limit(1);
+      
+      if (results.length === 0) {
+        return res.status(404).json({
+          error: "Region not found",
+          message: `No region found for: ${identifier}`
+        });
+      }
+      
+      const region = results[0];
+      pressureCount = region.pressure_transmitter_integrated || 0;
+      name = region.region_name;
+      location = {
+        region: region.region_name
+      };
+      detectedType = "region";
+    } else if (type === "scheme" || /^[0-9]+$/.test(identifier)) {
       // Query from scheme_status table
       let whereCondition;
       if (/^[0-9]+$/.test(identifier)) {
@@ -3881,6 +3967,7 @@ router.get("/pressure-count/:identifier", async (req, res) => {
         circle: scheme.circle,
         division: scheme.division
       };
+      detectedType = "scheme";
     } else {
       // Query from communication_status table for village
       const results = await db.execute(sql`
@@ -3911,11 +3998,12 @@ router.get("/pressure-count/:identifier", async (req, res) => {
         circle: village.circle,
         division: village.division
       };
+      detectedType = "village";
     }
     
     res.json({
       identifier: name,
-      type: type || ((/^[0-9]+$/.test(identifier)) ? "scheme" : "auto-detected"),
+      type: detectedType,
       location,
       pressure_count: pressureCount
     });
@@ -3923,6 +4011,163 @@ router.get("/pressure-count/:identifier", async (req, res) => {
     console.error("Error fetching pressure count:", error);
     res.status(500).json({
       error: "Failed to fetch pressure count",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// GET /api/category-data/equipment-combination/:identifier - Get multiple equipment counts in one query
+router.get("/equipment-combination/:identifier", async (req, res) => {
+  try {
+    const { identifier } = req.params;
+    const { type } = req.query; // "region", "village", or "scheme"
+    const db = await getDB();
+    
+    let equipment = {
+      esr_count: 0,
+      flow_meter_count: 0,
+      chlorine_count: 0,
+      pressure_count: 0
+    };
+    let location = {};
+    let name = identifier;
+    let detectedType = type as string;
+    
+    // Normalize region name
+    const normalizedRegion = normalizeRegionName(identifier);
+    const isRegion = normalizedRegion !== null;
+    
+    if (type === "region" || isRegion) {
+      // Query from region table with normalized region name
+      const regionToQuery = normalizedRegion || identifier;
+      const results = await db
+        .select({
+          region_name: regions.region_name,
+          total_esr_integrated: regions.total_esr_integrated,
+          flow_meter_integrated: regions.flow_meter_integrated,
+          rca_integrated: regions.rca_integrated,
+          pressure_transmitter_integrated: regions.pressure_transmitter_integrated
+        })
+        .from(regions)
+        .where(ilike(regions.region_name, regionToQuery))
+        .limit(1);
+      
+      if (results.length === 0) {
+        return res.status(404).json({
+          error: "Region not found",
+          message: `No region found for: ${identifier}`
+        });
+      }
+      
+      const region = results[0];
+      equipment = {
+        esr_count: region.total_esr_integrated || 0,
+        flow_meter_count: region.flow_meter_integrated || 0,
+        chlorine_count: region.rca_integrated || 0,
+        pressure_count: region.pressure_transmitter_integrated || 0
+      };
+      name = region.region_name;
+      location = {
+        region: region.region_name
+      };
+      detectedType = "region";
+    } else if (type === "scheme" || /^[0-9]+$/.test(identifier)) {
+      // Query from scheme_status table
+      let whereCondition;
+      if (/^[0-9]+$/.test(identifier)) {
+        whereCondition = eq(schemeStatuses.scheme_id, identifier);
+      } else {
+        whereCondition = ilike(schemeStatuses.scheme_name, `%${identifier}%`);
+      }
+      
+      const results = await db
+        .select({
+          scheme_id: schemeStatuses.scheme_id,
+          scheme_name: schemeStatuses.scheme_name,
+          region: schemeStatuses.region,
+          circle: schemeStatuses.circle,
+          division: schemeStatuses.division,
+          total_esr_integrated: schemeStatuses.total_esr_integrated,
+          flow_meters_connected: schemeStatuses.flow_meters_connected,
+          residual_chlorine_analyzer_connected: schemeStatuses.residual_chlorine_analyzer_connected,
+          pressure_transmitter_connected: schemeStatuses.pressure_transmitter_connected
+        })
+        .from(schemeStatuses)
+        .where(whereCondition)
+        .limit(1);
+      
+      if (results.length === 0) {
+        return res.status(404).json({
+          error: "Scheme not found",
+          message: `No scheme found for: ${identifier}`
+        });
+      }
+      
+      const scheme = results[0];
+      equipment = {
+        esr_count: scheme.total_esr_integrated || 0,
+        flow_meter_count: scheme.flow_meters_connected || 0,
+        chlorine_count: scheme.residual_chlorine_analyzer_connected || 0,
+        pressure_count: scheme.pressure_transmitter_connected || 0
+      };
+      name = scheme.scheme_name;
+      location = {
+        region: scheme.region,
+        circle: scheme.circle,
+        division: scheme.division
+      };
+      detectedType = "scheme";
+    } else {
+      // Query from communication_status table for village
+      const results = await db.execute(sql`
+        SELECT 
+          village_name,
+          region,
+          circle,
+          division,
+          COUNT(*) as total_esr,
+          COUNT(*) FILTER (WHERE flow_meter_connected = 'Connected') as flow_meter_count,
+          COUNT(*) FILTER (WHERE chlorine_connected = 'Connected') as chlorine_count,
+          COUNT(*) FILTER (WHERE pressure_connected = 'Connected') as pressure_count
+        FROM communication_status
+        WHERE village_name ILIKE ${'%' + identifier + '%'}
+        GROUP BY village_name, region, circle, division
+        LIMIT 1
+      `);
+      
+      if (!results.rows || results.rows.length === 0) {
+        return res.status(404).json({
+          error: "Village not found",
+          message: `No village found for: ${identifier}`
+        });
+      }
+      
+      const village = results.rows[0] as any;
+      equipment = {
+        esr_count: parseInt(village.total_esr) || 0,
+        flow_meter_count: parseInt(village.flow_meter_count) || 0,
+        chlorine_count: parseInt(village.chlorine_count) || 0,
+        pressure_count: parseInt(village.pressure_count) || 0
+      };
+      name = village.village_name;
+      location = {
+        region: village.region,
+        circle: village.circle,
+        division: village.division
+      };
+      detectedType = "village";
+    }
+    
+    res.json({
+      identifier: name,
+      type: detectedType,
+      location,
+      equipment
+    });
+  } catch (error) {
+    console.error("Error fetching equipment combination:", error);
+    res.status(500).json({
+      error: "Failed to fetch equipment combination",
       details: error instanceof Error ? error.message : String(error)
     });
   }
