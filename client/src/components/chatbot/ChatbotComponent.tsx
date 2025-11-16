@@ -2105,6 +2105,87 @@ const CustomChatbot = ({
           return; // Early exit - guidance provided, don't show widgets
         }
 
+        // PRIORITY -4.6: INFORMATIONAL QUERY DETECTION - Detect questions about ranges, definitions, explanations
+        // Route to conversational AI instead of showing widgets
+        const isInformationalQuery = (
+          (lowerText.includes("what is") ||
+           lowerText.includes("what's") ||
+           lowerText.includes("define") ||
+           lowerText.includes("definition of") ||
+           lowerText.includes("explain") ||
+           lowerText.includes("tell me about") ||
+           lowerText.includes("what does") ||
+           lowerText.includes("what are")) &&
+          (lowerText.includes("range") ||
+           lowerText.includes("optimal") ||
+           lowerText.includes("chlorine") ||
+           lowerText.includes("pressure") ||
+           lowerText.includes("lpcd") ||
+           lowerText.includes("mean") ||
+           lowerText.includes("level"))
+        ) && 
+        // But NOT if they're asking for specific location data
+        !(lowerText.includes(" in nagpur") ||
+          lowerText.includes(" in amravati") ||
+          lowerText.includes(" in pune") ||
+          lowerText.includes(" in nashik") ||
+          lowerText.includes(" in konkan") ||
+          lowerText.includes(" in chhatrapati sambhajinagar") ||
+          lowerText.includes(" for region") ||
+          lowerText.includes(" for scheme") ||
+          lowerText.includes(" for village"));
+
+        if (isInformationalQuery) {
+          console.log("📚 INFORMATIONAL QUERY DETECTED - Routing to conversational AI for explanation");
+          
+          try {
+            // Build conversation history (last 8 messages = 4 exchanges)
+            const conversationHistory = chatMessages.slice(-8).map((msg) => ({
+              role: msg.type === "user" ? "user" : "bot",
+              text: msg.text,
+            }));
+
+            // Detect language from selected language setting
+            const languageCode = selectedLanguage.split("-")[0]; // "en-IN" -> "en"
+            const apiLanguage = ["en", "hi", "mr"].includes(languageCode) ? languageCode : "en";
+
+            const gptResponse = await fetch("/api/ai/conversational-fallback", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                query: text,
+                conversationHistory: conversationHistory,
+                language: apiLanguage,
+              }),
+            });
+
+            if (gptResponse.ok) {
+              const gptData = await gptResponse.json();
+              response = gptData.reply || "I'm sorry, I couldn't process your request. Please try asking about water infrastructure data, schemes, or regions.";
+              console.log("✅ Conversational AI response for informational query:", response);
+            } else {
+              console.error("Conversational AI API error:", gptResponse.status);
+              response = "I'm here to help! Could you be more specific about what you need information about?";
+            }
+          } catch (error) {
+            console.error("Error calling conversational AI API:", error);
+            response = "I'm sorry, I encountered an error. Please try rephrasing your question.";
+          }
+
+          setChatMessages((prev) => [
+            ...prev,
+            {
+              type: "bot",
+              text: response,
+              autoSpeak: fromVoice,
+            },
+          ]);
+          setLoading(false);
+          return; // Early exit - explanation provided, don't show widgets
+        }
+
         // PRIORITY -4: Check for HISTORICAL DATA EXPORT requests (before all other logic)
         // This must be first to prevent LPCD statistics handlers from intercepting
         const isExportKeywordPresent = (
@@ -9233,9 +9314,10 @@ const CustomChatbot = ({
         }
 
         // Optimal Pressure - Use category data API
+        // IMPORTANT: Only trigger if user ACTUALLY said "optimal" or the range 0.2-0.7
         if (
-          processedText.includes("optimal pressure") ||
-          processedText.includes("good pressure") ||
+          (lowerText.includes("optimal") && lowerText.includes("pressure")) ||
+          (lowerText.includes("good") && lowerText.includes("pressure")) ||
           /pressure.*between.*0\.2.*0\.7/i.test(lowerText) ||
           /pt.*between.*0\.2.*0\.7/i.test(lowerText) ||
           /pressure.*0\.2.*0\.7.*bar/i.test(lowerText) ||
@@ -9338,9 +9420,10 @@ const CustomChatbot = ({
         }
 
         // Below Pressure - Use category data API
+        // IMPORTANT: Only trigger if user ACTUALLY said "below"/"low" or the value < 0.2
         if (
-          processedText.includes("below pressure") ||
-          processedText.includes("low pressure") ||
+          (lowerText.includes("below") && lowerText.includes("pressure")) ||
+          (lowerText.includes("low") && lowerText.includes("pressure")) ||
           /pressure.*below.*0\.2/i.test(lowerText) ||
           /pt.*below.*0\.2/i.test(lowerText) ||
           /pressure.*<.*0\.2/i.test(lowerText) ||
@@ -9443,9 +9526,10 @@ const CustomChatbot = ({
         }
 
         // Above Pressure - Use category data API
+        // IMPORTANT: Only trigger if user ACTUALLY said "above"/"high" or the value > 0.7
         if (
-          processedText.includes("above pressure") ||
-          processedText.includes("high pressure") ||
+          (lowerText.includes("above") && lowerText.includes("pressure")) ||
+          (lowerText.includes("high") && lowerText.includes("pressure")) ||
           /pressure.*above.*0\.7/i.test(lowerText) ||
           /pt.*above.*0\.7/i.test(lowerText) ||
           /pressure.*>.*0\.7/i.test(lowerText) ||
@@ -9855,9 +9939,11 @@ const CustomChatbot = ({
         }
 
         // Optimal Chlorine - Use category data API
+        // IMPORTANT: Only trigger if user ACTUALLY said "optimal" or the range 0.2-0.5
+        // Don't trigger if OpenAI just interpreted "chlorine" as "optimal chlorine"
         if (
-          processedText.includes("optimal chlorine") ||
-          processedText.includes("good chlorine") ||
+          (lowerText.includes("optimal") && lowerText.includes("chlorine")) ||
+          (lowerText.includes("good") && lowerText.includes("chlorine")) ||
           /chlorine.*between.*0\.2.*0\.5/i.test(lowerText) ||
           /cl.*between.*0\.2.*0\.5/i.test(lowerText) ||
           /rca.*between.*0\.2.*0\.5/i.test(lowerText) ||
@@ -9962,9 +10048,10 @@ const CustomChatbot = ({
         }
 
         // Below Chlorine - Use category data API
+        // IMPORTANT: Only trigger if user ACTUALLY said "below"/"low" or the value < 0.2
         if (
-          processedText.includes("below chlorine") ||
-          processedText.includes("low chlorine") ||
+          (lowerText.includes("below") && lowerText.includes("chlorine")) ||
+          (lowerText.includes("low") && lowerText.includes("chlorine")) ||
           /chlorine.*below.*0\.2/i.test(lowerText) ||
           /cl.*below.*0\.2/i.test(lowerText) ||
           /rca.*below.*0\.2/i.test(lowerText) ||
@@ -10069,10 +10156,11 @@ const CustomChatbot = ({
         }
 
         // Above Chlorine - Use category data API
+        // IMPORTANT: Only trigger if user ACTUALLY said "above"/"high"/"excess" or the value > 0.5
         if (
-          processedText.includes("above chlorine") ||
-          processedText.includes("high chlorine") ||
-          processedText.includes("excess chlorine") ||
+          (lowerText.includes("above") && lowerText.includes("chlorine")) ||
+          (lowerText.includes("high") && lowerText.includes("chlorine")) ||
+          (lowerText.includes("excess") && lowerText.includes("chlorine")) ||
           /chlorine.*above.*0\.5/i.test(lowerText) ||
           /cl.*above.*0\.5/i.test(lowerText) ||
           /rca.*above.*0\.5/i.test(lowerText) ||
