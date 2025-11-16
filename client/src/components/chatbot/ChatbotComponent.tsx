@@ -9632,22 +9632,23 @@ const CustomChatbot = ({
         }
 
         // Combined Chlorine Analysis - Show all chlorine data (Above + Optimal + Below)
+        // IMPORTANT: Use lowerText (user's actual input) to determine if this is a generic chlorine query
         if (
-          processedText.includes("chlorine analysis") ||
-          processedText.includes("rca analysis") ||
-          processedText.includes("residual chlorine analysis") ||
-          (processedText.includes("chlorine") &&
-            !processedText.includes("above") &&
-            !processedText.includes("below") &&
-            !processedText.includes("optimal") &&
-            !processedText.includes("good") &&
-            !processedText.includes("high") &&
-            !processedText.includes("low") &&
-            !processedText.includes("excess")) ||
-          (processedText.includes("rca") &&
-            !processedText.includes("above") &&
-            !processedText.includes("below") &&
-            !processedText.includes("optimal"))
+          lowerText.includes("chlorine analysis") ||
+          lowerText.includes("rca analysis") ||
+          lowerText.includes("residual chlorine analysis") ||
+          (lowerText.includes("chlorine") &&
+            !lowerText.includes("above") &&
+            !lowerText.includes("below") &&
+            !lowerText.includes("optimal") &&
+            !lowerText.includes("good") &&
+            !lowerText.includes("high") &&
+            !lowerText.includes("low") &&
+            !lowerText.includes("excess")) ||
+          (lowerText.includes("rca") &&
+            !lowerText.includes("above") &&
+            !lowerText.includes("below") &&
+            !lowerText.includes("optimal"))
         ) {
           console.log("Combined chlorine analysis query detected");
 
@@ -9786,21 +9787,22 @@ const CustomChatbot = ({
         }
 
         // Combined Pressure Analysis - Show all pressure data (Above + Optimal + Below)
+        // IMPORTANT: Use lowerText (user's actual input) to determine if this is a generic pressure query
         if (
-          processedText.includes("pressure analysis") ||
-          processedText.includes("pressure data") ||
-          processedText.includes("pressure transmitter") ||
-          (processedText.includes("pressure") &&
-            !processedText.includes("above") &&
-            !processedText.includes("below") &&
-            !processedText.includes("optimal") &&
-            !processedText.includes("good") &&
-            !processedText.includes("high") &&
-            !processedText.includes("low")) ||
-          (processedText.includes("pt") &&
-            !processedText.includes("above") &&
-            !processedText.includes("below") &&
-            !processedText.includes("optimal"))
+          lowerText.includes("pressure analysis") ||
+          lowerText.includes("pressure data") ||
+          lowerText.includes("pressure transmitter") ||
+          (lowerText.includes("pressure") &&
+            !lowerText.includes("above") &&
+            !lowerText.includes("below") &&
+            !lowerText.includes("optimal") &&
+            !lowerText.includes("good") &&
+            !lowerText.includes("high") &&
+            !lowerText.includes("low")) ||
+          (lowerText.includes("pt") &&
+            !lowerText.includes("above") &&
+            !lowerText.includes("below") &&
+            !lowerText.includes("optimal"))
         ) {
           console.log("Combined pressure analysis query detected");
 
