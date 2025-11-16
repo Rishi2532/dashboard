@@ -6,6 +6,14 @@ A comprehensive platform for managing water infrastructure in Maharashtra, provi
 
 ## Recent Changes
 
+### November 16, 2025
+- **Chatbot Equipment Query Enhancement**: Fixed critical bugs in equipment count queries (chlorine analyzers, pressure transmitters, flow meters, ESRs) and added combination query support:
+  - **Region Filtering Support**: All equipment count routes (`/api/category-data/chlorine-count/:identifier`, `/api/category-data/pressure-count/:identifier`) now support region/scheme/village filtering (previously only worked for villages and schemes)
+  - **Combination Equipment Queries**: New endpoint `/api/category-data/equipment-combination/:identifier` returns ESR, flow meter, chlorine analyzer, and pressure transmitter counts in a single request
+  - **Region Name Normalization**: Implemented `normalizeRegionName()` helper function to map regional identifiers (e.g., "Nagpur", "nagpur region", "Aurangabad") to canonical database names (Amravati, Nagpur, Nashik, Pune, Konkan, Mumbai, Chhatrapati Sambhajinagar)
+  - **Bug Fixes**: Resolved critical issue where region substring matching caused 404 errors and routes returned ALL regions data instead of filtering by the requested region/scheme
+  - **Chatbot Support**: Users can now ask queries like "how many chlorine analyzers in Nagpur region?" or "show ESR and flow meters in Bidgaon Tarodi scheme" and get accurate filtered results
+
 ### November 14, 2025
 - **Conversational AI Chatbot Enhancement**: Implemented ChatGPT-like conversational capabilities as the chatbot's final fallback system:
   - **New Endpoint**: `/api/ai/conversational-fallback` provides domain-specific, context-aware responses for queries that don't match existing keywords or database patterns
