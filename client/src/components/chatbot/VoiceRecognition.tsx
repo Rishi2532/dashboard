@@ -257,13 +257,13 @@ const VoiceRecognition: React.FC<VoiceRecognitionProps> = ({
           <span className="whitespace-nowrap">{selectedLanguageName}</span>
         </Button>
         
-        {/* Language dropdown menu - positioned to float upward */}
+        {/* Language dropdown menu - positioned above button */}
         {isLanguageMenuOpen && (
-          <div className="fixed z-[9999] bottom-20 left-1/2 transform -translate-x-1/2 w-56 bg-white dark:bg-gray-800 border-2 border-blue-400 dark:border-blue-500 rounded-lg shadow-2xl py-2 max-h-80 overflow-y-auto animate-in fade-in slide-in-from-bottom-4 duration-200">
-            <div className="px-3 py-2 border-b border-gray-200 dark:border-gray-600 sticky top-0 bg-white dark:bg-gray-800">
-              <p className="text-xs font-semibold text-gray-600 dark:text-gray-300">Select Language</p>
+          <div className="absolute z-[9999] bottom-full mb-2 left-0 w-56 bg-white dark:bg-gray-800 border-2 border-blue-400 dark:border-blue-500 rounded-lg shadow-2xl animate-in fade-in slide-in-from-bottom-2 duration-200">
+            <div className="px-3 py-2 border-b border-gray-200 dark:border-gray-600 bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900 dark:to-blue-800 rounded-t-md">
+              <p className="text-xs font-semibold text-blue-700 dark:text-blue-200">Select Language</p>
             </div>
-            <div className="py-1">
+            <div className="max-h-72 overflow-y-auto py-1">
               {SUPPORTED_LANGUAGES.map(lang => (
                 <button
                   key={lang.code}
