@@ -427,15 +427,16 @@ INTENT TYPES:
 2. SCHEME_DETAILS - General scheme analysis or details requests
 3. SCHEME_ESR_SUMMARY - ESR information for a specific scheme
 4. VILLAGE_ESR_SUMMARY - ESR information for a specific village
-5. SCHEME_VILLAGE_SUMMARY - Village count information for a scheme
-6. VILLAGE_ESR_CONSUMPTION - ESR-level water consumption for a village
-7. ESR_WATER_CONSUMPTION - General ESR water consumption with region/scheme filtering
-8. ABRUPT_WATER_CONSUMPTION - ESRs with >400% consumption percentage (water_value_day7/esr_capacity ratio)
-9. RELIABLE_WATER_CONSUMPTION - Villages/ESRs with ≤200% consumption AND LPCD >100 (reliable/normal consumption but abrupt/high LPCD)
-10. FLOW_METER_COUNT - Count of flow meters in a village/scheme
-11. ESR_COUNT - Count of ESRs in a village/scheme
-12. ESR_CAPACITY - Total ESR capacity/volume/size for a scheme/village/region
-13. FALLBACK - Default for other queries
+5. REGION_ESR_SUMMARY - ESR information for a specific region
+6. SCHEME_VILLAGE_SUMMARY - Village count information for a scheme
+7. VILLAGE_ESR_CONSUMPTION - ESR-level water consumption for a village
+8. ESR_WATER_CONSUMPTION - General ESR water consumption with region/scheme filtering
+9. ABRUPT_WATER_CONSUMPTION - ESRs with >400% consumption percentage (water_value_day7/esr_capacity ratio)
+10. RELIABLE_WATER_CONSUMPTION - Villages/ESRs with ≤200% consumption AND LPCD >100 (reliable/normal consumption but abrupt/high LPCD)
+11. FLOW_METER_COUNT - Count of flow meters in a village/scheme
+12. ESR_COUNT - Count of ESRs in a village/scheme
+13. ESR_CAPACITY - Total ESR capacity/volume/size for a scheme/village/region
+14. FALLBACK - Default for other queries
 
 ENTITY EXTRACTION:
 - Extract scheme names (e.g., "Bidgaon Tarodi WSS", "Hatedi & 5 Villages RRWSS", "Khambora 60 VRRWSS Tq. & Dist. Akola")
@@ -457,6 +458,7 @@ QUERY PATTERNS:
 - "esr in [scheme_name]" → SCHEME_ESR_SUMMARY
 - "how many esr in scheme [id/name]" → ESR_COUNT
 - "esr in [village_name] village" OR "esr in [village_name]" (if simple village name) → VILLAGE_ESR_SUMMARY  
+- "esr in [region_name]" OR "esr in [region_name] region" → REGION_ESR_SUMMARY
 - "how many esr in [village_name]" OR "esr count in [village_name]" → ESR_COUNT
 - "villages in [scheme_name]" → SCHEME_VILLAGE_SUMMARY
 - "how many flow meters in scheme [id/name]" → FLOW_METER_COUNT
@@ -481,6 +483,9 @@ EXAMPLES:
 - "villages in hatedi scheme" → Intent: SCHEME_VILLAGE_SUMMARY, Scheme: "hatedi"
 - "esr in bidgaon village" → Intent: VILLAGE_ESR_SUMMARY, Village: "bidgaon"
 - "esr in gondapur" → Intent: VILLAGE_ESR_SUMMARY, Village: "gondapur" (simple village name)
+- "esr in nagpur" → Intent: REGION_ESR_SUMMARY, Region: "Nagpur"
+- "esr in nagpur region" → Intent: REGION_ESR_SUMMARY, Region: "Nagpur"
+- "esr count in pune" → Intent: REGION_ESR_SUMMARY, Region: "Pune"
 - "esr level water consumption in gondapur village" → Intent: VILLAGE_ESR_CONSUMPTION, Village: "gondapur"
 - "esr level water consumption in gondapur" → Intent: VILLAGE_ESR_CONSUMPTION, Village: "gondapur" (simple village name)
 - "esr level water consumption" → Intent: ESR_WATER_CONSUMPTION
@@ -612,6 +617,7 @@ Respond ONLY with valid JSON in this exact format:
       "SCHEME_DETAILS",
       "SCHEME_ESR_SUMMARY",
       "VILLAGE_ESR_SUMMARY",
+      "REGION_ESR_SUMMARY",
       "SCHEME_VILLAGE_SUMMARY",
       "VILLAGE_ESR_CONSUMPTION",
       "ESR_WATER_CONSUMPTION",
