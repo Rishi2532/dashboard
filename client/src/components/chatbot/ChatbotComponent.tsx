@@ -5413,6 +5413,115 @@ const CustomChatbot = ({
 
         // NEW SPECIFIC QUERY PATTERNS - Handle scheme equipment and historical queries first
 
+        // 0. MULTI-EQUIPMENT QUERIES - Check for multiple equipment types in one query
+        const requestedEquipment = {
+          esr: lowerText.includes("esr") && !lowerText.includes("laser") && !lowerText.includes("user"),
+          flowMeter: lowerText.includes("flow meter") || lowerText.includes("flowmeter") || /\bfm\b/i.test(lowerText),
+          chlorine: (lowerText.includes("chlorine") || lowerText.includes("rca")) && 
+                    (lowerText.includes("analyzer") || lowerText.includes("connected") || lowerText.includes("integrated")),
+          pressure: (lowerText.includes("pressure") || /\bpt\b/i.test(lowerText)) && 
+                    (lowerText.includes("transmitter") || lowerText.includes("connected") || lowerText.includes("integrated"))
+        };
+
+        const equipmentCount = Object.values(requestedEquipment).filter(Boolean).length;
+        const isMultiEquipmentQuery = equipmentCount >= 2;
+
+        if (isMultiEquipmentQuery) {
+          console.log("🔧 Multi-equipment query detected:", requestedEquipment);
+
+          // Determine the scope (region, scheme, or village)
+          const regions = ["amravati", "nagpur", "nashik", "pune", "konkan", "chhatrapati sambhajinagar", "aurangabad", "mumbai"];
+          const detectedRegion = regions.find(r => lowerText.includes(r.toLowerCase()));
+          const hasSchemeId = lowerText.includes("wss") || lowerText.includes("rrwss") || lowerText.includes("rws") || 
+                               lowerText.includes("scheme") || /\b\d{7,}\b/.test(lowerText);
+          const hasVillage = lowerText.includes("village") || lowerText.includes("gaon");
+
+          let identifier = "";
+          let queryType = "";
+
+          if (detectedRegion) {
+            identifier = detectedRegion === "aurangabad" ? "chhatrapati sambhajinagar" : detectedRegion;
+            queryType = "region";
+          } else if (hasSchemeId && !hasVillage) {
+            // Extract scheme identifier
+            const numericMatch = lowerText.match(/\b(\d{7,})\b/);
+            if (numericMatch) {
+              identifier = numericMatch[1];
+            } else {
+              // Clean and extract scheme name
+              const cleaned = lowerText
+                .replace(/\b(esr|flow\s*meters?|chlorine|pressure|analyzers?|transmitters?|connected?|integrated?|and|or)\b/gi, '')
+                .replace(/\b(in|for|from|of|at)\s+/gi, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+              const schemeMatch = cleaned.match(/([a-z0-9\s&-]+)\s*(wss|rrwss|rws)/i);
+              if (schemeMatch) {
+                identifier = schemeMatch[0].trim();
+              }
+            }
+            queryType = "scheme";
+          } else if (hasVillage) {
+            // Extract village name
+            const villagePatterns = [
+              /(?:in|for|of)\s+(.+?)\s+village/i,
+              /village\s+(.+)/i,
+              /(bidgaon|tarodi|wadi|dhonkhed|pophali|chawarda|borgaon|gondapur|ambodh|ajni)/i,
+            ];
+            for (const pattern of villagePatterns) {
+              const match = lowerText.match(pattern);
+              if (match && match[1]) {
+                identifier = match[1].trim();
+                break;
+              }
+            }
+            queryType = "village";
+          }
+
+          if (identifier && queryType) {
+            try {
+              const equipmentResponse = await fetch(
+                `/api/category-data/equipment-combination/${encodeURIComponent(identifier)}?type=${queryType}`
+              );
+
+              if (equipmentResponse.ok) {
+                const data = await equipmentResponse.json();
+                let responseText = `🔧 **Equipment Status for ${data.identifier}:**\n\n`;
+
+                // Add only requested equipment types
+                if (requestedEquipment.esr) {
+                  responseText += `🏗️ **ESRs:** ${(data.equipment.esr_count || 0).toLocaleString()}\n`;
+                }
+                if (requestedEquipment.flowMeter) {
+                  responseText += `📊 **Flow Meters:** ${(data.equipment.flow_meter_count || 0).toLocaleString()}\n`;
+                }
+                if (requestedEquipment.chlorine) {
+                  responseText += `🧪 **Chlorine Analyzers (RCA):** ${(data.equipment.chlorine_count || 0).toLocaleString()}\n`;
+                }
+                if (requestedEquipment.pressure) {
+                  responseText += `⚡ **Pressure Transmitters (PT):** ${(data.equipment.pressure_count || 0).toLocaleString()}\n`;
+                }
+
+                responseText += `\n📍 **Location:** ${data.location.region}`;
+                if (data.location.circle) responseText += ` > ${data.location.circle}`;
+                if (data.location.division) responseText += ` > ${data.location.division}`;
+
+                setChatMessages((prev) => [
+                  ...prev,
+                  {
+                    type: "bot",
+                    text: responseText,
+                    autoSpeak: fromVoice,
+                  },
+                ]);
+                setLoading(false);
+                return;
+              }
+            } catch (error) {
+              console.error("Error fetching multi-equipment data:", error);
+            }
+          }
+        }
+
         // 1. SCHEME EQUIPMENT QUERIES - Check for equipment queries with scheme names
         const hasEquipmentKeyword =
           lowerText.includes("flowmeter") ||
