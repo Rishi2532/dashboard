@@ -257,9 +257,9 @@ const VoiceRecognition: React.FC<VoiceRecognitionProps> = ({
           <span className="whitespace-nowrap">{selectedLanguageName}</span>
         </Button>
         
-        {/* Language dropdown menu - positioned above button */}
+        {/* Language dropdown menu - positioned above and to the left of button */}
         {isLanguageMenuOpen && (
-          <div className="absolute z-[9999] bottom-full mb-2 left-0 w-56 bg-white dark:bg-gray-800 border-2 border-blue-400 dark:border-blue-500 rounded-lg shadow-2xl animate-in fade-in slide-in-from-bottom-2 duration-200">
+          <div className="absolute z-[9999] bottom-full mb-2 right-0 w-56 bg-white dark:bg-gray-800 border-2 border-blue-400 dark:border-blue-500 rounded-lg shadow-2xl animate-in fade-in slide-in-from-bottom-2 duration-200">
             <div className="px-3 py-2 border-b border-gray-200 dark:border-gray-600 bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900 dark:to-blue-800 rounded-t-md">
               <p className="text-xs font-semibold text-blue-700 dark:text-blue-200">Select Language</p>
             </div>
