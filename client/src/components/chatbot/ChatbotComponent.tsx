@@ -5448,14 +5448,26 @@ const CustomChatbot = ({
             if (numericMatch) {
               identifier = numericMatch[1];
             } else {
-              // Extract scheme name - match everything before WSS/RRWSS/RWS including the marker
+              // Strip equipment-related keywords from text before extracting scheme name
+              let cleanedText = lowerText
+                .replace(/\b(flow\s*meter[s]?|flowmeter[s]?|fm)\b/gi, '')
+                .replace(/\b(chlorine|analyzer[s]?|rca)\b/gi, '')
+                .replace(/\b(pressure|transmitter[s]?|pt)\b/gi, '')
+                .replace(/\b(esr[s]?)\b/gi, '')
+                .replace(/\b(and|or)\b/gi, '')
+                .replace(/\s+/g, ' ')  // Normalize spaces
+                .trim();
+              
+              console.log("🧹 Cleaned text for scheme extraction:", cleanedText);
+              
+              // Extract scheme name from cleaned text
               const schemePatterns = [
                 /([a-z0-9\s&-]+\s*(?:wss|rrwss|rws))/i,
                 /(?:in|for|from|of)\s+([a-z0-9\s&-]+\s*(?:wss|rrwss|rws))/i,
               ];
               
               for (const pattern of schemePatterns) {
-                const match = lowerText.match(pattern);
+                const match = cleanedText.match(pattern);
                 if (match) {
                   identifier = match[match.length - 1].trim();
                   break;
