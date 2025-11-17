@@ -3553,19 +3553,53 @@ router.get("/flow-meter-count/:identifier", async (req, res) => {
   }
 });
 
-// GET /api/category-data/esr-count/:identifier - Get ESR count for a village or scheme
+// GET /api/category-data/esr-count/:identifier - Get ESR count for a region, village or scheme
 router.get("/esr-count/:identifier", async (req, res) => {
   try {
     const { identifier } = req.params;
-    const { type } = req.query; // "village" or "scheme"
+    const { type } = req.query; // "region", "village" or "scheme"
     const db = await getDB();
     
     let esrCount = 0;
     let esrDetails = {};
     let location = {};
     let name = identifier;
+    let detectedType = type as string;
     
-    if (type === "scheme" || /^[0-9]+$/.test(identifier)) {
+    // Normalize region name
+    const normalizedRegion = normalizeRegionName(identifier);
+    const isRegion = normalizedRegion !== null;
+    
+    if (type === "region" || isRegion) {
+      // Query from region table with normalized region name
+      const regionToQuery = normalizedRegion || identifier;
+      const results = await db
+        .select({
+          region_name: regions.region_name,
+          total_esr_integrated: regions.total_esr_integrated
+        })
+        .from(regions)
+        .where(ilike(regions.region_name, regionToQuery))
+        .limit(1);
+      
+      if (results.length === 0) {
+        return res.status(404).json({
+          error: "Region not found",
+          message: `No region found for: ${identifier}`
+        });
+      }
+      
+      const region = results[0];
+      esrCount = region.total_esr_integrated || 0;
+      esrDetails = {
+        total_esr_integrated: region.total_esr_integrated || 0
+      };
+      name = region.region_name;
+      location = {
+        region: region.region_name
+      };
+      detectedType = "region";
+    } else if (type === "scheme" || /^[0-9]+$/.test(identifier)) {
       // Query from scheme_status table
       let whereCondition;
       if (/^[0-9]+$/.test(identifier)) {
@@ -3611,6 +3645,7 @@ router.get("/esr-count/:identifier", async (req, res) => {
         circle: scheme.circle,
         division: scheme.division
       };
+      detectedType = "scheme";
     } else {
       // Query from village table
       const results = await db
@@ -3650,11 +3685,12 @@ router.get("/esr-count/:identifier", async (req, res) => {
         division: village.division,
         scheme_name: village.scheme_name
       };
+      detectedType = "village";
     }
     
     res.json({
       identifier: name,
-      type: type || ((/^[0-9]+$/.test(identifier)) ? "scheme" : "auto-detected"),
+      type: detectedType,
       location,
       esr_count: esrCount,
       esr_details: esrDetails
