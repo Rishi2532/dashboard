@@ -5940,12 +5940,15 @@ const CustomChatbot = ({
               // SCHEME QUERY - Extract scheme name or ID
               let schemeIdentifier = "";
               
-              // First, clean the text by removing equipment-related keywords
+              // First, clean the text by removing equipment-related keywords and prepositions
               let cleanedForScheme = lowerText
                 .replace(/\b(chlorine\s*(analyzers?|rca|connected?|integrated?))\b/gi, '')
                 .replace(/\b(residual\s*chlorine\s*analyzers?)\b/gi, '')
+                .replace(/\b(in|for|from|of|at)\s+/gi, ' ') // Remove prepositions
                 .replace(/\s+/g, ' ')
                 .trim();
+              
+              console.log("Cleaned text for chlorine scheme extraction:", cleanedForScheme);
               
               // Try to extract scheme ID (numeric) from original text
               const schemeIdMatch = lowerText.match(/\b(\d{6,})\b/);
@@ -5956,6 +5959,7 @@ const CustomChatbot = ({
                 const schemeNameMatch = cleanedForScheme.match(/([a-z0-9\s&-]+)\s*(wss|rrwss|rws)/i);
                 if (schemeNameMatch) {
                   schemeIdentifier = schemeNameMatch[0].trim();
+                  console.log("Extracted chlorine scheme identifier:", schemeIdentifier);
                 }
               }
 
@@ -6077,11 +6081,14 @@ const CustomChatbot = ({
               // SCHEME QUERY - Extract scheme name or ID
               let schemeIdentifier = "";
               
-              // First, clean the text by removing equipment-related keywords
+              // First, clean the text by removing equipment-related keywords and prepositions
               let cleanedForScheme = lowerText
                 .replace(/\b(pressure\s*(transmitters?|pt|connected?|integrated?))\b/gi, '')
+                .replace(/\b(in|for|from|of|at)\s+/gi, ' ') // Remove prepositions
                 .replace(/\s+/g, ' ')
                 .trim();
+              
+              console.log("Cleaned text for pressure scheme extraction:", cleanedForScheme);
               
               // Try to extract scheme ID (numeric) from original text
               const schemeIdMatch = lowerText.match(/\b(\d{6,})\b/);
@@ -6092,6 +6099,7 @@ const CustomChatbot = ({
                 const schemeNameMatch = cleanedForScheme.match(/([a-z0-9\s&-]+)\s*(wss|rrwss|rws)/i);
                 if (schemeNameMatch) {
                   schemeIdentifier = schemeNameMatch[0].trim();
+                  console.log("Extracted pressure scheme identifier:", schemeIdentifier);
                 }
               }
 
