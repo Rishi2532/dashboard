@@ -5525,177 +5525,91 @@ const CustomChatbot = ({
           }
         }
 
-        // 1. SCHEME EQUIPMENT QUERIES - Check for equipment queries with scheme names
-        const hasEquipmentKeyword =
-          lowerText.includes("flowmeter") ||
-          lowerText.includes("flow meter") ||
-          lowerText.includes("fm") ||
-          (lowerText.includes("chlorine") &&
-            (lowerText.includes("connect") || lowerText.includes("integrat")) &&
-            (lowerText.includes("rca") || lowerText.includes("analyzer"))) ||
-          (lowerText.includes("pressure") &&
-            (lowerText.includes("connect") || lowerText.includes("integrat")) &&
-            (lowerText.includes("transmitter") || lowerText.includes("pt")));
+        // 1. FULLY COMPLETED ESR QUERIES - Handle queries about fully completed ESRs
+        const hasFullyCompletedESR = 
+          (lowerText.includes("fully") || lowerText.includes("full")) &&
+          (lowerText.includes("complete") || lowerText.includes("completed")) &&
+          lowerText.includes("esr");
 
-        const hasSchemeIdentifier =
-          lowerText.includes("wss") ||
-          lowerText.includes("rrwss") ||
-          lowerText.includes("rws") ||
-          lowerText.includes("scheme") ||
-          lowerText.includes("tarodi") ||
-          lowerText.includes("bidgaon") ||
-          lowerText.includes("pophali") ||
-          /\d+\s*villages?/i.test(lowerText) ||
-          /\b\d{7,}\b/.test(lowerText); // Match numeric scheme IDs (7+ digits)
+        if (hasFullyCompletedESR) {
+          console.log("🏗️ Fully completed ESR query detected");
 
-        if (hasEquipmentKeyword && hasSchemeIdentifier) {
-          console.log("Scheme equipment query detected:", lowerText);
+          // Check if it's for all regions, a specific region, or a scheme
+          const regions = ["amravati", "nagpur", "nashik", "pune", "konkan", "chhatrapati sambhajinagar", "aurangabad", "mumbai"];
+          const detectedRegion = regions.find(r => lowerText.includes(r.toLowerCase()));
+          const hasSchemeMarker = lowerText.includes("wss") || lowerText.includes("rrwss") || lowerText.includes("rws");
+          const hasNumericSchemeId = /\b\d{7,}\b/.test(lowerText);
 
-          // Extract scheme name/identifier from query
-          let schemeIdentifier = "";
-          
-          // First, remove equipment-related keywords to clean the text
-          let cleanedText = lowerText
-            .replace(/\b(flow\s*meters?|flowmeters?|fm)\b/gi, '')
-            .replace(/\b(chlorine\s*(analyzers?|rca|connected?|integrated?))\b/gi, '')
-            .replace(/\b(pressure\s*(transmitters?|pt|connected?|integrated?))\b/gi, '')
-            .replace(/\b(residual\s*chlorine\s*analyzers?)\b/gi, '')
-            .replace(/\b(connected?|integrated?)\b/gi, '')
-            .replace(/\s+/g, ' ')
-            .trim();
-
-          console.log("Cleaned text for scheme extraction:", cleanedText);
-
-          const schemePatterns = [
-            // First try to match pure numeric scheme IDs (like "20003791")
-            /\b(\d{7,})\b/,
-            // Then try scheme name patterns - from cleaned text
-            /(?:in|for|from)\s+(.+?)(?:\s+wss|\s+rrwss|\s+rws|$)/i,
-            /(.+?)\s+(?:wss|rrwss|rws)/i,
-            /(bidgaon.*?tarodi.*?wss)/i,
-            /(pophali.*?villages.*?rrwss)/i,
-            /(\w+.*?\d+\s+villages.*?(?:wss|rrwss|rws))/i,
-          ];
-
-          // Try to match on original text first (for numeric IDs)
-          for (const pattern of schemePatterns) {
-            const match = lowerText.match(pattern);
-            if (match && match[1] && /^\d+$/.test(match[1].trim())) {
-              schemeIdentifier = match[1].trim();
-              break;
-            }
-          }
-          
-          // If no numeric ID found, try patterns on cleaned text
-          if (!schemeIdentifier) {
-            for (const pattern of schemePatterns.slice(1)) { // Skip numeric pattern
-              const match = cleanedText.match(pattern);
-              if (match && match[1]) {
-                schemeIdentifier = match[1].trim();
-                break;
-              }
-            }
-          }
-
-          if (schemeIdentifier) {
-            try {
-              const equipmentResponse = await fetch(
-                `/api/category-data/equipment-combination/${encodeURIComponent(
-                  schemeIdentifier,
-                )}?type=scheme`,
-              );
-
-              if (equipmentResponse.ok) {
-                const schemeData = await equipmentResponse.json();
-
-                let equipmentResponseText = `🔧 **Equipment Status for ${schemeData.identifier}:**\n\n`;
-
-                // Determine which equipment was requested
-                if (
-                  lowerText.includes("flowmeter") ||
-                  lowerText.includes("flow meter") ||
-                  lowerText.includes("fm")
-                ) {
-                  equipmentResponseText += `📊 **Flow Meters Connected:** ${
-                    schemeData.equipment.flow_meter_count || 0
-                  }\n`;
-                  equipmentResponseText += `🏗️ **Total ESRs:** ${
-                    schemeData.equipment.esr_count || 0
-                  }\n`;
-                  equipmentResponseText += `📈 **Coverage:** ${
-                    schemeData.equipment.flow_meter_count &&
-                    schemeData.equipment.esr_count
-                      ? (
-                          (schemeData.equipment.flow_meter_count /
-                            schemeData.equipment.esr_count) *
-                          100
-                        ).toFixed(1)
-                      : 0
-                  }% of ESRs have flow meters\n`;
-                } else if (
-                  lowerText.includes("chlorine") &&
-                  (lowerText.includes("connect") ||
-                    lowerText.includes("integrat"))
-                ) {
-                  equipmentResponseText += `🧪 **Chlorine Analyzers Connected:** ${
-                    schemeData.equipment.chlorine_count || 0
-                  }\n`;
-                  equipmentResponseText += `🏗️ **Total ESRs:** ${
-                    schemeData.equipment.esr_count || 0
-                  }\n`;
-                  equipmentResponseText += `📈 **Coverage:** ${
-                    schemeData.equipment.chlorine_count &&
-                    schemeData.equipment.esr_count
-                      ? (
-                          (schemeData.equipment.chlorine_count /
-                            schemeData.equipment.esr_count) *
-                          100
-                        ).toFixed(1)
-                      : 0
-                  }% of ESRs have chlorine analyzers\n`;
-                } else if (
-                  lowerText.includes("pressure") &&
-                  (lowerText.includes("connect") ||
-                    lowerText.includes("integrat"))
-                ) {
-                  equipmentResponseText += `⚡ **Pressure Transmitters Connected:** ${
-                    schemeData.equipment.pressure_count || 0
-                  }\n`;
-                  equipmentResponseText += `🏗️ **Total ESRs:** ${
-                    schemeData.equipment.esr_count || 0
-                  }\n`;
-                  equipmentResponseText += `📈 **Coverage:** ${
-                    schemeData.equipment.pressure_count &&
-                    schemeData.equipment.esr_count
-                      ? (
-                          (schemeData.equipment.pressure_count /
-                            schemeData.equipment.esr_count) *
-                          100
-                        ).toFixed(1)
-                      : 0
-                  }% of ESRs have pressure transmitters\n`;
+          try {
+            if (hasSchemeMarker || hasNumericSchemeId) {
+              // Query for a specific scheme
+              const numericMatch = lowerText.match(/\b(\d{7,})\b/);
+              let schemeIdentifier = "";
+              
+              if (numericMatch) {
+                schemeIdentifier = numericMatch[1];
+              } else {
+                const schemePatterns = [
+                  /([a-z0-9\s&-]+\s*(?:wss|rrwss|rws))/i,
+                  /(?:in|for|from|of)\s+([a-z0-9\s&-]+\s*(?:wss|rrwss|rws))/i,
+                ];
+                
+                for (const pattern of schemePatterns) {
+                  const match = lowerText.match(pattern);
+                  if (match) {
+                    schemeIdentifier = match[match.length - 1].trim();
+                    break;
+                  }
                 }
+              }
 
-                equipmentResponseText += `\n📍 **Location:** ${schemeData.location.region}${schemeData.location.circle ? ` > ${schemeData.location.circle}` : ''}${schemeData.location.division ? ` > ${schemeData.location.division}` : ''}`;
+              if (schemeIdentifier) {
+                const response = await fetch(`/api/category-data/fully-completed-esr/${encodeURIComponent(schemeIdentifier)}?type=scheme`);
+                if (response.ok) {
+                  const data = await response.json();
+                  const responseText = `🏗️ **Fully Completed ESRs in ${data.identifier}:**\n\n` +
+                    `✅ **Fully Completed ESRs:** ${(data.fully_completed_esr || 0).toLocaleString()}\n` +
+                    `📊 **Total ESRs:** ${(data.total_esr || 0).toLocaleString()}\n` +
+                    `📈 **Completion Rate:** ${data.total_esr > 0 ? ((data.fully_completed_esr / data.total_esr) * 100).toFixed(1) : 0}%\n\n` +
+                    `📍 **Location:** ${data.location.region}${data.location.circle ? ` > ${data.location.circle}` : ''}${data.location.division ? ` > ${data.location.division}` : ''}`;
 
-                setChatMessages((prev) => [
-                  ...prev,
-                  {
-                    type: "bot",
-                    text: equipmentResponseText,
-                    autoSpeak: fromVoice,
-                  },
-                ]);
+                  setChatMessages((prev) => [...prev, { type: "bot", text: responseText, autoSpeak: fromVoice }]);
+                  setLoading(false);
+                  return;
+                }
+              }
+            } else if (detectedRegion) {
+              // Query for a specific region
+              const regionName = detectedRegion === "aurangabad" ? "chhatrapati sambhajinagar" : detectedRegion;
+              const response = await fetch(`/api/category-data/fully-completed-esr/${encodeURIComponent(regionName)}?type=region`);
+              if (response.ok) {
+                const data = await response.json();
+                const responseText = `🏗️ **Fully Completed ESRs in ${data.identifier}:**\n\n` +
+                  `✅ **Fully Completed ESRs:** ${(data.fully_completed_esr || 0).toLocaleString()}\n` +
+                  `📊 **Total ESRs Integrated:** ${(data.total_esr || 0).toLocaleString()}\n` +
+                  `📈 **Completion Rate:** ${data.total_esr > 0 ? ((data.fully_completed_esr / data.total_esr) * 100).toFixed(1) : 0}%`;
+
+                setChatMessages((prev) => [...prev, { type: "bot", text: responseText, autoSpeak: fromVoice }]);
                 setLoading(false);
                 return;
-              } else {
-                console.log(
-                  "Scheme not found, falling back to general query handling",
-                );
               }
-            } catch (error) {
-              console.error("Error fetching scheme equipment data:", error);
+            } else {
+              // Query for all regions
+              const response = await fetch(`/api/category-data/fully-completed-esr/all?type=all`);
+              if (response.ok) {
+                const data = await response.json();
+                const responseText = `🏗️ **Fully Completed ESRs Across All Regions:**\n\n` +
+                  `✅ **Total Fully Completed ESRs:** ${(data.fully_completed_esr || 0).toLocaleString()}\n` +
+                  `📊 **Total ESRs Integrated:** ${(data.total_esr || 0).toLocaleString()}\n` +
+                  `📈 **Overall Completion Rate:** ${data.total_esr > 0 ? ((data.fully_completed_esr / data.total_esr) * 100).toFixed(1) : 0}%`;
+
+                setChatMessages((prev) => [...prev, { type: "bot", text: responseText, autoSpeak: fromVoice }]);
+                setLoading(false);
+                return;
+              }
             }
+          } catch (error) {
+            console.error("Error fetching fully completed ESR data:", error);
           }
         }
 

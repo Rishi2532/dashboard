@@ -4209,6 +4209,115 @@ router.get("/equipment-combination/:identifier", async (req, res) => {
   }
 });
 
+// GET /api/category-data/fully-completed-esr/:identifier - Get fully completed ESR count
+router.get("/fully-completed-esr/:identifier", async (req, res) => {
+  try {
+    const { identifier } = req.params;
+    const { type } = req.query;
+    const db = await getDB();
+    
+    let fullyCompletedESR = 0;
+    let totalESR = 0;
+    let name = identifier;
+    let location: any = {};
+    
+    if (type === "all") {
+      // Query sum from all regions
+      const results = await db
+        .select({
+          total_fully_completed: sql<number>`CAST(SUM(CAST(${regions.fully_completed_esr} AS INTEGER)) AS INTEGER)`,
+          total_esr: sql<number>`CAST(SUM(CAST(${regions.total_esr_integrated} AS INTEGER)) AS INTEGER)`
+        })
+        .from(regions);
+      
+      if (results.length > 0 && results[0]) {
+        fullyCompletedESR = results[0].total_fully_completed || 0;
+        totalESR = results[0].total_esr || 0;
+      }
+      name = "All Regions";
+    } else if (type === "region") {
+      // Query from regions table
+      const normalizedRegion = normalizeRegionName(identifier);
+      const regionToQuery = normalizedRegion || identifier;
+      
+      const results = await db
+        .select({
+          region_name: regions.region_name,
+          fully_completed_esr: regions.fully_completed_esr,
+          total_esr_integrated: regions.total_esr_integrated
+        })
+        .from(regions)
+        .where(ilike(regions.region_name, regionToQuery))
+        .limit(1);
+      
+      if (results.length === 0) {
+        return res.status(404).json({
+          error: "Region not found",
+          message: `No region found for: ${identifier}`
+        });
+      }
+      
+      const region = results[0];
+      fullyCompletedESR = parseInt(String(region.fully_completed_esr || 0));
+      totalESR = parseInt(String(region.total_esr_integrated || 0));
+      name = region.region_name;
+    } else if (type === "scheme") {
+      // Query from scheme_status table
+      let whereCondition;
+      if (/^[0-9]+$/.test(identifier)) {
+        whereCondition = eq(schemeStatuses.scheme_id, identifier);
+      } else {
+        whereCondition = ilike(schemeStatuses.scheme_name, `%${identifier}%`);
+      }
+      
+      const results = await db
+        .select({
+          scheme_id: schemeStatuses.scheme_id,
+          scheme_name: schemeStatuses.scheme_name,
+          region: schemeStatuses.region,
+          circle: schemeStatuses.circle,
+          division: schemeStatuses.division,
+          no_fully_completed_esr: schemeStatuses.no_fully_completed_esr,
+          total_esr_integrated: schemeStatuses.total_esr_integrated
+        })
+        .from(schemeStatuses)
+        .where(whereCondition)
+        .limit(1);
+      
+      if (results.length === 0) {
+        return res.status(404).json({
+          error: "Scheme not found",
+          message: `No scheme found for: ${identifier}`
+        });
+      }
+      
+      const scheme = results[0];
+      fullyCompletedESR = parseInt(String(scheme.no_fully_completed_esr || 0));
+      totalESR = parseInt(String(scheme.total_esr_integrated || 0));
+      name = scheme.scheme_name;
+      location = {
+        region: scheme.region,
+        circle: scheme.circle,
+        division: scheme.division
+      };
+    }
+    
+    res.json({
+      identifier: name,
+      type: type,
+      fully_completed_esr: fullyCompletedESR,
+      total_esr: totalESR,
+      location
+    });
+  } catch (error) {
+    console.error("Error fetching fully completed ESR:", error);
+    res.status(500).json({
+      error: "Failed to fetch fully completed ESR",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
 // GET /api/villages/:identifier/chlorine-analysis - Get 7-day chlorine analysis for all ESRs in a village
 router.get("/villages/:identifier/chlorine-analysis", async (req, res) => {
   try {
