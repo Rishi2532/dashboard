@@ -3458,18 +3458,49 @@ router.get("/village-esr-summary/:identifier", async (req, res) => {
   }
 });
 
-// GET /api/category-data/flow-meter-count/:identifier - Get flow meter count for a village or scheme
+// GET /api/category-data/flow-meter-count/:identifier - Get flow meter count for a region, village or scheme
 router.get("/flow-meter-count/:identifier", async (req, res) => {
   try {
     const { identifier } = req.params;
-    const { type } = req.query; // "village" or "scheme"
+    const { type } = req.query; // "region", "village" or "scheme"
     const db = await getDB();
     
     let flowMeterCount = 0;
     let location = {};
     let name = identifier;
+    let detectedType = type as string;
     
-    if (type === "scheme" || /^[0-9]+$/.test(identifier)) {
+    // Normalize region name
+    const normalizedRegion = normalizeRegionName(identifier);
+    const isRegion = normalizedRegion !== null;
+    
+    if (type === "region" || isRegion) {
+      // Query from region table with normalized region name
+      const regionToQuery = normalizedRegion || identifier;
+      const results = await db
+        .select({
+          region_name: regions.region_name,
+          flow_meter_integrated: regions.flow_meter_integrated
+        })
+        .from(regions)
+        .where(ilike(regions.region_name, regionToQuery))
+        .limit(1);
+      
+      if (results.length === 0) {
+        return res.status(404).json({
+          error: "Region not found",
+          message: `No region found for: ${identifier}`
+        });
+      }
+      
+      const region = results[0];
+      flowMeterCount = region.flow_meter_integrated || 0;
+      name = region.region_name;
+      location = {
+        region: region.region_name
+      };
+      detectedType = "region";
+    } else if (type === "scheme" || /^[0-9]+$/.test(identifier)) {
       // Query from scheme_status table
       let whereCondition;
       if (/^[0-9]+$/.test(identifier)) {
@@ -3503,21 +3534,24 @@ router.get("/flow-meter-count/:identifier", async (req, res) => {
       name = scheme.scheme_name;
       location = {
         region: scheme.region,
+        scheme: scheme.scheme_name,
         circle: scheme.circle,
         division: scheme.division
       };
+      detectedType = "scheme";
     } else {
       // Query from communication_status table for village
       const results = await db.execute(sql`
         SELECT 
           village_name,
+          scheme_name,
           region,
           circle,
           division,
           COUNT(*) FILTER (WHERE flow_meter_connected = 'Connected') as flow_meter_count
         FROM communication_status
         WHERE village_name ILIKE ${'%' + identifier + '%'}
-        GROUP BY village_name, region, circle, division
+        GROUP BY village_name, scheme_name, region, circle, division
         LIMIT 1
       `);
       
@@ -3533,14 +3567,17 @@ router.get("/flow-meter-count/:identifier", async (req, res) => {
       name = village.village_name;
       location = {
         region: village.region,
+        scheme: village.scheme_name,
+        village: village.village_name,
         circle: village.circle,
         division: village.division
       };
+      detectedType = "village";
     }
     
     res.json({
       identifier: name,
-      type: type || ((/^[0-9]+$/.test(identifier)) ? "scheme" : "auto-detected"),
+      type: detectedType,
       location,
       flow_meter_count: flowMeterCount
     });

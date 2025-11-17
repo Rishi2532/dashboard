@@ -5937,6 +5937,148 @@ const CustomChatbot = ({
           return;
         }
 
+        // 3.5. Flow Meters - Support region, scheme, AND village queries
+        if (
+          processedText.includes("flow meters") ||
+          processedText.includes("flow meter") ||
+          processedText.includes("flowmeters") ||
+          processedText.includes("flowmeter") ||
+          (processedText.includes("fm") && (lowerText.includes("count") || lowerText.includes("total") || lowerText.includes("how many")))
+        ) {
+          console.log("Flow meters query detected");
+
+          try {
+            // Check if it's a scheme query (WSS, RRWSS, or numeric scheme ID)
+            const isSchemeQuery = 
+              lowerText.includes("wss") || 
+              lowerText.includes("rrwss") || 
+              lowerText.includes("rws") ||
+              lowerText.includes("scheme") ||
+              /\b\d{6,}\b/.test(lowerText);
+
+            // Check if it's a village query
+            const isVillageQuery = 
+              lowerText.includes("village") || 
+              lowerText.includes("gaon");
+
+            // Region names for detection
+            const regionNames = ["amravati", "nagpur", "nashik", "pune", "konkan", "chhatrapati sambhajinagar", "aurangabad", "mumbai"];
+            const detectedRegion = regionNames.find(region => lowerText.includes(region.toLowerCase()));
+
+            if (isSchemeQuery) {
+              // SCHEME QUERY - Extract scheme name or ID
+              let schemeIdentifier = "";
+              
+              // First, clean the text by removing equipment-related keywords and prepositions
+              let cleanedForScheme = lowerText
+                .replace(/\b(flow\s*meters?|flowmeters?|fm|connected?|integrated?)\b/gi, '')
+                .replace(/\b(in|for|from|of|at)\s+/gi, ' ') // Remove prepositions
+                .replace(/\s+/g, ' ')
+                .trim();
+              
+              console.log("Cleaned text for flow meter scheme extraction:", cleanedForScheme);
+              
+              // Try to extract scheme ID (numeric) from original text
+              const schemeIdMatch = lowerText.match(/\b(\d{6,})\b/);
+              if (schemeIdMatch) {
+                schemeIdentifier = schemeIdMatch[1];
+              } else {
+                // Try to extract scheme name (WSS/RRWSS pattern) from cleaned text
+                const schemeNameMatch = cleanedForScheme.match(/([a-z0-9\s&-]+)\s*(wss|rrwss|rws)/i);
+                if (schemeNameMatch) {
+                  schemeIdentifier = schemeNameMatch[0].trim();
+                  console.log("Extracted flow meter scheme identifier:", schemeIdentifier);
+                }
+              }
+
+              if (schemeIdentifier) {
+                const equipmentResponse = await fetch(
+                  `/api/category-data/flow-meter-count/${encodeURIComponent(schemeIdentifier)}?type=scheme`
+                );
+                
+                if (equipmentResponse.ok) {
+                  const data = await equipmentResponse.json();
+                  response = `📊 **Flow Meters in ${data.identifier}**: **${(data.flow_meter_count || 0).toLocaleString()}**\n\n📍 **Location:** ${data.location.region} > ${data.location.scheme}`;
+                } else if (equipmentResponse.status === 404) {
+                  response = `Sorry, I couldn't find data for scheme "${schemeIdentifier}". Please check the scheme name/ID and try again.`;
+                } else {
+                  response = "Sorry, I couldn't fetch the flow meter data for that scheme. Please try again.";
+                }
+              } else {
+                response = "Please specify a valid scheme name (e.g., 'Bidgaon Tarodi WSS') or scheme ID.";
+              }
+            } else if (isVillageQuery && !detectedRegion) {
+              // VILLAGE QUERY - Extract village name
+              let villageIdentifier = "";
+              const villagePatterns = [
+                /(?:in|for|of)\s+(.+?)\s+village/i,
+                /village\s+(.+)/i,
+                /(bidgaon|tarodi|wadi|dhonkhed|pophali|chawarda|borgaon|gondapur|ambodh|ajni)/i,
+              ];
+
+              for (const pattern of villagePatterns) {
+                const match = lowerText.match(pattern);
+                if (match && match[1] && !match[1].includes("flow") && !match[1].includes("meter")) {
+                  villageIdentifier = match[1].trim();
+                  break;
+                }
+              }
+
+              if (villageIdentifier) {
+                const equipmentResponse = await fetch(
+                  `/api/category-data/flow-meter-count/${encodeURIComponent(villageIdentifier)}?type=village`
+                );
+                
+                if (equipmentResponse.ok) {
+                  const data = await equipmentResponse.json();
+                  response = `📊 **Flow Meters in ${data.identifier} village**: **${(data.flow_meter_count || 0).toLocaleString()}**\n\n📍 **Location:** ${data.location.region} > ${data.location.scheme} > ${data.location.village}`;
+                } else if (equipmentResponse.status === 404) {
+                  response = `Sorry, I couldn't find data for "${villageIdentifier}" village. Please check the village name and try again.`;
+                } else {
+                  response = "Sorry, I couldn't fetch the flow meter data for that village. Please try again.";
+                }
+              } else {
+                response = "Please specify a valid village name (e.g., 'flow meters in Bidgaon village').";
+              }
+            } else if (detectedRegion) {
+              // REGION QUERY
+              const regionIdentifier = detectedRegion === "aurangabad" ? "chhatrapati sambhajinagar" : detectedRegion;
+              const equipmentResponse = await fetch(
+                `/api/category-data/flow-meter-count/${encodeURIComponent(regionIdentifier)}?type=region`
+              );
+              
+              if (equipmentResponse.ok) {
+                const data = await equipmentResponse.json();
+                response = `📊 **Flow Meters in ${data.identifier}**: **${(data.flow_meter_count || 0).toLocaleString()}**\n\n📍 **Location:** ${data.location.region}`;
+              } else if (equipmentResponse.status === 404) {
+                response = `Sorry, I couldn't find data for "${regionIdentifier}" region. Please check the region name and try again.`;
+              } else {
+                response = "Sorry, I couldn't fetch the flow meter data for that region. Please try again.";
+              }
+            } else {
+              // TOTAL ACROSS ALL REGIONS
+              const regionResponse = await fetch("/api/regions");
+              if (!regionResponse.ok) {
+                throw new Error("Failed to fetch region data");
+              }
+              const regions = await regionResponse.json();
+              const totalFlowMeters = regions.reduce(
+                (sum: number, region: any) => sum + (region.flow_meter_integrated || 0),
+                0,
+              );
+              response = `📊 **Total Flow Meters across all regions**: **${totalFlowMeters.toLocaleString()}**`;
+            }
+          } catch (error) {
+            console.error("Error fetching flow meter data:", error);
+            response =
+              "Sorry, I couldn't fetch the flow meter data. Please try again.";
+          }
+
+          setChatMessages((prev) => [...prev, { type: "bot", text: response }]);
+          setLoading(false);
+          return;
+        }
+
         // 4. Chlorine Analyzers - Support region, scheme, AND village queries
         if (
           processedText.includes("chlorine analyzers") ||
