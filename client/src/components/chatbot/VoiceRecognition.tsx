@@ -249,12 +249,12 @@ const VoiceRecognition: React.FC<VoiceRecognitionProps> = ({
           type="button"
           size="sm"
           variant="outline"
-          className="h-8 px-2 text-xs flex items-center"
+          className="h-8 px-2 text-xs flex items-center min-w-[140px]"
           onClick={() => setIsLanguageMenuOpen(!isLanguageMenuOpen)}
           disabled={isListening}
         >
-          <Languages className="h-3 w-3 mr-1" />
-          <span className="truncate max-w-[80px]">{selectedLanguageName}</span>
+          <Languages className="h-3 w-3 mr-1 flex-shrink-0" />
+          <span className="whitespace-nowrap">{selectedLanguageName}</span>
         </Button>
         
         {/* Language dropdown menu */}
