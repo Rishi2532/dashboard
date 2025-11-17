@@ -3248,6 +3248,47 @@ const CustomChatbot = ({
                 setLoading(false);
                 return;
 
+              case "REGION_ESR_SUMMARY":
+                if (enhancedInterpretation.entities?.regionName) {
+                  const regionResponse = await fetch(
+                    `/api/category-data/esr-count/${encodeURIComponent(
+                      enhancedInterpretation.entities.regionName,
+                    )}?type=region`,
+                  );
+                  if (regionResponse.ok) {
+                    const data = await regionResponse.json();
+                    const responseText =
+                      `📊 **ESR Summary for ${data.identifier} Region:**\n\n` +
+                      `📍 **Location:** ${data.location.region}\n` +
+                      `🏗️ **Total ESRs Integrated:** ${data.esr_count || 0}`;
+
+                    setChatMessages((prev) => [
+                      ...prev,
+                      { type: "bot", text: responseText, autoSpeak: fromVoice },
+                    ]);
+                  } else {
+                    setChatMessages((prev) => [
+                      ...prev,
+                      {
+                        type: "bot",
+                        text: `❌ Sorry, I couldn't find ESR data for the "${enhancedInterpretation.entities.regionName}" region. Please check the region name and try again.`,
+                        autoSpeak: fromVoice,
+                      },
+                    ]);
+                  }
+                } else {
+                  setChatMessages((prev) => [
+                    ...prev,
+                    {
+                      type: "bot",
+                      text: "❌ Please specify a region name to get ESR summary information.",
+                      autoSpeak: fromVoice,
+                    },
+                  ]);
+                }
+                setLoading(false);
+                return;
+
               case "ABRUPT_WATER_CONSUMPTION":
                 // Show AbruptWaterConsumptionWidget for ESRs with >400% consumption
                 const abruptRegionParam =
