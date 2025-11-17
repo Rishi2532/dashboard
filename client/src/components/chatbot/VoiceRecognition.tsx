@@ -259,12 +259,12 @@ const VoiceRecognition: React.FC<VoiceRecognitionProps> = ({
         
         {/* Language dropdown menu */}
         {isLanguageMenuOpen && (
-          <div className="absolute z-10 mt-1 w-40 bg-white border border-gray-200 rounded-md shadow-lg py-1 max-h-60 overflow-auto">
+          <div className="absolute z-50 mt-1 left-0 w-48 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-xl py-1 max-h-64 overflow-y-auto">
             {SUPPORTED_LANGUAGES.map(lang => (
               <button
                 key={lang.code}
-                className={`w-full text-left px-4 py-2 text-xs hover:bg-blue-50 ${
-                  lang.code === language ? 'bg-blue-50 text-blue-600 font-medium' : ''
+                className={`w-full text-left px-4 py-2.5 text-xs hover:bg-blue-50 dark:hover:bg-blue-900 transition-colors ${
+                  lang.code === language ? 'bg-blue-100 dark:bg-blue-800 text-blue-700 dark:text-blue-200 font-medium' : 'text-gray-700 dark:text-gray-200'
                 }`}
                 onClick={() => changeLanguage(lang.code)}
               >
