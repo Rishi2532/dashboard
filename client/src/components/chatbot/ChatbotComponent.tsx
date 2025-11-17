@@ -5729,96 +5729,9 @@ const CustomChatbot = ({
         // Historical queries are now handled with highest priority above
 
         // PRIORITY 1: Handle specific keyword queries based on the specification
-
-        // 1. Flow Meters
-        if (
-          processedText.includes("flow meters") ||
-          processedText.includes("flow meter")
-        ) {
-          console.log("Flow meters query detected");
-
-          if (lowerText.includes("all regions")) {
-            // SUM(flow_meter_integrated) from region table
-            try {
-              const regionResponse = await fetch("/api/regions");
-              const regions = await regionResponse.json();
-              const totalFlowMeters = regions.reduce(
-                (sum: number, region: any) =>
-                  sum + (region.flow_meter_integrated || 0),
-                0,
-              );
-              response = `📊 **Total Flow Meters across all regions**: **${totalFlowMeters.toLocaleString()}**`;
-            } catch (error) {
-              response =
-                "Sorry, I couldn't fetch the flow meter data. Please try again.";
-            }
-          } else {
-            // Check for specific region
-            const detectedRegion = regions.find((region) =>
-              lowerText.includes(region),
-            );
-            if (detectedRegion) {
-              const regionName =
-                detectedRegion === "aurangabad"
-                  ? "Chhatrapati Sambhajinagar"
-                  : detectedRegion
-                      .split(" ")
-                      .map(
-                        (word) => word.charAt(0).toUpperCase() + word.slice(1),
-                      )
-                      .join(" ");
-
-              try {
-                const regionResponse = await fetch("/api/regions");
-                const regionsData = await regionResponse.json();
-                const targetRegion = regionsData.find(
-                  (r: any) =>
-                    r.region_name.toLowerCase() === regionName.toLowerCase(),
-                );
-
-                if (targetRegion) {
-                  response = `📊 **Flow Meters in ${regionName}**: **${(
-                    targetRegion.flow_meter_integrated || 0
-                  ).toLocaleString()}**`;
-                } else {
-                  response = `Sorry, I couldn't find data for ${regionName} region.`;
-                }
-              } catch (error) {
-                response =
-                  "Sorry, I couldn't fetch the flow meter data. Please try again.";
-              }
-            } else {
-              // Check for specific village/scheme (e.g., "Flow meters in Bidgaon")
-              const villageMatch = lowerText.match(/flow meters? in (.+)/);
-              if (villageMatch) {
-                const villageName = villageMatch[1].trim();
-                try {
-                  const commResponse = await fetch("/api/communication-status");
-                  const commData = await commResponse.json();
-                  const connectedFlowMeters = commData.filter(
-                    (item: any) =>
-                      item.village_name &&
-                      item.village_name.toLowerCase().includes(villageName) &&
-                      item.flow_meter_connected &&
-                      item.flow_meter_connected.toLowerCase() === "connected",
-                  );
-
-                  response = `📊 **Flow Meters in ${villageName}**: **${connectedFlowMeters.length}** connected flow meters`;
-                } catch (error) {
-                  response =
-                    "Sorry, I couldn't fetch the communication status data. Please try again.";
-                }
-              } else {
-                response =
-                  "Please specify a region or village name for flow meter information.";
-              }
-            }
-          }
-
-          setChatMessages((prev) => [...prev, { type: "bot", text: response }]);
-          setLoading(false);
-          return;
-        }
+        
+        // Note: Flow Meters section moved to section 3.5 below (after summary statistics)
+        // for better organization with chlorine and pressure transmitters
 
         // 2. ESRs and Villages
         if (processedText.includes("esrs") || processedText.includes("esr")) {
