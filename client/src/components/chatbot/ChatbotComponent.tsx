@@ -5441,10 +5441,23 @@ const CustomChatbot = ({
 
           // Extract scheme name/identifier from query
           let schemeIdentifier = "";
+          
+          // First, remove equipment-related keywords to clean the text
+          let cleanedText = lowerText
+            .replace(/\b(flow\s*meters?|flowmeters?|fm)\b/gi, '')
+            .replace(/\b(chlorine\s*(analyzers?|rca|connected?|integrated?))\b/gi, '')
+            .replace(/\b(pressure\s*(transmitters?|pt|connected?|integrated?))\b/gi, '')
+            .replace(/\b(residual\s*chlorine\s*analyzers?)\b/gi, '')
+            .replace(/\b(connected?|integrated?)\b/gi, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+          console.log("Cleaned text for scheme extraction:", cleanedText);
+
           const schemePatterns = [
             // First try to match pure numeric scheme IDs (like "20003791")
             /\b(\d{7,})\b/,
-            // Then try scheme name patterns
+            // Then try scheme name patterns - from cleaned text
             /(?:in|for|from)\s+(.+?)(?:\s+wss|\s+rrwss|\s+rws|$)/i,
             /(.+?)\s+(?:wss|rrwss|rws)/i,
             /(bidgaon.*?tarodi.*?wss)/i,
@@ -5452,11 +5465,23 @@ const CustomChatbot = ({
             /(\w+.*?\d+\s+villages.*?(?:wss|rrwss|rws))/i,
           ];
 
+          // Try to match on original text first (for numeric IDs)
           for (const pattern of schemePatterns) {
             const match = lowerText.match(pattern);
-            if (match && match[1]) {
+            if (match && match[1] && /^\d+$/.test(match[1].trim())) {
               schemeIdentifier = match[1].trim();
               break;
+            }
+          }
+          
+          // If no numeric ID found, try patterns on cleaned text
+          if (!schemeIdentifier) {
+            for (const pattern of schemePatterns.slice(1)) { // Skip numeric pattern
+              const match = cleanedText.match(pattern);
+              if (match && match[1]) {
+                schemeIdentifier = match[1].trim();
+                break;
+              }
             }
           }
 
@@ -5915,13 +5940,20 @@ const CustomChatbot = ({
               // SCHEME QUERY - Extract scheme name or ID
               let schemeIdentifier = "";
               
-              // Try to extract scheme ID (numeric)
+              // First, clean the text by removing equipment-related keywords
+              let cleanedForScheme = lowerText
+                .replace(/\b(chlorine\s*(analyzers?|rca|connected?|integrated?))\b/gi, '')
+                .replace(/\b(residual\s*chlorine\s*analyzers?)\b/gi, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+              
+              // Try to extract scheme ID (numeric) from original text
               const schemeIdMatch = lowerText.match(/\b(\d{6,})\b/);
               if (schemeIdMatch) {
                 schemeIdentifier = schemeIdMatch[1];
               } else {
-                // Try to extract scheme name (WSS/RRWSS pattern)
-                const schemeNameMatch = lowerText.match(/([a-z0-9\s&-]+)\s*(wss|rrwss|rws)/i);
+                // Try to extract scheme name (WSS/RRWSS pattern) from cleaned text
+                const schemeNameMatch = cleanedForScheme.match(/([a-z0-9\s&-]+)\s*(wss|rrwss|rws)/i);
                 if (schemeNameMatch) {
                   schemeIdentifier = schemeNameMatch[0].trim();
                 }
@@ -6045,13 +6077,19 @@ const CustomChatbot = ({
               // SCHEME QUERY - Extract scheme name or ID
               let schemeIdentifier = "";
               
-              // Try to extract scheme ID (numeric)
+              // First, clean the text by removing equipment-related keywords
+              let cleanedForScheme = lowerText
+                .replace(/\b(pressure\s*(transmitters?|pt|connected?|integrated?))\b/gi, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+              
+              // Try to extract scheme ID (numeric) from original text
               const schemeIdMatch = lowerText.match(/\b(\d{6,})\b/);
               if (schemeIdMatch) {
                 schemeIdentifier = schemeIdMatch[1];
               } else {
-                // Try to extract scheme name (WSS/RRWSS pattern)
-                const schemeNameMatch = lowerText.match(/([a-z0-9\s&-]+)\s*(wss|rrwss|rws)/i);
+                // Try to extract scheme name (WSS/RRWSS pattern) from cleaned text
+                const schemeNameMatch = cleanedForScheme.match(/([a-z0-9\s&-]+)\s*(wss|rrwss|rws)/i);
                 if (schemeNameMatch) {
                   schemeIdentifier = schemeNameMatch[0].trim();
                 }
