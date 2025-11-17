@@ -5417,10 +5417,8 @@ const CustomChatbot = ({
         const requestedEquipment = {
           esr: lowerText.includes("esr") && !lowerText.includes("laser") && !lowerText.includes("user"),
           flowMeter: lowerText.includes("flow meter") || lowerText.includes("flowmeter") || /\bfm\b/i.test(lowerText),
-          chlorine: (lowerText.includes("chlorine") || lowerText.includes("rca")) && 
-                    (lowerText.includes("analyzer") || lowerText.includes("connected") || lowerText.includes("integrated")),
-          pressure: (lowerText.includes("pressure") || /\bpt\b/i.test(lowerText)) && 
-                    (lowerText.includes("transmitter") || lowerText.includes("connected") || lowerText.includes("integrated"))
+          chlorine: lowerText.includes("chlorine") || lowerText.includes("rca") || lowerText.includes("analyzer"),
+          pressure: lowerText.includes("pressure") || /\bpt\b/i.test(lowerText) || lowerText.includes("transmitter")
         };
 
         const equipmentCount = Object.values(requestedEquipment).filter(Boolean).length;
@@ -5432,8 +5430,10 @@ const CustomChatbot = ({
           // Determine the scope (region, scheme, or village)
           const regions = ["amravati", "nagpur", "nashik", "pune", "konkan", "chhatrapati sambhajinagar", "aurangabad", "mumbai"];
           const detectedRegion = regions.find(r => lowerText.includes(r.toLowerCase()));
-          const hasSchemeId = lowerText.includes("wss") || lowerText.includes("rrwss") || lowerText.includes("rws") || 
-                               lowerText.includes("scheme") || /\b\d{7,}\b/.test(lowerText);
+          
+          // PRIORITY: Scheme detection takes precedence over village detection
+          const hasSchemeMarker = lowerText.includes("wss") || lowerText.includes("rrwss") || lowerText.includes("rws");
+          const hasNumericSchemeId = /\b\d{7,}\b/.test(lowerText);
           const hasVillage = lowerText.includes("village") || lowerText.includes("gaon");
 
           let identifier = "";
@@ -5442,30 +5442,33 @@ const CustomChatbot = ({
           if (detectedRegion) {
             identifier = detectedRegion === "aurangabad" ? "chhatrapati sambhajinagar" : detectedRegion;
             queryType = "region";
-          } else if (hasSchemeId && !hasVillage) {
-            // Extract scheme identifier
+          } else if (hasSchemeMarker || hasNumericSchemeId) {
+            // SCHEME DETECTION - prioritize when WSS/RRWSS/RWS or numeric ID is present
             const numericMatch = lowerText.match(/\b(\d{7,})\b/);
             if (numericMatch) {
               identifier = numericMatch[1];
             } else {
-              // Clean and extract scheme name
-              const cleaned = lowerText
-                .replace(/\b(esr|flow\s*meters?|chlorine|pressure|analyzers?|transmitters?|connected?|integrated?|and|or)\b/gi, '')
-                .replace(/\b(in|for|from|of|at)\s+/gi, ' ')
-                .replace(/\s+/g, ' ')
-                .trim();
-              const schemeMatch = cleaned.match(/([a-z0-9\s&-]+)\s*(wss|rrwss|rws)/i);
-              if (schemeMatch) {
-                identifier = schemeMatch[0].trim();
+              // Extract scheme name - match everything before WSS/RRWSS/RWS including the marker
+              const schemePatterns = [
+                /([a-z0-9\s&-]+\s*(?:wss|rrwss|rws))/i,
+                /(?:in|for|from|of)\s+([a-z0-9\s&-]+\s*(?:wss|rrwss|rws))/i,
+              ];
+              
+              for (const pattern of schemePatterns) {
+                const match = lowerText.match(pattern);
+                if (match) {
+                  identifier = match[match.length - 1].trim();
+                  break;
+                }
               }
             }
             queryType = "scheme";
+            console.log("🏗️ Scheme detected - identifier:", identifier);
           } else if (hasVillage) {
             // Extract village name
             const villagePatterns = [
               /(?:in|for|of)\s+(.+?)\s+village/i,
               /village\s+(.+)/i,
-              /(bidgaon|tarodi|wadi|dhonkhed|pophali|chawarda|borgaon|gondapur|ambodh|ajni)/i,
             ];
             for (const pattern of villagePatterns) {
               const match = lowerText.match(pattern);
