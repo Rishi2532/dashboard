@@ -6,6 +6,15 @@ A comprehensive platform for managing water infrastructure in Maharashtra, provi
 
 ## Recent Changes
 
+### November 17, 2025
+- **Comprehensive Equipment Count Query Support**: Enhanced chatbot to support ALL location types (region/scheme/village) for chlorine analyzers and pressure transmitters:
+  - **Chlorine Analyzers Enhancement**: Added scheme and village query support to chlorine analyzer counts (previously only supported regions). Users can now query "chlorine analyzers in Bidgaon Tarodi WSS" (scheme) or "chlorine analyzers in Bidgaon village" (village)
+  - **Pressure Transmitters Feature**: Implemented complete pressure transmitter count handler supporting region, scheme, AND village queries (this was a completely new feature). Users can now query "pressure transmitters in Nagpur" (region), "pressure transmitters in Bidgaon Tarodi WSS" (scheme), or "pressure transmitters in Bidgaon village" (village)
+  - **Consistent Implementation Pattern**: Both handlers follow identical logic with location type detection priority (scheme → village → region → total) to avoid misclassification
+  - **Backend API Integration**: Both handlers properly utilize existing backend endpoints `/api/category-data/chlorine-count/:identifier?type=region|scheme|village` and `/api/category-data/pressure-count/:identifier?type=region|scheme|village`
+  - **Natural Language Support**: Extracts scheme identifiers via WSS/RRWSS/RWS patterns or numeric IDs (6+ digits), village names via multiple patterns, and region names via case-insensitive matching
+  - **Case-Insensitive Matching**: All keyword and location matching uses `lowerText` for reliable case-insensitive query processing
+
 ### November 16, 2025
 - **Chatbot Equipment Query Enhancement**: Fixed critical bugs in equipment count queries (chlorine analyzers, pressure transmitters, flow meters, ESRs) and added combination query support:
   - **Region Filtering Support**: All equipment count routes (`/api/category-data/chlorine-count/:identifier`, `/api/category-data/pressure-count/:identifier`) now support region/scheme/village filtering (previously only worked for villages and schemes)

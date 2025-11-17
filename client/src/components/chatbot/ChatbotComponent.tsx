@@ -5845,7 +5845,7 @@ const CustomChatbot = ({
           return;
         }
 
-        // 4. Chlorine Analyzers
+        // 4. Chlorine Analyzers - Support region, scheme, AND village queries
         if (
           processedText.includes("chlorine analyzers") ||
           processedText.includes("chlorine analyzer")
@@ -5853,12 +5853,90 @@ const CustomChatbot = ({
           console.log("Chlorine analyzers query detected");
 
           try {
-            // Check if a specific region is mentioned (match actual database region names)
-            const regionNames = ["amravati", "nagpur", "nashik", "pune", "konkan", "chhatrapati sambhajinagar", "aurangabad"];
-            const detectedRegion = regionNames.find(region => lowerText.includes(region));
-            
-            if (detectedRegion) {
-              // Region-specific query
+            // Check if it's a scheme query (WSS, RRWSS, or numeric scheme ID)
+            const isSchemeQuery = 
+              lowerText.includes("wss") || 
+              lowerText.includes("rrwss") || 
+              lowerText.includes("rws") ||
+              lowerText.includes("scheme") ||
+              /\b\d{6,}\b/.test(lowerText);
+
+            // Check if it's a village query
+            const isVillageQuery = 
+              lowerText.includes("village") || 
+              lowerText.includes("gaon");
+
+            // Region names for detection
+            const regionNames = ["amravati", "nagpur", "nashik", "pune", "konkan", "chhatrapati sambhajinagar", "aurangabad", "mumbai"];
+            const detectedRegion = regionNames.find(region => lowerText.includes(region.toLowerCase()));
+
+            if (isSchemeQuery) {
+              // SCHEME QUERY - Extract scheme name or ID
+              let schemeIdentifier = "";
+              
+              // Try to extract scheme ID (numeric)
+              const schemeIdMatch = lowerText.match(/\b(\d{6,})\b/);
+              if (schemeIdMatch) {
+                schemeIdentifier = schemeIdMatch[1];
+              } else {
+                // Try to extract scheme name (WSS/RRWSS pattern)
+                const schemeNameMatch = lowerText.match(/([a-z0-9\s&-]+)\s*(wss|rrwss|rws)/i);
+                if (schemeNameMatch) {
+                  schemeIdentifier = schemeNameMatch[0].trim();
+                }
+              }
+
+              if (schemeIdentifier) {
+                const equipmentResponse = await fetch(
+                  `/api/category-data/chlorine-count/${encodeURIComponent(schemeIdentifier)}?type=scheme`
+                );
+                
+                if (equipmentResponse.ok) {
+                  const data = await equipmentResponse.json();
+                  response = `📊 **Chlorine Analyzers (RCA) in ${data.identifier}**: **${(data.chlorine_count || 0).toLocaleString()}**\n\n📍 **Location:** ${data.location.region} > ${data.location.scheme}`;
+                } else if (equipmentResponse.status === 404) {
+                  response = `Sorry, I couldn't find data for scheme "${schemeIdentifier}". Please check the scheme name/ID and try again.`;
+                } else {
+                  response = "Sorry, I couldn't fetch the chlorine analyzer data for that scheme. Please try again.";
+                }
+              } else {
+                response = "Please specify a valid scheme name (e.g., 'Bidgaon Tarodi WSS') or scheme ID.";
+              }
+            } else if (isVillageQuery && !detectedRegion) {
+              // VILLAGE QUERY - Extract village name
+              let villageIdentifier = "";
+              const villagePatterns = [
+                /(?:in|for|of)\s+(.+?)\s+village/i,
+                /village\s+(.+)/i,
+                /(bidgaon|tarodi|wadi|dhonkhed|pophali|chawarda|borgaon|gondapur|ambodh|ajni)/i,
+              ];
+
+              for (const pattern of villagePatterns) {
+                const match = lowerText.match(pattern);
+                if (match && match[1] && !match[1].includes("chlorine") && !match[1].includes("analyzer")) {
+                  villageIdentifier = match[1].trim();
+                  break;
+                }
+              }
+
+              if (villageIdentifier) {
+                const equipmentResponse = await fetch(
+                  `/api/category-data/chlorine-count/${encodeURIComponent(villageIdentifier)}?type=village`
+                );
+                
+                if (equipmentResponse.ok) {
+                  const data = await equipmentResponse.json();
+                  response = `📊 **Chlorine Analyzers (RCA) in ${data.identifier} village**: **${(data.chlorine_count || 0).toLocaleString()}**\n\n📍 **Location:** ${data.location.region} > ${data.location.scheme} > ${data.location.village}`;
+                } else if (equipmentResponse.status === 404) {
+                  response = `Sorry, I couldn't find data for "${villageIdentifier}" village. Please check the village name and try again.`;
+                } else {
+                  response = "Sorry, I couldn't fetch the chlorine analyzer data for that village. Please try again.";
+                }
+              } else {
+                response = "Please specify a valid village name (e.g., 'chlorine analyzers in Bidgaon village').";
+              }
+            } else if (detectedRegion) {
+              // REGION QUERY
               const regionIdentifier = detectedRegion === "aurangabad" ? "chhatrapati sambhajinagar" : detectedRegion;
               const equipmentResponse = await fetch(
                 `/api/category-data/chlorine-count/${encodeURIComponent(regionIdentifier)}?type=region`
@@ -5873,7 +5951,7 @@ const CustomChatbot = ({
                 response = "Sorry, I couldn't fetch the chlorine analyzer data for that region. Please try again.";
               }
             } else {
-              // Total across all regions
+              // TOTAL ACROSS ALL REGIONS
               const regionResponse = await fetch("/api/regions");
               if (!regionResponse.ok) {
                 throw new Error("Failed to fetch region data");
@@ -5889,6 +5967,136 @@ const CustomChatbot = ({
             console.error("Error fetching chlorine analyzer data:", error);
             response =
               "Sorry, I couldn't fetch the chlorine analyzer data. Please try again.";
+          }
+
+          setChatMessages((prev) => [...prev, { type: "bot", text: response }]);
+          setLoading(false);
+          return;
+        }
+
+        // 4.5. Pressure Transmitters - Support region, scheme, AND village queries
+        if (
+          processedText.includes("pressure transmitters") ||
+          processedText.includes("pressure transmitter") ||
+          (processedText.includes("pt") && (lowerText.includes("count") || lowerText.includes("total") || lowerText.includes("how many")))
+        ) {
+          console.log("Pressure transmitters query detected");
+
+          try {
+            // Check if it's a scheme query (WSS, RRWSS, or numeric scheme ID)
+            const isSchemeQuery = 
+              lowerText.includes("wss") || 
+              lowerText.includes("rrwss") || 
+              lowerText.includes("rws") ||
+              lowerText.includes("scheme") ||
+              /\b\d{6,}\b/.test(lowerText);
+
+            // Check if it's a village query
+            const isVillageQuery = 
+              lowerText.includes("village") || 
+              lowerText.includes("gaon");
+
+            // Region names for detection
+            const regionNames = ["amravati", "nagpur", "nashik", "pune", "konkan", "chhatrapati sambhajinagar", "aurangabad", "mumbai"];
+            const detectedRegion = regionNames.find(region => lowerText.includes(region.toLowerCase()));
+
+            if (isSchemeQuery) {
+              // SCHEME QUERY - Extract scheme name or ID
+              let schemeIdentifier = "";
+              
+              // Try to extract scheme ID (numeric)
+              const schemeIdMatch = lowerText.match(/\b(\d{6,})\b/);
+              if (schemeIdMatch) {
+                schemeIdentifier = schemeIdMatch[1];
+              } else {
+                // Try to extract scheme name (WSS/RRWSS pattern)
+                const schemeNameMatch = lowerText.match(/([a-z0-9\s&-]+)\s*(wss|rrwss|rws)/i);
+                if (schemeNameMatch) {
+                  schemeIdentifier = schemeNameMatch[0].trim();
+                }
+              }
+
+              if (schemeIdentifier) {
+                const equipmentResponse = await fetch(
+                  `/api/category-data/pressure-count/${encodeURIComponent(schemeIdentifier)}?type=scheme`
+                );
+                
+                if (equipmentResponse.ok) {
+                  const data = await equipmentResponse.json();
+                  response = `📊 **Pressure Transmitters (PT) in ${data.identifier}**: **${(data.pressure_count || 0).toLocaleString()}**\n\n📍 **Location:** ${data.location.region} > ${data.location.scheme}`;
+                } else if (equipmentResponse.status === 404) {
+                  response = `Sorry, I couldn't find data for scheme "${schemeIdentifier}". Please check the scheme name/ID and try again.`;
+                } else {
+                  response = "Sorry, I couldn't fetch the pressure transmitter data for that scheme. Please try again.";
+                }
+              } else {
+                response = "Please specify a valid scheme name (e.g., 'Bidgaon Tarodi WSS') or scheme ID.";
+              }
+            } else if (isVillageQuery && !detectedRegion) {
+              // VILLAGE QUERY - Extract village name
+              let villageIdentifier = "";
+              const villagePatterns = [
+                /(?:in|for|of)\s+(.+?)\s+village/i,
+                /village\s+(.+)/i,
+                /(bidgaon|tarodi|wadi|dhonkhed|pophali|chawarda|borgaon|gondapur|ambodh|ajni)/i,
+              ];
+
+              for (const pattern of villagePatterns) {
+                const match = lowerText.match(pattern);
+                if (match && match[1] && !match[1].includes("pressure") && !match[1].includes("transmitter")) {
+                  villageIdentifier = match[1].trim();
+                  break;
+                }
+              }
+
+              if (villageIdentifier) {
+                const equipmentResponse = await fetch(
+                  `/api/category-data/pressure-count/${encodeURIComponent(villageIdentifier)}?type=village`
+                );
+                
+                if (equipmentResponse.ok) {
+                  const data = await equipmentResponse.json();
+                  response = `📊 **Pressure Transmitters (PT) in ${data.identifier} village**: **${(data.pressure_count || 0).toLocaleString()}**\n\n📍 **Location:** ${data.location.region} > ${data.location.scheme} > ${data.location.village}`;
+                } else if (equipmentResponse.status === 404) {
+                  response = `Sorry, I couldn't find data for "${villageIdentifier}" village. Please check the village name and try again.`;
+                } else {
+                  response = "Sorry, I couldn't fetch the pressure transmitter data for that village. Please try again.";
+                }
+              } else {
+                response = "Please specify a valid village name (e.g., 'pressure transmitters in Bidgaon village').";
+              }
+            } else if (detectedRegion) {
+              // REGION QUERY
+              const regionIdentifier = detectedRegion === "aurangabad" ? "chhatrapati sambhajinagar" : detectedRegion;
+              const equipmentResponse = await fetch(
+                `/api/category-data/pressure-count/${encodeURIComponent(regionIdentifier)}?type=region`
+              );
+              
+              if (equipmentResponse.ok) {
+                const data = await equipmentResponse.json();
+                response = `📊 **Pressure Transmitters (PT) in ${data.identifier}**: **${(data.pressure_count || 0).toLocaleString()}**\n\n📍 **Location:** ${data.location.region}`;
+              } else if (equipmentResponse.status === 404) {
+                response = `Sorry, I couldn't find data for "${regionIdentifier}" region. Please check the region name and try again.`;
+              } else {
+                response = "Sorry, I couldn't fetch the pressure transmitter data for that region. Please try again.";
+              }
+            } else {
+              // TOTAL ACROSS ALL REGIONS
+              const regionResponse = await fetch("/api/regions");
+              if (!regionResponse.ok) {
+                throw new Error("Failed to fetch region data");
+              }
+              const regions = await regionResponse.json();
+              const totalPressureTransmitters = regions.reduce(
+                (sum: number, region: any) => sum + (region.pressure_transmitter_integrated || 0),
+                0,
+              );
+              response = `📊 **Total Pressure Transmitters (PT) across all regions**: **${totalPressureTransmitters.toLocaleString()}**`;
+            }
+          } catch (error) {
+            console.error("Error fetching pressure transmitter data:", error);
+            response =
+              "Sorry, I couldn't fetch the pressure transmitter data. Please try again.";
           }
 
           setChatMessages((prev) => [...prev, { type: "bot", text: response }]);
