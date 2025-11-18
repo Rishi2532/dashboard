@@ -50,15 +50,15 @@ const upload = multer({
     files: 5 // Maximum 5 files per ticket
   },
   fileFilter: (req, file, cb) => {
-    // Allow images and PDFs
-    const allowedTypes = /jpeg|jpg|png|gif|pdf/;
+    // Allow images, PDFs, and Excel files
+    const allowedTypes = /jpeg|jpg|png|gif|pdf|xlsx|xls|sheet|ms-excel/;
     const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
     const mimetype = allowedTypes.test(file.mimetype);
     
     if (mimetype && extname) {
       return cb(null, true);
     } else {
-      cb(new Error('Only images (JPEG, JPG, PNG, GIF) and PDF files are allowed!'));
+      cb(new Error('Only images (JPEG, JPG, PNG, GIF), PDF, and Excel files are allowed!'));
     }
   }
 });
