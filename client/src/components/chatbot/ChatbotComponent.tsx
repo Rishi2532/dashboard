@@ -5588,6 +5588,14 @@ const CustomChatbot = ({
                   setChatMessages((prev) => [...prev, { type: "bot", text: responseText, autoSpeak: fromVoice }]);
                   setLoading(false);
                   return;
+                } else {
+                  setChatMessages((prev) => [...prev, { 
+                    type: "bot", 
+                    text: `❌ Sorry, I couldn't find ESR data for scheme "${schemeIdentifier}". Please check the scheme name and try again.`,
+                    autoSpeak: fromVoice 
+                  }]);
+                  setLoading(false);
+                  return;
                 }
               }
             } else if (detectedRegion) {
