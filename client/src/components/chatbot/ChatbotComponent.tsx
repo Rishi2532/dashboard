@@ -5640,15 +5640,22 @@ const CustomChatbot = ({
               if (numericMatch) {
                 schemeIdentifier = numericMatch[1];
               } else {
+                // More robust pattern to extract scheme name, removing query prefix words
                 const schemePatterns = [
-                  /([a-z0-9\s&-]+\s*(?:wss|rrwss|rws))/i,
                   /(?:in|for|from|of)\s+([a-z0-9\s&-]+\s*(?:wss|rrwss|rws))/i,
+                  /([a-z0-9\s&-]+\s*(?:wss|rrwss|rws))/i,
                 ];
                 
                 for (const pattern of schemePatterns) {
                   const match = lowerText.match(pattern);
                   if (match) {
-                    schemeIdentifier = match[match.length - 1].trim();
+                    // Get the captured group (scheme name)
+                    const captured = match[match.length - 1].trim();
+                    // Remove common query prefixes and leading prepositions
+                    schemeIdentifier = captured
+                      .replace(/^(fully completed esr |completed esr |esr |how many |show |list )/i, '')
+                      .replace(/^(in|for|from|of|at)\s+/i, '')
+                      .trim();
                     break;
                   }
                 }

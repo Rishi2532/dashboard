@@ -93,6 +93,9 @@ interface CommunicationScheme {
   division: string;
   sub_division: string;
   block: string;
+  chlorine_connected: string;
+  pressure_connected: string;
+  flow_meter_connected: string;
   chlorine_status: string;
   pressure_status: string;
   flow_meter_status: string;
@@ -319,9 +322,11 @@ export default function CommunicationStatusPage() {
       // Define headers
       const headers = [
         "Scheme ID", "Scheme Name", "Village Name", "ESR Name", "Region", "Circle", 
-        "Division", "Sub Division", "Block", "Chlorine Status", "Pressure Status", 
-        "Flow Meter Status", "Overall Status", "Chlorine <72h", "Chlorine >72h", 
-        "Pressure <72h", "Pressure >72h", "Flow Meter <72h", "Flow Meter >72h", "Export Date"
+        "Division", "Sub Division", "Block", 
+        "Chlorine Connected", "Pressure Connected", "Flow Meter Connected",
+        "Chlorine Status", "Pressure Status", "Flow Meter Status", "Overall Status", 
+        "Chlorine <72h", "Chlorine >72h", "Pressure <72h", "Pressure >72h", 
+        "Flow Meter <72h", "Flow Meter >72h", "Export Date"
       ];
 
       // Add header row first
@@ -343,6 +348,9 @@ export default function CommunicationStatusPage() {
           scheme.division || "",
           scheme.sub_division || "",
           scheme.block || "",
+          scheme.chlorine_connected || "NA",
+          scheme.pressure_connected || "NA",
+          scheme.flow_meter_connected || "NA",
           scheme.chlorine_status || "NA",
           scheme.pressure_status || "NA",
           scheme.flow_meter_status || "NA",
@@ -372,8 +380,8 @@ export default function CommunicationStatusPage() {
         cell.alignment = { horizontal: "center" };
       });
 
-      // Set column widths efficiently
-      const colWidths = [15, 35, 25, 25, 12, 12, 12, 12, 12, 15, 15, 15, 15, 12, 12, 12, 12, 12, 12, 15];
+      // Set column widths efficiently (added 3 new columns for connection status)
+      const colWidths = [15, 35, 25, 25, 12, 12, 12, 12, 12, 18, 18, 18, 15, 15, 15, 15, 12, 12, 12, 12, 12, 12, 15];
       colWidths.forEach((width, idx) => {
         worksheet.getColumn(idx + 1).width = width;
       });
