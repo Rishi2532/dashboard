@@ -128,6 +128,8 @@ import {
 } from "@/services/chatbot-helpdesk-service";
 // Import PDF generator
 import { generateProfessionalSchemePDF } from "@/lib/pdf-generator-professional";
+// Import widget context messages
+import { getEnhancedWidgetMessage } from "@/services/widget-context-messages";
 
 // Create a context to manage dashboard filter state
 interface DashboardFilterContext {
@@ -3701,11 +3703,22 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
+                  
+                  // Get enhanced contextual message for this widget (hybrid: template + optional AI)
+                  const contextMessage = await getEnhancedWidgetMessage({
+                    widgetType: 'VillagesWithWaterWidget',
+                    region: selectedRegion,
+                    scheme: selectedScheme,
+                    village: selectedVillage,
+                    count: villages.length,
+                    userQuery: text
+                  });
+                  
                   setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
-                      text: `📊 Found ${villages.length} villages with water ${filterDescription}:`,
+                      text: contextMessage,
                       widget: "villagesWithWater",
                       villages: villages,
                       selectedRegion: selectedRegion,
@@ -3732,11 +3745,22 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
+                  
+                  // Get enhanced contextual message for this widget (hybrid: template + optional AI)
+                  const contextMessage = await getEnhancedWidgetMessage({
+                    widgetType: 'VillagesNoWaterWidget',
+                    region: selectedRegion,
+                    scheme: selectedScheme,
+                    village: selectedVillage,
+                    count: villages.length,
+                    userQuery: text
+                  });
+                  
                   setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
-                      text: `📊 Found ${villages.length} villages without water ${filterDescription}:`,
+                      text: contextMessage,
                       widget: "villagesNoWater",
                       villages: villages,
                       selectedRegion: selectedRegion,
@@ -3827,11 +3851,22 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
+                  
+                  // Get enhanced contextual message for this widget (hybrid: template + optional AI)
+                  const contextMessage = await getEnhancedWidgetMessage({
+                    widgetType: 'Above55LpcdWidget',
+                    region: selectedRegion,
+                    scheme: selectedScheme,
+                    village: selectedVillage,
+                    count: villages.length,
+                    userQuery: text
+                  });
+                  
                   setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
-                      text: `📊 Found ${villages.length} villages above 55 LPCD ${filterDescription}:`,
+                      text: contextMessage,
                       widget: "above55Lpcd",
                       villages: villages,
                       selectedRegion: selectedRegion,
@@ -3858,11 +3893,22 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
+                  
+                  // Get enhanced contextual message for this widget (hybrid: template + optional AI)
+                  const contextMessage = await getEnhancedWidgetMessage({
+                    widgetType: 'Below55LpcdWidget',
+                    region: selectedRegion,
+                    scheme: selectedScheme,
+                    village: selectedVillage,
+                    count: villages.length,
+                    userQuery: text
+                  });
+                  
                   setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
-                      text: `📊 Found ${villages.length} villages below 55 LPCD ${filterDescription}:`,
+                      text: contextMessage,
                       widget: "below55Lpcd",
                       villages: villages,
                       selectedRegion: selectedRegion,
@@ -3889,11 +3935,22 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
+                  
+                  // Get enhanced contextual message for this widget (hybrid: template + optional AI)
+                  const contextMessage = await getEnhancedWidgetMessage({
+                    widgetType: 'ConsistentAbove55LpcdWidget',
+                    region: selectedRegion,
+                    scheme: selectedScheme,
+                    village: selectedVillage,
+                    count: villages.length,
+                    userQuery: text
+                  });
+                  
                   setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
-                      text: `📊 Found ${villages.length} villages consistently above 55 LPCD ${filterDescription}:`,
+                      text: contextMessage,
                       widget: "consistentAbove55Lpcd",
                       villages: villages,
                       selectedRegion: selectedRegion,
@@ -3922,11 +3979,22 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
+                  
+                  // Get enhanced contextual message for this widget (hybrid: template + optional AI)
+                  const contextMessage = await getEnhancedWidgetMessage({
+                    widgetType: 'ConsistentBelow55LpcdWidget',
+                    region: selectedRegion,
+                    scheme: selectedScheme,
+                    village: selectedVillage,
+                    count: villages.length,
+                    userQuery: text
+                  });
+                  
                   setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
-                      text: `📊 Found ${villages.length} villages consistently below 55 LPCD ${filterDescription}:`,
+                      text: contextMessage,
                       widget: "consistentBelow55Lpcd",
                       villages: villages,
                       selectedRegion: selectedRegion,
@@ -4020,11 +4088,22 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
+                  
+                  // Get enhanced contextual message for this widget (hybrid: template + optional AI)
+                  const contextMessage = await getEnhancedWidgetMessage({
+                    widgetType: 'OptimalChlorineWidget',
+                    region: selectedRegion,
+                    scheme: selectedScheme,
+                    village: selectedVillage,
+                    count: esrs.length,
+                    userQuery: text
+                  });
+                  
                   setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
-                      text: `📊 Found ${esrs.length} ESRs with optimal chlorine levels (0.2-0.5 mg/L) ${filterDescription}:`,
+                      text: contextMessage,
                       widget: "optimalChlorine",
                       esrs: esrs,
                       selectedRegion: selectedRegion,
