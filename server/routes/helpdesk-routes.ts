@@ -31,11 +31,21 @@ const upload = multer({
   },
   fileFilter: (req, file, cb) => {
     // Allow images, PDFs, and Excel files
-    const allowedTypes = /jpeg|jpg|png|gif|pdf|xlsx|xls/;
-    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-    const mimetype = allowedTypes.test(file.mimetype);
+    const allowedExtensions = /\.(jpeg|jpg|png|gif|pdf|xlsx|xls)$/i;
+    const allowedMimeTypes = [
+      'image/jpeg',
+      'image/jpg', 
+      'image/png',
+      'image/gif',
+      'application/pdf',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
+      'application/vnd.ms-excel' // .xls
+    ];
     
-    if (mimetype && extname) {
+    const hasValidExtension = allowedExtensions.test(file.originalname.toLowerCase());
+    const hasValidMimeType = allowedMimeTypes.includes(file.mimetype);
+    
+    if (hasValidExtension && hasValidMimeType) {
       return cb(null, true);
     } else {
       cb(new Error('Only images (JPEG, JPG, PNG, GIF), PDF, and Excel files are allowed!'));
