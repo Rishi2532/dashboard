@@ -13615,10 +13615,10 @@ const CustomChatbot = ({
                     schemeData.residual_chlorine_analyzer_connected || 0,
                   pressure_transmitter_integrated:
                     schemeData.pressure_transmitter_connected || 0,
-                  total_esr_integrated: schemeData.esr || 0,
-                  fully_completed_esr: schemeData.esr_completed || 0,
-                  total_villages_integrated: schemeData.villages || 0,
-                  fully_completed_villages: schemeData.villages_completed || 0,
+                  total_esr_integrated: schemeData.total_esr_integrated || 0,
+                  fully_completed_esr: schemeData.no_fully_completed_esr || 0,
+                  total_villages_integrated: schemeData.total_villages_integrated || 0,
+                  fully_completed_villages: schemeData.fully_completed_villages || 0,
                 };
               } else {
                 // Fetch global summary for all regions
