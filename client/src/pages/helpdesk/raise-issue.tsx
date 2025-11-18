@@ -292,7 +292,15 @@ const RaiseIssuePage = () => {
 
     // Validate each file
     const validFiles: File[] = [];
-    const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/gif", "application/pdf"];
+    const allowedTypes = [
+      "image/jpeg", 
+      "image/jpg", 
+      "image/png", 
+      "image/gif", 
+      "application/pdf",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", // .xlsx
+      "application/vnd.ms-excel" // .xls
+    ];
     const maxSize = 10 * 1024 * 1024; // 10MB
     const maxFiles = 5;
 
@@ -310,7 +318,7 @@ const RaiseIssuePage = () => {
       if (!allowedTypes.includes(file.type)) {
         toast({
           title: "Invalid File Type",
-          description: `File "${file.name}" is not supported. Please upload only JPEG, PNG, GIF, or PDF files.`,
+          description: `File "${file.name}" is not supported. Please upload only JPEG, PNG, GIF, PDF, or Excel files.`,
           variant: "destructive",
         });
         continue;
@@ -851,7 +859,7 @@ const RaiseIssuePage = () => {
                     </div>
                     <div>
                       <h3 className="text-xl font-bold text-teal-800 dark:text-teal-300">File Attachments</h3>
-                      <p className="text-sm text-teal-600 dark:text-teal-400">Upload screenshots or documents (Max 5 files, 10MB each)</p>
+                      <p className="text-sm text-teal-600 dark:text-teal-400">Upload screenshots, documents, or Excel files (Max 5 files, 10MB each)</p>
                     </div>
                   </div>
                   
@@ -864,7 +872,7 @@ const RaiseIssuePage = () => {
                             Click to upload or drag and drop
                           </span>
                           <span className="mt-1 block text-xs text-gray-500">
-                            PNG, JPG, GIF, PDF up to 10MB each (Max 5 files)
+                            PNG, JPG, GIF, PDF, Excel (.xlsx, .xls) up to 10MB each (Max 5 files)
                           </span>
                         </label>
                         <input
@@ -874,7 +882,7 @@ const RaiseIssuePage = () => {
                           type="file"
                           multiple
                           className="sr-only"
-                          accept=".jpg,.jpeg,.png,.gif,.pdf"
+                          accept=".jpg,.jpeg,.png,.gif,.pdf,.xlsx,.xls"
                           onChange={handleFileChange}
                         />
                       </div>

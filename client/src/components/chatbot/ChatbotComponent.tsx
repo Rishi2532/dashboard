@@ -15550,11 +15550,11 @@ const CustomChatbot = ({
 
                 {msg.helpdeskStep === "ATTACH_IMAGES" && (
                   <div className="mt-3 p-3 bg-indigo-50 rounded-lg border border-indigo-200" data-testid="helpdesk-attach-images">
-                    <p className="text-sm font-semibold mb-2 text-gray-700">Attach Images (Optional):</p>
+                    <p className="text-sm font-semibold mb-2 text-gray-700">Attach Files (Optional):</p>
                     <div className="space-y-2">
                       <input
                         type="file"
-                        accept=".jpg,.jpeg,.png,.gif,.pdf"
+                        accept=".jpg,.jpeg,.png,.gif,.pdf,.xlsx,.xls"
                         multiple
                         max={5}
                         className="hidden"
@@ -15642,7 +15642,7 @@ const CustomChatbot = ({
                           ⏭️ Skip
                         </Button>
                       </div>
-                      <p className="text-xs text-gray-500">Supports JPEG, PNG, GIF, PDF (max 5 files)</p>
+                      <p className="text-xs text-gray-500">Supports JPEG, PNG, GIF, PDF, Excel (.xlsx, .xls) - max 5 files</p>
                       {helpdeskState.current.uploadedFiles && helpdeskState.current.uploadedFiles.length > 0 && (
                         <div className="mt-2 p-2 bg-white rounded border border-indigo-200">
                           <p className="text-xs font-semibold mb-1">Uploaded Files:</p>
