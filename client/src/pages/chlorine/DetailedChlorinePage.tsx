@@ -637,7 +637,7 @@ const DetailedChlorinePage = () => {
                                     : "N/A"}
                                   )
                                 </TableHead>
-                                <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto font-sans min-w-[150px]" style={{ fontSize: '15px' }}>
+                                <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto font-sans min-w-[150px] sticky right-0 bg-gray-50 dark:bg-gray-800 shadow-[-4px_0_8px_rgba(0,0,0,0.1)]" style={{ fontSize: '15px' }}>
                                   Actions
                                 </TableHead>
                               </TableRow>
@@ -705,7 +705,7 @@ const DetailedChlorinePage = () => {
                                       ? Number(sensor.chlorine_value_7).toFixed(2)
                                       : "N/A"}
                                   </TableCell>
-                                  <TableCell className="text-center !px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
+                                  <TableCell className="text-center !px-2 !py-1.5 font-sans sticky right-0 bg-white dark:bg-gray-900 shadow-[-4px_0_8px_rgba(0,0,0,0.1)]" style={{ fontSize: '15px' }}>
                                     <Button
                                       variant="outline"
                                       size="sm"
