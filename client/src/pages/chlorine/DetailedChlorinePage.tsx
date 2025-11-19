@@ -753,7 +753,6 @@ const DetailedChlorinePage = () => {
                     </button>
                     {regionalStats.map((stat, index) => {
                       const totalIssues = stat.onlineWithWaterChlorineAbove + stat.onlineWithWaterChlorineBelow + stat.totalOffline;
-                      const isLast = index === regionalStats.length - 1;
                       return (
                         <button
                           key={stat.region}
@@ -762,8 +761,6 @@ const DetailedChlorinePage = () => {
                             setClickedDayWiseCell(null);
                           }}
                           className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                            isLast ? "flex-1" : ""
-                          } ${
                             dayWiseRegion === stat.region
                               ? "bg-blue-600 text-white"
                               : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
@@ -841,9 +838,9 @@ const DetailedChlorinePage = () => {
                       </div>
 
                       {/* Timeline Table */}
-                      <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+                      <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden max-w-4xl">
                         {/* Header */}
-                        <div className="grid grid-cols-[180px_1fr_1fr_1fr] gap-3 px-4 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 font-semibold text-xs">
+                        <div className="grid grid-cols-[160px_200px_200px_200px] gap-3 px-4 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 font-semibold text-xs">
                           <div className="text-gray-700 dark:text-gray-300">Consecutive Days</div>
                           <div className="text-center text-gray-700 dark:text-gray-300 flex items-center justify-center gap-1.5">
                             <div className="w-2 h-2 rounded-full bg-red-500"></div>
@@ -869,7 +866,7 @@ const DetailedChlorinePage = () => {
                             return (
                               <div
                                 key={row.days}
-                                className={`grid grid-cols-[180px_1fr_1fr_1fr] gap-3 px-4 py-1.5 border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 ${
+                                className={`grid grid-cols-[160px_200px_200px_200px] gap-3 px-4 py-1.5 border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 ${
                                   index % 2 === 0 ? 'bg-white dark:bg-gray-900' : 'bg-gray-50/30 dark:bg-gray-800/30'
                                 }`}
                                 data-testid={`row-day-${row.days}`}
