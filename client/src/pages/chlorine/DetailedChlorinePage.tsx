@@ -136,6 +136,7 @@ interface DayWiseSensor {
 
 const DetailedChlorinePage = () => {
   const { toast } = useToast();
+  const [mainTab, setMainTab] = useState<string>("regional");
   const [clickedCell, setClickedCell] = useState<ClickedCell | null>(null);
   const [selectedSensor, setSelectedSensor] = useState<SensorDetail | null>(
     null,
@@ -482,81 +483,289 @@ const DetailedChlorinePage = () => {
               </Button>
             </div>
 
-            {/* Statistics Graph */}
-            <Card data-testid="card-regional-stats">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Droplet className="h-5 w-5 text-blue-600" />
+            {/* Main Tabs - Regional Stats and Day-Wise Breakdown */}
+            <Tabs value={mainTab} onValueChange={(val) => {
+              setMainTab(val);
+              // Clear clicked cells when switching tabs
+              if (val === "regional") {
+                setClickedDayWiseCell(null);
+              } else {
+                setClickedCell(null);
+              }
+            }} data-testid="main-tabs">
+              <TabsList className="mb-6">
+                <TabsTrigger value="regional" data-testid="main-tab-regional">
                   Regional Chlorine Sensor Statistics
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {isLoading ? (
-                  <div className="space-y-2">
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                  </div>
-                ) : (
-                  <Tabs value={selectedRegion} onValueChange={setSelectedRegion}>
-                    <TabsList className="mb-4">
-                      <TabsTrigger key="All Regions" value="All Regions" data-testid="tab-all-regions">
-                        All Regions
-                      </TabsTrigger>
-                      {regionalStats.map((stat) => (
-                        <TabsTrigger key={stat.region} value={stat.region} data-testid={`tab-${stat.region}`}>
-                          {stat.region}
-                        </TabsTrigger>
-                      ))}
-                    </TabsList>
-                    <TabsContent key="All Regions" value="All Regions">
-                      {renderRegionBar(totals)}
-                    </TabsContent>
-                    {regionalStats.map((stat) => (
-                      <TabsContent key={stat.region} value={stat.region}>
-                        {renderRegionBar(stat)}
-                      </TabsContent>
-                    ))}
-                  </Tabs>
-                )}
-              </CardContent>
-            </Card>
+                </TabsTrigger>
+                <TabsTrigger value="daywise" data-testid="main-tab-daywise">
+                  Day-Wise Breakdown
+                </TabsTrigger>
+              </TabsList>
 
-            {/* Day-Wise Breakdown Table */}
-            <Card className="mt-6 border-2 shadow-lg" data-testid="card-day-wise-breakdown">
-              <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-700">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <CardTitle className="flex items-center gap-2 text-xl">
-                      <Droplet className="h-6 w-6 text-blue-600" />
-                      Day-Wise Breakdown
+              {/* Regional Statistics Tab */}
+              <TabsContent value="regional">
+                <Card data-testid="card-regional-stats">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Droplet className="h-5 w-5 text-blue-600" />
+                      Regional Chlorine Sensor Statistics
                     </CardTitle>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
-                      Track consecutive days of sensor issues and chlorine levels outside optimal range
-                    </p>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="pt-6">
-                {/* Region Filter Tabs */}
-                <Tabs value={dayWiseRegion} onValueChange={(val) => {
-                  setDayWiseRegion(val);
-                  setClickedDayWiseCell(null);
-                }}>
-                  <TabsList className="mb-6">
-                    <TabsTrigger value="All Regions" data-testid="tab-daywise-all-regions">
-                      All Regions
-                    </TabsTrigger>
-                    {regionalStats.map((stat) => (
-                      <TabsTrigger key={stat.region} value={stat.region} data-testid={`tab-daywise-${stat.region}`}>
-                        {stat.region}
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
-                </Tabs>
+                  </CardHeader>
+                  <CardContent>
+                    {isLoading ? (
+                      <div className="space-y-2">
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                      </div>
+                    ) : (
+                      <Tabs value={selectedRegion} onValueChange={setSelectedRegion}>
+                        <TabsList className="mb-4">
+                          <TabsTrigger key="All Regions" value="All Regions" data-testid="tab-all-regions">
+                            All Regions
+                          </TabsTrigger>
+                          {regionalStats.map((stat) => (
+                            <TabsTrigger key={stat.region} value={stat.region} data-testid={`tab-${stat.region}`}>
+                              {stat.region}
+                            </TabsTrigger>
+                          ))}
+                        </TabsList>
+                        <TabsContent key="All Regions" value="All Regions">
+                          {renderRegionBar(totals)}
+                        </TabsContent>
+                        {regionalStats.map((stat) => (
+                          <TabsContent key={stat.region} value={stat.region}>
+                            {renderRegionBar(stat)}
+                          </TabsContent>
+                        ))}
+                      </Tabs>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Detailed Sensor List for Regional Stats */}
+                {clickedCell && (
+                  <Card className="mt-6" data-testid="card-sensor-details">
+                    <CardHeader className="flex flex-row items-center justify-between">
+                      <CardTitle className="flex items-center gap-2">
+                        <Droplet className="h-5 w-5 text-blue-600" />
+                        {clickedCell.label} - {clickedCell.region || "All Regions"}
+                        <Badge variant="secondary" className="ml-2">
+                          {sensorDetails?.count || 0} sensors
+                        </Badge>
+                      </CardTitle>
+                      <div className="flex gap-2">
+                        <Button
+                          onClick={handleDownloadExcel}
+                          variant="outline"
+                          size="sm"
+                          data-testid="button-download-excel"
+                        >
+                          <Download className="h-4 w-4 mr-2" />
+                          Export to Excel
+                        </Button>
+                        <Button
+                          onClick={() => setClickedCell(null)}
+                          variant="outline"
+                          size="sm"
+                          data-testid="button-close-details"
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      {isLoadingDetails ? (
+                        <div className="space-y-2">
+                          <Skeleton className="h-12 w-full" />
+                          <Skeleton className="h-12 w-full" />
+                          <Skeleton className="h-12 w-full" />
+                        </div>
+                      ) : sensorDetails && sensorDetails.data.length > 0 ? (
+                        <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
+                          <Table>
+                            <TableHeader className="sticky top-0 bg-white dark:bg-gray-900 z-10">
+                              <TableRow className="bg-gray-50 dark:bg-gray-800">
+                                <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
+                                  Region
+                                </TableHead>
+                                <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
+                                  Circle
+                                </TableHead>
+                                <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
+                                  Division
+                                </TableHead>
+                                <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
+                                  Sub Division
+                                </TableHead>
+                                <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
+                                  Block
+                                </TableHead>
+                                <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
+                                  Scheme ID
+                                </TableHead>
+                                <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
+                                  Scheme Name
+                                </TableHead>
+                                <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
+                                  Village
+                                </TableHead>
+                                <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
+                                  ESR Name
+                                </TableHead>
+                                <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
+                                  Status
+                                </TableHead>
+                                <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto font-sans tabular-nums" style={{ fontSize: '15px' }}>
+                                  Water Supply (
+                                  {sensorDetails?.data?.[0]?.water_date_day7
+                                    ? formatDate(
+                                        sensorDetails.data[0].water_date_day7,
+                                      )
+                                    : "N/A"}
+                                  )
+                                </TableHead>
+                                <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto font-sans tabular-nums" style={{ fontSize: '15px' }}>
+                                  Chlorine (mg/l) (
+                                  {sensorDetails?.data?.[0]?.chlorine_date_day_7
+                                    ? formatDate(
+                                        sensorDetails.data[0].chlorine_date_day_7,
+                                      )
+                                    : "N/A"}
+                                  )
+                                </TableHead>
+                                <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto font-sans min-w-[150px]" style={{ fontSize: '15px' }}>
+                                  Actions
+                                </TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {sensorDetails.data.map((sensor, idx) => (
+                                <TableRow
+                                  key={`${sensor.scheme_id}-${sensor.village_name}-${sensor.esr_name}-${idx}`}
+                                  className="hover:bg-gray-50 dark:hover:bg-gray-800"
+                                  data-testid={`row-sensor-${idx}`}
+                                >
+                                  <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
+                                    {sensor.region}
+                                  </TableCell>
+                                  <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
+                                    {sensor.circle}
+                                  </TableCell>
+                                  <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
+                                    {sensor.division}
+                                  </TableCell>
+                                  <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
+                                    {sensor.sub_division}
+                                  </TableCell>
+                                  <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
+                                    {sensor.block}
+                                  </TableCell>
+                                  <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
+                                    {sensor.scheme_id}
+                                  </TableCell>
+                                  <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
+                                    {sensor.scheme_name}
+                                  </TableCell>
+                                  <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
+                                    {sensor.village_name}
+                                  </TableCell>
+                                  <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
+                                    {sensor.esr_name}
+                                  </TableCell>
+                                  <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
+                                    <Badge
+                                      variant={
+                                        sensor.chlorine_status === "Online"
+                                          ? "default"
+                                          : "destructive"
+                                      }
+                                      className={
+                                        sensor.chlorine_status === "Online"
+                                          ? "bg-green-600 font-sans"
+                                          : "bg-red-600 font-sans"
+                                      }
+                                      style={{ fontSize: '15px' }}
+                                    >
+                                      {sensor.chlorine_status}
+                                    </Badge>
+                                  </TableCell>
+                                  <TableCell className="text-center !px-2 !py-1.5 font-sans tabular-nums" style={{ fontSize: '15px' }}>
+                                    {sensor.water_value_day7 !== null &&
+                                    sensor.water_value_day7 !== undefined
+                                      ? Number(sensor.water_value_day7).toFixed(2)
+                                      : "N/A"}
+                                  </TableCell>
+                                  <TableCell className="text-center !px-2 !py-1.5 font-sans tabular-nums" style={{ fontSize: '15px' }}>
+                                    {sensor.chlorine_value_7 !== null &&
+                                    sensor.chlorine_value_7 !== undefined
+                                      ? Number(sensor.chlorine_value_7).toFixed(2)
+                                      : "N/A"}
+                                  </TableCell>
+                                  <TableCell className="text-center !px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => setSelectedSensor(sensor)}
+                                      className="whitespace-nowrap font-sans h-7 px-2"
+                                      style={{ fontSize: '15px' }}
+                                      data-testid={`button-view-details-${idx}`}
+                                    >
+                                      <Eye className="h-3 w-3 mr-1" />
+                                      View Details
+                                    </Button>
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      ) : (
+                        <div className="text-center py-8 text-gray-500">
+                          No sensors found for this category
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                )}
+              </TabsContent>
+
+              {/* Day-Wise Breakdown Tab */}
+              <TabsContent value="daywise">
+                <Card className="border-2 shadow-lg" data-testid="card-day-wise-breakdown">
+                  <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-700">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <CardTitle className="flex items-center gap-2 text-xl">
+                          <Droplet className="h-6 w-6 text-blue-600" />
+                          Day-Wise Breakdown
+                        </CardTitle>
+                        <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
+                          Track consecutive days of sensor issues and chlorine levels outside optimal range
+                        </p>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="pt-6">
+                    {/* Region Filter Tabs */}
+                    <Tabs value={dayWiseRegion} onValueChange={(val) => {
+                      setDayWiseRegion(val);
+                      setClickedDayWiseCell(null);
+                    }}>
+                      <TabsList className="mb-6">
+                        <TabsTrigger value="All Regions" data-testid="tab-daywise-all-regions">
+                          All Regions
+                        </TabsTrigger>
+                        {regionalStats.map((stat) => (
+                          <TabsTrigger key={stat.region} value={stat.region} data-testid={`tab-daywise-${stat.region}`}>
+                            {stat.region}
+                          </TabsTrigger>
+                        ))}
+                      </TabsList>
+                    </Tabs>
 
                 {isLoadingDayWise ? (
                   <div className="space-y-2">
@@ -680,302 +889,119 @@ const DetailedChlorinePage = () => {
                     </div>
                   </div>
                 ) : (
-                  <div className="text-center py-12">
-                    <Droplet className="h-16 w-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-                    <p className="text-gray-500 dark:text-gray-400 text-lg">No data available</p>
-                  </div>
+                      <div className="text-center py-12">
+                        <Droplet className="h-16 w-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
+                        <p className="text-gray-500 dark:text-gray-400 text-lg">No data available</p>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Day-Wise Sensor Details */}
+                {clickedDayWiseCell && (
+                  <Card className="mt-6" data-testid="card-daywise-sensor-details">
+                    <CardHeader className="flex flex-row items-center justify-between">
+                      <CardTitle className="flex items-center gap-2">
+                        <Droplet className="h-5 w-5 text-blue-600" />
+                        {clickedDayWiseCell.label} - {dayWiseRegion || "All Regions"}
+                        <Badge variant="secondary" className="ml-2">
+                          {dayWiseSensors?.count || 0} sensors
+                        </Badge>
+                      </CardTitle>
+                      <div className="flex gap-2">
+                        <Button
+                          onClick={() => {
+                            const params = new URLSearchParams();
+                            if (dayWiseRegion && dayWiseRegion !== "All Regions") {
+                              params.append("region", dayWiseRegion);
+                            }
+                            const url = `/api/chlorine/day-wise-sensors-export/${clickedDayWiseCell.metric}/${clickedDayWiseCell.days}?${params.toString()}`;
+                            window.open(url, "_blank");
+                          }}
+                          variant="outline"
+                          size="sm"
+                          data-testid="button-download-daywise-excel"
+                        >
+                          <Download className="h-4 w-4 mr-2" />
+                          Export to Excel
+                        </Button>
+                        <Button
+                          onClick={() => setClickedDayWiseCell(null)}
+                          variant="outline"
+                          size="sm"
+                          data-testid="button-close-daywise-details"
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      {isLoadingDayWiseSensors ? (
+                        <div className="space-y-2">
+                          <Skeleton className="h-12 w-full" />
+                          <Skeleton className="h-12 w-full" />
+                          <Skeleton className="h-12 w-full" />
+                        </div>
+                      ) : dayWiseSensors && dayWiseSensors.data.length > 0 ? (
+                        <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
+                          <Table>
+                            <TableHeader className="sticky top-0 bg-white dark:bg-gray-900 z-10">
+                              <TableRow className="bg-gray-50 dark:bg-gray-800">
+                                <TableHead className="font-bold !px-3 !py-2">Region</TableHead>
+                                <TableHead className="font-bold !px-3 !py-2">Scheme ID</TableHead>
+                                <TableHead className="font-bold !px-3 !py-2">Scheme Name</TableHead>
+                                <TableHead className="font-bold !px-3 !py-2">Village</TableHead>
+                                <TableHead className="font-bold !px-3 !py-2">ESR Name</TableHead>
+                                <TableHead className="font-bold !px-3 !py-2">Status</TableHead>
+                                <TableHead className="font-bold !px-3 !py-2 text-center">Latest Chlorine (mg/l)</TableHead>
+                                <TableHead className="font-bold !px-3 !py-2 text-center">Latest Date</TableHead>
+                                <TableHead className="font-bold !px-3 !py-2 text-center">Consecutive Days</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {dayWiseSensors.data.map((sensor, index) => (
+                                <TableRow 
+                                  key={`${sensor.scheme_id}-${sensor.village_name}-${sensor.esr_name}-${index}`}
+                                  className="hover:bg-gray-50 dark:hover:bg-gray-800"
+                                  data-testid={`row-daywise-sensor-${index}`}
+                                >
+                                  <TableCell className="!px-3 !py-2">{sensor.region}</TableCell>
+                                  <TableCell className="!px-3 !py-2">{sensor.scheme_id}</TableCell>
+                                  <TableCell className="!px-3 !py-2">{sensor.scheme_name}</TableCell>
+                                  <TableCell className="!px-3 !py-2">{sensor.village_name}</TableCell>
+                                  <TableCell className="!px-3 !py-2">{sensor.esr_name}</TableCell>
+                                  <TableCell className="!px-3 !py-2">
+                                    <Badge variant={sensor.chlorine_status === 'Online' ? 'default' : 'destructive'}>
+                                      {sensor.chlorine_status}
+                                    </Badge>
+                                  </TableCell>
+                                  <TableCell className="!px-3 !py-2 text-center tabular-nums">
+                                    {sensor.latest_chlorine_value !== null && sensor.latest_chlorine_value !== undefined
+                                      ? Number(sensor.latest_chlorine_value).toFixed(2)
+                                      : "N/A"}
+                                  </TableCell>
+                                  <TableCell className="!px-3 !py-2 text-center">
+                                    {formatDate(sensor.latest_chlorine_date)}
+                                  </TableCell>
+                                  <TableCell className="!px-3 !py-2 text-center">
+                                    <Badge variant="secondary">
+                                      {sensor.consecutive_days} day{sensor.consecutive_days > 1 ? 's' : ''}
+                                    </Badge>
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      ) : (
+                        <p className="text-center text-gray-500 py-4">No sensors found</p>
+                      )}
+                    </CardContent>
+                  </Card>
                 )}
-              </CardContent>
-            </Card>
+              </TabsContent>
+            </Tabs>
 
-            {/* Day-Wise Sensor Details */}
-            {clickedDayWiseCell && (
-              <Card className="mt-6" data-testid="card-daywise-sensor-details">
-                <CardHeader className="flex flex-row items-center justify-between">
-                  <CardTitle className="flex items-center gap-2">
-                    <Droplet className="h-5 w-5 text-blue-600" />
-                    {clickedDayWiseCell.label} - {dayWiseRegion || "All Regions"}
-                    <Badge variant="secondary" className="ml-2">
-                      {dayWiseSensors?.count || 0} sensors
-                    </Badge>
-                  </CardTitle>
-                  <div className="flex gap-2">
-                    <Button
-                      onClick={() => {
-                        const params = new URLSearchParams();
-                        if (dayWiseRegion && dayWiseRegion !== "All Regions") {
-                          params.append("region", dayWiseRegion);
-                        }
-                        const url = `/api/chlorine/day-wise-sensors-export/${clickedDayWiseCell.metric}/${clickedDayWiseCell.days}?${params.toString()}`;
-                        window.open(url, "_blank");
-                      }}
-                      variant="outline"
-                      size="sm"
-                      data-testid="button-download-daywise-excel"
-                    >
-                      <Download className="h-4 w-4 mr-2" />
-                      Export to Excel
-                    </Button>
-                    <Button
-                      onClick={() => setClickedDayWiseCell(null)}
-                      variant="outline"
-                      size="sm"
-                      data-testid="button-close-daywise-details"
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  {isLoadingDayWiseSensors ? (
-                    <div className="space-y-2">
-                      <Skeleton className="h-12 w-full" />
-                      <Skeleton className="h-12 w-full" />
-                      <Skeleton className="h-12 w-full" />
-                    </div>
-                  ) : dayWiseSensors && dayWiseSensors.data.length > 0 ? (
-                    <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
-                      <Table>
-                        <TableHeader className="sticky top-0 bg-white dark:bg-gray-900 z-10">
-                          <TableRow className="bg-gray-50 dark:bg-gray-800">
-                            <TableHead className="font-bold !px-3 !py-2">Region</TableHead>
-                            <TableHead className="font-bold !px-3 !py-2">Scheme ID</TableHead>
-                            <TableHead className="font-bold !px-3 !py-2">Scheme Name</TableHead>
-                            <TableHead className="font-bold !px-3 !py-2">Village</TableHead>
-                            <TableHead className="font-bold !px-3 !py-2">ESR Name</TableHead>
-                            <TableHead className="font-bold !px-3 !py-2">Status</TableHead>
-                            <TableHead className="font-bold !px-3 !py-2 text-center">Latest Chlorine (mg/l)</TableHead>
-                            <TableHead className="font-bold !px-3 !py-2 text-center">Latest Date</TableHead>
-                            <TableHead className="font-bold !px-3 !py-2 text-center">Consecutive Days</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {dayWiseSensors.data.map((sensor, index) => (
-                            <TableRow 
-                              key={`${sensor.scheme_id}-${sensor.village_name}-${sensor.esr_name}-${index}`}
-                              className="hover:bg-gray-50 dark:hover:bg-gray-800"
-                              data-testid={`row-daywise-sensor-${index}`}
-                            >
-                              <TableCell className="!px-3 !py-2">{sensor.region}</TableCell>
-                              <TableCell className="!px-3 !py-2">{sensor.scheme_id}</TableCell>
-                              <TableCell className="!px-3 !py-2">{sensor.scheme_name}</TableCell>
-                              <TableCell className="!px-3 !py-2">{sensor.village_name}</TableCell>
-                              <TableCell className="!px-3 !py-2">{sensor.esr_name}</TableCell>
-                              <TableCell className="!px-3 !py-2">
-                                <Badge variant={sensor.chlorine_status === 'Online' ? 'default' : 'destructive'}>
-                                  {sensor.chlorine_status}
-                                </Badge>
-                              </TableCell>
-                              <TableCell className="!px-3 !py-2 text-center tabular-nums">
-                                {sensor.latest_chlorine_value !== null && sensor.latest_chlorine_value !== undefined
-                                  ? Number(sensor.latest_chlorine_value).toFixed(2)
-                                  : "N/A"}
-                              </TableCell>
-                              <TableCell className="!px-3 !py-2 text-center">
-                                {formatDate(sensor.latest_chlorine_date)}
-                              </TableCell>
-                              <TableCell className="!px-3 !py-2 text-center">
-                                <Badge variant="secondary">
-                                  {sensor.consecutive_days} day{sensor.consecutive_days > 1 ? 's' : ''}
-                                </Badge>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  ) : (
-                    <p className="text-center text-gray-500 py-4">No sensors found</p>
-                  )}
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Detailed Sensor List */}
-            {clickedCell && (
-              <Card className="mt-6" data-testid="card-sensor-details">
-                <CardHeader className="flex flex-row items-center justify-between">
-                  <CardTitle className="flex items-center gap-2">
-                    <Droplet className="h-5 w-5 text-blue-600" />
-                    {clickedCell.label} - {clickedCell.region || "All Regions"}
-                    <Badge variant="secondary" className="ml-2">
-                      {sensorDetails?.count || 0} sensors
-                    </Badge>
-                  </CardTitle>
-                  <div className="flex gap-2">
-                    <Button
-                      onClick={handleDownloadExcel}
-                      variant="outline"
-                      size="sm"
-                      data-testid="button-download-excel"
-                    >
-                      <Download className="h-4 w-4 mr-2" />
-                      Export to Excel
-                    </Button>
-                    <Button
-                      onClick={() => setClickedCell(null)}
-                      variant="outline"
-                      size="sm"
-                      data-testid="button-close-details"
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  {isLoadingDetails ? (
-                    <div className="space-y-2">
-                      <Skeleton className="h-12 w-full" />
-                      <Skeleton className="h-12 w-full" />
-                      <Skeleton className="h-12 w-full" />
-                    </div>
-                  ) : sensorDetails && sensorDetails.data.length > 0 ? (
-                    <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
-                      <Table>
-                        <TableHeader className="sticky top-0 bg-white dark:bg-gray-900 z-10">
-                          <TableRow className="bg-gray-50 dark:bg-gray-800">
-                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
-                              Region
-                            </TableHead>
-                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
-                              Circle
-                            </TableHead>
-                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
-                              Division
-                            </TableHead>
-                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
-                              Sub Division
-                            </TableHead>
-                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
-                              Block
-                            </TableHead>
-                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
-                              Scheme ID
-                            </TableHead>
-                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
-                              Scheme Name
-                            </TableHead>
-                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
-                              Village
-                            </TableHead>
-                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
-                              ESR Name
-                            </TableHead>
-                            <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
-                              Status
-                            </TableHead>
-                            <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto font-sans tabular-nums" style={{ fontSize: '15px' }}>
-                              Water Supply (
-                              {sensorDetails?.data?.[0]?.water_date_day7
-                                ? formatDate(
-                                    sensorDetails.data[0].water_date_day7,
-                                  )
-                                : "N/A"}
-                              )
-                            </TableHead>
-                            <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto font-sans tabular-nums" style={{ fontSize: '15px' }}>
-                              Chlorine (mg/l) (
-                              {sensorDetails?.data?.[0]?.chlorine_date_day_7
-                                ? formatDate(
-                                    sensorDetails.data[0].chlorine_date_day_7,
-                                  )
-                                : "N/A"}
-                              )
-                            </TableHead>
-                            <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto font-sans min-w-[150px]" style={{ fontSize: '15px' }}>
-                              Actions
-                            </TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {sensorDetails.data.map((sensor, idx) => (
-                            <TableRow
-                              key={`${sensor.scheme_id}-${sensor.village_name}-${sensor.esr_name}-${idx}`}
-                              className="hover:bg-gray-50 dark:hover:bg-gray-800"
-                              data-testid={`row-sensor-${idx}`}
-                            >
-                              <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
-                                {sensor.region}
-                              </TableCell>
-                              <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
-                                {sensor.circle}
-                              </TableCell>
-                              <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
-                                {sensor.division}
-                              </TableCell>
-                              <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
-                                {sensor.sub_division}
-                              </TableCell>
-                              <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
-                                {sensor.block}
-                              </TableCell>
-                              <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
-                                {sensor.scheme_id}
-                              </TableCell>
-                              <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
-                                {sensor.scheme_name}
-                              </TableCell>
-                              <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
-                                {sensor.village_name}
-                              </TableCell>
-                              <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
-                                {sensor.esr_name}
-                              </TableCell>
-                              <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
-                                <Badge
-                                  variant={
-                                    sensor.chlorine_status === "Online"
-                                      ? "default"
-                                      : "destructive"
-                                  }
-                                  className={
-                                    sensor.chlorine_status === "Online"
-                                      ? "bg-green-600 font-sans"
-                                      : "bg-red-600 font-sans"
-                                  }
-                                  style={{ fontSize: '15px' }}
-                                >
-                                  {sensor.chlorine_status}
-                                </Badge>
-                              </TableCell>
-                              <TableCell className="text-center !px-2 !py-1.5 font-sans tabular-nums" style={{ fontSize: '15px' }}>
-                                {sensor.water_value_day7 !== null &&
-                                sensor.water_value_day7 !== undefined
-                                  ? Number(sensor.water_value_day7).toFixed(2)
-                                  : "N/A"}
-                              </TableCell>
-                              <TableCell className="text-center !px-2 !py-1.5 font-sans tabular-nums" style={{ fontSize: '15px' }}>
-                                {sensor.chlorine_value_7 !== null &&
-                                sensor.chlorine_value_7 !== undefined
-                                  ? Number(sensor.chlorine_value_7).toFixed(2)
-                                  : "N/A"}
-                              </TableCell>
-                              <TableCell className="text-center !px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => setSelectedSensor(sensor)}
-                                  className="whitespace-nowrap font-sans h-7 px-2"
-                                  style={{ fontSize: '15px' }}
-                                  data-testid={`button-view-details-${idx}`}
-                                >
-                                  <Eye className="h-3 w-3 mr-1" />
-                                  View Details
-                                </Button>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  ) : (
-                    <div className="text-center py-8 text-gray-500">
-                      No sensors found for this category
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            )}
           </div>
         </div>
       </div>
