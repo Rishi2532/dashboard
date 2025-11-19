@@ -631,7 +631,7 @@ const DetailedChlorinePage = () => {
                                     : "N/A"}
                                   )
                                 </TableHead>
-                                <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto font-sans w-[150px] bg-gray-50 dark:bg-gray-800" style={{ fontSize: '15px', position: 'sticky', right: 0, zIndex: 20, boxShadow: '-4px 0 8px rgba(0,0,0,0.1)' }}>
+                                <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto font-sans w-[120px]" style={{ fontSize: '15px', position: 'sticky', right: 0, zIndex: 20, backgroundColor: 'inherit', borderLeft: '1px solid #e5e7eb' }}>
                                   Actions
                                 </TableHead>
                               </TableRow>
@@ -693,17 +693,17 @@ const DetailedChlorinePage = () => {
                                       ? Number(sensor.chlorine_value_7).toFixed(2)
                                       : "N/A"}
                                   </TableCell>
-                                  <TableCell className="text-center !px-2 !py-1.5 font-sans w-[150px] bg-white dark:bg-gray-900" style={{ fontSize: '15px', position: 'sticky', right: 0, zIndex: 20, boxShadow: '-4px 0 8px rgba(0,0,0,0.1)' }}>
+                                  <TableCell className="text-center !px-2 !py-1.5 font-sans w-[120px]" style={{ fontSize: '15px', position: 'sticky', right: 0, zIndex: 20, backgroundColor: 'inherit', borderLeft: '1px solid #e5e7eb' }}>
                                     <Button
-                                      variant="outline"
+                                      variant="ghost"
                                       size="sm"
                                       onClick={() => setSelectedSensor(sensor)}
-                                      className="whitespace-nowrap font-sans h-7 px-2"
-                                      style={{ fontSize: '15px' }}
+                                      className="whitespace-nowrap font-sans h-7 px-2 hover:bg-blue-50 dark:hover:bg-blue-900"
+                                      style={{ fontSize: '14px' }}
                                       data-testid={`button-view-details-${idx}`}
                                     >
-                                      <Eye className="h-3 w-3 mr-1" />
-                                      View Details
+                                      <Eye className="h-3.5 w-3.5 mr-1" />
+                                      Details
                                     </Button>
                                   </TableCell>
                                 </TableRow>
@@ -995,18 +995,18 @@ const DetailedChlorinePage = () => {
       </div>
 
       {/* 7-Day History Modal */}
-      <Dialog
-        open={!!selectedSensor}
-        onOpenChange={(open) => !open && setSelectedSensor(null)}
-      >
-        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader className="text-center">
-            <DialogTitle className="flex items-center justify-center gap-2 text-lg font-bold">
-              <Droplet className="h-5 w-5 text-blue-600" />
-              7-Day Water Supply & Chlorine History
-            </DialogTitle>
-            <DialogDescription>
-              {selectedSensor && (
+      {selectedSensor && (
+        <Dialog
+          open={!!selectedSensor}
+          onOpenChange={(open) => !open && setSelectedSensor(null)}
+        >
+          <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+            <DialogHeader className="text-center">
+              <DialogTitle className="flex items-center justify-center gap-2 text-lg font-bold">
+                <Droplet className="h-5 w-5 text-blue-600" />
+                7-Day Water Supply & Chlorine History
+              </DialogTitle>
+              <DialogDescription>
                 <div className="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-1 text-sm">
                   <p className="text-center">
                     <strong>Scheme:</strong> {selectedSensor.scheme_name}
@@ -1021,11 +1021,9 @@ const DetailedChlorinePage = () => {
                     <strong>Region:</strong> {selectedSensor.region}
                   </p>
                 </div>
-              )}
-            </DialogDescription>
-          </DialogHeader>
+              </DialogDescription>
+            </DialogHeader>
 
-          {selectedSensor && (
             <div className="mt-4">
               <Table>
                 <TableHeader>
@@ -1188,9 +1186,9 @@ const DetailedChlorinePage = () => {
                 </TableBody>
               </Table>
             </div>
-          )}
-        </DialogContent>
-      </Dialog>
+          </DialogContent>
+        </Dialog>
+      )}
     </DashboardLayout>
   );
 };
