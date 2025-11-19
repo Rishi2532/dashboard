@@ -761,50 +761,44 @@ const DetailedChlorinePage = () => {
                   ) : dayWiseData && dayWiseData.data.length > 0 ? (
                     <div className="space-y-4">
                       {/* Summary Section */}
-                      <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-6">
-                        <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-white">
+                      <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
+                        <h3 className="text-sm font-semibold mb-3 text-gray-900 dark:text-white">
                           Summary for {dayWiseRegion || "All Regions"} (Last 30 Days):
                         </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                           {/* Offline Summary */}
-                          <div className="bg-red-50 dark:bg-red-950/30 rounded-lg p-4 border-l-4 border-red-500">
-                            <div className="flex items-start gap-3">
-                              <div className="w-3 h-3 rounded-full bg-red-500 mt-1"></div>
-                              <div className="flex-1">
-                                <div className="text-3xl font-bold text-gray-900 dark:text-white mb-1">
-                                  {dayWiseData.data.reduce((sum, row) => sum + row.offline, 0)}
-                                </div>
-                                <div className="text-sm font-medium text-gray-700 dark:text-gray-300">Offline</div>
-                              </div>
+                          <div className="bg-red-50 dark:bg-red-950/30 rounded p-3">
+                            <div className="flex items-center gap-2 mb-1">
+                              <div className="w-2.5 h-2.5 rounded-full bg-red-500"></div>
+                              <div className="text-xs font-medium text-gray-700 dark:text-gray-300">Offline</div>
+                            </div>
+                            <div className="text-2xl font-bold text-gray-900 dark:text-white">
+                              {dayWiseData.data.reduce((sum, row) => sum + row.offline, 0)}
                             </div>
                           </div>
 
                           {/* Low Chlorine <0.2 Summary */}
-                          <div className="bg-orange-50 dark:bg-orange-950/30 rounded-lg p-4 border-l-4 border-orange-500">
-                            <div className="flex items-start gap-3">
-                              <div className="text-orange-500 text-xl mt-0.5">⚠</div>
-                              <div className="flex-1">
-                                <div className="text-3xl font-bold text-gray-900 dark:text-white mb-1">
-                                  {dayWiseData.data.reduce((sum, row) => sum + row.below_0_2, 0)}
-                                </div>
-                                <div className="text-sm font-medium text-gray-700 dark:text-gray-300">&lt;0.2 mg/l</div>
-                                <div className="text-xs text-gray-600 dark:text-gray-400">Low Chlorine</div>
-                              </div>
+                          <div className="bg-orange-50 dark:bg-orange-950/30 rounded p-3">
+                            <div className="flex items-center gap-2 mb-1">
+                              <div className="text-orange-500 text-sm">⚠</div>
+                              <div className="text-xs font-medium text-gray-700 dark:text-gray-300">&lt;0.2 mg/l</div>
                             </div>
+                            <div className="text-2xl font-bold text-gray-900 dark:text-white">
+                              {dayWiseData.data.reduce((sum, row) => sum + row.below_0_2, 0)}
+                            </div>
+                            <div className="text-xs text-gray-600 dark:text-gray-400">Low Chlorine</div>
                           </div>
 
                           {/* High Chlorine >0.5 Summary */}
-                          <div className="bg-amber-50 dark:bg-amber-950/30 rounded-lg p-4 border-l-4 border-amber-500">
-                            <div className="flex items-start gap-3">
-                              <div className="text-amber-600 text-xl mt-0.5">▲</div>
-                              <div className="flex-1">
-                                <div className="text-3xl font-bold text-gray-900 dark:text-white mb-1">
-                                  {dayWiseData.data.reduce((sum, row) => sum + row.above_0_5, 0)}
-                                </div>
-                                <div className="text-sm font-medium text-gray-700 dark:text-gray-300">&gt;0.5 mg/l</div>
-                                <div className="text-xs text-gray-600 dark:text-gray-400">High Chlorine</div>
-                              </div>
+                          <div className="bg-red-50 dark:bg-red-950/30 rounded p-3">
+                            <div className="flex items-center gap-2 mb-1">
+                              <div className="text-red-600 text-sm">▲</div>
+                              <div className="text-xs font-medium text-gray-700 dark:text-gray-300">&gt;0.5 mg/l</div>
                             </div>
+                            <div className="text-2xl font-bold text-gray-900 dark:text-white">
+                              {dayWiseData.data.reduce((sum, row) => sum + row.above_0_5, 0)}
+                            </div>
+                            <div className="text-xs text-gray-600 dark:text-gray-400">High Chlorine</div>
                           </div>
                         </div>
                       </div>
@@ -812,18 +806,18 @@ const DetailedChlorinePage = () => {
                       {/* Timeline Table */}
                       <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
                         {/* Header */}
-                        <div className="grid grid-cols-[140px_1fr_1fr_1fr] gap-4 px-6 py-3 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 font-semibold text-sm">
+                        <div className="grid grid-cols-[100px_1fr_1fr_1fr] gap-3 px-4 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 font-semibold text-xs">
                           <div className="text-gray-700 dark:text-gray-300">Consecutive Days</div>
-                          <div className="text-center text-gray-700 dark:text-gray-300 flex items-center justify-center gap-2">
-                            <div className="w-3 h-3 rounded-full bg-red-500"></div>
+                          <div className="text-center text-gray-700 dark:text-gray-300 flex items-center justify-center gap-1.5">
+                            <div className="w-2 h-2 rounded-full bg-red-500"></div>
                             Offline
                           </div>
-                          <div className="text-center text-gray-700 dark:text-gray-300 flex items-center justify-center gap-2">
-                            <span className="text-orange-500">⚠</span>
+                          <div className="text-center text-gray-700 dark:text-gray-300 flex items-center justify-center gap-1.5">
+                            <span className="text-orange-500 text-sm">⚠</span>
                             &lt;0.2 mg/l
                           </div>
-                          <div className="text-center text-gray-700 dark:text-gray-300 flex items-center justify-center gap-2">
-                            <span className="text-amber-600">▲</span>
+                          <div className="text-center text-gray-700 dark:text-gray-300 flex items-center justify-center gap-1.5">
+                            <span className="text-red-600 text-sm">▲</span>
                             &gt;0.5 mg/l
                           </div>
                         </div>
@@ -838,32 +832,30 @@ const DetailedChlorinePage = () => {
                             return (
                               <div
                                 key={row.days}
-                                className={`grid grid-cols-[140px_1fr_1fr_1fr] gap-4 px-6 py-4 border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 ${
+                                className={`grid grid-cols-[100px_1fr_1fr_1fr] gap-3 px-4 py-2 border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 ${
                                   index % 2 === 0 ? 'bg-white dark:bg-gray-900' : 'bg-gray-50/30 dark:bg-gray-800/30'
                                 }`}
                                 data-testid={`row-day-${row.days}`}
                               >
                                 {/* Timeline Column */}
-                                <div className="flex items-center gap-3 relative">
+                                <div className="flex items-center gap-2 relative">
                                   {/* Vertical Line */}
                                   {index !== dayWiseData.data.length - 1 && (
-                                    <div className="absolute left-[13px] top-8 bottom-0 w-0.5 bg-gray-300 dark:bg-gray-600"></div>
+                                    <div className="absolute left-[9px] top-6 bottom-0 w-0.5 bg-gray-300 dark:bg-gray-600"></div>
                                   )}
                                   
                                   {/* Circle Dot */}
-                                  <div className="w-7 h-7 rounded-full border-4 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 flex items-center justify-center z-10"></div>
+                                  <div className="w-5 h-5 rounded-full border-2 border-gray-400 dark:border-gray-500 bg-white dark:bg-gray-900 flex items-center justify-center z-10"></div>
                                   
-                                  {/* Day Badge */}
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-2xl font-bold text-gray-900 dark:text-white">{row.days}</span>
-                                  </div>
+                                  {/* Day Number */}
+                                  <span className="text-lg font-bold text-gray-900 dark:text-white">{row.days}</span>
                                 </div>
 
                                 {/* Offline Progress Bar */}
-                                <div className="flex items-center gap-3">
-                                  <span className="text-lg font-semibold text-gray-900 dark:text-white w-12">{row.offline}</span>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm font-semibold text-gray-900 dark:text-white w-8">{row.offline}</span>
                                   <div
-                                    className="flex-1 h-6 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
+                                    className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
                                     onClick={() => {
                                       if (row.offline > 0) {
                                         setClickedDayWiseCell({
@@ -883,10 +875,10 @@ const DetailedChlorinePage = () => {
                                 </div>
 
                                 {/* Below 0.2 Progress Bar */}
-                                <div className="flex items-center gap-3">
-                                  <span className="text-lg font-semibold text-gray-900 dark:text-white w-12">{row.below_0_2}</span>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm font-semibold text-gray-900 dark:text-white w-8">{row.below_0_2}</span>
                                   <div
-                                    className="flex-1 h-6 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
+                                    className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
                                     onClick={() => {
                                       if (row.below_0_2 > 0) {
                                         setClickedDayWiseCell({
@@ -906,10 +898,10 @@ const DetailedChlorinePage = () => {
                                 </div>
 
                                 {/* Above 0.5 Progress Bar */}
-                                <div className="flex items-center gap-3">
-                                  <span className="text-lg font-semibold text-gray-900 dark:text-white w-12">{row.above_0_5}</span>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm font-semibold text-gray-900 dark:text-white w-8">{row.above_0_5}</span>
                                   <div
-                                    className="flex-1 h-6 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
+                                    className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
                                     onClick={() => {
                                       if (row.above_0_5 > 0) {
                                         setClickedDayWiseCell({
@@ -922,7 +914,7 @@ const DetailedChlorinePage = () => {
                                     data-testid={`badge-above-${row.days}`}
                                   >
                                     <div
-                                      className="h-full bg-amber-500 rounded-full transition-all"
+                                      className="h-full bg-red-500 rounded-full transition-all"
                                       style={{ width: `${maxValue > 0 ? (row.above_0_5 / maxValue) * 100 : 0}%` }}
                                     ></div>
                                   </div>
