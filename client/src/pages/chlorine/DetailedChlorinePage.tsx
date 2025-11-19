@@ -723,27 +723,23 @@ const DetailedChlorinePage = () => {
 
               {/* Day-Wise Breakdown Tab */}
               <TabsContent value="daywise">
-                <Card className="border-2 shadow-lg" data-testid="card-day-wise-breakdown">
-                  <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-700">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <CardTitle className="flex items-center gap-2 text-xl">
-                          <Droplet className="h-6 w-6 text-blue-600" />
-                          Day-Wise Breakdown
-                        </CardTitle>
-                        <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
-                          Track consecutive days of sensor issues and chlorine levels outside optimal range
-                        </p>
-                      </div>
-                    </div>
+                <Card data-testid="card-day-wise-breakdown">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Droplet className="h-5 w-5 text-blue-600" />
+                      Day-Wise Breakdown
+                    </CardTitle>
+                    <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                      Track consecutive days of sensor issues and chlorine levels outside optimal range
+                    </p>
                   </CardHeader>
-                  <CardContent className="pt-6">
+                  <CardContent>
                     {/* Region Filter Tabs */}
                     <Tabs value={dayWiseRegion} onValueChange={(val) => {
                       setDayWiseRegion(val);
                       setClickedDayWiseCell(null);
                     }}>
-                      <TabsList className="mb-6">
+                      <TabsList className="mb-4">
                         <TabsTrigger value="All Regions" data-testid="tab-daywise-all-regions">
                           All Regions
                         </TabsTrigger>
@@ -763,115 +759,104 @@ const DetailedChlorinePage = () => {
                   </div>
                 ) : dayWiseData && dayWiseData.data.length > 0 ? (
                   <div>
-                    {/* Enhanced Table */}
-                    <div className="overflow-x-auto max-h-[500px] overflow-y-auto rounded-lg border-2 border-gray-200 dark:border-gray-700">
+                    <div className="overflow-x-auto max-h-[500px] overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700">
                       <Table>
-                        <TableHeader className="sticky top-0 bg-gradient-to-r from-gray-100 to-gray-50 dark:from-gray-800 dark:to-gray-700 z-10">
-                          <TableRow className="border-b-2 border-gray-300 dark:border-gray-600">
-                            <TableHead className="font-bold !px-6 !py-4 text-center font-sans text-base text-gray-700 dark:text-gray-200">
+                        <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
+                          <TableRow className="border-b border-gray-200 dark:border-gray-700">
+                            <TableHead className="font-bold !px-4 !py-2.5 text-center font-sans">
                               Consecutive Days
                             </TableHead>
-                            <TableHead className="font-bold !px-6 !py-4 text-center font-sans text-base text-red-700 dark:text-red-400">
-                              🔴 Offline
+                            <TableHead className="font-bold !px-4 !py-2.5 text-center font-sans">
+                              Offline
                             </TableHead>
-                            <TableHead className="font-bold !px-6 !py-4 text-center font-sans text-base text-orange-700 dark:text-orange-400">
-                              ⚠️ &lt;0.2 mg/l
+                            <TableHead className="font-bold !px-4 !py-2.5 text-center font-sans">
+                              Chlorine &lt;0.2 mg/l
                             </TableHead>
-                            <TableHead className="font-bold !px-6 !py-4 text-center font-sans text-base text-amber-700 dark:text-amber-400">
-                              ⚠️ &gt;0.5 mg/l
+                            <TableHead className="font-bold !px-4 !py-2.5 text-center font-sans">
+                              Chlorine &gt;0.5 mg/l
                             </TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {dayWiseData.data.map((row) => {
-                            const getSeverityColor = (days: number) => {
-                              if (days >= 15) return 'bg-red-50 dark:bg-red-950/30';
-                              if (days >= 8) return 'bg-orange-50 dark:bg-orange-950/30';
-                              return 'bg-white dark:bg-gray-900';
-                            };
-                            
-                            return (
-                              <TableRow
-                                key={row.days}
-                                className={`hover:bg-blue-50 dark:hover:bg-blue-950/30 border-b border-gray-200 dark:border-gray-700 ${getSeverityColor(row.days)} transition-colors`}
-                                data-testid={`row-day-${row.days}`}
-                              >
-                                <TableCell className="!px-6 !py-3 text-center">
-                                  <div className="flex items-center justify-center gap-2">
-                                    <span className="font-bold text-lg text-gray-900 dark:text-gray-100">{row.days}</span>
-                                    {row.days >= 15 && <span className="text-xs bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 px-2 py-0.5 rounded-full font-semibold">Critical</span>}
-                                    {row.days >= 8 && row.days < 15 && <span className="text-xs bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300 px-2 py-0.5 rounded-full font-semibold">Warning</span>}
-                                  </div>
-                                </TableCell>
-                                <TableCell className="!px-6 !py-3 text-center">
-                                  <Badge 
-                                    variant={row.offline > 0 ? "destructive" : "secondary"} 
-                                    className={`cursor-pointer text-base px-4 py-2 hover:scale-110 transition-transform ${
-                                      clickedDayWiseCell?.metric === 'offline' && clickedDayWiseCell?.days === row.days 
-                                        ? 'ring-4 ring-blue-500 scale-110' 
-                                        : ''
-                                    } ${row.offline === 0 ? 'opacity-40' : ''}`}
-                                    onClick={() => {
-                                      if (row.offline > 0) {
-                                        setClickedDayWiseCell({
-                                          metric: 'offline',
-                                          days: row.days,
-                                          label: `Offline for ${row.days} day${row.days > 1 ? 's' : ''}`
-                                        });
-                                      }
-                                    }}
-                                    data-testid={`badge-offline-${row.days}`}
-                                  >
-                                    {row.offline}
-                                  </Badge>
-                                </TableCell>
-                                <TableCell className="!px-6 !py-3 text-center">
-                                  <Badge 
-                                    variant={row.below_0_2 > 0 ? "destructive" : "secondary"}
-                                    className={`cursor-pointer text-base px-4 py-2 hover:scale-110 transition-transform ${
-                                      clickedDayWiseCell?.metric === 'below_0_2' && clickedDayWiseCell?.days === row.days 
-                                        ? 'ring-4 ring-blue-500 scale-110' 
-                                        : ''
-                                    } ${row.below_0_2 === 0 ? 'opacity-40' : 'bg-orange-500 hover:bg-orange-600'}`}
-                                    onClick={() => {
-                                      if (row.below_0_2 > 0) {
-                                        setClickedDayWiseCell({
-                                          metric: 'below_0_2',
-                                          days: row.days,
-                                          label: `Chlorine <0.2 for ${row.days} day${row.days > 1 ? 's' : ''}`
-                                        });
-                                      }
-                                    }}
-                                    data-testid={`badge-below-${row.days}`}
-                                  >
-                                    {row.below_0_2}
-                                  </Badge>
-                                </TableCell>
-                                <TableCell className="!px-6 !py-3 text-center">
-                                  <Badge 
-                                    variant={row.above_0_5 > 0 ? "destructive" : "secondary"}
-                                    className={`cursor-pointer text-base px-4 py-2 hover:scale-110 transition-transform ${
-                                      clickedDayWiseCell?.metric === 'above_0_5' && clickedDayWiseCell?.days === row.days 
-                                        ? 'ring-4 ring-blue-500 scale-110' 
-                                        : ''
-                                    } ${row.above_0_5 === 0 ? 'opacity-40' : 'bg-amber-500 hover:bg-amber-600'}`}
-                                    onClick={() => {
-                                      if (row.above_0_5 > 0) {
-                                        setClickedDayWiseCell({
-                                          metric: 'above_0_5',
-                                          days: row.days,
-                                          label: `Chlorine >0.5 for ${row.days} day${row.days > 1 ? 's' : ''}`
-                                        });
-                                      }
-                                    }}
-                                    data-testid={`badge-above-${row.days}`}
-                                  >
-                                    {row.above_0_5}
-                                  </Badge>
-                                </TableCell>
-                              </TableRow>
-                            );
-                          })}
+                          {dayWiseData.data.map((row, index) => (
+                            <TableRow
+                              key={row.days}
+                              className={`hover:bg-gray-50 dark:hover:bg-gray-800 border-b border-gray-200 dark:border-gray-700 ${
+                                index % 2 === 0 ? 'bg-white dark:bg-gray-900' : 'bg-gray-50/50 dark:bg-gray-800/50'
+                              }`}
+                              data-testid={`row-day-${row.days}`}
+                            >
+                              <TableCell className="!px-4 !py-2 text-center">
+                                <span className="font-semibold text-gray-900 dark:text-gray-100">{row.days}</span>
+                              </TableCell>
+                              <TableCell className="!px-4 !py-2 text-center">
+                                <Badge 
+                                  variant={row.offline > 0 ? "destructive" : "secondary"} 
+                                  className={`cursor-pointer hover:opacity-80 transition-opacity ${
+                                    clickedDayWiseCell?.metric === 'offline' && clickedDayWiseCell?.days === row.days 
+                                      ? 'ring-2 ring-blue-500' 
+                                      : ''
+                                  } ${row.offline === 0 ? 'opacity-50' : ''}`}
+                                  onClick={() => {
+                                    if (row.offline > 0) {
+                                      setClickedDayWiseCell({
+                                        metric: 'offline',
+                                        days: row.days,
+                                        label: `Offline for ${row.days} day${row.days > 1 ? 's' : ''}`
+                                      });
+                                    }
+                                  }}
+                                  data-testid={`badge-offline-${row.days}`}
+                                >
+                                  {row.offline}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="!px-4 !py-2 text-center">
+                                <Badge 
+                                  variant={row.below_0_2 > 0 ? "secondary" : "secondary"}
+                                  className={`cursor-pointer hover:opacity-80 transition-opacity ${
+                                    clickedDayWiseCell?.metric === 'below_0_2' && clickedDayWiseCell?.days === row.days 
+                                      ? 'ring-2 ring-blue-500' 
+                                      : ''
+                                  } ${row.below_0_2 === 0 ? 'opacity-50' : 'bg-orange-500 text-white hover:bg-orange-600'}`}
+                                  onClick={() => {
+                                    if (row.below_0_2 > 0) {
+                                      setClickedDayWiseCell({
+                                        metric: 'below_0_2',
+                                        days: row.days,
+                                        label: `Chlorine <0.2 for ${row.days} day${row.days > 1 ? 's' : ''}`
+                                      });
+                                    }
+                                  }}
+                                  data-testid={`badge-below-${row.days}`}
+                                >
+                                  {row.below_0_2}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="!px-4 !py-2 text-center">
+                                <Badge 
+                                  variant={row.above_0_5 > 0 ? "secondary" : "secondary"}
+                                  className={`cursor-pointer hover:opacity-80 transition-opacity ${
+                                    clickedDayWiseCell?.metric === 'above_0_5' && clickedDayWiseCell?.days === row.days 
+                                      ? 'ring-2 ring-blue-500' 
+                                      : ''
+                                  } ${row.above_0_5 === 0 ? 'opacity-50' : 'bg-amber-500 text-white hover:bg-amber-600'}`}
+                                  onClick={() => {
+                                    if (row.above_0_5 > 0) {
+                                      setClickedDayWiseCell({
+                                        metric: 'above_0_5',
+                                        days: row.days,
+                                        label: `Chlorine >0.5 for ${row.days} day${row.days > 1 ? 's' : ''}`
+                                      });
+                                    }
+                                  }}
+                                  data-testid={`badge-above-${row.days}`}
+                                >
+                                  {row.above_0_5}
+                                </Badge>
+                              </TableCell>
+                            </TableRow>
+                          ))}
                         </TableBody>
                       </Table>
                     </div>
