@@ -590,9 +590,6 @@ const DetailedChlorinePage = () => {
                             <TableHeader className="sticky top-0 bg-white dark:bg-gray-900 z-10">
                               <TableRow className="bg-gray-50 dark:bg-gray-800">
                                 <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
-                                  Region
-                                </TableHead>
-                                <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
                                   Circle
                                 </TableHead>
                                 <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
@@ -600,9 +597,6 @@ const DetailedChlorinePage = () => {
                                 </TableHead>
                                 <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
                                   Sub Division
-                                </TableHead>
-                                <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
-                                  Block
                                 </TableHead>
                                 <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
                                   Scheme ID
@@ -650,9 +644,6 @@ const DetailedChlorinePage = () => {
                                   data-testid={`row-sensor-${idx}`}
                                 >
                                   <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
-                                    {sensor.region}
-                                  </TableCell>
-                                  <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
                                     {sensor.circle}
                                   </TableCell>
                                   <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
@@ -660,9 +651,6 @@ const DetailedChlorinePage = () => {
                                   </TableCell>
                                   <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
                                     {sensor.sub_division}
-                                  </TableCell>
-                                  <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
-                                    {sensor.block}
                                   </TableCell>
                                   <TableCell className="!px-2 !py-1.5 font-sans" style={{ fontSize: '15px' }}>
                                     {sensor.scheme_id}
