@@ -16,6 +16,10 @@ export enum ConversationStep {
   SELECT_SPECIFIC_ISSUE = "SELECT_SPECIFIC_ISSUE",
   SELECT_LOCATION_LEVEL = "SELECT_LOCATION_LEVEL",
   ENTER_LOCATION_NAME = "ENTER_LOCATION_NAME",
+  ENTER_SCHEME_ID = "ENTER_SCHEME_ID",
+  ENTER_SCHEME_NAME = "ENTER_SCHEME_NAME",
+  ENTER_VILLAGE_NAME = "ENTER_VILLAGE_NAME",
+  ENTER_ESR_NAME = "ENTER_ESR_NAME",
   ENTER_DESCRIPTION = "ENTER_DESCRIPTION",
   ATTACH_IMAGES = "ATTACH_IMAGES",
   SELECT_PRIORITY = "SELECT_PRIORITY",
@@ -593,18 +597,13 @@ export async function advanceConversation(
         }
         updatedData.level = userInput;
         
-        // Only ask for location name if level is Scheme, Village, or ESR
+        // For Scheme, Village, or ESR levels, collect all required fields
         if (userInput === "Scheme" || userInput === "Village" || userInput === "ESR") {
-          nextStep = ConversationStep.ENTER_LOCATION_NAME;
-          const levelPrompts: Record<string, string> = {
-            "Scheme": "scheme name or ID",
-            "Village": "village name",
-            "ESR": "ESR name"
-          };
-          message = `✅ Location level selected: ${userInput}\n\nPlease enter the ${levelPrompts[userInput]}:`;
-          options = { inputType: "text", placeholder: `Enter ${levelPrompts[userInput]}` };
+          nextStep = ConversationStep.ENTER_SCHEME_ID;
+          message = `✅ Location level selected: ${userInput}\n\nPlease enter the Scheme ID:`;
+          options = { inputType: "text", placeholder: "Enter Scheme ID" };
         } else {
-          // Skip location name for Region/Circle/Division/Subdivision/Block
+          // Skip location details for Region/Circle/Division/Subdivision/Block
           nextStep = ConversationStep.SELECT_CATEGORY;
           message = `✅ Location level selected: ${userInput}\n\nNow, please select the issue category:`;
           options = { categories: Object.keys(HELPDESK_CATEGORIES) };
@@ -645,30 +644,85 @@ export async function advanceConversation(
         options = { inputType: "text", placeholder: "Describe your issue in detail..." };
         break;
 
-      case ConversationStep.ENTER_LOCATION_NAME:
+      case ConversationStep.ENTER_SCHEME_ID:
+        if (!userInput || userInput.trim().length < 1) {
+          return {
+            success: false,
+            message: "Please enter a valid Scheme ID.",
+            currentStep: state.currentStep,
+            error: "Invalid Scheme ID"
+          };
+        }
+        updatedData.scheme_id = userInput.trim();
+        nextStep = ConversationStep.ENTER_SCHEME_NAME;
+        message = `✅ Scheme ID: ${userInput}\n\nPlease enter the Scheme Name:`;
+        options = { inputType: "text", placeholder: "Enter Scheme Name" };
+        break;
+
+      case ConversationStep.ENTER_SCHEME_NAME:
         if (!userInput || userInput.trim().length < 2) {
           return {
             success: false,
-            message: "Please enter a valid location name (at least 2 characters).",
+            message: "Please enter a valid Scheme Name (at least 2 characters).",
             currentStep: state.currentStep,
-            error: "Invalid location name"
+            error: "Invalid Scheme Name"
           };
         }
-        // Store location name based on level
+        updatedData.scheme_name = userInput.trim();
+        
+        // Route based on location level
         const level = updatedData.level;
         if (level === "Scheme") {
-          updatedData.scheme_name = userInput.trim();
-          // If it's a numeric ID, also store it as scheme_id
-          if (/^[0-9]+$/.test(userInput.trim())) {
-            updatedData.scheme_id = userInput.trim();
-          }
-        } else if (level === "Village") {
-          updatedData.village_name = userInput.trim();
-        } else if (level === "ESR") {
-          updatedData.esr_name = userInput.trim();
+          // Scheme level only needs scheme_id and scheme_name
+          nextStep = ConversationStep.SELECT_CATEGORY;
+          message = `✅ Scheme Name: ${userInput}\n\nNow, please select the issue category:`;
+          options = { categories: Object.keys(HELPDESK_CATEGORIES) };
+        } else if (level === "Village" || level === "ESR") {
+          // Village and ESR levels need village_name too
+          nextStep = ConversationStep.ENTER_VILLAGE_NAME;
+          message = `✅ Scheme Name: ${userInput}\n\nPlease enter the Village Name:`;
+          options = { inputType: "text", placeholder: "Enter Village Name" };
         }
+        break;
+
+      case ConversationStep.ENTER_VILLAGE_NAME:
+        if (!userInput || userInput.trim().length < 2) {
+          return {
+            success: false,
+            message: "Please enter a valid Village Name (at least 2 characters).",
+            currentStep: state.currentStep,
+            error: "Invalid Village Name"
+          };
+        }
+        updatedData.village_name = userInput.trim();
+        
+        // Route based on location level
+        const villageLevel = updatedData.level;
+        if (villageLevel === "Village") {
+          // Village level only needs scheme_id, scheme_name, and village_name
+          nextStep = ConversationStep.SELECT_CATEGORY;
+          message = `✅ Village Name: ${userInput}\n\nNow, please select the issue category:`;
+          options = { categories: Object.keys(HELPDESK_CATEGORIES) };
+        } else if (villageLevel === "ESR") {
+          // ESR level needs esr_name too
+          nextStep = ConversationStep.ENTER_ESR_NAME;
+          message = `✅ Village Name: ${userInput}\n\nPlease enter the ESR Name:`;
+          options = { inputType: "text", placeholder: "Enter ESR Name" };
+        }
+        break;
+
+      case ConversationStep.ENTER_ESR_NAME:
+        if (!userInput || userInput.trim().length < 2) {
+          return {
+            success: false,
+            message: "Please enter a valid ESR Name (at least 2 characters).",
+            currentStep: state.currentStep,
+            error: "Invalid ESR Name"
+          };
+        }
+        updatedData.esr_name = userInput.trim();
         nextStep = ConversationStep.SELECT_CATEGORY;
-        message = `✅ Location: ${userInput}\n\nNow, please select the issue category:`;
+        message = `✅ ESR Name: ${userInput}\n\nNow, please select the issue category:`;
         options = { categories: Object.keys(HELPDESK_CATEGORIES) };
         break;
 
