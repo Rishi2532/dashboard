@@ -585,8 +585,8 @@ const DetailedChlorinePage = () => {
                           <Skeleton className="h-12 w-full" />
                         </div>
                       ) : sensorDetails && sensorDetails.data.length > 0 ? (
-                        <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
-                          <Table>
+                        <div className="overflow-x-auto max-h-[500px] overflow-y-auto relative">
+                          <Table className="relative">
                             <TableHeader className="sticky top-0 bg-white dark:bg-gray-900 z-10">
                               <TableRow className="bg-gray-50 dark:bg-gray-800">
                                 <TableHead className="font-bold !px-2 !py-1.5 !h-auto font-sans" style={{ fontSize: '15px' }}>
@@ -637,7 +637,7 @@ const DetailedChlorinePage = () => {
                                     : "N/A"}
                                   )
                                 </TableHead>
-                                <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto font-sans min-w-[150px] sticky right-0 bg-gray-50 dark:bg-gray-800 shadow-[-4px_0_8px_rgba(0,0,0,0.1)]" style={{ fontSize: '15px' }}>
+                                <TableHead className="font-bold text-center !px-2 !py-1.5 !h-auto font-sans w-[150px] bg-gray-50 dark:bg-gray-800" style={{ fontSize: '15px', position: 'sticky', right: 0, zIndex: 20, boxShadow: '-4px 0 8px rgba(0,0,0,0.1)' }}>
                                   Actions
                                 </TableHead>
                               </TableRow>
@@ -705,7 +705,7 @@ const DetailedChlorinePage = () => {
                                       ? Number(sensor.chlorine_value_7).toFixed(2)
                                       : "N/A"}
                                   </TableCell>
-                                  <TableCell className="text-center !px-2 !py-1.5 font-sans sticky right-0 bg-white dark:bg-gray-900 shadow-[-4px_0_8px_rgba(0,0,0,0.1)]" style={{ fontSize: '15px' }}>
+                                  <TableCell className="text-center !px-2 !py-1.5 font-sans w-[150px] bg-white dark:bg-gray-900" style={{ fontSize: '15px', position: 'sticky', right: 0, zIndex: 20, boxShadow: '-4px 0 8px rgba(0,0,0,0.1)' }}>
                                     <Button
                                       variant="outline"
                                       size="sm"
