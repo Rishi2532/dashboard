@@ -3,6 +3,8 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import { PostgresStorage } from "../storage";
+import pg from "pg";
+import ExcelJS from "exceljs";
 
 const router = Router();
 const storage = new PostgresStorage();
@@ -182,6 +184,267 @@ router.get("/stats/summary", async (req, res) => {
       error: "Failed to fetch water consumption statistics",
       message: error instanceof Error ? error.message : String(error),
     });
+  }
+});
+
+// Get historical water consumption data with date range filtering
+router.get('/historical', async (req, res) => {
+  try {
+    const { startDate, endDate, region, countOnly } = req.query;
+
+    if (!startDate || !endDate) {
+      return res.status(400).json({ 
+        error: 'startDate and endDate are required parameters (format: YYYY-MM-DD)' 
+      });
+    }
+
+    console.log(`📊 Historical Water Consumption query: ${startDate} to ${endDate}`);
+
+    // Use storage's getDb() to get shared connection pool
+    const db = await storage.getDb();
+
+    try {
+      // For count-only requests, just return the count
+      if (countOnly === 'true') {
+        let countQuery = `
+          SELECT COUNT(*) as total
+          FROM water_consumption_history 
+          WHERE water_value IS NOT NULL
+            AND data_date BETWEEN $1 AND $2
+        `;
+
+        const countParams: any[] = [String(startDate), String(endDate)];
+        let paramIndex = 3;
+
+        if (region && region !== 'all') {
+          countQuery += ` AND region = $${paramIndex++}`;
+          countParams.push(String(region));
+        }
+
+        const countResult = await db.query(countQuery, countParams);
+        const count = parseInt(countResult.rows[0].total);
+        
+        console.log(`📈 Count result: ${count} records in date range`);
+        
+        return res.json({ count });
+      }
+
+      // Full data query with date filtering using ISO date range
+      let query = `
+        SELECT 
+          region,
+          circle,
+          division,
+          sub_division,
+          block,
+          scheme_id,
+          scheme_name,
+          village_name,
+          esr_name,
+          data_date,
+          water_value,
+          flow_rate_m3,
+          esr_capacity,
+          upload_batch_id,
+          uploaded_at,
+          dashboard_url
+        FROM water_consumption_history 
+        WHERE water_value IS NOT NULL
+          AND data_date BETWEEN $1 AND $2
+      `;
+
+      const queryParams: any[] = [String(startDate), String(endDate)];
+      let paramIndex = 3;
+
+      // Add region filter if specified
+      if (region && region !== 'all') {
+        query += ` AND region = $${paramIndex++}`;
+        queryParams.push(String(region));
+      }
+
+      query += ' ORDER BY data_date ASC, village_name ASC, esr_name ASC';
+
+      console.log('🔍 Executing historical Water Consumption query with date filtering...');
+
+      const result = await db.query(query, queryParams);
+
+      console.log(`✅ Found ${result.rows.length} historical Water Consumption records`);
+
+      res.json(result.rows);
+
+    } catch (error) {
+      console.error('Error in historical query:', error);
+      throw error;
+    }
+  } catch (error) {
+    console.error('Error fetching historical Water Consumption data:', error);
+    res.status(500).json({ error: 'Failed to fetch historical Water Consumption data' });
+  }
+});
+
+// Download historical water consumption data with date range filtering
+router.get('/download/water-consumption-history', async (req, res) => {
+  try {
+    const { 
+      startDate, 
+      endDate, 
+      region, 
+      scheme_id, 
+      village_name,
+      esr_name,
+      format = 'xlsx' 
+    } = req.query;
+
+    if (!startDate || !endDate) {
+      return res.status(400).json({ 
+        error: 'startDate and endDate are required parameters (format: YYYY-MM-DD)' 
+      });
+    }
+
+    console.log(`📥 Water Consumption historical export request: startDate=${startDate}, endDate=${endDate}, region=${region}`);
+
+    // Use storage's getDb() to get shared connection pool
+    const db = await storage.getDb();
+
+    try {
+      console.log(`📅 Date range: ${startDate} to ${endDate}`);
+
+      // Build query with proper ISO date filtering
+      let query = `
+        SELECT 
+          region,
+          circle,
+          division,
+          sub_division,
+          block,
+          scheme_id,
+          scheme_name,
+          village_name,
+          esr_name,
+          data_date,
+          water_value,
+          flow_rate_m3,
+          esr_capacity,
+          upload_batch_id,
+          uploaded_at,
+          dashboard_url
+        FROM water_consumption_history 
+        WHERE water_value IS NOT NULL
+          AND data_date BETWEEN $1 AND $2
+      `;
+
+      const queryParams: any[] = [String(startDate), String(endDate)];
+      let paramIndex = 3;
+
+      // Add region filter
+      if (region && region !== 'all') {
+        query += ` AND region = $${paramIndex++}`;
+        queryParams.push(String(region));
+      }
+
+      // Add scheme filter
+      if (scheme_id) {
+        query += ` AND scheme_id = $${paramIndex++}`;
+        queryParams.push(String(scheme_id));
+      }
+
+      // Add village filter
+      if (village_name) {
+        query += ` AND village_name = $${paramIndex++}`;
+        queryParams.push(String(village_name));
+      }
+
+      // Add ESR filter
+      if (esr_name) {
+        query += ` AND esr_name = $${paramIndex++}`;
+        queryParams.push(String(esr_name));
+      }
+
+      query += ' ORDER BY data_date ASC, village_name ASC, esr_name ASC';
+
+      console.log('🔍 Executing Water Consumption historical export query...');
+
+      const result = await db.query(query, queryParams);
+
+      console.log(`✅ Found ${result.rows.length} records for export`);
+
+      // Create Excel workbook
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet('Water Consumption History');
+
+      // Define columns
+      worksheet.columns = [
+        { header: 'Region', key: 'region', width: 15 },
+        { header: 'Circle', key: 'circle', width: 15 },
+        { header: 'Division', key: 'division', width: 15 },
+        { header: 'Sub Division', key: 'sub_division', width: 15 },
+        { header: 'Block', key: 'block', width: 15 },
+        { header: 'Scheme ID', key: 'scheme_id', width: 20 },
+        { header: 'Scheme Name', key: 'scheme_name', width: 30 },
+        { header: 'Village Name', key: 'village_name', width: 25 },
+        { header: 'ESR Name', key: 'esr_name', width: 25 },
+        { header: 'Date', key: 'data_date', width: 12 },
+        { header: 'Water Consumption (m³)', key: 'water_value', width: 20 },
+        { header: 'Flow Rate (m³)', key: 'flow_rate_m3', width: 18 },
+        { header: 'ESR Capacity (m³)', key: 'esr_capacity', width: 18 },
+        { header: 'Upload Batch ID', key: 'upload_batch_id', width: 20 },
+        { header: 'Uploaded At', key: 'uploaded_at', width: 20 },
+      ];
+
+      // Style header row
+      worksheet.getRow(1).font = { bold: true, size: 12 };
+      worksheet.getRow(1).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FF4472C4' },
+      };
+      worksheet.getRow(1).alignment = { vertical: 'middle', horizontal: 'center' };
+
+      // Add data rows
+      result.rows.forEach((row: any) => {
+        worksheet.addRow({
+          region: row.region || '',
+          circle: row.circle || '',
+          division: row.division || '',
+          sub_division: row.sub_division || '',
+          block: row.block || '',
+          scheme_id: row.scheme_id || '',
+          scheme_name: row.scheme_name || '',
+          village_name: row.village_name || '',
+          esr_name: row.esr_name || '',
+          data_date: row.data_date || '',
+          water_value: row.water_value ? parseFloat(row.water_value).toFixed(2) : '0.00',
+          flow_rate_m3: row.flow_rate_m3 ? parseFloat(row.flow_rate_m3).toFixed(2) : '',
+          esr_capacity: row.esr_capacity ? parseFloat(row.esr_capacity).toFixed(2) : '',
+          upload_batch_id: row.upload_batch_id || '',
+          uploaded_at: row.uploaded_at ? new Date(row.uploaded_at).toLocaleString() : '',
+        });
+      });
+
+      // Generate filename
+      const regionText = region && region !== 'all' ? String(region).replace(/ /g, '_') : 'all_regions';
+      const filename = `water_consumption_history_${regionText}_${startDate}_to_${endDate}.xlsx`;
+
+      // Set response headers
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+
+      // Write to response
+      await workbook.xlsx.write(res);
+      res.end();
+
+      console.log(`📊 Successfully exported ${result.rows.length} records to ${filename}`);
+
+    } catch (error) {
+      console.error('Error in export query:', error);
+      throw error;
+    }
+  } catch (error) {
+    console.error('Error exporting historical Water Consumption data:', error);
+    res.status(500).json({ error: 'Failed to export historical Water Consumption data' });
   }
 });
 

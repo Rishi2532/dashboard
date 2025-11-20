@@ -878,6 +878,64 @@ export type InsertWaterConsumption = z.infer<typeof insertWaterConsumptionSchema
 export type UpdateWaterConsumption = z.infer<typeof updateWaterConsumptionSchema>;
 export type WaterConsumption = typeof waterConsumption.$inferSelect;
 
+// Water Consumption History table for permanent historical storage
+export const waterConsumptionHistory = pgTable(
+  "water_consumption_history",
+  {
+    id: serial("id").primaryKey(),
+
+    // Location information
+    region: varchar("region", { length: 100 }),
+    circle: varchar("circle", { length: 100 }),
+    division: varchar("division", { length: 100 }),
+    sub_division: varchar("sub_division", { length: 100 }),
+    block: varchar("block", { length: 100 }),
+
+    // Identification
+    scheme_id: varchar("scheme_id", { length: 100 }),
+    scheme_name: varchar("scheme_name", { length: 255 }),
+    village_name: varchar("village_name", { length: 255 }),
+    esr_name: varchar("esr_name", { length: 255 }),
+
+    // Single day data
+    data_date: varchar("data_date", { length: 15 }).notNull(),
+    water_value: decimal("water_value"), // No precision constraints to handle overflow
+    flow_rate_m3: decimal("flow_rate_m3"), // Flow rate in cubic meters
+    esr_capacity: decimal("esr_capacity"), // ESR capacity
+
+    // Upload tracking
+    uploaded_at: timestamp("uploaded_at").defaultNow().notNull(),
+    upload_batch_id: varchar("upload_batch_id", { length: 50 }), // To group records from same CSV upload
+
+    // Dashboard URL
+    dashboard_url: text("dashboard_url"),
+  },
+  (table) => {
+    return {
+      // Unique constraint to prevent duplicate entries for same ESR + date
+      unique_esr_date: unique().on(
+        table.scheme_id,
+        table.village_name,
+        table.esr_name,
+        table.data_date,
+        table.uploaded_at,
+      ),
+    };
+  },
+);
+
+export const insertWaterConsumptionHistorySchema = createInsertSchema(
+  waterConsumptionHistory,
+).omit({
+  id: true,
+  uploaded_at: true,
+});
+
+export type InsertWaterConsumptionHistory = z.infer<
+  typeof insertWaterConsumptionHistorySchema
+>;
+export type WaterConsumptionHistory = typeof waterConsumptionHistory.$inferSelect;
+
 // Report Files table for managing uploaded Excel reports
 export const reportFiles = pgTable("report_files", {
   id: serial("id").primaryKey(),

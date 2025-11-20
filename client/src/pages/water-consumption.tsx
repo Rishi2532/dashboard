@@ -148,6 +148,19 @@ const WaterConsumptionPage: React.FC = () => {
   const [currentFilter, setCurrentFilter] =
     useState<WaterConsumptionFilterType>("all");
   const [searchTerm, setSearchTerm] = useState<string>("");
+  
+  // Historical data state
+  const [showHistoricalData, setShowHistoricalData] = useState(false);
+  const [historicalStartDate, setHistoricalStartDate] = useState("");
+  const [historicalEndDate, setHistoricalEndDate] = useState("");
+  const [historicalRecordCount, setHistoricalRecordCount] = useState(0);
+  const [isCountingRecords, setIsCountingRecords] = useState(false);
+  const [isExportingHistorical, setIsExportingHistorical] = useState(false);
+  const [lastQueriedDates, setLastQueriedDates] = useState<{
+    start: string;
+    end: string;
+    region: string;
+  } | null>(null);
   const [commissionedFilter, setCommissionedFilter] = useState<string>("all");
   const [fullyCompletedFilter, setFullyCompletedFilter] =
     useState<string>("all");
@@ -882,6 +895,176 @@ const WaterConsumptionPage: React.FC = () => {
     }
   };
 
+  // Export historical water consumption data to Excel from water_consumption_history table
+  const exportHistoricalData = async () => {
+    if (isExportingHistorical) return; // Prevent double-click
+
+    // Validate date range first
+    if (!historicalStartDate || !historicalEndDate) {
+      toast({
+        title: "Invalid Date Range",
+        description: "Please select both start and end dates.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const start = new Date(historicalStartDate);
+    const end = new Date(historicalEndDate);
+    const daysDifference = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+    
+    if (daysDifference < 0) {
+      toast({
+        title: "Invalid Date Range",
+        description: "End date must be after start date.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      // If we haven't counted yet OR dates changed, count first
+      const datesChanged = !lastQueriedDates || 
+                          lastQueriedDates.start !== historicalStartDate || 
+                          lastQueriedDates.end !== historicalEndDate ||
+                          lastQueriedDates.region !== selectedRegion;
+
+      if (datesChanged) {
+        // Count records first
+        setIsCountingRecords(true);
+        
+        try {
+          const params = new URLSearchParams();
+          params.append("startDate", historicalStartDate);
+          params.append("endDate", historicalEndDate);
+          params.append("countOnly", "true");
+
+          if (selectedRegion && selectedRegion !== "all") {
+            params.append("region", selectedRegion);
+          }
+
+          const url = `/api/water-consumption/historical?${params.toString()}`;
+          console.log("🔢 Counting historical Water Consumption records before export:", url);
+
+          const response = await fetch(url);
+          if (!response.ok) {
+            throw new Error("Failed to count historical Water Consumption data");
+          }
+
+          const data = await response.json();
+          const count = data.count || 0;
+          
+          console.log(`✅ Found ${count} historical Water Consumption records`);
+          setHistoricalRecordCount(count);
+          
+          setLastQueriedDates({
+            start: historicalStartDate,
+            end: historicalEndDate,
+            region: selectedRegion
+          });
+
+          if (count === 0) {
+            toast({
+              title: "No Records Found",
+              description: "No historical records found for the selected date range.",
+              variant: "destructive",
+            });
+            setIsCountingRecords(false);
+            return;
+          }
+
+          toast({
+            title: "Records Found",
+            description: `Found ${count.toLocaleString()} historical records. Starting export...`,
+            duration: 2000,
+          });
+        } catch (error) {
+          console.error("Error counting historical records:", error);
+          toast({
+            title: "Count Failed",
+            description: "Failed to count historical records. Please try again.",
+            variant: "destructive",
+          });
+          setIsCountingRecords(false);
+          return;
+        } finally {
+          setIsCountingRecords(false);
+        }
+      }
+
+      // Now proceed with export
+      if (historicalRecordCount === 0 || !lastQueriedDates) {
+        toast({
+          title: "No Records to Export",
+          description: "No historical records found for the selected date range.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      setIsExportingHistorical(true);
+
+      // Build query parameters for the backend API
+      const params = new URLSearchParams();
+      params.append("startDate", lastQueriedDates.start);
+      params.append("endDate", lastQueriedDates.end);
+      params.append("format", "xlsx");
+
+      if (lastQueriedDates.region && lastQueriedDates.region !== "all") {
+        params.append("region", lastQueriedDates.region);
+      }
+
+      const queryString = params.toString();
+      const url = `/api/water-consumption/download/water-consumption-history?${queryString}`;
+
+      console.log("📥 Downloading historical Water Consumption data:", url);
+
+      // Download the Excel file
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        throw new Error("Failed to download historical data");
+      }
+
+      // Get filename from Content-Disposition header
+      const contentDisposition = response.headers.get("Content-Disposition");
+      let filename = "water_consumption_history.xlsx";
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename="?(.+)"?/);
+        if (filenameMatch) {
+          filename = filenameMatch[1];
+        }
+      }
+
+      // Convert response to blob and download
+      const blob = await response.blob();
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(downloadUrl);
+
+      console.log(`✅ Successfully downloaded ${filename}`);
+
+      toast({
+        title: "Export Successful",
+        description: `Downloaded ${historicalRecordCount.toLocaleString()} historical records`,
+      });
+    } catch (error) {
+      console.error("Error exporting historical data:", error);
+      toast({
+        title: "Export Failed",
+        description: "Failed to export historical data. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsExportingHistorical(false);
+    }
+  };
+
   // Calculate regional summary based on current filter
   const regionalSummary = useMemo(() => {
     const summary: Record<string, number> = {};
@@ -1574,8 +1757,122 @@ const WaterConsumptionPage: React.FC = () => {
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
+                
+                {/* Historical Data Button */}
+                <Button
+                  onClick={() => setShowHistoricalData(!showHistoricalData)}
+                  variant="outline"
+                  className="bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200"
+                  data-testid="button-toggle-historical"
+                >
+                  <Calendar className="mr-2 h-4 w-4" />
+                  Historical Data
+                </Button>
               </div>
             </div>
+
+            {/* Historical Data Date Selection */}
+            {showHistoricalData && (
+              <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center gap-2">
+                    <Calendar className="h-4 w-4 text-blue-600" />
+                    <span className="text-sm font-medium text-blue-700">
+                      Select Date Range for Historical Water Consumption Data
+                    </span>
+                  </div>
+                  
+                  <div className="text-sm text-blue-600 bg-blue-100 px-3 py-2 rounded border border-blue-300">
+                    💡 <span className="font-medium">Quick Tip:</span> Select your date range and click "Export to Excel" to download any range of historical data - the system will automatically query and download the data for you!
+                  </div>
+                </div>
+
+                <div className="flex flex-col md:flex-row gap-4 items-center mt-3">
+                  <div className="hidden md:block w-full md:w-auto"></div>
+
+                  <div className="flex flex-col md:flex-row gap-4 items-center">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs text-gray-600">Start Date</label>
+                      <Input
+                        type="date"
+                        value={historicalStartDate}
+                        onChange={(e) => setHistoricalStartDate(e.target.value)}
+                        className="w-[160px]"
+                        data-testid="input-historical-start-date"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs text-gray-600">End Date</label>
+                      <Input
+                        type="date"
+                        value={historicalEndDate}
+                        onChange={(e) => setHistoricalEndDate(e.target.value)}
+                        className="w-[160px]"
+                        data-testid="input-historical-end-date"
+                      />
+                    </div>
+
+                    <Button
+                      onClick={exportHistoricalData}
+                      variant="default"
+                      size="sm"
+                      className={`flex items-center gap-2 mt-4 md:mt-0 transition-all ${
+                        historicalRecordCount > 0
+                          ? "bg-green-600 hover:bg-green-700 shadow-lg scale-105"
+                          : "bg-blue-600 hover:bg-blue-700"
+                      }`}
+                      disabled={
+                        isCountingRecords || isExportingHistorical || !historicalStartDate || !historicalEndDate
+                      }
+                      data-testid="button-export-historical"
+                    >
+                      {isExportingHistorical || isCountingRecords ? (
+                        <Download className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Download className="h-4 w-4" />
+                      )}
+                      {isCountingRecords ? "Counting..." : isExportingHistorical ? "Exporting..." : "Export to Excel"}
+                      {!isCountingRecords && !isExportingHistorical && historicalRecordCount > 0 && (
+                        <span className="ml-1 font-bold text-white">
+                          ({historicalRecordCount.toLocaleString()})
+                        </span>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+
+                {isCountingRecords && (
+                  <div className="mt-3 text-sm text-blue-700 flex items-center gap-2">
+                    <Download className="h-4 w-4 animate-spin" />
+                    Counting historical records...
+                  </div>
+                )}
+
+                {!isCountingRecords && historicalRecordCount > 0 && lastQueriedDates && (
+                  <div className="mt-3 text-sm bg-green-50 p-3 rounded-lg border border-green-300">
+                    <span className="text-green-700 font-semibold">
+                      ✅ Ready to export {historicalRecordCount.toLocaleString()} historical records
+                    </span>
+                    <span className="text-green-600 ml-2">
+                      ({lastQueriedDates.start} to {lastQueriedDates.end})
+                    </span>
+                    <span className="text-green-600 ml-2 block mt-1">
+                      Click the highlighted "Export to Excel" button to download
+                    </span>
+                  </div>
+                )}
+
+                {isExportingHistorical && (
+                  <div className="mt-3 flex items-center gap-2 text-sm text-orange-700 bg-orange-100 p-3 rounded-lg border border-orange-300">
+                    <Download className="h-4 w-4 animate-spin" />
+                    <span className="font-semibold">
+                      Preparing download for {historicalRecordCount.toLocaleString()} records...
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Regional Summary Mini-Table - Always Visible */}
             {regionalSummary.length > 0 && (
