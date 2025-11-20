@@ -358,75 +358,132 @@ router.get('/download/water-consumption-history', async (req, res) => {
       const result = await db.execute(query);
 
       console.log(`✅ Found ${result.rows.length} records for export`);
-      
-      // Debug: Log first 5 rows to see the data_date values
-      console.log('🔍 Sample data_date values from query result:');
-      result.rows.slice(0, Math.min(5, result.rows.length)).forEach((row: any, i: number) => {
-        console.log(`  Row ${i + 1}: scheme_id=${row.scheme_id}, esr_name=${row.esr_name}, data_date="${row.data_date}"`);
+
+      // Transform data: Group by ESR and pivot dates into columns
+      interface ESRData {
+        region: string;
+        circle: string;
+        division: string;
+        sub_division: string;
+        block: string;
+        scheme_id: string;
+        scheme_name: string;
+        village_name: string;
+        esr_name: string;
+        esr_capacity: string;
+        flow_rate_m3: string;
+        dates: { [date: string]: number };
+      }
+
+      const esrMap = new Map<string, ESRData>();
+      const allDates = new Set<string>();
+
+      // Group data by ESR and collect all unique dates
+      result.rows.forEach((row: any) => {
+        const esrKey = `${row.scheme_id}|${row.village_name}|${row.esr_name}`;
+        
+        if (!esrMap.has(esrKey)) {
+          esrMap.set(esrKey, {
+            region: row.region || '',
+            circle: row.circle || '',
+            division: row.division || '',
+            sub_division: row.sub_division || '',
+            block: row.block || '',
+            scheme_id: row.scheme_id || '',
+            scheme_name: row.scheme_name || '',
+            village_name: row.village_name || '',
+            esr_name: row.esr_name || '',
+            esr_capacity: row.esr_capacity ? parseFloat(row.esr_capacity).toFixed(2) : '',
+            flow_rate_m3: row.flow_rate_m3 ? parseFloat(row.flow_rate_m3).toFixed(2) : '',
+            dates: {}
+          });
+        }
+
+        const esrData = esrMap.get(esrKey)!;
+        const dateStr = row.data_date || '';
+        if (dateStr) {
+          allDates.add(dateStr);
+          esrData.dates[dateStr] = row.water_value ? parseFloat(row.water_value) : 0;
+        }
       });
+
+      // Sort dates chronologically
+      const sortedDates = Array.from(allDates).sort((a, b) => {
+        // Parse dates in format DD-MMM (e.g., "01-Jan", "15-Feb")
+        const parseDate = (dateStr: string) => {
+          const [day, month] = dateStr.split('-');
+          const monthMap: { [key: string]: number } = {
+            'Jan': 0, 'Feb': 1, 'Mar': 2, 'Apr': 3, 'May': 4, 'Jun': 5,
+            'Jul': 6, 'Aug': 7, 'Sep': 8, 'Oct': 9, 'Nov': 10, 'Dec': 11
+          };
+          return new Date(2024, monthMap[month] || 0, parseInt(day) || 1);
+        };
+        return parseDate(a).getTime() - parseDate(b).getTime();
+      });
+
+      console.log(`📅 Found ${sortedDates.length} unique dates: ${sortedDates.join(', ')}`);
+      console.log(`🏢 Found ${esrMap.size} unique ESRs`);
 
       // Create Excel workbook
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet('Water Consumption History');
 
-      // Define columns
-      worksheet.columns = [
-        { header: 'Region', key: 'region', width: 15 },
-        { header: 'Circle', key: 'circle', width: 15 },
-        { header: 'Division', key: 'division', width: 15 },
-        { header: 'Sub Division', key: 'sub_division', width: 15 },
-        { header: 'Block', key: 'block', width: 15 },
-        { header: 'Scheme ID', key: 'scheme_id', width: 20 },
-        { header: 'Scheme Name', key: 'scheme_name', width: 30 },
-        { header: 'Village Name', key: 'village_name', width: 25 },
-        { header: 'ESR Name', key: 'esr_name', width: 25 },
-        { header: 'Date', key: 'data_date', width: 12 },
-        { header: 'Water Consumption (m³)', key: 'water_value', width: 20 },
-        { header: 'Flow Rate (m³)', key: 'flow_rate_m3', width: 18 },
-        { header: 'ESR Capacity (m³)', key: 'esr_capacity', width: 18 },
-        { header: 'Upload Batch ID', key: 'upload_batch_id', width: 20 },
-        { header: 'Uploaded At', key: 'uploaded_at', width: 20 },
+      // Build header row
+      const headers = [
+        'Region', 'Circle', 'Division', 'Sub Division', 'Block',
+        'Scheme ID', 'Scheme Name', 'Village Name', 'ESR Name',
+        'ESR Capacity (m³)', 'Flow Rate (m³)'
       ];
+      
+      // Add date columns to headers
+      sortedDates.forEach(date => {
+        headers.push(date);
+      });
+
+      // Set headers
+      worksheet.addRow(headers);
 
       // Style header row
-      worksheet.getRow(1).font = { bold: true, size: 12 };
-      worksheet.getRow(1).fill = {
+      const headerRow = worksheet.getRow(1);
+      headerRow.font = { bold: true, size: 12 };
+      headerRow.fill = {
         type: 'pattern',
         pattern: 'solid',
         fgColor: { argb: 'FF4472C4' },
       };
-      worksheet.getRow(1).alignment = { vertical: 'middle', horizontal: 'center' };
+      headerRow.alignment = { vertical: 'middle', horizontal: 'center' };
 
-      // Add data rows - explicitly add each row to ensure dates are properly mapped
-      result.rows.forEach((row: any, index: number) => {
-        const newRow = worksheet.addRow({
-          region: row.region || '',
-          circle: row.circle || '',
-          division: row.division || '',
-          sub_division: row.sub_division || '',
-          block: row.block || '',
-          scheme_id: row.scheme_id || '',
-          scheme_name: row.scheme_name || '',
-          village_name: row.village_name || '',
-          esr_name: row.esr_name || '',
-          data_date: row.data_date || '',
-          water_value: row.water_value ? parseFloat(row.water_value).toFixed(2) : '0.00',
-          flow_rate_m3: row.flow_rate_m3 ? parseFloat(row.flow_rate_m3).toFixed(2) : '',
-          esr_capacity: row.esr_capacity ? parseFloat(row.esr_capacity).toFixed(2) : '',
-          upload_batch_id: row.upload_batch_id || '',
-          uploaded_at: row.uploaded_at ? new Date(row.uploaded_at).toLocaleString() : '',
+      // Set column widths
+      worksheet.columns = headers.map((header, index) => ({
+        width: index < 11 ? (index === 6 ? 30 : index === 7 || index === 8 ? 25 : 15) : 12
+      }));
+
+      // Add data rows
+      esrMap.forEach((esrData) => {
+        const rowData = [
+          esrData.region,
+          esrData.circle,
+          esrData.division,
+          esrData.sub_division,
+          esrData.block,
+          esrData.scheme_id,
+          esrData.scheme_name,
+          esrData.village_name,
+          esrData.esr_name,
+          esrData.esr_capacity,
+          esrData.flow_rate_m3
+        ];
+
+        // Add water consumption values for each date
+        sortedDates.forEach(date => {
+          const value = esrData.dates[date];
+          rowData.push(value !== undefined ? value.toFixed(2) : '');
         });
-        
-        // Explicitly set the date cell value to ensure it's not being overwritten
-        newRow.getCell(10).value = row.data_date || '';
-        
-        // Debug: Log first 5 rows being added to Excel
-        if (index < 5) {
-          console.log(`  Excel Row ${index + 2}: data_date="${row.data_date}", cell value="${newRow.getCell(10).value}"`);
-        }
+
+        worksheet.addRow(rowData);
       });
-      
-      console.log('✅ Finished adding all rows to Excel worksheet');
+
+      console.log('✅ Finished creating pivoted Excel worksheet');
 
       // Generate filename
       const regionText = region && region !== 'all' ? String(region).replace(/ /g, '_') : 'all_regions';
