@@ -358,6 +358,12 @@ router.get('/download/water-consumption-history', async (req, res) => {
       const result = await db.execute(query);
 
       console.log(`✅ Found ${result.rows.length} records for export`);
+      
+      // Debug: Log first 5 rows to see the data_date values
+      console.log('🔍 Sample data_date values from query result:');
+      result.rows.slice(0, Math.min(5, result.rows.length)).forEach((row: any, i: number) => {
+        console.log(`  Row ${i + 1}: scheme_id=${row.scheme_id}, esr_name=${row.esr_name}, data_date="${row.data_date}"`);
+      });
 
       // Create Excel workbook
       const workbook = new ExcelJS.Workbook();
@@ -391,9 +397,9 @@ router.get('/download/water-consumption-history', async (req, res) => {
       };
       worksheet.getRow(1).alignment = { vertical: 'middle', horizontal: 'center' };
 
-      // Add data rows
-      result.rows.forEach((row: any) => {
-        worksheet.addRow({
+      // Add data rows - explicitly add each row to ensure dates are properly mapped
+      result.rows.forEach((row: any, index: number) => {
+        const newRow = worksheet.addRow({
           region: row.region || '',
           circle: row.circle || '',
           division: row.division || '',
@@ -410,7 +416,17 @@ router.get('/download/water-consumption-history', async (req, res) => {
           upload_batch_id: row.upload_batch_id || '',
           uploaded_at: row.uploaded_at ? new Date(row.uploaded_at).toLocaleString() : '',
         });
+        
+        // Explicitly set the date cell value to ensure it's not being overwritten
+        newRow.getCell(10).value = row.data_date || '';
+        
+        // Debug: Log first 5 rows being added to Excel
+        if (index < 5) {
+          console.log(`  Excel Row ${index + 2}: data_date="${row.data_date}", cell value="${newRow.getCell(10).value}"`);
+        }
       });
+      
+      console.log('✅ Finished adding all rows to Excel worksheet');
 
       // Generate filename
       const regionText = region && region !== 'all' ? String(region).replace(/ /g, '_') : 'all_regions';
