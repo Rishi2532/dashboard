@@ -122,6 +122,69 @@ export async function getChatCompletion(
 }
 
 /**
+ * Send a request to OpenAI for chat completion with streaming
+ * @param params - Parameters for the completion request
+ * @returns Stream from OpenAI API
+ */
+export async function getChatCompletionStream(
+  params: ChatCompletionParams,
+): Promise<Response> {
+  const {
+    prompt,
+    systemMessage = "You are a helpful assistant for the Maharashtra Water Dashboard.",
+    model = "gpt-4o-mini",
+    maxTokens = 150,
+    temperature = 0.7,
+    language = "en",
+  } = params;
+
+  // Check if API key is configured
+  if (!hasApiKey("OPENAI_API_KEY")) {
+    throw new Error("OpenAI API key is not configured on the server");
+  }
+
+  // Get the correct language for the system message
+  const languageLabel =
+    language === "hi" ? "Hindi" : language === "mr" ? "Marathi" : "English";
+  const languageSystemMessage = `${systemMessage} Respond in ${languageLabel}.`;
+
+  // Prepare request to OpenAI API with streaming enabled
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${config.apiKeys.openai}`,
+    },
+    body: JSON.stringify({
+      model: model,
+      messages: [
+        {
+          role: "system",
+          content: languageSystemMessage,
+        },
+        {
+          role: "user",
+          content: prompt,
+        },
+      ],
+      max_tokens: maxTokens,
+      temperature: temperature,
+      stream: true, // Enable streaming
+    }),
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    console.error("OpenAI API error:", errorData);
+    throw new Error(
+      errorData.error?.message || `HTTP error ${response.status}`,
+    );
+  }
+
+  return response;
+}
+
+/**
  * Generate SQL query from natural language using OpenAI
  * @param params - Parameters for text-to-SQL conversion
  * @returns Generated SQL query and explanation

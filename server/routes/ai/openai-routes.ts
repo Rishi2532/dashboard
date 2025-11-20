@@ -7,6 +7,7 @@ import { Router, Request, Response } from "express";
 import { config, hasApiKey } from "../../config";
 import { z } from "zod";
 import { getDB } from "../../db";
+import { getChatCompletionStream } from "../../services/openai-service";
 
 const router = Router();
 
@@ -14,6 +15,14 @@ const router = Router();
 const chatCompletionSchema = z.object({
   prompt: z.string().min(1, "Prompt is required"),
   maxTokens: z.number().optional().default(150),
+  temperature: z.number().optional().default(0.7),
+  language: z.enum(["en", "hi", "mr"]).optional().default("en"),
+});
+
+// Schema for streaming chat completion request
+const chatCompletionStreamSchema = z.object({
+  prompt: z.string().min(1, "Prompt is required"),
+  maxTokens: z.number().optional().default(500),
   temperature: z.number().optional().default(0.7),
   language: z.enum(["en", "hi", "mr"]).optional().default("en"),
 });
@@ -662,6 +671,107 @@ Respond ONLY with valid JSON in this exact format:
       message: "Server error processing the enhanced interpretation",
       error: error instanceof Error ? error.message : String(error),
     });
+  }
+});
+
+// POST /api/ai/chat-stream - Streaming chat completion endpoint
+router.post("/chat-stream", async (req: Request, res: Response) => {
+  try {
+    // Validate request body
+    const validatedData = chatCompletionStreamSchema.parse(req.body);
+    
+    // Check if OpenAI API key is configured
+    if (!hasApiKey("OPENAI_API_KEY")) {
+      return res.status(500).json({
+        success: false,
+        message: "OpenAI API key is not configured on the server",
+      });
+    }
+
+    // Set headers for Server-Sent Events (SSE)
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no"); // Disable nginx buffering
+
+    try {
+      // Get the streaming response from OpenAI
+      const stream = await getChatCompletionStream(validatedData);
+
+      if (!stream.body) {
+        throw new Error("No response body from OpenAI");
+      }
+
+      const reader = stream.body.getReader();
+      const decoder = new TextDecoder();
+
+      // Read the stream and forward chunks to the client
+      while (true) {
+        const { done, value } = await reader.read();
+        
+        if (done) {
+          // Send [DONE] marker to signal completion
+          res.write("data: [DONE]\n\n");
+          res.end();
+          break;
+        }
+
+        // Decode the chunk
+        const chunk = decoder.decode(value, { stream: true });
+        
+        // OpenAI sends data in SSE format already
+        // Each chunk looks like: "data: {...}\n\n"
+        // We need to parse it and extract the actual content
+        const lines = chunk.split("\n");
+        
+        for (const line of lines) {
+          if (line.startsWith("data: ")) {
+            const dataStr = line.slice(6); // Remove "data: " prefix
+            
+            if (dataStr === "[DONE]") {
+              res.write("data: [DONE]\n\n");
+              continue;
+            }
+            
+            try {
+              const data = JSON.parse(dataStr);
+              const content = data.choices[0]?.delta?.content;
+              
+              if (content) {
+                // Send the content token to the client
+                res.write(`data: ${JSON.stringify({ content })}\n\n`);
+              }
+            } catch (parseError) {
+              // Skip unparseable lines
+              continue;
+            }
+          }
+        }
+      }
+    } catch (streamError) {
+      console.error("Streaming error:", streamError);
+      res.write(`data: ${JSON.stringify({ error: "Streaming error occurred" })}\n\n`);
+      res.end();
+    }
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid request data",
+        errors: error.errors,
+      });
+    }
+
+    console.error("Error in chat-stream endpoint:", error);
+    
+    // If headers haven't been sent yet, send JSON error
+    if (!res.headersSent) {
+      return res.status(500).json({
+        success: false,
+        message: "Server error processing the streaming request",
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 });
 
