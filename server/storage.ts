@@ -334,15 +334,18 @@ export interface IStorage {
       totalConnected: number;
       totalOnline: number;
       onlineWithWater: number;
+      onlineWithWaterChlorineOptimal: number;
+      onlineWithWaterChlorineAbove: number;
+      onlineWithWaterChlorineBelow: number;
+      onlineWithWaterNoChlorineData: number;
       onlineWithoutWater: number;
+      onlineWithoutWaterChlorineOptimal: number;
+      onlineWithoutWaterChlorineAbove: number;
+      onlineWithoutWaterChlorineBelow: number;
       totalOffline: number;
-      offlineWithWater: number;
-      offlineWithoutWater: number;
       offlineSince7Days: number;
+      offlineSince30Days: number;
       offlineSince3Days: number;
-      chlorineOptimal: number;
-      chlorineAboveOptimal: number;
-      chlorineBelowOptimal: number;
     }>
   >;
   getChlorineDayWiseBreakdown(regionName?: string): Promise<
@@ -3082,12 +3085,12 @@ export class PostgresStorage implements IStorage {
       onlineWithWaterChlorineOptimal: number;
       onlineWithWaterChlorineAbove: number;
       onlineWithWaterChlorineBelow: number;
+      onlineWithWaterNoChlorineData: number;
       onlineWithoutWater: number;
       onlineWithoutWaterChlorineOptimal: number;
       onlineWithoutWaterChlorineAbove: number;
       onlineWithoutWaterChlorineBelow: number;
       totalOffline: number;
-      dataLoss: number;
       offlineSince7Days: number;
       offlineSince30Days: number;
       offlineSince3Days: number;
@@ -3213,15 +3216,7 @@ export class PostgresStorage implements IStorage {
                   AND cs.last_seen IS NOT NULL
                   AND CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '3 days'
                 THEN cs.id 
-              END) as offline_since_3days,
-              COUNT(DISTINCT CASE 
-                WHEN cs.chlorine_connected = 'Connected' 
-                  AND cs.chlorine_status = 'Offline' 
-                  AND wc.water_value_day7 IS NOT NULL
-                  AND CAST(wc.water_value_day7 AS text) NOT IN ('0','0.0','0.00')
-                  AND wc.water_value_day7 > 0
-                THEN cs.id 
-              END) as data_loss
+              END) as offline_since_3days
             FROM communication_status cs
             LEFT JOIN water_consumption wc ON (
               cs.region = wc.region AND
@@ -3251,17 +3246,24 @@ export class PostgresStorage implements IStorage {
           const result = await db.execute(statsQuery);
           const row = result.rows?.[0] || {};
 
+          const onlineWithWater = Number(row.online_with_water) || 0;
+          const onlineWithWaterChlorineOptimal = Number(row.online_with_water_chlorine_optimal) || 0;
+          const onlineWithWaterChlorineAbove = Number(row.online_with_water_chlorine_above) || 0;
+          const onlineWithWaterChlorineBelow = Number(row.online_with_water_chlorine_below) || 0;
+          
+          // Calculate no chlorine data: online with water sensors that have no chlorine reading
+          const sumRanges = onlineWithWaterChlorineOptimal + onlineWithWaterChlorineAbove + onlineWithWaterChlorineBelow;
+          const onlineWithWaterNoChlorineData = Math.max(onlineWithWater - sumRanges, 0);
+
           return {
             region,
             totalConnected: Number(row.total_connected) || 0,
             totalOnline: Number(row.total_online) || 0,
-            onlineWithWater: Number(row.online_with_water) || 0,
-            onlineWithWaterChlorineOptimal:
-              Number(row.online_with_water_chlorine_optimal) || 0,
-            onlineWithWaterChlorineAbove:
-              Number(row.online_with_water_chlorine_above) || 0,
-            onlineWithWaterChlorineBelow:
-              Number(row.online_with_water_chlorine_below) || 0,
+            onlineWithWater,
+            onlineWithWaterChlorineOptimal,
+            onlineWithWaterChlorineAbove,
+            onlineWithWaterChlorineBelow,
+            onlineWithWaterNoChlorineData,
             onlineWithoutWater: Number(row.online_without_water) || 0,
             onlineWithoutWaterChlorineOptimal:
               Number(row.online_without_water_chlorine_optimal) || 0,
@@ -3270,7 +3272,6 @@ export class PostgresStorage implements IStorage {
             onlineWithoutWaterChlorineBelow:
               Number(row.online_without_water_chlorine_below) || 0,
             totalOffline: Number(row.total_offline) || 0,
-            dataLoss: Number(row.data_loss) || 0,
             offlineSince7Days: Number(row.offline_since_7days) || 0,
             offlineSince30Days: Number(row.offline_since_30days) || 0,
             offlineSince3Days: Number(row.offline_since_3days) || 0,

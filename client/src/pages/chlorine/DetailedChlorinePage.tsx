@@ -44,12 +44,12 @@ interface RegionalChlorineStats {
   onlineWithWaterChlorineOptimal: number;
   onlineWithWaterChlorineAbove: number;
   onlineWithWaterChlorineBelow: number;
+  onlineWithWaterNoChlorineData: number;
   onlineWithoutWater: number;
   onlineWithoutWaterChlorineOptimal: number;
   onlineWithoutWaterChlorineAbove: number;
   onlineWithoutWaterChlorineBelow: number;
   totalOffline: number;
-  dataLoss: number;
   offlineSince7Days: number;
   offlineSince30Days: number;
   offlineSince3Days: number;
@@ -282,12 +282,12 @@ const DetailedChlorinePage = () => {
         onlineWithWaterChlorineOptimal: 0,
         onlineWithWaterChlorineAbove: 0,
         onlineWithWaterChlorineBelow: 0,
+        onlineWithWaterNoChlorineData: 0,
         onlineWithoutWater: 0,
         onlineWithoutWaterChlorineOptimal: 0,
         onlineWithoutWaterChlorineAbove: 0,
         onlineWithoutWaterChlorineBelow: 0,
         totalOffline: 0,
-        dataLoss: 0,
         offlineSince7Days: 0,
         offlineSince30Days: 0,
         offlineSince3Days: 0,
@@ -303,12 +303,12 @@ const DetailedChlorinePage = () => {
         onlineWithWaterChlorineOptimal: acc.onlineWithWaterChlorineOptimal + stat.onlineWithWaterChlorineOptimal,
         onlineWithWaterChlorineAbove: acc.onlineWithWaterChlorineAbove + stat.onlineWithWaterChlorineAbove,
         onlineWithWaterChlorineBelow: acc.onlineWithWaterChlorineBelow + stat.onlineWithWaterChlorineBelow,
+        onlineWithWaterNoChlorineData: acc.onlineWithWaterNoChlorineData + stat.onlineWithWaterNoChlorineData,
         onlineWithoutWater: acc.onlineWithoutWater + stat.onlineWithoutWater,
         onlineWithoutWaterChlorineOptimal: acc.onlineWithoutWaterChlorineOptimal + stat.onlineWithoutWaterChlorineOptimal,
         onlineWithoutWaterChlorineAbove: acc.onlineWithoutWaterChlorineAbove + stat.onlineWithoutWaterChlorineAbove,
         onlineWithoutWaterChlorineBelow: acc.onlineWithoutWaterChlorineBelow + stat.onlineWithoutWaterChlorineBelow,
         totalOffline: acc.totalOffline + stat.totalOffline,
-        dataLoss: acc.dataLoss + stat.dataLoss,
         offlineSince7Days: acc.offlineSince7Days + stat.offlineSince7Days,
         offlineSince30Days: acc.offlineSince30Days + stat.offlineSince30Days,
         offlineSince3Days: acc.offlineSince3Days + stat.offlineSince3Days,
@@ -321,12 +321,12 @@ const DetailedChlorinePage = () => {
         onlineWithWaterChlorineOptimal: 0,
         onlineWithWaterChlorineAbove: 0,
         onlineWithWaterChlorineBelow: 0,
+        onlineWithWaterNoChlorineData: 0,
         onlineWithoutWater: 0,
         onlineWithoutWaterChlorineOptimal: 0,
         onlineWithoutWaterChlorineAbove: 0,
         onlineWithoutWaterChlorineBelow: 0,
         totalOffline: 0,
-        dataLoss: 0,
         offlineSince7Days: 0,
         offlineSince30Days: 0,
         offlineSince3Days: 0,
@@ -380,8 +380,8 @@ const DetailedChlorinePage = () => {
       { label: "Chlorine (0.2-0.5)", statisticType: "online-with-water-chlorine-optimal", value: stat.onlineWithWaterChlorineOptimal, color: "#14b8a6" },
       { label: "Chlorine (>0.5)", statisticType: "online-with-water-chlorine-above", value: stat.onlineWithWaterChlorineAbove, color: "#ef4444" },
       { label: "Chlorine (<0.2)", statisticType: "online-with-water-chlorine-below", value: stat.onlineWithWaterChlorineBelow, color: "#ef4444" },
+      { label: "No Chlorine Data", statisticType: "online-with-water-no-chlorine-data", value: stat.onlineWithWaterNoChlorineData, color: "#9ca3af" },
       { label: "Offline", statisticType: "offline", value: stat.totalOffline, color: "#b91c1c" },
-      { label: "Data Loss", statisticType: "data-loss", value: stat.dataLoss, color: "#f97316" },
       { label: "Offline 3+ Days", statisticType: "offline-3days", value: stat.offlineSince3Days, color: "#f59e0b" },
       { label: "Offline 7+ Days", statisticType: "offline-7days", value: stat.offlineSince7Days, color: "#b91c1c" },
       { label: "Offline 30+ Days", statisticType: "offline-30days", value: stat.offlineSince30Days, color: "#7f1d1d" },
