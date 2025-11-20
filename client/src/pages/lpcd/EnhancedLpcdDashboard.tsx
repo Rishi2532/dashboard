@@ -1206,18 +1206,101 @@ const EnhancedLpcdDashboard = () => {
   const exportHistoricalData = async () => {
     if (isExportingHistorical) return; // Prevent double-click
 
+    // Validate date range first
+    if (!historicalStartDate || !historicalEndDate) {
+      toast({
+        title: "Invalid Date Range",
+        description: "Please select both start and end dates.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const start = new Date(historicalStartDate);
+    const end = new Date(historicalEndDate);
+    const daysDifference = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+    
+    if (daysDifference < 0) {
+      toast({
+        title: "Invalid Date Range",
+        description: "End date must be after start date.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
-      // Use the lastQueriedDates to ensure we export what was counted
-      if (!lastQueriedDates) {
-        toast({
-          title: "No Data Queried",
-          description: "Please count historical data first by clicking 'Count Records' button.",
-          variant: "destructive",
-        });
-        return;
+      // If we haven't counted yet OR dates changed, count first
+      const datesChanged = !lastQueriedDates || 
+                          lastQueriedDates.start !== historicalStartDate || 
+                          lastQueriedDates.end !== historicalEndDate ||
+                          lastQueriedDates.region !== selectedRegion;
+
+      if (datesChanged) {
+        // Count records first
+        setIsCountingRecords(true);
+        
+        try {
+          const params = new URLSearchParams();
+          params.append("startDate", historicalStartDate);
+          params.append("endDate", historicalEndDate);
+          params.append("countOnly", "true");
+
+          if (selectedRegion && selectedRegion !== "all") {
+            params.append("region", selectedRegion);
+          }
+
+          const url = `/api/water-scheme-data/historical?${params.toString()}`;
+          console.log("🔢 Counting historical LPCD records before export:", url);
+
+          const response = await fetch(url);
+          if (!response.ok) {
+            throw new Error("Failed to count historical LPCD data");
+          }
+
+          const data = await response.json();
+          const count = data.count || 0;
+          
+          console.log(`✅ Found ${count} historical LPCD records`);
+          setHistoricalRecordCount(count);
+          
+          setLastQueriedDates({
+            start: historicalStartDate,
+            end: historicalEndDate,
+            region: selectedRegion
+          });
+
+          if (count === 0) {
+            toast({
+              title: "No Records Found",
+              description: "No historical records found for the selected date range.",
+              variant: "destructive",
+            });
+            setIsCountingRecords(false);
+            return;
+          }
+
+          toast({
+            title: "Records Found",
+            description: `Found ${count.toLocaleString()} historical records. Starting export...`,
+            duration: 2000,
+          });
+        } catch (error) {
+          console.error("Error counting historical records:", error);
+          toast({
+            title: "Count Failed",
+            description: "Failed to count historical records. Please try again.",
+            variant: "destructive",
+          });
+          setIsCountingRecords(false);
+          return;
+        } finally {
+          setIsCountingRecords(false);
+        }
       }
 
-      if (historicalRecordCount === 0) {
+      // Now proceed with export
+      if (historicalRecordCount === 0 || !lastQueriedDates) {
         toast({
           title: "No Records to Export",
           description: "No historical records found for the selected date range.",
@@ -1859,13 +1942,21 @@ const EnhancedLpcdDashboard = () => {
         {/* Historical Data Date Selection */}
         {showHistoricalData && (
           <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
-            <div className="flex flex-col md:flex-row gap-4 items-center">
+            <div className="flex flex-col gap-3">
               <div className="flex items-center gap-2">
                 <Calendar className="h-4 w-4 text-blue-600" />
                 <span className="text-sm font-medium text-blue-700">
                   Select Date Range for Historical LPCD Data
                 </span>
               </div>
+              
+              <div className="text-sm text-blue-600 bg-blue-100 px-3 py-2 rounded border border-blue-300">
+                💡 <span className="font-medium">Quick Tip:</span> Select your date range and click "Export to Excel" to download any range of historical data - the system will automatically query and download the data for you!
+              </div>
+            </div>
+
+            <div className="flex flex-col md:flex-row gap-4 items-center mt-3">
+              <div className="hidden md:block w-full md:w-auto"></div>
 
               <div className="flex flex-col md:flex-row gap-4 items-center">
                 <div className="flex flex-col gap-1">
@@ -1931,20 +2022,18 @@ const EnhancedLpcdDashboard = () => {
                       : "bg-blue-600 hover:bg-blue-700"
                   }`}
                   disabled={
-                    isCountingRecords || isExportingHistorical || historicalRecordCount === 0
+                    isCountingRecords || isExportingHistorical || !historicalStartDate || !historicalEndDate
                   }
                   data-testid="button-export-historical"
                 >
-                  {isExportingHistorical ? (
+                  {isExportingHistorical || isCountingRecords ? (
                     <RefreshCw className="h-4 w-4 animate-spin" />
                   ) : (
                     <Download className="h-4 w-4" />
                   )}
-                  Export to Excel 
-                  {isExportingHistorical ? (
-                    <span className="ml-1 text-xs">(Exporting...)</span>
-                  ) : (
-                    <span className={`ml-1 font-bold ${historicalRecordCount > 0 ? "text-white" : ""}`}>
+                  {isCountingRecords ? "Counting..." : isExportingHistorical ? "Exporting..." : "Export to Excel"}
+                  {!isCountingRecords && !isExportingHistorical && historicalRecordCount > 0 && (
+                    <span className="ml-1 font-bold text-white">
                       ({historicalRecordCount.toLocaleString()})
                     </span>
                   )}
@@ -1964,13 +2053,13 @@ const EnhancedLpcdDashboard = () => {
             {!isCountingRecords && historicalRecordCount > 0 && lastQueriedDates && (
               <div className="mt-3 text-sm bg-green-50 p-3 rounded-lg border border-green-300">
                 <span className="text-green-700 font-semibold">
-                  ✅ Found {historicalRecordCount.toLocaleString()} historical records
+                  ✅ Ready to export {historicalRecordCount.toLocaleString()} historical records
                 </span>
                 <span className="text-green-600 ml-2">
                   ({lastQueriedDates.start} to {lastQueriedDates.end})
                 </span>
                 <span className="text-green-600 ml-2 block mt-1">
-                  Click "Export to Excel" button above to download the data
+                  Click the highlighted "Export to Excel" button to download
                 </span>
               </div>
             )}
