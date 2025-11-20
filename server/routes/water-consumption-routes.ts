@@ -210,7 +210,9 @@ router.get('/historical', async (req, res) => {
           SELECT COUNT(*) as total
           FROM water_consumption_history 
           WHERE water_value IS NOT NULL
-            AND data_date BETWEEN '${startDate}' AND '${endDate}'
+            AND TO_DATE(data_date || '-' || EXTRACT(YEAR FROM uploaded_at), 'DD-Mon-YYYY') 
+                BETWEEN TO_DATE('${startDate}', 'YYYY-MM-DD') 
+                AND TO_DATE('${endDate}', 'YYYY-MM-DD')
         `;
 
         if (region && region !== 'all') {
@@ -225,7 +227,7 @@ router.get('/historical', async (req, res) => {
         return res.json({ count });
       }
 
-      // Full data query with date filtering using ISO date range
+      // Full data query with date filtering - convert DD-MMM format to proper date for comparison
       let query = `
         SELECT 
           region,
@@ -246,7 +248,9 @@ router.get('/historical', async (req, res) => {
           dashboard_url
         FROM water_consumption_history 
         WHERE water_value IS NOT NULL
-          AND data_date BETWEEN '${startDate}' AND '${endDate}'
+          AND TO_DATE(data_date || '-' || EXTRACT(YEAR FROM uploaded_at), 'DD-Mon-YYYY') 
+              BETWEEN TO_DATE('${startDate}', 'YYYY-MM-DD') 
+              AND TO_DATE('${endDate}', 'YYYY-MM-DD')
       `;
 
       // Add region filter if specified
@@ -301,7 +305,7 @@ router.get('/download/water-consumption-history', async (req, res) => {
     try {
       console.log(`📅 Date range: ${startDate} to ${endDate}`);
 
-      // Build query with proper ISO date filtering
+      // Build query with proper date comparison - convert DD-MMM format to proper date
       let query = `
         SELECT 
           region,
@@ -322,7 +326,9 @@ router.get('/download/water-consumption-history', async (req, res) => {
           dashboard_url
         FROM water_consumption_history 
         WHERE water_value IS NOT NULL
-          AND data_date BETWEEN '${startDate}' AND '${endDate}'
+          AND TO_DATE(data_date || '-' || EXTRACT(YEAR FROM uploaded_at), 'DD-Mon-YYYY') 
+              BETWEEN TO_DATE('${startDate}', 'YYYY-MM-DD') 
+              AND TO_DATE('${endDate}', 'YYYY-MM-DD')
       `;
 
       // Add region filter
