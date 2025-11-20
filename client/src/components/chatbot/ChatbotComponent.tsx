@@ -486,6 +486,173 @@ const CustomChatbot = ({
     }
   }, [chatMessages]);
 
+  // Helper function for streaming OpenAI responses with proper SSE buffering
+  const getOpenAIStreamingResponse = async (
+    prompt: string,
+    language: string = "en",
+    maxTokens: number = 500,
+    temperature: number = 0.7
+  ): Promise<string> => {
+    let streamingMessageIndex = -1;
+    
+    try {
+      const response = await fetch("/api/ai/chat-stream", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          prompt,
+          language,
+          maxTokens,
+          temperature,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      if (!response.body) {
+        throw new Error("No response body");
+      }
+
+      // Create a reader for the response stream
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let fullText = "";
+      let buffer = ""; // Buffer for incomplete SSE events
+      
+      // Create a temporary bot message that will be updated as chunks arrive
+      streamingMessageIndex = latestMessagesRef.current.length;
+      setChatMessages([
+        ...latestMessagesRef.current,
+        {
+          type: "bot",
+          text: "",
+          autoSpeak: false,
+        },
+      ]);
+
+      // Read the stream with proper SSE event buffering
+      let streamDone = false;
+      
+      while (true) {
+        const { done, value } = await reader.read();
+        
+        if (done) {
+          // Flush decoder to capture trailing multi-byte characters
+          buffer += decoder.decode();
+          break;
+        }
+
+        // Decode the chunk and add to buffer
+        buffer += decoder.decode(value, { stream: true });
+        
+        // Process complete SSE events (separated by \n\n)
+        const events = buffer.split("\n\n");
+        
+        // Keep the last incomplete event in buffer
+        buffer = events.pop() || "";
+        
+        // Parse each complete event
+        for (const event of events) {
+          if (streamDone) break;
+          
+          const lines = event.split("\n");
+          
+          for (const line of lines) {
+            if (line.startsWith("data: ")) {
+              const dataStr = line.slice(6); // Remove "data: " prefix
+              
+              if (dataStr === "[DONE]") {
+                streamDone = true;
+                // Cancel the reader to stop fetching more data
+                reader.cancel();
+                break;
+              }
+              
+              try {
+                const data = JSON.parse(dataStr);
+                if (data.content) {
+                  fullText += data.content;
+                  
+                  // Update the message in real-time with proper type
+                  setChatMessages((prevMessages: ChatMessage[]) => {
+                    const newMessages = [...prevMessages];
+                    if (newMessages[streamingMessageIndex]) {
+                      newMessages[streamingMessageIndex] = {
+                        ...newMessages[streamingMessageIndex],
+                        text: fullText,
+                      };
+                    }
+                    return newMessages;
+                  });
+                }
+              } catch (parseError) {
+                // Skip unparseable JSON - likely incomplete
+                console.warn("Failed to parse SSE event:", dataStr);
+                continue;
+              }
+            }
+          }
+        }
+        
+        if (streamDone) break;
+      }
+
+      return fullText;
+    } catch (error) {
+      console.error("Streaming error:", error);
+      
+      // Try to fallback to non-streaming if streaming fails
+      try {
+        console.log("Attempting fallback to non-streaming completion...");
+        const fallbackResponse = await getOpenAICompletion({
+          prompt,
+          maxTokens,
+          temperature,
+          language,
+        });
+        
+        if (!fallbackResponse.isError && fallbackResponse.text) {
+          // Update the message with the non-streaming response
+          if (streamingMessageIndex >= 0) {
+            setChatMessages((prevMessages: ChatMessage[]) => {
+              const newMessages = [...prevMessages];
+              if (newMessages[streamingMessageIndex]) {
+                newMessages[streamingMessageIndex] = {
+                  ...newMessages[streamingMessageIndex],
+                  text: fallbackResponse.text,
+                };
+              }
+              return newMessages;
+            });
+          }
+          return fallbackResponse.text;
+        }
+      } catch (fallbackError) {
+        console.error("Fallback to non-streaming also failed:", fallbackError);
+      }
+      
+      // If both streaming and fallback failed, show error message
+      if (streamingMessageIndex >= 0) {
+        setChatMessages((prevMessages: ChatMessage[]) => {
+          const newMessages = [...prevMessages];
+          if (newMessages[streamingMessageIndex]) {
+            newMessages[streamingMessageIndex] = {
+              ...newMessages[streamingMessageIndex],
+              text: "Sorry, I encountered an error while processing your request. Please try again.",
+            };
+          }
+          return newMessages;
+        });
+      }
+      
+      throw error;
+    }
+  };
+
   // Excel export helper function
   const triggerExcelExport = () => {
     try {
@@ -14089,22 +14256,27 @@ const CustomChatbot = ({
               `Responding in ${languageName} (code: ${detectedLanguage})`,
             );
 
-            // Get response from OpenAI with enhanced language settings
+            // Get response from OpenAI with streaming (token-by-token like ChatGPT)
             console.log(
-              "Calling OpenAI for assistance with unrecognized query",
+              "Calling OpenAI streaming for assistance with unrecognized query",
             );
-            const openAIResponse = await getOpenAICompletion({
-              prompt: contextPrompt,
-              maxTokens: 200, // Increased for non-English responses
-              temperature: 0.5, // Lower temperature for more consistent responses
-              language: detectedLanguage,
-            });
-
-            if (!openAIResponse.isError) {
-              response = openAIResponse.text;
-              console.log("Received OpenAI response:", response);
-            } else {
-              // Fallback if OpenAI fails
+            try {
+              // Use streaming to get token-by-token response
+              response = await getOpenAIStreamingResponse(
+                contextPrompt,
+                detectedLanguage,
+                500, // Increased for non-English responses
+                0.5  // Lower temperature for more consistent responses
+              );
+              console.log("Received streaming OpenAI response (complete)");
+              
+              // Don't add the message here - it's already been added by the streaming function
+              // Just return early to skip the normal message adding below
+              setLoading(false);
+              return;
+            } catch (streamError) {
+              // Fallback if OpenAI streaming fails
+              console.error("OpenAI streaming error:", streamError);
               response =
                 "I'm not sure I understand that query. You can ask me about:\n• Flow meters, chlorine analyzers, pressure transmitters\n• ESRs (reservoirs) and villages\n• Filter by region (e.g., 'Schemes in Nagpur')\n• Filter by status (e.g., 'Show fully completed schemes')";
               console.log("Using fallback response due to OpenAI error");
