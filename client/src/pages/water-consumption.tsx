@@ -993,10 +993,10 @@ const WaterConsumptionPage: React.FC = () => {
       }
 
       // Now proceed with export
-      if (historicalRecordCount === 0 || !lastQueriedDates) {
+      if (!lastQueriedDates) {
         toast({
-          title: "No Records to Export",
-          description: "No historical records found for the selected date range.",
+          title: "Error",
+          description: "Please select date range and try again.",
           variant: "destructive",
         });
         return;
@@ -1030,9 +1030,15 @@ const WaterConsumptionPage: React.FC = () => {
       const contentDisposition = response.headers.get("Content-Disposition");
       let filename = "water_consumption_history.xlsx";
       if (contentDisposition) {
-        const filenameMatch = contentDisposition.match(/filename="?(.+)"?/);
+        const filenameMatch = contentDisposition.match(/filename="([^"]+)"/);
         if (filenameMatch) {
           filename = filenameMatch[1];
+        } else {
+          // Fallback for unquoted filenames
+          const fallbackMatch = contentDisposition.match(/filename=([^\s;]+)/);
+          if (fallbackMatch) {
+            filename = fallbackMatch[1].replace(/["'_]+$/g, ''); // Remove trailing quotes/underscores
+          }
         }
       }
 
