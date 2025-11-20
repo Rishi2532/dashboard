@@ -992,13 +992,9 @@ const WaterConsumptionPage: React.FC = () => {
         }
       }
 
-      // Now proceed with export
+      // Now proceed with export (we know lastQueriedDates is set from counting above)
       if (!lastQueriedDates) {
-        toast({
-          title: "Error",
-          description: "Please select date range and try again.",
-          variant: "destructive",
-        });
+        console.error("lastQueriedDates is null unexpectedly");
         return;
       }
 

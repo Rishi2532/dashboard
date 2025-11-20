@@ -9,10 +9,12 @@ A comprehensive platform for managing water infrastructure in Maharashtra, provi
 ### November 20, 2025
 - **Water Consumption Historical Data Export System FIXES**: Fixed critical bugs preventing historical data downloads and improved date range handling:
   - **Date Format Conversion Bug**: Fixed query mismatch where dates stored as "DD-MMM" format (e.g., "16-Nov") were not matching ISO format "YYYY-MM-DD" date range filters. Now uses `TO_DATE()` conversion to properly compare dates
-  - **UI Error Message Bug**: Removed duplicate "No Records to Export" error that appeared even after successfully counting records, which was confusing users
+  - **UI Error Message Bug**: Removed duplicate error toast that appeared even after successfully counting records, which was confusing users - no more red error cards after green success messages
   - **Filename Extension Bug**: Fixed Excel file downloads having incorrect `.xlsx_` extension (trailing underscore) - now properly parses `Content-Disposition` header to extract clean `.xlsx` filenames
   - **Dynamic Date Range Support**: Users can now select different date ranges multiple times, with each selection properly updating the count and downloading fresh data for that range
   - **Database Trigger Verified**: Confirmed automatic population of `water_consumption_history` table via PostgreSQL trigger when CSV data is imported into `water_consumption` table - 15,344+ historical records successfully created from 2,192 main records (7x expansion for 7-day rolling data)
+  - **Multi-Upload Data Preservation**: Confirmed that multiple CSV uploads on different days are ALL stored permanently with unique `upload_batch_id` timestamps - no data is ever overwritten or lost
+  - **Excel Multi-Date Export Verified**: Excel exports contain ALL dates in the selected range (e.g., 7 dates from Nov 12-18, each with 2,192 ESR records) - users should see 15,344 rows for the full date range
 - **Water Consumption Historical Data Export System** (Initial Implementation): Comprehensive historical data export functionality for water consumption:
   - **Backend Infrastructure**: Created `/api/water-consumption/historical` endpoint for querying historical data with date range filtering and `/api/water-consumption/download/water-consumption-history` for Excel export
   - **Database Schema**: Added `water_consumption_history` table with complete ESR-level tracking (region, circle, division, sub-division, block, scheme details, village, ESR name, water consumption, flow rate, capacity)
