@@ -486,12 +486,56 @@ const CustomChatbot = ({
     }
   }, [chatMessages]);
 
+  // Universal streaming helper - displays any text word-by-word like ChatGPT
+  const displayStreamingResponse = async (
+    text: string,
+    autoSpeak: boolean = false,
+    delayMs: number = 30 // Delay between words in milliseconds
+  ): Promise<void> => {
+    // Create initial empty bot message
+    const messageIndex = latestMessagesRef.current.length;
+    const newMessage: ChatMessage = {
+      type: "bot",
+      text: "",
+      autoSpeak,
+    };
+    
+    setChatMessages([...latestMessagesRef.current, newMessage]);
+    
+    // Split text into words while preserving formatting
+    const words = text.split(/(\s+)/); // Split by whitespace but keep the whitespace
+    let currentText = "";
+    
+    // Stream words one by one
+    for (let i = 0; i < words.length; i++) {
+      currentText += words[i];
+      
+      // Update the message
+      setChatMessages((prevMessages: ChatMessage[]) => {
+        const newMessages = [...prevMessages];
+        if (newMessages[messageIndex]) {
+          newMessages[messageIndex] = {
+            ...newMessages[messageIndex],
+            text: currentText,
+          };
+        }
+        return newMessages;
+      });
+      
+      // Wait before adding next word (skip delay for whitespace)
+      if (words[i].trim().length > 0 && i < words.length - 1) {
+        await new Promise(resolve => setTimeout(resolve, delayMs));
+      }
+    }
+  };
+
   // Helper function for streaming OpenAI responses with proper SSE buffering
   const getOpenAIStreamingResponse = async (
     prompt: string,
     language: string = "en",
     maxTokens: number = 500,
-    temperature: number = 0.7
+    temperature: number = 0.7,
+    autoSpeak: boolean = false
   ): Promise<string> => {
     let streamingMessageIndex = -1;
     
@@ -530,7 +574,7 @@ const CustomChatbot = ({
         {
           type: "bot",
           text: "",
-          autoSpeak: false,
+          autoSpeak,
         },
       ]);
 
@@ -616,18 +660,12 @@ const CustomChatbot = ({
         });
         
         if (!fallbackResponse.isError && fallbackResponse.text) {
-          // Update the message with the non-streaming response
+          // Update the message with the non-streaming response using streaming display
           if (streamingMessageIndex >= 0) {
-            setChatMessages((prevMessages: ChatMessage[]) => {
-              const newMessages = [...prevMessages];
-              if (newMessages[streamingMessageIndex]) {
-                newMessages[streamingMessageIndex] = {
-                  ...newMessages[streamingMessageIndex],
-                  text: fallbackResponse.text,
-                };
-              }
-              return newMessages;
-            });
+            // Remove the empty streaming message first
+            setChatMessages(prevMessages => prevMessages.slice(0, streamingMessageIndex));
+            // Display with streaming effect
+            await displayStreamingResponse(fallbackResponse.text, autoSpeak, 30);
           }
           return fallbackResponse.text;
         }
@@ -14261,12 +14299,17 @@ const CustomChatbot = ({
               "Calling OpenAI streaming for assistance with unrecognized query",
             );
             try {
+              // Check if this is from voice input
+              const prevMessage = chatMessages[chatMessages.length - 1];
+              const autoSpeak = prevMessage?.fromVoice === true;
+              
               // Use streaming to get token-by-token response
               response = await getOpenAIStreamingResponse(
                 contextPrompt,
                 detectedLanguage,
                 500, // Increased for non-English responses
-                0.5  // Lower temperature for more consistent responses
+                0.5, // Lower temperature for more consistent responses
+                autoSpeak // Enable auto-speak if from voice
               );
               console.log("Received streaming OpenAI response (complete)");
               
@@ -14496,27 +14539,8 @@ const CustomChatbot = ({
         const prevMessage = chatMessages[chatMessages.length - 1];
         const autoSpeak = prevMessage?.fromVoice === true;
 
-        // Add response message with filters if any were applied
-        if (filters.region || filters.status) {
-          setChatMessages((prev) => [
-            ...prev,
-            {
-              type: "bot",
-              text: response,
-              filters: filters, // Store applied filters for reference
-              autoSpeak, // Pass flag to trigger automatic text-to-speech
-            },
-          ]);
-        } else {
-          setChatMessages((prev) => [
-            ...prev,
-            {
-              type: "bot",
-              text: response,
-              autoSpeak, // Pass flag to trigger automatic text-to-speech
-            },
-          ]);
-        }
+        // Display response with streaming effect (word-by-word like ChatGPT)
+        await displayStreamingResponse(response, autoSpeak, 30);
       } catch (error) {
         console.error("Error processing message:", error);
         // Check if previous message was from voice input to enable auto-speak
