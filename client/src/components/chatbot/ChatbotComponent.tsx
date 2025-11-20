@@ -5876,15 +5876,15 @@ const CustomChatbot = ({
                     `📈 **Completion Rate:** ${data.total_esr > 0 ? ((data.fully_completed_esr / data.total_esr) * 100).toFixed(1) : 0}%\n\n` +
                     `📍 **Location:** ${data.location.region}${data.location.circle ? ` > ${data.location.circle}` : ''}${data.location.division ? ` > ${data.location.division}` : ''}`;
 
-                  setChatMessages((prev) => [...prev, { type: "bot", text: responseText, autoSpeak: fromVoice }]);
+                  await displayStreamingResponse(responseText, fromVoice, 30);
                   setLoading(false);
                   return;
                 } else {
-                  setChatMessages((prev) => [...prev, { 
-                    type: "bot", 
-                    text: `❌ Sorry, I couldn't find ESR data for scheme "${schemeIdentifier}". Please check the scheme name and try again.`,
-                    autoSpeak: fromVoice 
-                  }]);
+                  await displayStreamingResponse(
+                    `❌ Sorry, I couldn't find ESR data for scheme "${schemeIdentifier}". Please check the scheme name and try again.`,
+                    fromVoice,
+                    30
+                  );
                   setLoading(false);
                   return;
                 }
@@ -5900,7 +5900,7 @@ const CustomChatbot = ({
                   `📊 **Total ESRs Integrated:** ${(data.total_esr || 0).toLocaleString()}\n` +
                   `📈 **Completion Rate:** ${data.total_esr > 0 ? ((data.fully_completed_esr / data.total_esr) * 100).toFixed(1) : 0}%`;
 
-                setChatMessages((prev) => [...prev, { type: "bot", text: responseText, autoSpeak: fromVoice }]);
+                await displayStreamingResponse(responseText, fromVoice, 30);
                 setLoading(false);
                 return;
               }
@@ -5914,7 +5914,7 @@ const CustomChatbot = ({
                   `📊 **Total ESRs Integrated:** ${(data.total_esr || 0).toLocaleString()}\n` +
                   `📈 **Overall Completion Rate:** ${data.total_esr > 0 ? ((data.fully_completed_esr / data.total_esr) * 100).toFixed(1) : 0}%`;
 
-                setChatMessages((prev) => [...prev, { type: "bot", text: responseText, autoSpeak: fromVoice }]);
+                await displayStreamingResponse(responseText, fromVoice, 30);
                 setLoading(false);
                 return;
               }
@@ -6103,7 +6103,7 @@ const CustomChatbot = ({
             }
           }
 
-          setChatMessages((prev) => [...prev, { type: "bot", text: response }]);
+          await displayStreamingResponse(response, false, 30);
           setLoading(false);
           return;
         }
@@ -6156,7 +6156,7 @@ const CustomChatbot = ({
               "Sorry, I couldn't fetch the summary statistics. Please try again.";
           }
 
-          setChatMessages((prev) => [...prev, { type: "bot", text: response }]);
+          await displayStreamingResponse(response, false, 30);
           setLoading(false);
           return;
         }
@@ -6298,7 +6298,7 @@ const CustomChatbot = ({
               "Sorry, I couldn't fetch the flow meter data. Please try again.";
           }
 
-          setChatMessages((prev) => [...prev, { type: "bot", text: response }]);
+          await displayStreamingResponse(response, false, 30);
           setLoading(false);
           return;
         }
@@ -6438,7 +6438,7 @@ const CustomChatbot = ({
               "Sorry, I couldn't fetch the chlorine analyzer data. Please try again.";
           }
 
-          setChatMessages((prev) => [...prev, { type: "bot", text: response }]);
+          await displayStreamingResponse(response, false, 30);
           setLoading(false);
           return;
         }
@@ -6578,7 +6578,7 @@ const CustomChatbot = ({
               "Sorry, I couldn't fetch the pressure transmitter data. Please try again.";
           }
 
-          setChatMessages((prev) => [...prev, { type: "bot", text: response }]);
+          await displayStreamingResponse(response, false, 30);
           setLoading(false);
           return;
         }
@@ -11624,7 +11624,7 @@ const CustomChatbot = ({
               "Please specify a scheme name, for example: 'fully completed villages in Bidgaon Tarodi WSS'";
           }
 
-          setChatMessages((prev) => [...prev, { type: "bot", text: response }]);
+          await displayStreamingResponse(response, false, 30);
           setLoading(false);
           return;
         }
@@ -11688,7 +11688,7 @@ const CustomChatbot = ({
           }
 
           response = `Initiating Excel download for ${regionToUse} region ${exportDescription}...`;
-          setChatMessages((prev) => [...prev, { type: "bot", text: response }]);
+          await displayStreamingResponse(response, false, 30);
 
           // Set the region filter first
           const regionFilterEvent = new CustomEvent("chatbot-region-filter", {
@@ -11791,7 +11791,7 @@ const CustomChatbot = ({
           }, 500);
 
           // Add bot response and exit early
-          setChatMessages((prev) => [...prev, { type: "bot", text: response }]);
+          await displayStreamingResponse(response, false, 30);
           setLoading(false);
           return;
         }
