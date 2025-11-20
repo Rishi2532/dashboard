@@ -6,6 +6,15 @@ A comprehensive platform for managing water infrastructure in Maharashtra, provi
 
 ## Recent Changes
 
+### November 20, 2025
+- **Water Consumption Historical Data Export System**: Implemented comprehensive historical data export functionality for water consumption, mirroring the existing LPCD historical export system:
+  - **Backend Infrastructure**: Created `/api/water-consumption/historical` endpoint for querying historical data with date range filtering and `/api/water-consumption/download/water-consumption-history` for Excel export
+  - **Database Schema**: Added `water_consumption_history` table with complete ESR-level tracking (region, circle, division, sub-division, block, scheme details, village, ESR name, water consumption, flow rate, capacity)
+  - **One-Click Export**: Frontend UI on water consumption page now provides one-click historical data download with date range selection (start date, end date, optional region filter)
+  - **Production-Ready Fixes**: Fixed critical bugs using shared database connection pool (`storage.getDb()`) and proper ISO date filtering (BETWEEN clause) instead of per-request Pool creation and DD-MMM format
+  - **Excel Export Format**: Generates formatted Excel files with 15 columns including all location hierarchy, consumption metrics, and upload tracking data
+  - **Design Consistency**: Frontend UI follows exact same pattern as LPCD historical export with matching styling, user flow, and feedback messages
+
 ### November 17, 2025
 - **Comprehensive Equipment Count Query Support**: Enhanced chatbot to support ALL location types (region/scheme/village) for chlorine analyzers and pressure transmitters:
   - **Chlorine Analyzers Enhancement**: Added scheme and village query support to chlorine analyzer counts (previously only supported regions). Users can now query "chlorine analyzers in Bidgaon Tarodi WSS" (scheme) or "chlorine analyzers in Bidgaon village" (village)
