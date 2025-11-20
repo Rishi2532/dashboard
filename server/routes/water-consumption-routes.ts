@@ -210,18 +210,14 @@ router.get('/historical', async (req, res) => {
           SELECT COUNT(*) as total
           FROM water_consumption_history 
           WHERE water_value IS NOT NULL
-            AND data_date BETWEEN $1 AND $2
+            AND data_date BETWEEN '${startDate}' AND '${endDate}'
         `;
 
-        const countParams: any[] = [String(startDate), String(endDate)];
-        let paramIndex = 3;
-
         if (region && region !== 'all') {
-          countQuery += ` AND region = $${paramIndex++}`;
-          countParams.push(String(region));
+          countQuery += ` AND region = '${region}'`;
         }
 
-        const countResult = await db.query(countQuery, countParams);
+        const countResult = await db.execute(countQuery);
         const count = parseInt(countResult.rows[0].total);
         
         console.log(`📈 Count result: ${count} records in date range`);
@@ -250,23 +246,19 @@ router.get('/historical', async (req, res) => {
           dashboard_url
         FROM water_consumption_history 
         WHERE water_value IS NOT NULL
-          AND data_date BETWEEN $1 AND $2
+          AND data_date BETWEEN '${startDate}' AND '${endDate}'
       `;
-
-      const queryParams: any[] = [String(startDate), String(endDate)];
-      let paramIndex = 3;
 
       // Add region filter if specified
       if (region && region !== 'all') {
-        query += ` AND region = $${paramIndex++}`;
-        queryParams.push(String(region));
+        query += ` AND region = '${region}'`;
       }
 
       query += ' ORDER BY data_date ASC, village_name ASC, esr_name ASC';
 
       console.log('🔍 Executing historical Water Consumption query with date filtering...');
 
-      const result = await db.query(query, queryParams);
+      const result = await db.execute(query);
 
       console.log(`✅ Found ${result.rows.length} historical Water Consumption records`);
 
@@ -330,41 +322,34 @@ router.get('/download/water-consumption-history', async (req, res) => {
           dashboard_url
         FROM water_consumption_history 
         WHERE water_value IS NOT NULL
-          AND data_date BETWEEN $1 AND $2
+          AND data_date BETWEEN '${startDate}' AND '${endDate}'
       `;
-
-      const queryParams: any[] = [String(startDate), String(endDate)];
-      let paramIndex = 3;
 
       // Add region filter
       if (region && region !== 'all') {
-        query += ` AND region = $${paramIndex++}`;
-        queryParams.push(String(region));
+        query += ` AND region = '${region}'`;
       }
 
       // Add scheme filter
       if (scheme_id) {
-        query += ` AND scheme_id = $${paramIndex++}`;
-        queryParams.push(String(scheme_id));
+        query += ` AND scheme_id = '${scheme_id}'`;
       }
 
       // Add village filter
       if (village_name) {
-        query += ` AND village_name = $${paramIndex++}`;
-        queryParams.push(String(village_name));
+        query += ` AND village_name = '${village_name}'`;
       }
 
       // Add ESR filter
       if (esr_name) {
-        query += ` AND esr_name = $${paramIndex++}`;
-        queryParams.push(String(esr_name));
+        query += ` AND esr_name = '${esr_name}'`;
       }
 
       query += ' ORDER BY data_date ASC, village_name ASC, esr_name ASC';
 
       console.log('🔍 Executing Water Consumption historical export query...');
 
-      const result = await db.query(query, queryParams);
+      const result = await db.execute(query);
 
       console.log(`✅ Found ${result.rows.length} records for export`);
 
