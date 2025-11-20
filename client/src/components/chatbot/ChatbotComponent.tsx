@@ -492,41 +492,53 @@ const CustomChatbot = ({
     autoSpeak: boolean = false,
     delayMs: number = 30 // Delay between words in milliseconds
   ): Promise<void> => {
-    // Create initial empty bot message
-    const messageIndex = latestMessagesRef.current.length;
-    const newMessage: ChatMessage = {
-      type: "bot",
-      text: "",
-      autoSpeak,
-    };
-    
-    setChatMessages([...latestMessagesRef.current, newMessage]);
-    
-    // Split text into words while preserving formatting
-    const words = text.split(/(\s+)/); // Split by whitespace but keep the whitespace
-    let currentText = "";
-    
-    // Stream words one by one
-    for (let i = 0; i < words.length; i++) {
-      currentText += words[i];
+    return new Promise((resolve) => {
+      // Create initial empty bot message
+      const messageIndex = latestMessagesRef.current.length;
+      const newMessage: ChatMessage = {
+        type: "bot",
+        text: "",
+        autoSpeak,
+      };
       
-      // Update the message
-      setChatMessages((prevMessages: ChatMessage[]) => {
-        const newMessages = [...prevMessages];
-        if (newMessages[messageIndex]) {
-          newMessages[messageIndex] = {
-            ...newMessages[messageIndex],
-            text: currentText,
-          };
+      // Add the empty message
+      setChatMessages(prev => [...prev, newMessage]);
+      
+      // Update ref immediately
+      latestMessagesRef.current = [...latestMessagesRef.current, newMessage];
+      
+      // Split text into words while preserving formatting
+      const words = text.split(/(\s+)/); // Split by whitespace but keep the whitespace
+      let currentText = "";
+      let wordIndex = 0;
+      
+      // Use an interval to add words one by one
+      const streamInterval = setInterval(() => {
+        if (wordIndex >= words.length) {
+          clearInterval(streamInterval);
+          resolve();
+          return;
         }
-        return newMessages;
-      });
-      
-      // Wait before adding next word (skip delay for whitespace)
-      if (words[i].trim().length > 0 && i < words.length - 1) {
-        await new Promise(resolve => setTimeout(resolve, delayMs));
-      }
-    }
+        
+        currentText += words[wordIndex];
+        
+        // Update the message using functional update
+        setChatMessages((prevMessages: ChatMessage[]) => {
+          const newMessages = [...prevMessages];
+          if (newMessages[messageIndex]) {
+            newMessages[messageIndex] = {
+              ...newMessages[messageIndex],
+              text: currentText,
+            };
+          }
+          // Also update ref
+          latestMessagesRef.current = newMessages;
+          return newMessages;
+        });
+        
+        wordIndex++;
+      }, delayMs);
+    });
   };
 
   // Helper function for streaming OpenAI responses with proper SSE buffering
