@@ -858,6 +858,119 @@ export async function initializeTables(db: any) {
       );
     }
 
+    // Create water_consumption_history table for permanent historical storage
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS "water_consumption_history" (
+        "id" SERIAL PRIMARY KEY,
+        "region" VARCHAR(100),
+        "circle" VARCHAR(100),
+        "division" VARCHAR(100),
+        "sub_division" VARCHAR(100),
+        "block" VARCHAR(100),
+        "scheme_id" VARCHAR(100),
+        "scheme_name" VARCHAR(255),
+        "village_name" VARCHAR(255),
+        "esr_name" VARCHAR(255),
+        "data_date" VARCHAR(15) NOT NULL,
+        "water_value" NUMERIC,
+        "flow_rate_m3" NUMERIC,
+        "esr_capacity" NUMERIC,
+        "uploaded_at" TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        "upload_batch_id" VARCHAR(50),
+        "dashboard_url" TEXT,
+        UNIQUE("scheme_id", "village_name", "esr_name", "data_date", "uploaded_at")
+      );
+    `);
+
+    // Create indexes on water_consumption_history for efficient date range queries
+    await db.execute(`
+      CREATE INDEX IF NOT EXISTS "idx_water_consumption_history_date_range" 
+      ON "water_consumption_history" ("data_date", "scheme_id", "village_name", "esr_name");
+    `);
+
+    await db.execute(`
+      CREATE INDEX IF NOT EXISTS "idx_water_consumption_history_latest" 
+      ON "water_consumption_history" ("scheme_id", "village_name", "esr_name", "data_date", "uploaded_at" DESC);
+    `);
+
+    // Create trigger function to automatically populate water_consumption_history
+    await db.execute(`
+      CREATE OR REPLACE FUNCTION update_water_consumption_history()
+      RETURNS TRIGGER AS $$
+      DECLARE
+        batch_id VARCHAR(50);
+        day_num INTEGER;
+        water_date VARCHAR(15);
+        water_val NUMERIC;
+      BEGIN
+        -- Generate a unique batch ID for this update
+        batch_id := 'batch_' || to_char(CURRENT_TIMESTAMP, 'YYYYMMDD_HH24MISS') || '_' || 
+                    substring(md5(random()::text) from 1 for 8);
+        
+        -- Loop through all 7 days of data
+        FOR day_num IN 1..7 LOOP
+          -- Get the date and value for this day using dynamic SQL
+          EXECUTE format('SELECT $1.water_date_day%s, $1.water_value_day%s', day_num, day_num)
+          INTO water_date, water_val
+          USING NEW;
+          
+          -- Only insert if we have both a date and a value
+          IF water_date IS NOT NULL AND water_date != '' AND water_val IS NOT NULL THEN
+            INSERT INTO water_consumption_history (
+              region,
+              circle,
+              division,
+              sub_division,
+              block,
+              scheme_id,
+              scheme_name,
+              village_name,
+              esr_name,
+              data_date,
+              water_value,
+              flow_rate_m3,
+              esr_capacity,
+              upload_batch_id,
+              dashboard_url
+            ) VALUES (
+              NEW.region,
+              NEW.circle,
+              NEW.division,
+              NEW.sub_division,
+              NEW.block,
+              NEW.scheme_id,
+              NEW.scheme_name,
+              NEW.village_name,
+              NEW.esr_name,
+              water_date,
+              water_val,
+              NEW.flow_rate_m3,
+              NEW.esr_capacity,
+              batch_id,
+              NEW.dashboard_url
+            )
+            ON CONFLICT (scheme_id, village_name, esr_name, data_date, uploaded_at) 
+            DO NOTHING;
+          END IF;
+        END LOOP;
+        
+        RETURN NEW;
+      END;
+      $$ LANGUAGE plpgsql;
+    `);
+
+    // Create trigger on water_consumption table
+    await db.execute(`
+      DROP TRIGGER IF EXISTS trigger_update_water_consumption_history ON water_consumption;
+      
+      CREATE TRIGGER trigger_update_water_consumption_history
+      AFTER INSERT OR UPDATE ON water_consumption
+      FOR EACH ROW
+      EXECUTE FUNCTION update_water_consumption_history();
+    `);
+
+    console.log("Water consumption history table and trigger created successfully");
+
     // Check if the users table has any records using raw SQL to avoid Drizzle ORM issues
     try {
       const usersResult = await db.execute(`SELECT COUNT(*) FROM "users"`);
