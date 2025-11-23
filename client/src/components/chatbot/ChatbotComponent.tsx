@@ -486,29 +486,36 @@ const CustomChatbot = ({
     }
   }, [chatMessages]);
 
-  // Universal streaming helper - displays any text word-by-word like ChatGPT
-  const displayStreamingResponse = async (
-    text: string,
-    autoSpeak: boolean = false,
+  // UNIVERSAL STREAMING HELPER - Streams ALL bot messages word-by-word like ChatGPT
+  // This function handles both simple text messages and complex messages with widgets/data
+  const addStreamedBotMessage = async (
+    messageData: Partial<ChatMessage>,
     delayMs: number = 30 // Delay between words in milliseconds
   ): Promise<void> => {
     return new Promise((resolve) => {
-      // Create initial empty bot message
+      // Create initial empty bot message with all properties except empty text
       const messageIndex = latestMessagesRef.current.length;
       const newMessage: ChatMessage = {
         type: "bot",
         text: "",
-        autoSpeak,
+        ...messageData, // Include all widget/ticket/data properties
+        autoSpeak: messageData.autoSpeak || false,
       };
       
-      // Add the empty message
+      // Add the empty message with all properties
       setChatMessages(prev => [...prev, newMessage]);
       
       // Update ref immediately
       latestMessagesRef.current = [...latestMessagesRef.current, newMessage];
       
+      // If there's no text to stream, resolve immediately
+      if (!messageData.text || messageData.text.length === 0) {
+        resolve();
+        return;
+      }
+      
       // Split text into words while preserving formatting
-      const words = text.split(/(\s+)/); // Split by whitespace but keep the whitespace
+      const words = messageData.text.split(/(\s+)/); // Split by whitespace but keep the whitespace
       let currentText = "";
       let wordIndex = 0;
       
@@ -539,6 +546,15 @@ const CustomChatbot = ({
         wordIndex++;
       }, delayMs);
     });
+  };
+
+  // Backward-compatible wrapper for simple text streaming
+  const displayStreamingResponse = async (
+    text: string,
+    autoSpeak: boolean = false,
+    delayMs: number = 30
+  ): Promise<void> => {
+    return addStreamedBotMessage({ text, autoSpeak }, delayMs);
   };
 
   // Helper function for streaming OpenAI responses with proper SSE buffering
@@ -1712,7 +1728,10 @@ const CustomChatbot = ({
         // PRIORITY -5: HELPDESK intent check (highest priority)
         const helpdeskResult = await handleHelpdeskIntent(text, latestMessagesRef.current, fromVoice);
         if (helpdeskResult.handled) {
-          setChatMessages((prev) => [...prev, ...helpdeskResult.newMessages]);
+          // Stream all helpdesk messages one by one
+          for (const message of helpdeskResult.newMessages) {
+            await addStreamedBotMessage(message, 30);
+          }
           setLoading(false);
           return; // Early exit - don't process other handlers
         }
