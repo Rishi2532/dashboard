@@ -492,7 +492,7 @@ const CustomChatbot = ({
   // Uses unique message ID to prevent race conditions from array index desyncs
   const addStreamedBotMessage = async (
     messageData: Partial<ChatMessage>,
-    delayMs: number = 30 // Delay between words in milliseconds
+    delayMs: number = 50 // Delay between words in milliseconds (50ms for visible streaming)
   ): Promise<void> => {
     return new Promise((resolve) => {
       // Generate unique ID for this message to track it reliably
@@ -563,7 +563,7 @@ const CustomChatbot = ({
   const displayStreamingResponse = async (
     text: string,
     autoSpeak: boolean = false,
-    delayMs: number = 30
+    delayMs: number = 50 // 50ms for visible streaming effect
   ): Promise<void> => {
     return addStreamedBotMessage({ text, autoSpeak }, delayMs);
   };
@@ -704,7 +704,7 @@ const CustomChatbot = ({
             // Remove the empty streaming message first
             setChatMessages(prevMessages => prevMessages.slice(0, streamingMessageIndex));
             // Display with streaming effect
-            await displayStreamingResponse(fallbackResponse.text, autoSpeak, 30);
+            await displayStreamingResponse(fallbackResponse.text, autoSpeak, 50);
           }
           return fallbackResponse.text;
         }
@@ -1741,7 +1741,7 @@ const CustomChatbot = ({
         if (helpdeskResult.handled) {
           // Stream all helpdesk messages one by one
           for (const message of helpdeskResult.newMessages) {
-            await addStreamedBotMessage(message, 30);
+            await addStreamedBotMessage(message, 50);
           }
           setLoading(false);
           return; // Early exit - don't process other handlers
@@ -1950,27 +1950,21 @@ const CustomChatbot = ({
           
           const scopeText = detectedRegions.length === 1 ? ` in ${regionFilter} region` : " across all regions";
 
-          setChatMessages((prev) => [
-            ...prev,
-            {
-              type: "bot",
-              text: `📊 Showing village water status${scopeText}:`,
-              autoSpeak: fromVoice,
-            },
-          ]);
+          // Use streaming for intro message
+          await addStreamedBotMessage({
+            text: `📊 Showing village water status${scopeText}:`,
+            autoSpeak: fromVoice,
+          }, 30);
 
-          setTimeout(() => {
-            setChatMessages((prev) => [
-              ...prev,
-              {
-                type: "bot",
-                text: `🏘️ **Combined Village Water Status${scopeText}:**`,
-                widget: "combinedWaterStatus",
-                selectedRegion: regionFilter,
-                selectedScheme: "all",
-                autoSpeak: false,
-              },
-            ]);
+          setTimeout(async () => {
+            // Use streaming for widget message
+            await addStreamedBotMessage({
+              text: `🏘️ **Combined Village Water Status${scopeText}:**`,
+              widget: "combinedWaterStatus",
+              selectedRegion: regionFilter,
+              selectedScheme: "all",
+              autoSpeak: false,
+            }, 30);
           }, 300);
 
           setLoading(false);
@@ -1996,14 +1990,11 @@ const CustomChatbot = ({
           
           const scopeText = detectedRegions.length === 1 ? ` for ${regionFilter} region` : " across all regions";
 
-          setChatMessages((prev) => [
-            ...prev,
-            {
-              type: "bot",
-              text: `📊 Showing comprehensive analysis: Pressure, Chlorine & Water Consumption${scopeText}:`,
-              autoSpeak: fromVoice,
-            },
-          ]);
+          // Use streaming for intro message
+          await addStreamedBotMessage({
+            text: `📊 Showing comprehensive analysis: Pressure, Chlorine & Water Consumption${scopeText}:`,
+            autoSpeak: fromVoice,
+          }, 30);
 
           // Fetch both chlorine and pressure data in parallel
           try {
@@ -2023,49 +2014,41 @@ const CustomChatbot = ({
             const chlorineData = await chlorineResponse.json();
             const pressureData = await pressureResponse.json();
 
-            setTimeout(() => {
-              setChatMessages((prev) => [
-                ...prev,
-                {
-                  type: "bot",
-                  text: `⚡ **Pressure Analysis${scopeText}:**`,
-                  widget: "combine-pressure-status",
-                  combinedPressureData: pressureData.data || [],
-                  combinedPressureCounts: pressureData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
-                  selectedRegion: regionFilter,
-                  selectedScheme: "all",
-                  autoSpeak: false,
-                },
-                {
-                  type: "bot",
-                  text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
-                  widget: "combine-chlorine-status",
-                  combinedChlorineData: chlorineData.data || [],
-                  combinedChlorineCounts: chlorineData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
-                  selectedRegion: regionFilter,
-                  selectedScheme: "all",
-                  autoSpeak: false,
-                },
-                {
-                  type: "bot",
-                  text: `🏘️ **Village Water Status${scopeText}:**`,
-                  widget: "combinedWaterStatus",
-                  selectedRegion: regionFilter,
-                  selectedScheme: "all",
-                  autoSpeak: false,
-                },
-              ]);
+            setTimeout(async () => {
+              await addStreamedBotMessage({
+                text: `⚡ **Pressure Analysis${scopeText}:**`,
+                widget: "combine-pressure-status",
+                combinedPressureData: pressureData.data || [],
+                combinedPressureCounts: pressureData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              }, 30);
+              
+              await addStreamedBotMessage({
+                text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
+                widget: "combine-chlorine-status",
+                combinedChlorineData: chlorineData.data || [],
+                combinedChlorineCounts: chlorineData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              }, 30);
+              
+              await addStreamedBotMessage({
+                text: `🏘️ **Village Water Status${scopeText}:**`,
+                widget: "combinedWaterStatus",
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              }, 30);
             }, 300);
           } catch (error) {
             console.error("Error fetching 3-way combination data:", error);
-            setChatMessages((prev) => [
-              ...prev,
-              {
-                type: "bot",
-                text: `⚠️ I encountered an error fetching the data. Please try again.`,
-                autoSpeak: fromVoice,
-              },
-            ]);
+            await addStreamedBotMessage({
+              text: `⚠️ I encountered an error fetching the data. Please try again.`,
+              autoSpeak: fromVoice,
+            }, 30);
           }
 
           setLoading(false);
@@ -2943,10 +2926,10 @@ const CustomChatbot = ({
 
               if (result.success) {
                 const successText = `✅ **Success!** Downloaded ${result.count} historical data file${result.count > 1 ? 's' : ''}!\n\n${dataType === 'all' ? '• LPCD Historical Data\n• Chlorine Historical Data\n• Pressure Historical Data' : `• ${dataTypeName} Historical Data`}\n\nDate Range: ${dateRange.startDate} to ${dateRange.endDate}${regionDescription}`;
-                await addStreamedBotMessage({ text: successText, autoSpeak: false }, 30);
+                await addStreamedBotMessage({ text: successText, autoSpeak: false }, 50);
               } else {
                 const errorText = `❌ **Failed to download historical data**\n\nError: ${result.error instanceof Error ? result.error.message : 'Unknown error'}\n\nPlease check:\n• Date range is valid\n• You have an active internet connection\n• The data exists for the specified period`;
-                await addStreamedBotMessage({ text: errorText, autoSpeak: false }, 30);
+                await addStreamedBotMessage({ text: errorText, autoSpeak: false }, 50);
               }
             }, 500);
 
@@ -5871,7 +5854,7 @@ const CustomChatbot = ({
                     `📈 **Completion Rate:** ${data.total_esr > 0 ? ((data.fully_completed_esr / data.total_esr) * 100).toFixed(1) : 0}%\n\n` +
                     `📍 **Location:** ${data.location.region}${data.location.circle ? ` > ${data.location.circle}` : ''}${data.location.division ? ` > ${data.location.division}` : ''}`;
 
-                  await displayStreamingResponse(responseText, fromVoice, 30);
+                  await displayStreamingResponse(responseText, fromVoice, 50);
                   setLoading(false);
                   return;
                 } else {
@@ -5895,7 +5878,7 @@ const CustomChatbot = ({
                   `📊 **Total ESRs Integrated:** ${(data.total_esr || 0).toLocaleString()}\n` +
                   `📈 **Completion Rate:** ${data.total_esr > 0 ? ((data.fully_completed_esr / data.total_esr) * 100).toFixed(1) : 0}%`;
 
-                await displayStreamingResponse(responseText, fromVoice, 30);
+                await displayStreamingResponse(responseText, fromVoice, 50);
                 setLoading(false);
                 return;
               }
@@ -5909,7 +5892,7 @@ const CustomChatbot = ({
                   `📊 **Total ESRs Integrated:** ${(data.total_esr || 0).toLocaleString()}\n` +
                   `📈 **Overall Completion Rate:** ${data.total_esr > 0 ? ((data.fully_completed_esr / data.total_esr) * 100).toFixed(1) : 0}%`;
 
-                await displayStreamingResponse(responseText, fromVoice, 30);
+                await displayStreamingResponse(responseText, fromVoice, 50);
                 setLoading(false);
                 return;
               }
@@ -6098,7 +6081,7 @@ const CustomChatbot = ({
             }
           }
 
-          await displayStreamingResponse(response, false, 30);
+          await displayStreamingResponse(response, false, 50);
           setLoading(false);
           return;
         }
@@ -6151,7 +6134,7 @@ const CustomChatbot = ({
               "Sorry, I couldn't fetch the summary statistics. Please try again.";
           }
 
-          await displayStreamingResponse(response, false, 30);
+          await displayStreamingResponse(response, false, 50);
           setLoading(false);
           return;
         }
@@ -6293,7 +6276,7 @@ const CustomChatbot = ({
               "Sorry, I couldn't fetch the flow meter data. Please try again.";
           }
 
-          await displayStreamingResponse(response, false, 30);
+          await displayStreamingResponse(response, false, 50);
           setLoading(false);
           return;
         }
@@ -6433,7 +6416,7 @@ const CustomChatbot = ({
               "Sorry, I couldn't fetch the chlorine analyzer data. Please try again.";
           }
 
-          await displayStreamingResponse(response, false, 30);
+          await displayStreamingResponse(response, false, 50);
           setLoading(false);
           return;
         }
@@ -6573,7 +6556,7 @@ const CustomChatbot = ({
               "Sorry, I couldn't fetch the pressure transmitter data. Please try again.";
           }
 
-          await displayStreamingResponse(response, false, 30);
+          await displayStreamingResponse(response, false, 50);
           setLoading(false);
           return;
         }
@@ -11620,7 +11603,7 @@ const CustomChatbot = ({
               "Please specify a scheme name, for example: 'fully completed villages in Bidgaon Tarodi WSS'";
           }
 
-          await displayStreamingResponse(response, false, 30);
+          await displayStreamingResponse(response, false, 50);
           setLoading(false);
           return;
         }
@@ -11684,7 +11667,7 @@ const CustomChatbot = ({
           }
 
           response = `Initiating Excel download for ${regionToUse} region ${exportDescription}...`;
-          await displayStreamingResponse(response, false, 30);
+          await displayStreamingResponse(response, false, 50);
 
           // Set the region filter first
           const regionFilterEvent = new CustomEvent("chatbot-region-filter", {
@@ -11787,7 +11770,7 @@ const CustomChatbot = ({
           }, 500);
 
           // Add bot response and exit early
-          await displayStreamingResponse(response, false, 30);
+          await displayStreamingResponse(response, false, 50);
           setLoading(false);
           return;
         }
@@ -14536,7 +14519,7 @@ const CustomChatbot = ({
         const autoSpeak = prevMessage?.fromVoice === true;
 
         // Display response with streaming effect (word-by-word like ChatGPT)
-        await displayStreamingResponse(response, autoSpeak, 30);
+        await displayStreamingResponse(response, autoSpeak, 50);
       } catch (error) {
         console.error("Error processing message:", error);
         // Check if previous message was from voice input to enable auto-speak
