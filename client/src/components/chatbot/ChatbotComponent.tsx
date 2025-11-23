@@ -168,6 +168,7 @@ export const FilterContextProvider: React.FC<{
 interface ChatMessage {
   type: "user" | "bot";
   text: string;
+  id?: string; // Unique identifier for message tracking (prevents race conditions)
   fromVoice?: boolean;
   filters?: { region?: string; status?: string };
   autoSpeak?: boolean;
@@ -488,18 +489,22 @@ const CustomChatbot = ({
 
   // UNIVERSAL STREAMING HELPER - Streams ALL bot messages word-by-word like ChatGPT
   // This function handles both simple text messages and complex messages with widgets/data
+  // Uses unique message ID to prevent race conditions from array index desyncs
   const addStreamedBotMessage = async (
     messageData: Partial<ChatMessage>,
     delayMs: number = 30 // Delay between words in milliseconds
   ): Promise<void> => {
     return new Promise((resolve) => {
+      // Generate unique ID for this message to track it reliably
+      const messageId = `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      
       // Create initial empty bot message with all properties except empty text
-      const messageIndex = latestMessagesRef.current.length;
       const newMessage: ChatMessage = {
         type: "bot",
         text: "",
         ...messageData, // Include all widget/ticket/data properties
         autoSpeak: messageData.autoSpeak || false,
+        id: messageId, // Add unique ID for tracking
       };
       
       // Add the empty message with all properties
@@ -518,10 +523,11 @@ const CustomChatbot = ({
       const words = messageData.text.split(/(\s+)/); // Split by whitespace but keep the whitespace
       let currentText = "";
       let wordIndex = 0;
+      let isCancelled = false;
       
       // Use an interval to add words one by one
       const streamInterval = setInterval(() => {
-        if (wordIndex >= words.length) {
+        if (isCancelled || wordIndex >= words.length) {
           clearInterval(streamInterval);
           resolve();
           return;
@@ -529,15 +535,13 @@ const CustomChatbot = ({
         
         currentText += words[wordIndex];
         
-        // Update the message using functional update
+        // Update the message by ID (safer than index-based update)
         setChatMessages((prevMessages: ChatMessage[]) => {
-          const newMessages = [...prevMessages];
-          if (newMessages[messageIndex]) {
-            newMessages[messageIndex] = {
-              ...newMessages[messageIndex],
-              text: currentText,
-            };
-          }
+          const newMessages = prevMessages.map(msg => 
+            msg.id === messageId
+              ? { ...msg, text: currentText }
+              : msg
+          );
           // Also update ref
           latestMessagesRef.current = newMessages;
           return newMessages;
@@ -545,6 +549,13 @@ const CustomChatbot = ({
         
         wordIndex++;
       }, delayMs);
+      
+      // Cleanup function (though React doesn't expose component unmount here,
+      // this prepares for future cleanup if needed)
+      return () => {
+        isCancelled = true;
+        clearInterval(streamInterval);
+      };
     });
   };
 
@@ -1788,14 +1799,10 @@ const CustomChatbot = ({
             : " across all regions";
 
           // Create introduction message
-          setChatMessages((prev) => [
-            ...prev,
-            {
-              type: "bot",
-              text: `📊 **Showing comprehensive water infrastructure data${scopeText}:**\n\nHere's a detailed view of all metrics - Village Status, LPCD, Chlorine, Pressure, and Water Consumption analysis.`,
-              autoSpeak: fromVoice,
-            },
-          ]);
+          await addStreamedBotMessage({
+            text: `📊 **Showing comprehensive water infrastructure data${scopeText}:**\n\nHere's a detailed view of all metrics - Village Status, LPCD, Chlorine, Pressure, and Water Consumption analysis.`,
+            autoSpeak: fromVoice,
+          }, 30);
 
           // Fetch chlorine and pressure data in parallel
           try {
@@ -1818,102 +1825,90 @@ const CustomChatbot = ({
             const chlorineData = await chlorineResponse.json();
             const pressureData = await pressureResponse.json();
 
-            // Display all widgets with fetched data
-            setTimeout(() => {
-              setChatMessages((prev) => [
-                ...prev,
-                // 1. Village Water Status (Village-level widget)
-                {
-                  type: "bot",
-                  text: `🏘️ **Village Water Status${scopeText}:**`,
-                  widget: "combinedWaterStatus",
-                  selectedRegion: regionFilter,
-                  selectedScheme: "all",
-                  autoSpeak: false,
-                },
-                // 2. LPCD Analysis
-                {
-                  type: "bot",
-                  text: `💧 **LPCD (Water Supply) Analysis${scopeText}:**`,
-                  widget: "combinedLpcdStatus",
-                  selectedRegion: regionFilter,
-                  selectedScheme: "all",
-                  autoSpeak: false,
-                },
-                // 3. Chlorine Analysis (with fetched data)
-                {
-                  type: "bot",
-                  text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
-                  widget: "combine-chlorine-status",
-                  combinedChlorineData: chlorineData.data || [],
-                  combinedChlorineCounts: chlorineData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
-                  selectedRegion: regionFilter,
-                  selectedScheme: "all",
-                  autoSpeak: false,
-                },
-                // 4. Pressure Analysis (with fetched data)
-                {
-                  type: "bot",
-                  text: `⚡ **Pressure Analysis${scopeText}:**`,
-                  widget: "combine-pressure-status",
-                  combinedPressureData: pressureData.data || [],
-                  combinedPressureCounts: pressureData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
-                  selectedRegion: regionFilter,
-                  selectedScheme: "all",
-                  autoSpeak: false,
-                },
-                // 5. Water Consumption
-                {
-                  type: "bot",
-                  text: `📈 **Water Consumption (ESR Capacity Usage)${scopeText}:**`,
-                  widget: "esrWaterConsumption",
-                  selectedRegion: regionFilter,
-                  selectedScheme: "all",
-                  autoSpeak: false,
-                },
-              ]);
+            // Display all widgets with fetched data - stream each one sequentially
+            setTimeout(async () => {
+              // 1. Village Water Status (Village-level widget)
+              await addStreamedBotMessage({
+                text: `🏘️ **Village Water Status${scopeText}:**`,
+                widget: "combinedWaterStatus",
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              }, 30);
+              
+              // 2. LPCD Analysis
+              await addStreamedBotMessage({
+                text: `💧 **LPCD (Water Supply) Analysis${scopeText}:**`,
+                widget: "combinedLpcdStatus",
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              }, 30);
+              
+              // 3. Chlorine Analysis (with fetched data)
+              await addStreamedBotMessage({
+                text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
+                widget: "combine-chlorine-status",
+                combinedChlorineData: chlorineData.data || [],
+                combinedChlorineCounts: chlorineData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              }, 30);
+              
+              // 4. Pressure Analysis (with fetched data)
+              await addStreamedBotMessage({
+                text: `⚡ **Pressure Analysis${scopeText}:**`,
+                widget: "combine-pressure-status",
+                combinedPressureData: pressureData.data || [],
+                combinedPressureCounts: pressureData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              }, 30);
+              
+              // 5. Water Consumption
+              await addStreamedBotMessage({
+                text: `📈 **Water Consumption (ESR Capacity Usage)${scopeText}:**`,
+                widget: "esrWaterConsumption",
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              }, 30);
             }, 300);
 
           } catch (error) {
             console.error("Error fetching all data widgets:", error);
-            setChatMessages((prev) => [
-              ...prev,
-              {
-                type: "bot",
-                text: `⚠️ I encountered an error fetching some data${scopeText}. Showing available widgets...`,
-                autoSpeak: fromVoice,
-              },
-            ]);
+            await addStreamedBotMessage({
+              text: `⚠️ I encountered an error fetching some data${scopeText}. Showing available widgets...`,
+              autoSpeak: fromVoice,
+            }, 30);
 
-            // Still show widgets that don't require fetched data
-            setTimeout(() => {
-              setChatMessages((prev) => [
-                ...prev,
-                {
-                  type: "bot",
-                  text: `🏘️ **Village Water Status${scopeText}:**`,
-                  widget: "combinedWaterStatus",
-                  selectedRegion: regionFilter,
-                  selectedScheme: "all",
-                  autoSpeak: false,
-                },
-                {
-                  type: "bot",
-                  text: `💧 **LPCD (Water Supply) Analysis${scopeText}:**`,
-                  widget: "combinedLpcdStatus",
-                  selectedRegion: regionFilter,
-                  selectedScheme: "all",
-                  autoSpeak: false,
-                },
-                {
-                  type: "bot",
-                  text: `📈 **Water Consumption (ESR Capacity Usage)${scopeText}:**`,
-                  widget: "esrWaterConsumption",
-                  selectedRegion: regionFilter,
-                  selectedScheme: "all",
-                  autoSpeak: false,
-                },
-              ]);
+            // Still show widgets that don't require fetched data - stream them sequentially
+            setTimeout(async () => {
+              await addStreamedBotMessage({
+                text: `🏘️ **Village Water Status${scopeText}:**`,
+                widget: "combinedWaterStatus",
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              }, 30);
+              
+              await addStreamedBotMessage({
+                text: `💧 **LPCD (Water Supply) Analysis${scopeText}:**`,
+                widget: "combinedLpcdStatus",
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              }, 30);
+              
+              await addStreamedBotMessage({
+                text: `📈 **Water Consumption (ESR Capacity Usage)${scopeText}:**`,
+                widget: "esrWaterConsumption",
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              }, 30);
             }, 300);
           }
 
@@ -3950,18 +3945,15 @@ const CustomChatbot = ({
                     userQuery: text
                   });
                   
-                  setChatMessages((prev) => [
-                    ...prev,
-                    {
-                      type: "bot",
-                      text: contextMessage,
-                      widget: "villagesWithWater",
-                      villages: villages,
-                      selectedRegion: selectedRegion,
-                      selectedScheme: selectedScheme,
-                      autoSpeak: fromVoice,
-                    },
-                  ]);
+                  // Stream the message with widget
+                  await addStreamedBotMessage({
+                    text: contextMessage,
+                    widget: "villagesWithWater",
+                    villages: villages,
+                    selectedRegion: selectedRegion,
+                    selectedScheme: selectedScheme,
+                    autoSpeak: fromVoice,
+                  }, 30);
                 } else {
                   throw new Error("Failed to fetch villages with water data");
                 }
@@ -3992,18 +3984,15 @@ const CustomChatbot = ({
                     userQuery: text
                   });
                   
-                  setChatMessages((prev) => [
-                    ...prev,
-                    {
-                      type: "bot",
-                      text: contextMessage,
-                      widget: "villagesNoWater",
-                      villages: villages,
-                      selectedRegion: selectedRegion,
-                      selectedScheme: selectedScheme,
-                      autoSpeak: fromVoice,
-                    },
-                  ]);
+                  // Stream the message with widget
+                  await addStreamedBotMessage({
+                    text: contextMessage,
+                    widget: "villagesNoWater",
+                    villages: villages,
+                    selectedRegion: selectedRegion,
+                    selectedScheme: selectedScheme,
+                    autoSpeak: fromVoice,
+                  }, 30);
                 } else {
                   throw new Error(
                     "Failed to fetch villages without water data",
@@ -4335,18 +4324,15 @@ const CustomChatbot = ({
                     userQuery: text
                   });
                   
-                  setChatMessages((prev) => [
-                    ...prev,
-                    {
-                      type: "bot",
-                      text: contextMessage,
-                      widget: "optimalChlorine",
-                      esrs: esrs,
-                      selectedRegion: selectedRegion,
-                      selectedScheme: selectedScheme,
-                      autoSpeak: fromVoice,
-                    },
-                  ]);
+                  // Stream the message with widget
+                  await addStreamedBotMessage({
+                    text: contextMessage,
+                    widget: "optimalChlorine",
+                    esrs: esrs,
+                    selectedRegion: selectedRegion,
+                    selectedScheme: selectedScheme,
+                    autoSpeak: fromVoice,
+                  }, 30);
                 } else {
                   throw new Error("Failed to fetch optimal chlorine data");
                 }
@@ -4367,18 +4353,15 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  setChatMessages((prev) => [
-                    ...prev,
-                    {
-                      type: "bot",
-                      text: `📊 Found ${esrs.length} ESRs with chlorine levels below optimal (<0.2 mg/L) ${filterDescription}:`,
-                      widget: "belowChlorine",
-                      esrs: esrs,
-                      selectedRegion: selectedRegion,
-                      selectedScheme: selectedScheme,
-                      autoSpeak: fromVoice,
-                    },
-                  ]);
+                  // Stream the message with widget
+                  await addStreamedBotMessage({
+                    text: `📊 Found ${esrs.length} ESRs with chlorine levels below optimal (<0.2 mg/L) ${filterDescription}:`,
+                    widget: "belowChlorine",
+                    esrs: esrs,
+                    selectedRegion: selectedRegion,
+                    selectedScheme: selectedScheme,
+                    autoSpeak: fromVoice,
+                  }, 30);
                 } else {
                   throw new Error("Failed to fetch below chlorine data");
                 }
@@ -4399,18 +4382,15 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  setChatMessages((prev) => [
-                    ...prev,
-                    {
-                      type: "bot",
-                      text: `📊 Found ${esrs.length} ESRs with chlorine levels above optimal (>0.5 mg/L) ${filterDescription}:`,
-                      widget: "aboveChlorine",
-                      esrs: esrs,
-                      selectedRegion: selectedRegion,
-                      selectedScheme: selectedScheme,
-                      autoSpeak: fromVoice,
-                    },
-                  ]);
+                  // Stream the message with widget
+                  await addStreamedBotMessage({
+                    text: `📊 Found ${esrs.length} ESRs with chlorine levels above optimal (>0.5 mg/L) ${filterDescription}:`,
+                    widget: "aboveChlorine",
+                    esrs: esrs,
+                    selectedRegion: selectedRegion,
+                    selectedScheme: selectedScheme,
+                    autoSpeak: fromVoice,
+                  }, 30);
                 } else {
                   throw new Error("Failed to fetch above chlorine data");
                 }
@@ -16118,12 +16098,11 @@ const CustomChatbot = ({
                         variant="outline"
                         className="flex-1 border-red-300 text-red-600 hover:bg-red-50"
                         data-testid="button-cancel-ticket"
-                        onClick={() => {
+                        onClick={async () => {
                           setChatMessages((prev) => [...prev, { type: "user", text: "Cancel ticket creation" }]);
-                          setChatMessages((prev) => [...prev, {
-                            type: "bot",
+                          await addStreamedBotMessage({
                             text: "❌ Ticket creation cancelled. You can start a new ticket anytime by saying 'create a ticket'.",
-                          }]);
+                          }, 30);
                           helpdeskState.current = { active: false };
                         }}
                       >
