@@ -2777,14 +2777,12 @@ const CustomChatbot = ({
             response = "I'm sorry, I encountered an error. Please try rephrasing your question.";
           }
 
-          setChatMessages((prev) => [
-            ...prev,
-            {
-              type: "bot",
-              text: response,
-              autoSpeak: fromVoice,
-            },
-          ]);
+          // Use streaming for word-by-word display
+          await addStreamedBotMessage({
+            text: response,
+            autoSpeak: fromVoice,
+          }, 30);
+          
           setLoading(false);
           return; // Early exit - guidance provided, don't show widgets
         }
@@ -2858,14 +2856,12 @@ const CustomChatbot = ({
             response = "I'm sorry, I encountered an error. Please try rephrasing your question.";
           }
 
-          setChatMessages((prev) => [
-            ...prev,
-            {
-              type: "bot",
-              text: response,
-              autoSpeak: fromVoice,
-            },
-          ]);
+          // Use streaming for word-by-word display
+          await addStreamedBotMessage({
+            text: response,
+            autoSpeak: fromVoice,
+          }, 30);
+          
           setLoading(false);
           return; // Early exit - explanation provided, don't show widgets
         }
@@ -2910,7 +2906,13 @@ const CustomChatbot = ({
               } else {
                 // Ambiguous request - ask user for clarification
                 response = `Please specify which historical data you'd like to download:\n• **LPCD** (water consumption data)\n• **Chlorine** (residual chlorine levels)\n• **Pressure** (pressure transmitter data)\n\nExample: "download lpcd historical data from ${dateRange.startDate} to ${dateRange.endDate}"`;
-                setChatMessages([...chatMessages, { type: 'user', text }, { type: 'bot', text: response }]);
+                
+                // Use streaming for word-by-word display
+                await addStreamedBotMessage({
+                  text: response,
+                  autoSpeak: fromVoice,
+                }, 30);
+                
                 setLoading(false);
                 return;
               }
@@ -2922,10 +2924,12 @@ const CustomChatbot = ({
             
             response = `📥 Downloading ${dataTypeName} historical data ${dateDescription}${regionDescription}...\n\nPlease wait while I prepare your ${dataType === 'all' ? '3 Excel files' : 'Excel file'}.`;
 
-            // Add user and bot messages first
-            const userMsg: ChatMessage = { type: 'user', text };
-            const botMsg: ChatMessage = { type: 'bot', text: response };
-            setChatMessages([...chatMessages, userMsg, botMsg]);
+            // Use streaming for word-by-word display
+            await addStreamedBotMessage({
+              text: response,
+              autoSpeak: fromVoice,
+            }, 30);
+            
             setLoading(false);
 
             // Execute the export asynchronously
@@ -2938,17 +2942,11 @@ const CustomChatbot = ({
               );
 
               if (result.success) {
-                const successMsg: ChatMessage = {
-                  type: 'bot',
-                  text: `✅ **Success!** Downloaded ${result.count} historical data file${result.count > 1 ? 's' : ''}!\n\n${dataType === 'all' ? '• LPCD Historical Data\n• Chlorine Historical Data\n• Pressure Historical Data' : `• ${dataTypeName} Historical Data`}\n\nDate Range: ${dateRange.startDate} to ${dateRange.endDate}${regionDescription}`
-                };
-                setChatMessages(prev => [...prev, successMsg]);
+                const successText = `✅ **Success!** Downloaded ${result.count} historical data file${result.count > 1 ? 's' : ''}!\n\n${dataType === 'all' ? '• LPCD Historical Data\n• Chlorine Historical Data\n• Pressure Historical Data' : `• ${dataTypeName} Historical Data`}\n\nDate Range: ${dateRange.startDate} to ${dateRange.endDate}${regionDescription}`;
+                await addStreamedBotMessage({ text: successText, autoSpeak: false }, 30);
               } else {
-                const errorMsg: ChatMessage = {
-                  type: 'bot',
-                  text: `❌ **Failed to download historical data**\n\nError: ${result.error instanceof Error ? result.error.message : 'Unknown error'}\n\nPlease check:\n• Date range is valid\n• You have an active internet connection\n• The data exists for the specified period`
-                };
-                setChatMessages(prev => [...prev, errorMsg]);
+                const errorText = `❌ **Failed to download historical data**\n\nError: ${result.error instanceof Error ? result.error.message : 'Unknown error'}\n\nPlease check:\n• Date range is valid\n• You have an active internet connection\n• The data exists for the specified period`;
+                await addStreamedBotMessage({ text: errorText, autoSpeak: false }, 30);
               }
             }, 500);
 
@@ -2964,14 +2962,12 @@ const CustomChatbot = ({
           const identifier = resolved.schemeId || resolved.schemeName;
           
           if (!identifier) {
-            setChatMessages((prev) => [
-              ...prev,
-              {
-                type: "bot",
-                text: "Please specify which scheme you'd like a PDF report for. For example:\n• 'pdf report of 20003791'\n• 'smart report for Bidgaon Tarodi wss'\n• 'download report for [scheme name or ID]'",
-                autoSpeak: fromVoice,
-              },
-            ]);
+            // Use streaming for word-by-word display
+            await addStreamedBotMessage({
+              text: "Please specify which scheme you'd like a PDF report for. For example:\n• 'pdf report of 20003791'\n• 'smart report for Bidgaon Tarodi wss'\n• 'download report for [scheme name or ID]'",
+              autoSpeak: fromVoice,
+            }, 30);
+            
             setLoading(false);
             return;
           }
@@ -2981,14 +2977,11 @@ const CustomChatbot = ({
             console.log(`Could not resolve scheme identifier "${identifier}" to a scheme ID - falling back to normal handlers`);
             // Fall through to normal interpretation path
           } else {
-            setChatMessages((prev) => [
-              ...prev,
-              {
-                type: "bot",
-                text: `🔍 Generating professional report for: ${resolved.schemeName || identifier}...`,
-                autoSpeak: fromVoice,
-              },
-            ]);
+            // Use streaming for word-by-word display
+            await addStreamedBotMessage({
+              text: `🔍 Generating professional report for: ${resolved.schemeName || identifier}...`,
+              autoSpeak: fromVoice,
+            }, 30);
 
             try {
               const response = await fetch(
@@ -2996,52 +2989,43 @@ const CustomChatbot = ({
               );
 
               if (!response.ok) {
-                setChatMessages((prev) => [
-                  ...prev,
-                  {
-                    type: "bot",
-                    text: `❌ Could not find scheme: ${identifier}. Please check the scheme name or ID and try again.`,
-                    autoSpeak: fromVoice,
-                  },
-                ]);
+                // Use streaming for word-by-word display
+                await addStreamedBotMessage({
+                  text: `❌ Could not find scheme: ${identifier}. Please check the scheme name or ID and try again.`,
+                  autoSpeak: fromVoice,
+                }, 30);
+                
                 setLoading(false);
                 return;
               }
 
               const schemeData = await response.json();
 
-              setChatMessages((prev) => [
-                ...prev,
-                {
-                  type: "bot",
-                  text: `📄 Preparing your professional report for ${schemeData.schemeInfo?.scheme_name || identifier}...`,
-                  autoSpeak: fromVoice,
-                },
-              ]);
+              // Use streaming for word-by-word display
+              await addStreamedBotMessage({
+                text: `📄 Preparing your professional report for ${schemeData.schemeInfo?.scheme_name || identifier}...`,
+                autoSpeak: fromVoice,
+              }, 30);
 
               await generateProfessionalSchemePDF(schemeData);
 
-              setChatMessages((prev) => [
-                ...prev,
-                {
-                  type: "bot",
-                  text: `✅ Report generated successfully! Your professional PDF report for **${schemeData.schemeInfo?.scheme_name || identifier}** has been downloaded.`,
-                  autoSpeak: fromVoice,
-                },
-              ]);
+              // Use streaming for word-by-word display
+              await addStreamedBotMessage({
+                text: `✅ Report generated successfully! Your professional PDF report for **${schemeData.schemeInfo?.scheme_name || identifier}** has been downloaded.`,
+                autoSpeak: fromVoice,
+              }, 30);
               
               setLoading(false);
               return;
             } catch (error) {
               console.error("Error generating PDF report:", error);
-              setChatMessages((prev) => [
-                ...prev,
-                {
-                  type: "bot",
-                  text: `❌ Sorry, I encountered an error while generating the report. Please try again.`,
-                  autoSpeak: fromVoice,
-                },
-              ]);
+              
+              // Use streaming for word-by-word display
+              await addStreamedBotMessage({
+                text: `❌ Sorry, I encountered an error while generating the report. Please try again.`,
+                autoSpeak: fromVoice,
+              }, 30);
+              
               setLoading(false);
               return;
             }
@@ -8175,14 +8159,13 @@ const CustomChatbot = ({
               
               if (data.success && data.reply) {
                 console.log("✅ Conversational AI response received");
-                setChatMessages((prev) => [
-                  ...prev,
-                  {
-                    type: "bot",
-                    text: data.reply,
-                    autoSpeak: fromVoice,
-                  },
-                ]);
+                
+                // Use streaming for word-by-word display
+                await addStreamedBotMessage({
+                  text: data.reply,
+                  autoSpeak: fromVoice,
+                }, 30);
+                
                 setLoading(false);
                 return;
               }
@@ -8197,10 +8180,12 @@ const CustomChatbot = ({
           // Ultra-minimal fallback if conversational AI fails
           const minimalFallback = `I'm not sure I understood that. Try asking about:\n• Scheme details\n• Village water data\n• ESR information\n• Regional statistics`;
           
-          setChatMessages((prev) => [
-            ...prev,
-            { type: "bot", text: minimalFallback, autoSpeak: fromVoice },
-          ]);
+          // Use streaming for word-by-word display
+          await addStreamedBotMessage({
+            text: minimalFallback,
+            autoSpeak: fromVoice,
+          }, 30);
+          
           setLoading(false);
           return;
         }
@@ -14558,14 +14543,11 @@ const CustomChatbot = ({
         const prevMessage = chatMessages[chatMessages.length - 1];
         const autoSpeak = prevMessage?.fromVoice === true;
 
-        setChatMessages((prev) => [
-          ...prev,
-          {
-            type: "bot",
-            text: "I encountered an error processing your request. Please try again.",
-            autoSpeak, // Always auto-speak error messages if the query was from voice
-          },
-        ]);
+        // Use streaming for word-by-word display
+        await addStreamedBotMessage({
+          text: "I encountered an error processing your request. Please try again.",
+          autoSpeak, // Always auto-speak error messages if the query was from voice
+        }, 30);
       } finally {
         setLoading(false);
       }
