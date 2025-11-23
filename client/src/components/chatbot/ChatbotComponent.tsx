@@ -3373,34 +3373,59 @@ const CustomChatbot = ({
                       `✅ **Completed ESRs:** ${data.esr_summary.no_fully_completed_esr}\n` +
                       `⏳ **Remaining ESRs:** ${data.esr_summary.balance_to_complete_esr}`;
 
-                    setChatMessages((prev) => [
-                      ...prev,
-                      { type: "bot", text: responseText, autoSpeak: fromVoice },
-                    ]);
+                    await addStreamedBotMessage({
+                      text: responseText,
+                      autoSpeak: fromVoice,
+                    }, 50);
                   } else {
-                    setChatMessages((prev) => [
-                      ...prev,
-                      {
-                        type: "bot",
-                        text: `❌ Sorry, I couldn't find ESR data for the scheme "${enhancedInterpretation.entities.schemeName}". Please check the scheme name and try again.`,
-                        autoSpeak: fromVoice,
-                      },
-                    ]);
+                    await addStreamedBotMessage({
+                      text: `❌ Sorry, I couldn't find ESR data for the scheme "${enhancedInterpretation.entities.schemeName}". Please check the scheme name and try again.`,
+                      autoSpeak: fromVoice,
+                    }, 50);
                   }
                 } else {
-                  setChatMessages((prev) => [
-                    ...prev,
-                    {
-                      type: "bot",
-                      text: "❌ Please specify a scheme name to get ESR summary information.",
-                      autoSpeak: fromVoice,
-                    },
-                  ]);
+                  await addStreamedBotMessage({
+                    text: "❌ Please specify a scheme name to get ESR summary information.",
+                    autoSpeak: fromVoice,
+                  }, 50);
                 }
                 setLoading(false);
                 return;
 
               case "VILLAGE_ESR_SUMMARY":
+                // IMPORTANT: Check if this is actually a scheme ID disguised as village query
+                const schemeIdMatch = text.match(/\b(\d{7,8})\b/);
+                if (schemeIdMatch) {
+                  // This is a scheme ID, not a village - redirect to SCHEME_ESR_SUMMARY
+                  console.log(`🔄 Detected scheme ID ${schemeIdMatch[1]} in ESR query, redirecting to SCHEME_ESR_SUMMARY`);
+                  const schemeResponse = await fetch(
+                    `/api/category-data/scheme-esr-summary/${schemeIdMatch[1]}`,
+                  );
+                  if (schemeResponse.ok) {
+                    const data = await schemeResponse.json();
+                    const responseText =
+                      `📊 **ESR Summary for ${data.scheme_name}:**\n\n` +
+                      `📍 **Location:** ${data.location.region}, ${data.location.circle}, ${data.location.division}\n` +
+                      `🏗️ **Total ESRs:** ${data.esr_summary.total_number_of_esr}\n` +
+                      `🔗 **Integrated ESRs:** ${data.esr_summary.total_esr_integrated}\n` +
+                      `✅ **Completed ESRs:** ${data.esr_summary.no_fully_completed_esr}\n` +
+                      `⏳ **Remaining ESRs:** ${data.esr_summary.balance_to_complete_esr}`;
+
+                    await addStreamedBotMessage({
+                      text: responseText,
+                      autoSpeak: fromVoice,
+                    }, 50);
+                  } else {
+                    await addStreamedBotMessage({
+                      text: `❌ Sorry, I couldn't find ESR data for scheme ID "${schemeIdMatch[1]}". Please check the scheme ID and try again.`,
+                      autoSpeak: fromVoice,
+                    }, 50);
+                  }
+                  setLoading(false);
+                  return;
+                }
+
+                // Original village ESR logic
                 if (enhancedInterpretation.entities?.villageName) {
                   const response = await fetch(
                     `/api/category-data/village-esr-summary/${encodeURIComponent(
@@ -3421,34 +3446,59 @@ const CustomChatbot = ({
                         "Not specified"
                       }`;
 
-                    setChatMessages((prev) => [
-                      ...prev,
-                      { type: "bot", text: responseText, autoSpeak: fromVoice },
-                    ]);
+                    await addStreamedBotMessage({
+                      text: responseText,
+                      autoSpeak: fromVoice,
+                    }, 50);
                   } else {
-                    setChatMessages((prev) => [
-                      ...prev,
-                      {
-                        type: "bot",
-                        text: `❌ Sorry, I couldn't find ESR data for "${enhancedInterpretation.entities.villageName}" village. Please check the village name and try again.`,
-                        autoSpeak: fromVoice,
-                      },
-                    ]);
+                    await addStreamedBotMessage({
+                      text: `❌ Sorry, I couldn't find ESR data for "${enhancedInterpretation.entities.villageName}" village. Please check the village name and try again.`,
+                      autoSpeak: fromVoice,
+                    }, 50);
                   }
                 } else {
-                  setChatMessages((prev) => [
-                    ...prev,
-                    {
-                      type: "bot",
-                      text: "❌ Please specify a village name to get ESR summary information.",
-                      autoSpeak: fromVoice,
-                    },
-                  ]);
+                  await addStreamedBotMessage({
+                    text: "❌ Please specify a village name to get ESR summary information.",
+                    autoSpeak: fromVoice,
+                  }, 50);
                 }
                 setLoading(false);
                 return;
 
               case "REGION_ESR_SUMMARY":
+                // IMPORTANT: Check if this is actually a scheme ID disguised as region query
+                const regionSchemeIdMatch = text.match(/\b(\d{7,8})\b/);
+                if (regionSchemeIdMatch) {
+                  // This is a scheme ID, not a region - redirect to SCHEME_ESR_SUMMARY
+                  console.log(`🔄 Detected scheme ID ${regionSchemeIdMatch[1]} in ESR query, redirecting to SCHEME_ESR_SUMMARY`);
+                  const schemeResponse = await fetch(
+                    `/api/category-data/scheme-esr-summary/${regionSchemeIdMatch[1]}`,
+                  );
+                  if (schemeResponse.ok) {
+                    const data = await schemeResponse.json();
+                    const responseText =
+                      `📊 **ESR Summary for ${data.scheme_name}:**\n\n` +
+                      `📍 **Location:** ${data.location.region}, ${data.location.circle}, ${data.location.division}\n` +
+                      `🏗️ **Total ESRs:** ${data.esr_summary.total_number_of_esr}\n` +
+                      `🔗 **Integrated ESRs:** ${data.esr_summary.total_esr_integrated}\n` +
+                      `✅ **Completed ESRs:** ${data.esr_summary.no_fully_completed_esr}\n` +
+                      `⏳ **Remaining ESRs:** ${data.esr_summary.balance_to_complete_esr}`;
+
+                    await addStreamedBotMessage({
+                      text: responseText,
+                      autoSpeak: fromVoice,
+                    }, 50);
+                  } else {
+                    await addStreamedBotMessage({
+                      text: `❌ Sorry, I couldn't find ESR data for scheme ID "${regionSchemeIdMatch[1]}". Please check the scheme ID and try again.`,
+                      autoSpeak: fromVoice,
+                    }, 50);
+                  }
+                  setLoading(false);
+                  return;
+                }
+
+                // Original region ESR logic
                 if (enhancedInterpretation.entities?.regionName) {
                   const regionResponse = await fetch(
                     `/api/category-data/esr-count/${encodeURIComponent(
@@ -3462,29 +3512,21 @@ const CustomChatbot = ({
                       `📍 **Location:** ${data.location.region}\n` +
                       `🏗️ **Total ESRs Integrated:** ${data.esr_count || 0}`;
 
-                    setChatMessages((prev) => [
-                      ...prev,
-                      { type: "bot", text: responseText, autoSpeak: fromVoice },
-                    ]);
+                    await addStreamedBotMessage({
+                      text: responseText,
+                      autoSpeak: fromVoice,
+                    }, 50);
                   } else {
-                    setChatMessages((prev) => [
-                      ...prev,
-                      {
-                        type: "bot",
-                        text: `❌ Sorry, I couldn't find ESR data for the "${enhancedInterpretation.entities.regionName}" region. Please check the region name and try again.`,
-                        autoSpeak: fromVoice,
-                      },
-                    ]);
+                    await addStreamedBotMessage({
+                      text: `❌ Sorry, I couldn't find ESR data for the "${enhancedInterpretation.entities.regionName}" region. Please check the region name and try again.`,
+                      autoSpeak: fromVoice,
+                    }, 50);
                   }
                 } else {
-                  setChatMessages((prev) => [
-                    ...prev,
-                    {
-                      type: "bot",
-                      text: "❌ Please specify a region name to get ESR summary information.",
-                      autoSpeak: fromVoice,
-                    },
-                  ]);
+                  await addStreamedBotMessage({
+                    text: "❌ Please specify a region name to get ESR summary information.",
+                    autoSpeak: fromVoice,
+                  }, 50);
                 }
                 setLoading(false);
                 return;
