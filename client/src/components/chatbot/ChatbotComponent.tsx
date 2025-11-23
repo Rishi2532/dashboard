@@ -3357,10 +3357,11 @@ const CustomChatbot = ({
               //   return;
 
               case "SCHEME_ESR_SUMMARY":
-                if (enhancedInterpretation.entities?.schemeName) {
+                const schemeIdentifier = enhancedInterpretation.entities?.schemeId || enhancedInterpretation.entities?.schemeName;
+                if (schemeIdentifier) {
                   const response = await fetch(
                     `/api/category-data/scheme-esr-summary/${encodeURIComponent(
-                      enhancedInterpretation.entities.schemeName,
+                      schemeIdentifier,
                     )}`,
                   );
                   if (response.ok) {
@@ -3379,13 +3380,13 @@ const CustomChatbot = ({
                     }, 50);
                   } else {
                     await addStreamedBotMessage({
-                      text: `❌ Sorry, I couldn't find ESR data for the scheme "${enhancedInterpretation.entities.schemeName}". Please check the scheme name and try again.`,
+                      text: `❌ Sorry, I couldn't find ESR data for the scheme "${schemeIdentifier}". Please check the scheme name or ID and try again.`,
                       autoSpeak: fromVoice,
                     }, 50);
                   }
                 } else {
                   await addStreamedBotMessage({
-                    text: "❌ Please specify a scheme name to get ESR summary information.",
+                    text: "❌ Please specify a scheme name or ID to get ESR summary information.",
                     autoSpeak: fromVoice,
                   }, 50);
                 }
@@ -3637,10 +3638,11 @@ const CustomChatbot = ({
                 return;
 
               case "SCHEME_VILLAGE_SUMMARY":
-                if (enhancedInterpretation.entities?.schemeName) {
+                const schemeVillageIdentifier = enhancedInterpretation.entities?.schemeId || enhancedInterpretation.entities?.schemeName;
+                if (schemeVillageIdentifier) {
                   const response = await fetch(
                     `/api/category-data/scheme-village-summary/${encodeURIComponent(
-                      enhancedInterpretation.entities.schemeName,
+                      schemeVillageIdentifier,
                     )}`,
                   );
                   if (response.ok) {
@@ -3664,7 +3666,7 @@ const CustomChatbot = ({
                       ...prev,
                       {
                         type: "bot",
-                        text: `❌ Sorry, I couldn't find village data for the scheme "${enhancedInterpretation.entities.schemeName}". Please check the scheme name and try again.`,
+                        text: `❌ Sorry, I couldn't find village data for the scheme "${schemeVillageIdentifier}". Please check the scheme name or ID and try again.`,
                         autoSpeak: fromVoice,
                       },
                     ]);
@@ -3674,7 +3676,7 @@ const CustomChatbot = ({
                     ...prev,
                     {
                       type: "bot",
-                      text: "❌ Please specify a scheme name to get village summary information.",
+                      text: "❌ Please specify a scheme name or ID to get village summary information.",
                       autoSpeak: fromVoice,
                     },
                   ]);
