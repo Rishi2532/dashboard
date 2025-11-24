@@ -1273,8 +1273,9 @@ const EnhancedLpcdDashboard = () => {
           if (count === 0) {
             toast({
               title: "No Records Found",
-              description: "No historical records found for the selected date range.",
+              description: `No historical LPCD records found for the date range ${historicalStartDate} to ${historicalEndDate}${selectedRegion !== 'all' ? ` in ${selectedRegion}` : ''}. Try selecting a different date range or region - the system will export whatever data is available for any selected period.`,
               variant: "destructive",
+              duration: 5000,
             });
             setIsCountingRecords(false);
             return;
@@ -1383,10 +1384,15 @@ const EnhancedLpcdDashboard = () => {
         },
       );
 
+      // Calculate number of days in the selected range
+      const start = new Date(lastQueriedDates.start);
+      const end = new Date(lastQueriedDates.end);
+      const daysDifference = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+      
       toast({
         title: "Export Successful",
-        description: `Successfully exported ${historicalRecordCount.toLocaleString()} historical records from ${lastQueriedDates.start} to ${lastQueriedDates.end}`,
-        duration: 3000,
+        description: `Successfully exported ${historicalRecordCount.toLocaleString()} historical records from ${lastQueriedDates.start} to ${lastQueriedDates.end} (${daysDifference} day${daysDifference !== 1 ? 's' : ''} range). The Excel file contains all available data for this period.`,
+        duration: 4000,
       });
     } catch (error) {
       console.error("Export error:", error);

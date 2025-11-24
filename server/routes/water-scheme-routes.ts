@@ -2070,12 +2070,20 @@ router.get('/export/history', async (req, res) => {
 
 // Helper function to generate DD-MMM date strings for a date range
 function generateDateStrings(startDate: string, endDate: string): string[] {
-  const start = new Date(startDate);
-  const end = new Date(endDate);
+  // Parse dates and normalize to avoid timezone issues
+  const start = new Date(startDate + 'T00:00:00');
+  const end = new Date(endDate + 'T00:00:00');
   const dateStrings: string[] = [];
   
+  // Calculate the number of days in the range (inclusive)
+  const diffTime = end.getTime() - start.getTime();
+  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+  
+  console.log(`📅 Generating date strings from ${startDate} to ${endDate} (${diffDays + 1} days inclusive)`);
+  
   const current = new Date(start);
-  while (current <= end) {
+  // Use a day counter to ensure we include the end date
+  for (let i = 0; i <= diffDays; i++) {
     const day = current.getDate();
     const dayPadded = day < 10 ? `0${day}` : `${day}`;
     const month = current.toLocaleString('en-US', { month: 'short' });
@@ -2102,6 +2110,7 @@ function generateDateStrings(startDate: string, endDate: string): string[] {
     }
   }
 
+  console.log(`📅 Generated ${unique.length} unique date string variations (${(diffDays + 1) * 2} expected)`);
   return unique;
 }
 
@@ -2328,9 +2337,20 @@ router.get('/download/village-lpcd-history', async (req, res) => {
 
       if (filteredRows.length === 0) {
         return res.status(404).json({ 
-          error: 'No LPCD data found for the specified date range and filters' 
+          error: 'No LPCD data found for the specified date range and filters',
+          requestedRange: { startDate, endDate },
+          availableDates: []
         });
       }
+
+      // Calculate data availability information
+      const availableDates = Array.from(new Set(filteredRows.map(row => row.data_date)));
+      const sortedAvailableDates = sortDatesChronologically(availableDates);
+      const requestedDates = dateStrings.filter((_, idx) => idx % 2 === 0); // Get unique dates (remove duplicates from padding)
+      const uniqueRequestedDates = Array.from(new Set(requestedDates.map(d => d.split('-')[0] + '-' + d.split('-')[1])));
+      
+      console.log(`📊 Data availability: ${sortedAvailableDates.length} days with data out of ${uniqueRequestedDates.length} days requested`);
+      console.log(`📅 Available dates:`, sortedAvailableDates.slice(0, 5), '...', sortedAvailableDates.slice(-2));
 
       // Generate filename with date range
       const filename = `Village_LPCD_History_${startDate}_to_${endDate}_${Date.now()}`;
