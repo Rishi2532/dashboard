@@ -558,7 +558,7 @@ const CustomChatbot = ({
       const streamInterval = setInterval(() => {
         if (isCancelled || wordIndex >= words.length) {
           clearInterval(streamInterval);
-          resolve();
+          resolve(); // Resolve the promise when streaming is complete
           return;
         }
 
@@ -576,13 +576,8 @@ const CustomChatbot = ({
 
         wordIndex++;
       }, delayMs);
-
-      // Cleanup function (though React doesn't expose component unmount here,
-      // this prepares for future cleanup if needed)
-      return () => {
-        isCancelled = true;
-        clearInterval(streamInterval);
-      };
+      
+      // Note: Promise will resolve when the interval completes via the resolve() call above
     });
   };
 
@@ -2257,14 +2252,14 @@ const CustomChatbot = ({
               ? ` for ${regionFilter} region`
               : " across all regions";
 
-          setChatMessages((prev) => [
-            ...prev,
+          // Use streaming for header message
+          await addStreamedBotMessage(
             {
-              type: "bot",
               text: `📊 Showing chlorine and pressure analysis${scopeText}:`,
               autoSpeak: fromVoice,
             },
-          ]);
+            40,
+          );
 
           // Fetch both datasets
           try {
@@ -2286,51 +2281,53 @@ const CustomChatbot = ({
             const chlorineData = await chlorineResponse.json();
             const pressureData = await pressureResponse.json();
 
-            setTimeout(() => {
-              setChatMessages((prev) => [
-                ...prev,
-                {
-                  type: "bot",
-                  text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
-                  widget: "combine-chlorine-status",
-                  combinedChlorineData: chlorineData.data || [],
-                  combinedChlorineCounts: chlorineData.counts || {
-                    total: 0,
-                    optimal: 0,
-                    belowOptimal: 0,
-                    aboveOptimal: 0,
-                  },
-                  selectedRegion: regionFilter,
-                  selectedScheme: "all",
-                  autoSpeak: false,
+            // Use streaming for chlorine analysis
+            await addStreamedBotMessage(
+              {
+                text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
+                widget: "combine-chlorine-status",
+                combinedChlorineData: chlorineData.data || [],
+                combinedChlorineCounts: chlorineData.counts || {
+                  total: 0,
+                  optimal: 0,
+                  belowOptimal: 0,
+                  aboveOptimal: 0,
                 },
-                {
-                  type: "bot",
-                  text: `⚡ **Pressure Analysis${scopeText}:**`,
-                  widget: "combine-pressure-status",
-                  combinedPressureData: pressureData.data || [],
-                  combinedPressureCounts: pressureData.counts || {
-                    total: 0,
-                    optimal: 0,
-                    belowOptimal: 0,
-                    aboveOptimal: 0,
-                  },
-                  selectedRegion: regionFilter,
-                  selectedScheme: "all",
-                  autoSpeak: false,
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              },
+              30,
+            );
+
+            // Use streaming for pressure analysis
+            await addStreamedBotMessage(
+              {
+                text: `⚡ **Pressure Analysis${scopeText}:**`,
+                widget: "combine-pressure-status",
+                combinedPressureData: pressureData.data || [],
+                combinedPressureCounts: pressureData.counts || {
+                  total: 0,
+                  optimal: 0,
+                  belowOptimal: 0,
+                  aboveOptimal: 0,
                 },
-              ]);
-            }, 300);
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              },
+              30,
+            );
           } catch (error) {
             console.error("Error fetching combination data:", error);
-            setChatMessages((prev) => [
-              ...prev,
+            // Use streaming for error message
+            await addStreamedBotMessage(
               {
-                type: "bot",
                 text: `⚠️ I encountered an error fetching the data. Please try again.`,
                 autoSpeak: fromVoice,
               },
-            ]);
+              30,
+            );
           }
 
           setLoading(false);
@@ -14204,16 +14201,16 @@ const CustomChatbot = ({
                     },
                   ]);
 
-                  setChatMessages((prev) => [
-                    ...prev,
+                  // Use streaming for consistent user experience
+                  await addStreamedBotMessage(
                     {
-                      type: "bot",
                       text: `${summary}Click the buttons below to explore detailed data or export Excel reports:`,
                       widget: "comprehensiveSchemeAnalysisOptions",
                       schemeAnalysis: analysisData,
                       autoSpeak: fromVoice,
                     },
-                  ]);
+                    50, // 50ms delay for word-by-word streaming
+                  );
                   setLoading(false);
                   return;
                 }
@@ -14360,14 +14357,14 @@ const CustomChatbot = ({
                   }
 
                   response = specificResponse;
-                  setChatMessages((prev) => [
-                    ...prev,
+                  // Use streaming for consistent user experience
+                  await addStreamedBotMessage(
                     {
-                      type: "bot",
                       text: response,
                       autoSpeak: fromVoice,
                     },
-                  ]);
+                    50, // 50ms delay for word-by-word streaming
+                  );
                   setLoading(false);
                   return;
                 }
@@ -14565,18 +14562,17 @@ const CustomChatbot = ({
                   schemeAnalysis: analysisData,
                 };
 
-                // Add the summary first
-                setChatMessages((prev) => [
-                  ...prev,
+                // Add the summary first with streaming
+                await addStreamedBotMessage(
                   {
-                    type: "bot",
                     text: response,
                     autoSpeak: fromVoice,
                   },
-                ]);
+                  50, // 50ms delay for word-by-word streaming
+                );
 
-                // Then add the interactive buttons
-                setChatMessages((prev) => [...prev, schemeAnalysisMessage]);
+                // Then add the interactive buttons with streaming
+                await addStreamedBotMessage(schemeAnalysisMessage, 30);
                 setLoading(false);
                 return;
               }
@@ -14589,16 +14585,15 @@ const CustomChatbot = ({
             // Don't set response here - let it fall through to OpenAI fallback
           }
 
-          // If scheme analysis succeeded, add response and return
+          // If scheme analysis succeeded, add response with streaming and return
           if (response) {
-            setChatMessages((prev) => [
-              ...prev,
+            await addStreamedBotMessage(
               {
-                type: "bot",
                 text: response,
                 autoSpeak: fromVoice,
               },
-            ]);
+              50, // 50ms delay for word-by-word streaming
+            );
             setLoading(false);
             return;
           }
@@ -15225,10 +15220,9 @@ const CustomChatbot = ({
                   "./widgets/NaturalLanguageSQLWidget"
                 );
 
-                setChatMessages((prev) => [
-                  ...prev,
+                // Use streaming for consistent user experience
+                await addStreamedBotMessage(
                   {
-                    type: "bot",
                     text:
                       sqlData.formattedResponse ||
                       `Query executed successfully. Found ${sqlData.rowCount} results.`,
@@ -15245,7 +15239,8 @@ const CustomChatbot = ({
                     ),
                     autoSpeak: fromVoice,
                   },
-                ]);
+                  50, // 50ms delay for word-by-word streaming
+                );
 
                 setLoading(false);
                 return;
@@ -15263,10 +15258,9 @@ const CustomChatbot = ({
                   "./widgets/NaturalLanguageSQLWidget"
                 );
 
-                setChatMessages((prev) => [
-                  ...prev,
+                // Use streaming for consistent user experience
+                await addStreamedBotMessage(
                   {
-                    type: "bot",
                     text: "Your query was understood and executed, but no matching results were found.",
                     customWidget: (
                       <NaturalLanguageSQLWidget
@@ -15281,7 +15275,8 @@ const CustomChatbot = ({
                     ),
                     autoSpeak: fromVoice,
                   },
-                ]);
+                  50, // 50ms delay for word-by-word streaming
+                );
 
                 setLoading(false);
                 return;
@@ -15498,22 +15493,22 @@ const CustomChatbot = ({
                               document.body.removeChild(link);
                               window.URL.revokeObjectURL(url);
 
-                              setChatMessages((prev) => [
-                                ...prev,
+                              // Use streaming for success message
+                              await addStreamedBotMessage(
                                 {
-                                  type: "bot",
                                   text: `✅ Excel report for ${msg.schemeAnalysis.scheme_information.scheme_name} has been downloaded successfully!`,
                                 },
-                              ]);
+                                30, // Fast streaming for short messages
+                              );
                             } catch (error) {
                               console.error("Export error:", error);
-                              setChatMessages((prev) => [
-                                ...prev,
+                              // Use streaming for error message
+                              await addStreamedBotMessage(
                                 {
-                                  type: "bot",
                                   text: `❌ Failed to export Excel report. Please try again.`,
                                 },
-                              ]);
+                                30, // Fast streaming for short messages
+                              );
                             }
                           }}
                         >
@@ -15548,23 +15543,23 @@ const CustomChatbot = ({
                                       } LL`,
                                   )
                                   .join("\n");
-                                setChatMessages((prev) => [
-                                  ...prev,
+                                // Use streaming for data list
+                                await addStreamedBotMessage(
                                   {
-                                    type: "bot",
                                     text: `💧 **Villages with Water (${
                                       data.length
                                     }):**\n${list || "No data available"}`,
                                   },
-                                ]);
+                                  30, // Fast streaming for lists
+                                );
                               } catch (error) {
-                                setChatMessages((prev) => [
-                                  ...prev,
+                                // Use streaming for error message
+                                await addStreamedBotMessage(
                                   {
-                                    type: "bot",
                                     text: "❌ Error fetching villages with water data.",
                                   },
-                                ]);
+                                  30,
+                                );
                               }
                             }}
                           >
@@ -17179,25 +17174,25 @@ const CustomChatbot = ({
                             const createResult = await createTicket();
 
                             if (createResult.success && createResult.ticket) {
-                              setChatMessages((prev) => [
-                                ...prev,
+                              // Use streaming for ticket creation success message
+                              await addStreamedBotMessage(
                                 {
-                                  type: "bot",
                                   text: `✅ Ticket created successfully!\n\nYour ticket ID is **${createResult.ticket.ticket_id}**\n\nEmail notifications have been sent to you and the regional vendor team.`,
                                   widget: "helpdeskTicket",
                                   ticket: createResult.ticket,
                                 },
-                              ]);
+                                40, // Medium-speed streaming for important messages
+                              );
 
                               helpdeskState.current = { active: false };
                             } else {
-                              setChatMessages((prev) => [
-                                ...prev,
+                              // Use streaming for ticket creation failure message
+                              await addStreamedBotMessage(
                                 {
-                                  type: "bot",
                                   text: `❌ ${createResult.message || "Failed to create ticket"}`,
                                 },
-                              ]);
+                                30, // Fast streaming for error messages
+                              );
                             }
 
                             setLoading(false);
