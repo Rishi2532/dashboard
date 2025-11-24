@@ -1613,6 +1613,70 @@ const CustomChatbot = ({
     return explicitPdfKeywords.some((keyword) => lowerText.includes(keyword));
   };
 
+  // Function to detect day-wise chlorine sensor analysis queries
+  const detectDayWiseChlorineIntent = (text: string): {
+    detected: boolean;
+    metric?: "offline" | "below_0_2" | "above_0_5";
+    days?: number;
+    region?: string;
+  } => {
+    const lowerText = text.toLowerCase().trim();
+
+    // MUST include "chlorine" keyword
+    if (!lowerText.includes("chlorine")) {
+      return { detected: false };
+    }
+
+    // Detect metric type
+    let metric: "offline" | "below_0_2" | "above_0_5" | undefined;
+    
+    if (lowerText.includes("offline")) {
+      metric = "offline";
+    } else if (lowerText.match(/below\s*(0\.2|0\.20|zero point two)/i) || lowerText.includes("<0.2") || lowerText.includes("< 0.2")) {
+      metric = "below_0_2";
+    } else if (lowerText.match(/above\s*(0\.5|0\.50|zero point five)/i) || lowerText.includes(">0.5") || lowerText.includes("> 0.5")) {
+      metric = "above_0_5";
+    }
+
+    // If no metric found, not a day-wise query
+    if (!metric) {
+      return { detected: false };
+    }
+
+    // Detect number of days - look for common patterns
+    let days: number | undefined;
+    const daysMatch = lowerText.match(/(\d+)\s*day/i);
+    if (daysMatch) {
+      days = parseInt(daysMatch[1]);
+    }
+
+    // Also check for specific day numbers mentioned (1, 2, 5, 10, 30)
+    const specificDays = [1, 2, 5, 10, 30];
+    for (const d of specificDays) {
+      if (lowerText.includes(`${d} day`) || lowerText.includes(`for ${d}`)) {
+        days = d;
+        break;
+      }
+    }
+
+    // If no days found, not a valid day-wise query
+    if (!days) {
+      return { detected: false };
+    }
+
+    // Extract region if mentioned
+    let region: string | undefined;
+    const regions = ["Amravati", "Nagpur", "Nashik", "Pune", "Konkan", "Chhatrapati Sambhajinagar"];
+    for (const r of regions) {
+      if (lowerText.includes(r.toLowerCase())) {
+        region = r;
+        break;
+      }
+    }
+
+    return { detected: true, metric, days, region };
+  };
+
   // Function to resolve scheme identifier (ID or name) to canonical scheme details
   const resolveSchemeIdentifier = async (
     text: string,
@@ -3382,6 +3446,125 @@ const CustomChatbot = ({
               setLoading(false);
               return;
             }
+          }
+        }
+
+        // PRIORITY -2.5: Check for day-wise chlorine sensor analysis queries
+        const dayWiseIntent = detectDayWiseChlorineIntent(text);
+        if (dayWiseIntent.detected && dayWiseIntent.metric && dayWiseIntent.days) {
+          console.log(
+            `🔍 Day-wise chlorine intent detected - metric: ${dayWiseIntent.metric}, days: ${dayWiseIntent.days}, region: ${dayWiseIntent.region || "all"}`,
+          );
+
+          try {
+            // Prepare metric label for display
+            const metricLabel = 
+              dayWiseIntent.metric === "offline" ? "offline" :
+              dayWiseIntent.metric === "below_0_2" ? "below 0.2 mg/l" :
+              "above 0.5 mg/l";
+
+            const regionLabel = dayWiseIntent.region || "all regions";
+
+            await addStreamedBotMessage(
+              {
+                text: `🔍 Analyzing chlorine sensors that are ${metricLabel} for ${dayWiseIntent.days} consecutive day${dayWiseIntent.days > 1 ? 's' : ''} in ${regionLabel}...`,
+                autoSpeak: fromVoice,
+              },
+              30,
+            );
+
+            // Call the day-wise breakdown API
+            const params = new URLSearchParams();
+            if (dayWiseIntent.region) {
+              params.append("region", dayWiseIntent.region);
+            }
+
+            const response = await fetch(
+              `/api/chlorine/day-wise-sensors/${dayWiseIntent.metric}/${dayWiseIntent.days}?${params.toString()}`,
+            );
+
+            if (!response.ok) {
+              await addStreamedBotMessage(
+                {
+                  text: `❌ Failed to fetch day-wise chlorine sensor data. Please try again.`,
+                  autoSpeak: fromVoice,
+                },
+                30,
+              );
+              setLoading(false);
+              return;
+            }
+
+            const result = await response.json();
+
+            // Format the response
+            const count = result.count || 0;
+            const daysText = dayWiseIntent.days === 1 ? "1 day" : `${dayWiseIntent.days} consecutive days`;
+            
+            let responseText = `📊 **Day-Wise Chlorine Sensor Analysis**\n\n`;
+            responseText += `Found **${count} sensor${count !== 1 ? 's' : ''}** that ${count === 1 ? 'is' : 'are'} **${metricLabel}** for **${daysText}**`;
+            
+            if (dayWiseIntent.region) {
+              responseText += ` in **${dayWiseIntent.region}** region`;
+            }
+            
+            responseText += `.`;
+
+            if (count > 0) {
+              responseText += `\n\n**Summary by Region:**\n`;
+              
+              // Group by region
+              const regionCounts: Record<string, number> = {};
+              result.data.forEach((sensor: any) => {
+                regionCounts[sensor.region] = (regionCounts[sensor.region] || 0) + 1;
+              });
+
+              Object.entries(regionCounts)
+                .sort(([, a], [, b]) => (b as number) - (a as number))
+                .forEach(([region, count]) => {
+                  responseText += `• ${region}: ${count} sensor${count !== 1 ? 's' : ''}\n`;
+                });
+
+              // Show sample sensors if count is reasonable
+              if (count <= 10) {
+                responseText += `\n**Affected Sensors:**\n`;
+                result.data.slice(0, 10).forEach((sensor: any, index: number) => {
+                  responseText += `${index + 1}. ${sensor.scheme_name} - ${sensor.village_name} (${sensor.esr_name})\n`;
+                });
+              } else {
+                responseText += `\n*Showing top 10 affected sensors:*\n`;
+                result.data.slice(0, 10).forEach((sensor: any, index: number) => {
+                  responseText += `${index + 1}. ${sensor.scheme_name} - ${sensor.village_name} (${sensor.esr_name})\n`;
+                });
+                responseText += `\n_...and ${count - 10} more sensors_`;
+              }
+
+              responseText += `\n\n💡 **Tip:** You can view the complete day-wise breakdown on the Detailed Chlorine page.`;
+            } else {
+              responseText += `\n\n✅ This is good news - no sensors are ${metricLabel} for ${daysText}!`;
+            }
+
+            await addStreamedBotMessage(
+              {
+                text: responseText,
+                autoSpeak: false,
+              },
+              40,
+            );
+
+            setLoading(false);
+            return;
+          } catch (error) {
+            console.error("Error fetching day-wise chlorine data:", error);
+            await addStreamedBotMessage(
+              {
+                text: `❌ Sorry, I encountered an error while analyzing day-wise chlorine data. Please try again.`,
+                autoSpeak: fromVoice,
+              },
+              30,
+            );
+            setLoading(false);
+            return;
           }
         }
 
