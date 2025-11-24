@@ -60,6 +60,21 @@ export const HELPDESK_CATEGORIES = {
   ],
   "Template Issues": [
     "Incorrect MBR template"
+  ],
+  "Technical Issues": [
+    "Abrupt water consumption",
+    "Abrupt chlorine levels",
+    "Abrupt pressure",
+    "Chlorine offline for multiple days",
+    "Chlorine below 0.2 or above 0.5 multiple days"
+  ],
+  "KPI Issues": [
+    "Water consumption above 55",
+    "Water consumption below 55",
+    "Chlorine above 0.5",
+    "Chlorine below 0.2",
+    "Pressure above 0.7",
+    "Pressure below 0.2"
   ]
 };
 
