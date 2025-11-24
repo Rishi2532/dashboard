@@ -7473,10 +7473,167 @@ const CustomChatbot = ({
         }
 
         // ENHANCED CHATBOT BEHAVIORS - New specific query handlers with OpenAI integration
-
-        // 1. Enhanced scheme details queries → show CombinedSchemesWidget
         const interpretResult = await interpretQueryWithOpenAI(text);
 
+        // PRIORITY 1: Smart Report / PDF Report queries (must be checked BEFORE scheme details)
+        // This ensures "detailed scheme report" generates PDF, not comprehensive analysis
+        if (
+          interpretResult.keyword === "smart report" ||
+          interpretResult.keyword === "smart reports" ||
+          interpretResult.keyword === "pdf report" ||
+          interpretResult.keyword === "pdf reports" ||
+          interpretResult.keyword === "generate report" ||
+          interpretResult.keyword === "generate reports" ||
+          interpretResult.keyword === "professional report" ||
+          interpretResult.keyword === "professional reports" ||
+          interpretResult.keyword === "comprehensive report" ||
+          interpretResult.keyword === "comprehensive reports" ||
+          interpretResult.keyword === "scheme report" ||
+          interpretResult.keyword === "scheme reports" ||
+          interpretResult.keyword === "detailed report" ||
+          interpretResult.keyword === "detailed reports" ||
+          interpretResult.keyword === "detailed scheme report" ||
+          interpretResult.keyword === "detailed scheme reports" ||
+          interpretResult.keyword === "performance report" ||
+          interpretResult.keyword === "performance reports"
+        ) {
+          console.log("Smart report query detected");
+
+          // Extract scheme identifier from query (scheme name or scheme ID)
+          let schemeIdentifier = "";
+
+          // STEP 1: Check for numeric scheme ID first (most specific pattern)
+          // Match patterns like: 20003791, 7940695, etc.
+          const numericIdMatch = text.match(/\b(\d{7,8})\b/);
+          if (numericIdMatch) {
+            schemeIdentifier = numericIdMatch[1];
+            console.log("Extracted numeric scheme ID:", schemeIdentifier);
+          }
+
+          // STEP 2: If no numeric ID found, try to extract scheme name
+          if (!schemeIdentifier) {
+            // Remove the report keywords from the beginning to isolate the scheme name
+            let cleanedText = text
+              .replace(
+                /^.*?\b(smart|pdf|professional|comprehensive|detailed|performance)\s+(report|reports)\s+(for|of|on)\s+/i,
+                "",
+              )
+              .replace(
+                /^.*?\b(generate|create|download)\s+(report|reports)\s+(for|of|on)\s+/i,
+                "",
+              )
+              .replace(/^.*?\b(report|reports)\s+(for|of|on)\s+/i, "");
+
+            // If we still have the original text, try different patterns
+            if (cleanedText === text) {
+              // Pattern 1: "for <scheme_name>"
+              const forMatch = text.match(
+                /\b(?:for|of|on)\s+(?:scheme\s+)?(.+?)(?:\s*$|[.?!])/i,
+              );
+              if (forMatch && forMatch[1]) {
+                cleanedText = forMatch[1];
+              } else {
+                // Pattern 2: "<scheme_name> scheme"
+                const schemeMatch = text.match(
+                  /(.+?)\s+(?:scheme|wss|rrwss|vrrwss)/i,
+                );
+                if (schemeMatch && schemeMatch[1]) {
+                  cleanedText = schemeMatch[1];
+                }
+              }
+            }
+
+            // Clean up only report-related keywords at the start/end, preserve everything else
+            schemeIdentifier = cleanedText
+              .replace(
+                /^(smart|pdf|professional|comprehensive|detailed|performance|report|reports|generate|create|download)\s+/gi,
+                "",
+              )
+              .replace(
+                /\s+(smart|pdf|professional|comprehensive|detailed|performance|report|reports)$/gi,
+                "",
+              )
+              .trim();
+
+            console.log("Extracted scheme name:", schemeIdentifier);
+          }
+
+          if (!schemeIdentifier) {
+            await addStreamedBotMessage(
+              {
+                text: "Please specify which scheme you'd like a smart report for. For example:\n• 'smart report for Bidgaon Tarodi wss scheme'\n• 'pdf report of scheme 20027951'\n• 'generate report for [scheme name]'",
+                autoSpeak: fromVoice,
+              },
+              40,
+            );
+            setLoading(false);
+            return;
+          }
+
+          await addStreamedBotMessage(
+            {
+              text: `🔍 Generating professional smart report for: ${schemeIdentifier}...`,
+              autoSpeak: fromVoice,
+            },
+            40,
+          );
+
+          try {
+            // Fetch comprehensive scheme data from smart-reports endpoint
+            const response = await fetch(
+              `/api/smart-reports/scheme/${encodeURIComponent(
+                schemeIdentifier,
+              )}`,
+            );
+
+            if (!response.ok) {
+              await addStreamedBotMessage(
+                {
+                  text: `❌ Could not find scheme: ${schemeIdentifier}. Please check the scheme name or ID and try again.`,
+                  autoSpeak: fromVoice,
+                },
+                40,
+              );
+              setLoading(false);
+              return;
+            }
+
+            const schemeData = await response.json();
+
+            // Generate PDF using the professional PDF generator
+            await addStreamedBotMessage(
+              {
+                text: `📄 Preparing your professional report for ${schemeData.schemeInfo?.scheme_name || schemeIdentifier}...`,
+                autoSpeak: fromVoice,
+              },
+              40,
+            );
+
+            await generateProfessionalSchemePDF(schemeData);
+
+            await addStreamedBotMessage(
+              {
+                text: `✅ Smart report generated successfully! Your professional PDF report for **${schemeData.schemeInfo?.scheme_name || schemeIdentifier}** has been downloaded.`,
+                autoSpeak: fromVoice,
+              },
+              40,
+            );
+          } catch (error) {
+            console.error("Error generating smart report:", error);
+            await addStreamedBotMessage(
+              {
+                text: `❌ Sorry, I encountered an error while generating the smart report. Please try again or contact support if the issue persists.`,
+                autoSpeak: fromVoice,
+              },
+              40,
+            );
+          }
+
+          setLoading(false);
+          return;
+        }
+
+        // PRIORITY 2: Enhanced scheme details queries → show CombinedSchemesWidget
         if (
           interpretResult.keyword === "scheme details" ||
           interpretResult.keyword === "scheme information" ||
@@ -7583,167 +7740,6 @@ const CustomChatbot = ({
             setLoading(false);
             return;
           }
-        }
-
-        // 2. Smart Report / PDF Report queries
-        if (
-          interpretResult.keyword === "smart report" ||
-          interpretResult.keyword === "smart reports" ||
-          interpretResult.keyword === "pdf report" ||
-          interpretResult.keyword === "pdf reports" ||
-          interpretResult.keyword === "generate report" ||
-          interpretResult.keyword === "generate reports" ||
-          interpretResult.keyword === "professional report" ||
-          interpretResult.keyword === "professional reports" ||
-          interpretResult.keyword === "comprehensive report" ||
-          interpretResult.keyword === "comprehensive reports" ||
-          interpretResult.keyword === "scheme report" ||
-          interpretResult.keyword === "scheme reports" ||
-          interpretResult.keyword === "detailed report" ||
-          interpretResult.keyword === "detailed reports" ||
-          interpretResult.keyword === "performance report" ||
-          interpretResult.keyword === "performance reports"
-        ) {
-          console.log("Smart report query detected");
-
-          // Extract scheme identifier from query (scheme name or scheme ID)
-          let schemeIdentifier = "";
-
-          // STEP 1: Check for numeric scheme ID first (most specific pattern)
-          // Match patterns like: 20003791, 7940695, etc.
-          const numericIdMatch = text.match(/\b(\d{7,8})\b/);
-          if (numericIdMatch) {
-            schemeIdentifier = numericIdMatch[1];
-            console.log("Extracted numeric scheme ID:", schemeIdentifier);
-          }
-
-          // STEP 2: If no numeric ID found, try to extract scheme name
-          if (!schemeIdentifier) {
-            // Remove the report keywords from the beginning to isolate the scheme name
-            let cleanedText = text
-              .replace(
-                /^.*?\b(smart|pdf|professional|comprehensive|detailed|performance)\s+(report|reports)\s+(for|of|on)\s+/i,
-                "",
-              )
-              .replace(
-                /^.*?\b(generate|create|download)\s+(report|reports)\s+(for|of|on)\s+/i,
-                "",
-              )
-              .replace(/^.*?\b(report|reports)\s+(for|of|on)\s+/i, "");
-
-            // If we still have the original text, try different patterns
-            if (cleanedText === text) {
-              // Pattern 1: "for <scheme_name>"
-              const forMatch = text.match(
-                /\b(?:for|of|on)\s+(?:scheme\s+)?(.+?)(?:\s*$|[.?!])/i,
-              );
-              if (forMatch && forMatch[1]) {
-                cleanedText = forMatch[1];
-              } else {
-                // Pattern 2: "<scheme_name> scheme"
-                const schemeMatch = text.match(
-                  /(.+?)\s+(?:scheme|wss|rrwss|vrrwss)/i,
-                );
-                if (schemeMatch && schemeMatch[1]) {
-                  cleanedText = schemeMatch[1];
-                }
-              }
-            }
-
-            // Clean up only report-related keywords at the start/end, preserve everything else
-            schemeIdentifier = cleanedText
-              .replace(
-                /^(smart|pdf|professional|comprehensive|detailed|performance|report|reports|generate|create|download)\s+/gi,
-                "",
-              )
-              .replace(
-                /\s+(smart|pdf|professional|comprehensive|detailed|performance|report|reports)$/gi,
-                "",
-              )
-              .trim();
-
-            console.log("Extracted scheme name:", schemeIdentifier);
-          }
-
-          if (!schemeIdentifier) {
-            setChatMessages((prev) => [
-              ...prev,
-              {
-                type: "bot",
-                text: "Please specify which scheme you'd like a smart report for. For example:\n• 'smart report for Bidgaon Tarodi wss scheme'\n• 'pdf report of scheme 20027951'\n• 'generate report for [scheme name]'",
-                autoSpeak: fromVoice,
-              },
-            ]);
-            setLoading(false);
-            return;
-          }
-
-          setChatMessages((prev) => [
-            ...prev,
-            {
-              type: "bot",
-              text: `🔍 Generating professional smart report for: ${schemeIdentifier}...`,
-              autoSpeak: fromVoice,
-            },
-          ]);
-
-          try {
-            // Fetch comprehensive scheme data from smart-reports endpoint
-            const response = await fetch(
-              `/api/smart-reports/scheme/${encodeURIComponent(
-                schemeIdentifier,
-              )}`,
-            );
-
-            if (!response.ok) {
-              setChatMessages((prev) => [
-                ...prev,
-                {
-                  type: "bot",
-                  text: `❌ Could not find scheme: ${schemeIdentifier}. Please check the scheme name or ID and try again.`,
-                  autoSpeak: fromVoice,
-                },
-              ]);
-              setLoading(false);
-              return;
-            }
-
-            const schemeData = await response.json();
-
-            // Generate PDF using the professional PDF generator
-            setChatMessages((prev) => [
-              ...prev,
-              {
-                type: "bot",
-                text: `📄 Preparing your professional report for ${schemeData.schemeInfo?.scheme_name || schemeIdentifier}...`,
-                autoSpeak: fromVoice,
-              },
-            ]);
-
-            await generateProfessionalSchemePDF(schemeData);
-
-            setChatMessages((prev) => [
-              ...prev,
-              {
-                type: "bot",
-                text: `✅ Smart report generated successfully! Your professional PDF report for **${schemeData.schemeInfo?.scheme_name || schemeIdentifier}** has been downloaded.`,
-                autoSpeak: fromVoice,
-              },
-            ]);
-          } catch (error) {
-            console.error("Error generating smart report:", error);
-            setChatMessages((prev) => [
-              ...prev,
-              {
-                type: "bot",
-                text: `❌ Sorry, I encountered an error while generating the smart report. Please try again or contact support if the issue persists.`,
-                autoSpeak: fromVoice,
-              },
-            ]);
-          }
-
-          setLoading(false);
-          return;
         }
 
         // 3. ESR in scheme queries
