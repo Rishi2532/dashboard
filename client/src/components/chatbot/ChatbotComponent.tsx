@@ -4547,7 +4547,7 @@ const CustomChatbot = ({
                     responseText += `Found **${sensorCount} sensors** that are ${metricLabel} for ${dayText}${regionText}.\n\n`;
 
                     if (sensorCount > 0) {
-                      responseText += `You can download the detailed sensor list using the Excel button below.`;
+                      responseText += `📥 Download the complete Excel report below with scheme, village, ESR, and chlorine details.`;
                     } else {
                       responseText += `ℹ️ No sensors found matching this criteria.`;
                     }
