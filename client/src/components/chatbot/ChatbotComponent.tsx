@@ -198,7 +198,14 @@ interface ChatMessage {
   ticketAnalytics?: TicketAnalytics;
   // Helpdesk interactive state
   helpdeskStep?: string;
-  helpdeskOptions?: any[] | { regions?: string[]; categories?: string[]; issues?: string[]; levels?: string[] };
+  helpdeskOptions?:
+    | any[]
+    | {
+        regions?: string[];
+        categories?: string[];
+        issues?: string[];
+        levels?: string[];
+      };
   helpdeskCollectedData?: any;
 }
 
@@ -238,7 +245,7 @@ const CustomChatbot = ({
   const handleHelpdeskIntent = async (
     text: string,
     recentMessages: ChatMessage[],
-    fromVoice: boolean = false
+    fromVoice: boolean = false,
   ): Promise<{
     handled: boolean;
     newMessages: ChatMessage[];
@@ -253,11 +260,19 @@ const CustomChatbot = ({
 
     try {
       // Handle ongoing ticket creation
-      if (helpdeskState.current.active && intent.intent !== "view" && intent.intent !== "status" && intent.intent !== "analytics" && intent.intent !== "action") {
+      if (
+        helpdeskState.current.active &&
+        intent.intent !== "view" &&
+        intent.intent !== "status" &&
+        intent.intent !== "analytics" &&
+        intent.intent !== "action"
+      ) {
         // User is in an active ticket creation flow
-        const inputType = helpdeskState.current.currentStep?.includes("SELECT") ? "selection" : "text";
+        const inputType = helpdeskState.current.currentStep?.includes("SELECT")
+          ? "selection"
+          : "text";
         const result = await processTicketMessage(text, inputType);
-        
+
         helpdeskState.current.collectedData = result.collectedData;
         helpdeskState.current.currentStep = result.currentStep;
 
@@ -266,7 +281,8 @@ const CustomChatbot = ({
           // Show confirmation summary
           newMessages.push({
             type: "bot",
-            text: result.message || "📋 Please review your ticket details below:",
+            text:
+              result.message || "📋 Please review your ticket details below:",
             helpdeskStep: "CONFIRM_TICKET",
             helpdeskCollectedData: result.collectedData,
             autoSpeak: fromVoice,
@@ -300,7 +316,7 @@ const CustomChatbot = ({
         case "create": {
           // Start new ticket creation
           const result = await startTicketCreation(text);
-          
+
           if (result.success) {
             helpdeskState.current.active = true;
             helpdeskState.current.conversationId = result.conversationId;
@@ -311,7 +327,8 @@ const CustomChatbot = ({
             if (result.nextStep && result.options) {
               newMessages.push({
                 type: "bot",
-                text: result.message || "🎫 I'll help you create a support ticket.",
+                text:
+                  result.message || "🎫 I'll help you create a support ticket.",
                 helpdeskStep: result.nextStep,
                 helpdeskOptions: result.options,
                 helpdeskCollectedData: result.extracted || {},
@@ -320,7 +337,9 @@ const CustomChatbot = ({
             } else {
               newMessages.push({
                 type: "bot",
-                text: result.message || "🎫 I'll help you create a support ticket. Please describe your issue in detail.",
+                text:
+                  result.message ||
+                  "🎫 I'll help you create a support ticket. Please describe your issue in detail.",
                 helpdeskStep: result.nextStep,
                 helpdeskCollectedData: result.extracted || {},
                 autoSpeak: fromVoice,
@@ -339,7 +358,7 @@ const CustomChatbot = ({
         case "view": {
           // Get user's tickets
           const tickets = await getUserTickets({ limit: 10 });
-          
+
           if (tickets.length > 0) {
             newMessages.push({
               type: "bot",
@@ -361,11 +380,11 @@ const CustomChatbot = ({
         case "status": {
           // Extract ticket ID from message
           const ticketIdMatch = text.match(/HD-\d{6}/);
-          
+
           if (ticketIdMatch) {
             const ticketId = ticketIdMatch[0];
             const ticket = await getTicketById(ticketId);
-            
+
             if (ticket) {
               newMessages.push({
                 type: "bot",
@@ -394,7 +413,7 @@ const CustomChatbot = ({
         case "analytics": {
           // Get ticket analytics
           const analytics = await getTicketAnalytics();
-          
+
           if (analytics) {
             newMessages.push({
               type: "bot",
@@ -418,13 +437,13 @@ const CustomChatbot = ({
           const ticketIdMatch = text.match(/HD-\d{6}/);
           const isReopen = /reopen/i.test(text);
           const isClose = /close/i.test(text);
-          
+
           if (ticketIdMatch && (isReopen || isClose)) {
             const ticketId = ticketIdMatch[0];
             const action = isReopen ? "reopen" : "close";
-            
+
             const result = await performTicketAction(ticketId, action);
-            
+
             if (result.success) {
               newMessages.push({
                 type: "bot",
@@ -460,11 +479,13 @@ const CustomChatbot = ({
       console.error("Helpdesk handler error:", error);
       return {
         handled: true,
-        newMessages: [{
-          type: "bot",
-          text: "Sorry, I encountered an error processing your helpdesk request. Please try again.",
-          autoSpeak: fromVoice,
-        }],
+        newMessages: [
+          {
+            type: "bot",
+            text: "Sorry, I encountered an error processing your helpdesk request. Please try again.",
+            autoSpeak: fromVoice,
+          },
+        ],
       };
     }
   };
@@ -492,12 +513,12 @@ const CustomChatbot = ({
   // Uses unique message ID to prevent race conditions from array index desyncs
   const addStreamedBotMessage = async (
     messageData: Partial<ChatMessage>,
-    delayMs: number = 50 // Delay between words in milliseconds (50ms for visible streaming)
+    delayMs: number = 50, // Delay between words in milliseconds (50ms for visible streaming)
   ): Promise<void> => {
     return new Promise((resolve) => {
       // Generate unique ID for this message to track it reliably
       const messageId = `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      
+
       // Create initial empty bot message with all properties except empty text
       const newMessage: ChatMessage = {
         type: "bot",
@@ -506,25 +527,25 @@ const CustomChatbot = ({
         autoSpeak: messageData.autoSpeak || false,
         id: messageId, // Add unique ID for tracking
       };
-      
+
       // Add the empty message with all properties
-      setChatMessages(prev => [...prev, newMessage]);
-      
+      setChatMessages((prev) => [...prev, newMessage]);
+
       // Update ref immediately
       latestMessagesRef.current = [...latestMessagesRef.current, newMessage];
-      
+
       // If there's no text to stream, resolve immediately
       if (!messageData.text || messageData.text.length === 0) {
         resolve();
         return;
       }
-      
+
       // Split text into words while preserving formatting
       const words = messageData.text.split(/(\s+)/); // Split by whitespace but keep the whitespace
       let currentText = "";
       let wordIndex = 0;
       let isCancelled = false;
-      
+
       // Use an interval to add words one by one
       const streamInterval = setInterval(() => {
         if (isCancelled || wordIndex >= words.length) {
@@ -532,24 +553,22 @@ const CustomChatbot = ({
           resolve();
           return;
         }
-        
+
         currentText += words[wordIndex];
-        
+
         // Update the message by ID (safer than index-based update)
         setChatMessages((prevMessages: ChatMessage[]) => {
-          const newMessages = prevMessages.map(msg => 
-            msg.id === messageId
-              ? { ...msg, text: currentText }
-              : msg
+          const newMessages = prevMessages.map((msg) =>
+            msg.id === messageId ? { ...msg, text: currentText } : msg,
           );
           // Also update ref
           latestMessagesRef.current = newMessages;
           return newMessages;
         });
-        
+
         wordIndex++;
       }, delayMs);
-      
+
       // Cleanup function (though React doesn't expose component unmount here,
       // this prepares for future cleanup if needed)
       return () => {
@@ -563,7 +582,7 @@ const CustomChatbot = ({
   const displayStreamingResponse = async (
     text: string,
     autoSpeak: boolean = false,
-    delayMs: number = 50 // 50ms for visible streaming effect
+    delayMs: number = 50, // 50ms for visible streaming effect
   ): Promise<void> => {
     return addStreamedBotMessage({ text, autoSpeak }, delayMs);
   };
@@ -574,10 +593,10 @@ const CustomChatbot = ({
     language: string = "en",
     maxTokens: number = 500,
     temperature: number = 0.7,
-    autoSpeak: boolean = false
+    autoSpeak: boolean = false,
   ): Promise<string> => {
     let streamingMessageIndex = -1;
-    
+
     try {
       const response = await fetch("/api/ai/chat-stream", {
         method: "POST",
@@ -605,7 +624,7 @@ const CustomChatbot = ({
       const decoder = new TextDecoder();
       let fullText = "";
       let buffer = ""; // Buffer for incomplete SSE events
-      
+
       // Create a temporary bot message that will be updated as chunks arrive
       streamingMessageIndex = latestMessagesRef.current.length;
       setChatMessages([
@@ -619,10 +638,10 @@ const CustomChatbot = ({
 
       // Read the stream with proper SSE event buffering
       let streamDone = false;
-      
+
       while (true) {
         const { done, value } = await reader.read();
-        
+
         if (done) {
           // Flush decoder to capture trailing multi-byte characters
           buffer += decoder.decode();
@@ -631,35 +650,35 @@ const CustomChatbot = ({
 
         // Decode the chunk and add to buffer
         buffer += decoder.decode(value, { stream: true });
-        
+
         // Process complete SSE events (separated by \n\n)
         const events = buffer.split("\n\n");
-        
+
         // Keep the last incomplete event in buffer
         buffer = events.pop() || "";
-        
+
         // Parse each complete event
         for (const event of events) {
           if (streamDone) break;
-          
+
           const lines = event.split("\n");
-          
+
           for (const line of lines) {
             if (line.startsWith("data: ")) {
               const dataStr = line.slice(6); // Remove "data: " prefix
-              
+
               if (dataStr === "[DONE]") {
                 streamDone = true;
                 // Cancel the reader to stop fetching more data
                 reader.cancel();
                 break;
               }
-              
+
               try {
                 const data = JSON.parse(dataStr);
                 if (data.content) {
                   fullText += data.content;
-                  
+
                   // Update the message in real-time with proper type
                   setChatMessages((prevMessages: ChatMessage[]) => {
                     const newMessages = [...prevMessages];
@@ -680,14 +699,14 @@ const CustomChatbot = ({
             }
           }
         }
-        
+
         if (streamDone) break;
       }
 
       return fullText;
     } catch (error) {
       console.error("Streaming error:", error);
-      
+
       // Try to fallback to non-streaming if streaming fails
       try {
         console.log("Attempting fallback to non-streaming completion...");
@@ -697,21 +716,27 @@ const CustomChatbot = ({
           temperature,
           language,
         });
-        
+
         if (!fallbackResponse.isError && fallbackResponse.text) {
           // Update the message with the non-streaming response using streaming display
           if (streamingMessageIndex >= 0) {
             // Remove the empty streaming message first
-            setChatMessages(prevMessages => prevMessages.slice(0, streamingMessageIndex));
+            setChatMessages((prevMessages) =>
+              prevMessages.slice(0, streamingMessageIndex),
+            );
             // Display with streaming effect
-            await displayStreamingResponse(fallbackResponse.text, autoSpeak, 50);
+            await displayStreamingResponse(
+              fallbackResponse.text,
+              autoSpeak,
+              50,
+            );
           }
           return fallbackResponse.text;
         }
       } catch (fallbackError) {
         console.error("Fallback to non-streaming also failed:", fallbackError);
       }
-      
+
       // If both streaming and fallback failed, show error message
       if (streamingMessageIndex >= 0) {
         setChatMessages((prevMessages: ChatMessage[]) => {
@@ -725,7 +750,7 @@ const CustomChatbot = ({
           return newMessages;
         });
       }
-      
+
       throw error;
     }
   };
@@ -1091,52 +1116,62 @@ const CustomChatbot = ({
   };
 
   // Detect data type from user query (LPCD, Chlorine, Pressure)
-  const detectDataType = (text: string): 'lpcd' | 'chlorine' | 'pressure' | 'all' | null => {
+  const detectDataType = (
+    text: string,
+  ): "lpcd" | "chlorine" | "pressure" | "all" | null => {
     const normalizedText = text.toLowerCase();
-    
+
     // LPCD/Water keywords (expanded)
-    if (normalizedText.includes('lpcd') || 
-        normalizedText.includes('water consumption') ||
-        normalizedText.includes('water scheme') ||
-        normalizedText.includes('per capita') ||
-        normalizedText.includes('consumption') ||
-        normalizedText.includes('water supply') ||
-        normalizedText.includes('village water')) {
-      return 'lpcd';
+    if (
+      normalizedText.includes("lpcd") ||
+      normalizedText.includes("water consumption") ||
+      normalizedText.includes("water scheme") ||
+      normalizedText.includes("per capita") ||
+      normalizedText.includes("consumption") ||
+      normalizedText.includes("water supply") ||
+      normalizedText.includes("village water")
+    ) {
+      return "lpcd";
     }
-    
+
     // Chlorine keywords (expanded)
-    if (normalizedText.includes('chlorine') ||
-        normalizedText.includes('rca') ||
-        normalizedText.includes('residual chlorine') ||
-        normalizedText.includes('residual') ||
-        normalizedText.includes('water quality')) {
-      return 'chlorine';
+    if (
+      normalizedText.includes("chlorine") ||
+      normalizedText.includes("rca") ||
+      normalizedText.includes("residual chlorine") ||
+      normalizedText.includes("residual") ||
+      normalizedText.includes("water quality")
+    ) {
+      return "chlorine";
     }
-    
+
     // Pressure keywords (expanded)
-    if (normalizedText.includes('pressure') ||
-        normalizedText.includes('transmitter') ||
-        normalizedText.includes('pressure sensor') ||
-        normalizedText.includes('psi') ||
-        normalizedText.includes('bar')) {
-      return 'pressure';
+    if (
+      normalizedText.includes("pressure") ||
+      normalizedText.includes("transmitter") ||
+      normalizedText.includes("pressure sensor") ||
+      normalizedText.includes("psi") ||
+      normalizedText.includes("bar")
+    ) {
+      return "pressure";
     }
-    
+
     // All data types
-    if (normalizedText.includes('all historical') ||
-        normalizedText.includes('complete historical') ||
-        normalizedText.includes('all data')) {
-      return 'all';
+    if (
+      normalizedText.includes("all historical") ||
+      normalizedText.includes("complete historical") ||
+      normalizedText.includes("all data")
+    ) {
+      return "all";
     }
-    
+
     return null;
   };
 
   // Helper function to download blob as file
   const downloadBlob = (blob: Blob, filename: string) => {
     const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
     link.download = filename;
     document.body.appendChild(link);
@@ -1149,30 +1184,34 @@ const CustomChatbot = ({
   const downloadLpcdHistoricalData = async (
     startDate: string,
     endDate: string,
-    region?: string
+    region?: string,
   ): Promise<void> => {
-    const params = new URLSearchParams({ 
-      startDate, 
+    const params = new URLSearchParams({
+      startDate,
       endDate,
-      format: 'xlsx'
+      format: "xlsx",
     });
-    if (region && region !== 'all') {
-      params.append('region', region);
+    if (region && region !== "all") {
+      params.append("region", region);
     }
-    
+
     // Use the same endpoint as the LPCD dashboard
     const url = `/api/water-scheme-data/download/village-lpcd-history?${params}`;
     console.log(`Downloading LPCD historical data from: ${url}`);
-    
+
     const response = await fetch(url);
-    
+
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-      throw new Error(errorData.error || 'Failed to export LPCD historical data');
+      const errorData = await response
+        .json()
+        .catch(() => ({ error: "Unknown error" }));
+      throw new Error(
+        errorData.error || "Failed to export LPCD historical data",
+      );
     }
-    
+
     const blob = await response.blob();
-    const filename = `LPCD_Historical_${startDate}_to_${endDate}${region && region !== 'all' ? `_${region}` : ''}.xlsx`;
+    const filename = `LPCD_Historical_${startDate}_to_${endDate}${region && region !== "all" ? `_${region}` : ""}.xlsx`;
     downloadBlob(blob, filename);
     console.log(`✅ Successfully downloaded: ${filename}`);
   };
@@ -1181,25 +1220,29 @@ const CustomChatbot = ({
   const downloadChlorineHistoricalData = async (
     startDate: string,
     endDate: string,
-    region?: string
+    region?: string,
   ): Promise<void> => {
     const params = new URLSearchParams({ startDate, endDate });
-    if (region && region !== 'all') {
-      params.append('region', region);
+    if (region && region !== "all") {
+      params.append("region", region);
     }
-    
+
     const url = `/api/chlorine/export/historical?${params}`;
     console.log(`Downloading Chlorine historical data from: ${url}`);
-    
+
     const response = await fetch(url);
-    
+
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-      throw new Error(errorData.error || 'Failed to export Chlorine historical data');
+      const errorData = await response
+        .json()
+        .catch(() => ({ error: "Unknown error" }));
+      throw new Error(
+        errorData.error || "Failed to export Chlorine historical data",
+      );
     }
-    
+
     const blob = await response.blob();
-    const filename = `Chlorine_Historical_${startDate}_to_${endDate}${region && region !== 'all' ? `_${region}` : ''}.xlsx`;
+    const filename = `Chlorine_Historical_${startDate}_to_${endDate}${region && region !== "all" ? `_${region}` : ""}.xlsx`;
     downloadBlob(blob, filename);
     console.log(`✅ Successfully downloaded: ${filename}`);
   };
@@ -1208,78 +1251,82 @@ const CustomChatbot = ({
   const downloadPressureHistoricalData = async (
     startDate: string,
     endDate: string,
-    region?: string
+    region?: string,
   ): Promise<void> => {
     const params = new URLSearchParams({ startDate, endDate });
-    if (region && region !== 'all') {
-      params.append('region', region);
+    if (region && region !== "all") {
+      params.append("region", region);
     }
-    
+
     const url = `/api/pressure/export/historical?${params}`;
     console.log(`Downloading Pressure historical data from: ${url}`);
-    
+
     const response = await fetch(url);
-    
+
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-      throw new Error(errorData.error || 'Failed to export Pressure historical data');
+      const errorData = await response
+        .json()
+        .catch(() => ({ error: "Unknown error" }));
+      throw new Error(
+        errorData.error || "Failed to export Pressure historical data",
+      );
     }
-    
+
     const blob = await response.blob();
-    const filename = `Pressure_Historical_${startDate}_to_${endDate}${region && region !== 'all' ? `_${region}` : ''}.xlsx`;
+    const filename = `Pressure_Historical_${startDate}_to_${endDate}${region && region !== "all" ? `_${region}` : ""}.xlsx`;
     downloadBlob(blob, filename);
     console.log(`✅ Successfully downloaded: ${filename}`);
   };
 
   // Orchestrator function to execute historical exports
   const executeHistoricalExport = async (
-    dataType: 'lpcd' | 'chlorine' | 'pressure' | 'all',
+    dataType: "lpcd" | "chlorine" | "pressure" | "all",
     startDate: string,
     endDate: string,
-    region?: string
+    region?: string,
   ): Promise<{ success: boolean; count: number; error?: any }> => {
     try {
       // Validate dates
       if (!startDate || !endDate) {
-        throw new Error('Both start and end dates are required');
+        throw new Error("Both start and end dates are required");
       }
 
       const start = new Date(startDate);
       const end = new Date(endDate);
-      
+
       if (isNaN(start.getTime()) || isNaN(end.getTime())) {
-        throw new Error('Invalid date format');
-      }
-      
-      if (start > end) {
-        throw new Error('Start date must be before end date');
+        throw new Error("Invalid date format");
       }
 
-      if (dataType === 'all') {
+      if (start > end) {
+        throw new Error("Start date must be before end date");
+      }
+
+      if (dataType === "all") {
         // Download all three types sequentially with delays to prevent browser blocking
         await downloadLpcdHistoricalData(startDate, endDate, region);
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+
         await downloadChlorineHistoricalData(startDate, endDate, region);
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+
         await downloadPressureHistoricalData(startDate, endDate, region);
-        
+
         return { success: true, count: 3 };
-      } else if (dataType === 'lpcd') {
+      } else if (dataType === "lpcd") {
         await downloadLpcdHistoricalData(startDate, endDate, region);
         return { success: true, count: 1 };
-      } else if (dataType === 'chlorine') {
+      } else if (dataType === "chlorine") {
         await downloadChlorineHistoricalData(startDate, endDate, region);
         return { success: true, count: 1 };
-      } else if (dataType === 'pressure') {
+      } else if (dataType === "pressure") {
         await downloadPressureHistoricalData(startDate, endDate, region);
         return { success: true, count: 1 };
       }
-      
-      return { success: false, count: 0, error: 'Unknown data type' };
+
+      return { success: false, count: 0, error: "Unknown data type" };
     } catch (error) {
-      console.error('Historical export error:', error);
+      console.error("Historical export error:", error);
       return { success: false, count: 0, error };
     }
   };
@@ -1356,8 +1403,7 @@ const CustomChatbot = ({
       }
 
       // Pattern 2: Numeric dates like "2/6/2025", "02/06/2025", "2-6-2025"
-      const numericPattern =
-        /(\d{1,2})[\s\/\-](\d{1,2})[\s\/\-](\d{4})/;
+      const numericPattern = /(\d{1,2})[\s\/\-](\d{1,2})[\s\/\-](\d{4})/;
       const numericMatch = cleaned.match(numericPattern);
 
       if (numericMatch) {
@@ -1546,19 +1592,19 @@ const CustomChatbot = ({
   // Function to detect PDF report intent before other interpretation (prevents SQL routing)
   const detectPdfReportIntent = (text: string): boolean => {
     const lowerText = text.toLowerCase().trim();
-    
+
     // Require explicit PDF-specific keywords ONLY - no generic "report" matching
     // This prevents hijacking analytical queries like "generate report on chlorine analyzers"
-    const explicitPdfKeywords = [
-      'pdf', 'smart report', 'download report'
-    ];
-    
+    const explicitPdfKeywords = ["pdf", "smart report", "download report"];
+
     // Check if query contains any explicit PDF keyword
-    return explicitPdfKeywords.some(keyword => lowerText.includes(keyword));
+    return explicitPdfKeywords.some((keyword) => lowerText.includes(keyword));
   };
 
   // Function to resolve scheme identifier (ID or name) to canonical scheme details
-  const resolveSchemeIdentifier = async (text: string): Promise<{
+  const resolveSchemeIdentifier = async (
+    text: string,
+  ): Promise<{
     schemeId: string | null;
     schemeName: string | null;
   }> => {
@@ -1572,38 +1618,59 @@ const CustomChatbot = ({
 
     // Step 2: Extract scheme name from text
     let schemeName = text
-      .replace(/^.*?\b(smart|pdf|professional|comprehensive|detailed|performance)\s+(report|reports)\s+(for|of|on)\s+/i, '')
-      .replace(/^.*?\b(generate|create|download)\s+(report|reports)\s+(for|of|on)\s+/i, '')
-      .replace(/^.*?\b(report|reports)\s+(for|of|on)\s+/i, '')
-      .replace(/^(smart|pdf|professional|comprehensive|detailed|performance|report|reports|generate|create|download)\s+/gi, '')
-      .replace(/\s+(smart|pdf|professional|comprehensive|detailed|performance|report|reports)$/gi, '')
+      .replace(
+        /^.*?\b(smart|pdf|professional|comprehensive|detailed|performance)\s+(report|reports)\s+(for|of|on)\s+/i,
+        "",
+      )
+      .replace(
+        /^.*?\b(generate|create|download)\s+(report|reports)\s+(for|of|on)\s+/i,
+        "",
+      )
+      .replace(/^.*?\b(report|reports)\s+(for|of|on)\s+/i, "")
+      .replace(
+        /^(smart|pdf|professional|comprehensive|detailed|performance|report|reports|generate|create|download)\s+/gi,
+        "",
+      )
+      .replace(
+        /\s+(smart|pdf|professional|comprehensive|detailed|performance|report|reports)$/gi,
+        "",
+      )
       .trim();
 
     if (!schemeName || schemeName === text) {
-      const forMatch = text.match(/\b(?:for|of|on)\s+(?:scheme\s+)?(.+?)(?:\s*$|[.?!])/i);
+      const forMatch = text.match(
+        /\b(?:for|of|on)\s+(?:scheme\s+)?(.+?)(?:\s*$|[.?!])/i,
+      );
       if (forMatch && forMatch[1]) {
         schemeName = forMatch[1].trim();
       }
     }
 
     if (!schemeName) {
-      console.log('No scheme identifier found');
+      console.log("No scheme identifier found");
       return { schemeId: null, schemeName: null };
     }
 
     // Step 3: Search for scheme by name
     try {
-      const searchResponse = await fetch(`/api/smart-reports/search?query=${encodeURIComponent(schemeName)}`);
+      const searchResponse = await fetch(
+        `/api/smart-reports/search?query=${encodeURIComponent(schemeName)}`,
+      );
       if (searchResponse.ok) {
         const searchResults = await searchResponse.json();
         if (searchResults && searchResults.length > 0) {
           const topResult = searchResults[0];
-          console.log(`Resolved scheme name "${schemeName}" to ID: ${topResult.scheme_id}`);
-          return { schemeId: topResult.scheme_id, schemeName: topResult.scheme_name };
+          console.log(
+            `Resolved scheme name "${schemeName}" to ID: ${topResult.scheme_id}`,
+          );
+          return {
+            schemeId: topResult.scheme_id,
+            schemeName: topResult.scheme_name,
+          };
         }
       }
     } catch (error) {
-      console.error('Error searching for scheme:', error);
+      console.error("Error searching for scheme:", error);
     }
 
     console.log(`Using scheme name as-is: ${schemeName}`);
@@ -1737,7 +1804,11 @@ const CustomChatbot = ({
     setTimeout(async () => {
       try {
         // PRIORITY -5: HELPDESK intent check (highest priority)
-        const helpdeskResult = await handleHelpdeskIntent(text, latestMessagesRef.current, fromVoice);
+        const helpdeskResult = await handleHelpdeskIntent(
+          text,
+          latestMessagesRef.current,
+          fromVoice,
+        );
         if (helpdeskResult.handled) {
           // Stream all helpdesk messages one by one
           for (const message of helpdeskResult.newMessages) {
@@ -1760,22 +1831,23 @@ const CustomChatbot = ({
         console.log(`Processing query: "${lowerText}"`);
 
         // PRIORITY -4.8: ALL DATA REQUEST - Show all widgets when user asks for comprehensive data
-        const isAllDataRequest = (
+        const isAllDataRequest =
           (lowerText.includes("all data") ||
-           lowerText.includes("all the data") ||
-           lowerText.includes("everything") ||
-           lowerText.includes("complete data") ||
-           lowerText.includes("full data") ||
-           lowerText.includes("comprehensive data")) &&
+            lowerText.includes("all the data") ||
+            lowerText.includes("everything") ||
+            lowerText.includes("complete data") ||
+            lowerText.includes("full data") ||
+            lowerText.includes("comprehensive data")) &&
           (lowerText.includes("detail") ||
-           lowerText.includes("show") ||
-           lowerText.includes("display") ||
-           lowerText.includes("see") ||
-           lowerText.includes("view"))
-        );
+            lowerText.includes("show") ||
+            lowerText.includes("display") ||
+            lowerText.includes("see") ||
+            lowerText.includes("view"));
 
         if (isAllDataRequest) {
-          console.log("📊 ALL DATA REQUEST DETECTED - Showing multiple widgets");
+          console.log(
+            "📊 ALL DATA REQUEST DETECTED - Showing multiple widgets",
+          );
 
           // Extract region/scheme/village if mentioned
           const regions = [
@@ -1788,38 +1860,46 @@ const CustomChatbot = ({
             "konkan",
           ];
 
-          const detectedRegion = regions.find((r) => lowerText.includes(r.toLowerCase()));
-          let regionFilter = detectedRegion ? 
-            (detectedRegion === "aurangabad" ? "Aurangabad" : 
-             detectedRegion.charAt(0).toUpperCase() + detectedRegion.slice(1)) 
+          const detectedRegion = regions.find((r) =>
+            lowerText.includes(r.toLowerCase()),
+          );
+          let regionFilter = detectedRegion
+            ? detectedRegion === "aurangabad"
+              ? "Aurangabad"
+              : detectedRegion.charAt(0).toUpperCase() + detectedRegion.slice(1)
             : "all";
-          
-          const scopeText = detectedRegion 
-            ? ` for ${regionFilter} region` 
+
+          const scopeText = detectedRegion
+            ? ` for ${regionFilter} region`
             : " across all regions";
 
           // Create introduction message
-          await addStreamedBotMessage({
-            text: `📊 **Showing comprehensive water infrastructure data${scopeText}:**\n\nHere's a detailed view of all metrics - Village Status, LPCD, Chlorine, Pressure, and Water Consumption analysis.`,
-            autoSpeak: fromVoice,
-          }, 30);
+          await addStreamedBotMessage(
+            {
+              text: `📊 **Showing comprehensive water infrastructure data${scopeText}:**\n\nHere's a detailed view of all metrics - Village Status, LPCD, Chlorine, Pressure, and Water Consumption analysis.`,
+              autoSpeak: fromVoice,
+            },
+            30,
+          );
 
           // Fetch chlorine and pressure data in parallel
           try {
-            const chlorineApiUrl = regionFilter !== "all" 
-              ? `/api/category-data/chlorine/combined?region=${encodeURIComponent(regionFilter)}`
-              : `/api/category-data/chlorine/combined`;
-            
-            const pressureApiUrl = regionFilter !== "all"
-              ? `/api/category-data/pressure/combined?region=${encodeURIComponent(regionFilter)}`
-              : `/api/category-data/pressure/combined`;
+            const chlorineApiUrl =
+              regionFilter !== "all"
+                ? `/api/category-data/chlorine/combined?region=${encodeURIComponent(regionFilter)}`
+                : `/api/category-data/chlorine/combined`;
+
+            const pressureApiUrl =
+              regionFilter !== "all"
+                ? `/api/category-data/pressure/combined?region=${encodeURIComponent(regionFilter)}`
+                : `/api/category-data/pressure/combined`;
 
             console.log(`Fetching chlorine data: ${chlorineApiUrl}`);
             console.log(`Fetching pressure data: ${pressureApiUrl}`);
 
             const [chlorineResponse, pressureResponse] = await Promise.all([
               fetch(chlorineApiUrl),
-              fetch(pressureApiUrl)
+              fetch(pressureApiUrl),
             ]);
 
             const chlorineData = await chlorineResponse.json();
@@ -1828,87 +1908,123 @@ const CustomChatbot = ({
             // Display all widgets with fetched data - stream each one sequentially
             setTimeout(async () => {
               // 1. Village Water Status (Village-level widget)
-              await addStreamedBotMessage({
-                text: `🏘️ **Village Water Status${scopeText}:**`,
-                widget: "combinedWaterStatus",
-                selectedRegion: regionFilter,
-                selectedScheme: "all",
-                autoSpeak: false,
-              }, 30);
-              
-              // 2. LPCD Analysis
-              await addStreamedBotMessage({
-                text: `💧 **LPCD (Water Supply) Analysis${scopeText}:**`,
-                widget: "combinedLpcdStatus",
-                selectedRegion: regionFilter,
-                selectedScheme: "all",
-                autoSpeak: false,
-              }, 30);
-              
-              // 3. Chlorine Analysis (with fetched data)
-              await addStreamedBotMessage({
-                text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
-                widget: "combine-chlorine-status",
-                combinedChlorineData: chlorineData.data || [],
-                combinedChlorineCounts: chlorineData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
-                selectedRegion: regionFilter,
-                selectedScheme: "all",
-                autoSpeak: false,
-              }, 30);
-              
-              // 4. Pressure Analysis (with fetched data)
-              await addStreamedBotMessage({
-                text: `⚡ **Pressure Analysis${scopeText}:**`,
-                widget: "combine-pressure-status",
-                combinedPressureData: pressureData.data || [],
-                combinedPressureCounts: pressureData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
-                selectedRegion: regionFilter,
-                selectedScheme: "all",
-                autoSpeak: false,
-              }, 30);
-              
-              // 5. Water Consumption
-              await addStreamedBotMessage({
-                text: `📈 **Water Consumption (ESR Capacity Usage)${scopeText}:**`,
-                widget: "esrWaterConsumption",
-                selectedRegion: regionFilter,
-                selectedScheme: "all",
-                autoSpeak: false,
-              }, 30);
-            }, 300);
+              await addStreamedBotMessage(
+                {
+                  text: `🏘️ **Village Water Status${scopeText}:**`,
+                  widget: "combinedWaterStatus",
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                30,
+              );
 
+              // 2. LPCD Analysis
+              await addStreamedBotMessage(
+                {
+                  text: `💧 **LPCD (Water Supply) Analysis${scopeText}:**`,
+                  widget: "combinedLpcdStatus",
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                30,
+              );
+
+              // 3. Chlorine Analysis (with fetched data)
+              await addStreamedBotMessage(
+                {
+                  text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
+                  widget: "combine-chlorine-status",
+                  combinedChlorineData: chlorineData.data || [],
+                  combinedChlorineCounts: chlorineData.counts || {
+                    total: 0,
+                    optimal: 0,
+                    belowOptimal: 0,
+                    aboveOptimal: 0,
+                  },
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                30,
+              );
+
+              // 4. Pressure Analysis (with fetched data)
+              await addStreamedBotMessage(
+                {
+                  text: `⚡ **Pressure Analysis${scopeText}:**`,
+                  widget: "combine-pressure-status",
+                  combinedPressureData: pressureData.data || [],
+                  combinedPressureCounts: pressureData.counts || {
+                    total: 0,
+                    optimal: 0,
+                    belowOptimal: 0,
+                    aboveOptimal: 0,
+                  },
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                30,
+              );
+
+              // 5. Water Consumption
+              await addStreamedBotMessage(
+                {
+                  text: `📈 **Water Consumption (ESR Capacity Usage)${scopeText}:**`,
+                  widget: "esrWaterConsumption",
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                30,
+              );
+            }, 300);
           } catch (error) {
             console.error("Error fetching all data widgets:", error);
-            await addStreamedBotMessage({
-              text: `⚠️ I encountered an error fetching some data${scopeText}. Showing available widgets...`,
-              autoSpeak: fromVoice,
-            }, 30);
+            await addStreamedBotMessage(
+              {
+                text: `⚠️ I encountered an error fetching some data${scopeText}. Showing available widgets...`,
+                autoSpeak: fromVoice,
+              },
+              30,
+            );
 
             // Still show widgets that don't require fetched data - stream them sequentially
             setTimeout(async () => {
-              await addStreamedBotMessage({
-                text: `🏘️ **Village Water Status${scopeText}:**`,
-                widget: "combinedWaterStatus",
-                selectedRegion: regionFilter,
-                selectedScheme: "all",
-                autoSpeak: false,
-              }, 30);
-              
-              await addStreamedBotMessage({
-                text: `💧 **LPCD (Water Supply) Analysis${scopeText}:**`,
-                widget: "combinedLpcdStatus",
-                selectedRegion: regionFilter,
-                selectedScheme: "all",
-                autoSpeak: false,
-              }, 30);
-              
-              await addStreamedBotMessage({
-                text: `📈 **Water Consumption (ESR Capacity Usage)${scopeText}:**`,
-                widget: "esrWaterConsumption",
-                selectedRegion: regionFilter,
-                selectedScheme: "all",
-                autoSpeak: false,
-              }, 30);
+              await addStreamedBotMessage(
+                {
+                  text: `🏘️ **Village Water Status${scopeText}:**`,
+                  widget: "combinedWaterStatus",
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                30,
+              );
+
+              await addStreamedBotMessage(
+                {
+                  text: `💧 **LPCD (Water Supply) Analysis${scopeText}:**`,
+                  widget: "combinedLpcdStatus",
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                30,
+              );
+
+              await addStreamedBotMessage(
+                {
+                  text: `📈 **Water Consumption (ESR Capacity Usage)${scopeText}:**`,
+                  widget: "esrWaterConsumption",
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                30,
+              );
             }, 300);
           }
 
@@ -1918,7 +2034,7 @@ const CustomChatbot = ({
 
         // PRIORITY -4.7: COMBINATION QUERIES - Handle multiple widgets or regions in one query
         // Examples: "show villages with water and no water", "chlorine and pressure", "chlorine in Amravati and Nagpur"
-        
+
         // Define regions array for use throughout the function
         const regions = [
           "amravati",
@@ -1929,42 +2045,57 @@ const CustomChatbot = ({
           "pune",
           "konkan",
         ];
-        
+
         // Detect multiple regions in the query
-        const detectedRegions = regions.filter((r) => lowerText.includes(r.toLowerCase()));
-        
-        // CASE 1: Villages with water AND no water
-        const isVillagesCombinationQuery = (
-          (lowerText.includes("villages with water") || lowerText.includes("village with water")) &&
-          (lowerText.includes("no water") || lowerText.includes("without water")) &&
-          (lowerText.includes("and") || lowerText.includes("both"))
+        const detectedRegions = regions.filter((r) =>
+          lowerText.includes(r.toLowerCase()),
         );
+
+        // CASE 1: Villages with water AND no water
+        const isVillagesCombinationQuery =
+          (lowerText.includes("villages with water") ||
+            lowerText.includes("village with water")) &&
+          (lowerText.includes("no water") ||
+            lowerText.includes("without water")) &&
+          (lowerText.includes("and") || lowerText.includes("both"));
 
         if (isVillagesCombinationQuery) {
           console.log("🔄 COMBINATION QUERY: Villages with water AND no water");
-          
-          const regionFilter = detectedRegions.length === 1 ? 
-            (detectedRegions[0] === "aurangabad" ? "Aurangabad" : 
-             detectedRegions[0].charAt(0).toUpperCase() + detectedRegions[0].slice(1)) 
-            : "all";
-          
-          const scopeText = detectedRegions.length === 1 ? ` in ${regionFilter} region` : " across all regions";
+
+          const regionFilter =
+            detectedRegions.length === 1
+              ? detectedRegions[0] === "aurangabad"
+                ? "Aurangabad"
+                : detectedRegions[0].charAt(0).toUpperCase() +
+                  detectedRegions[0].slice(1)
+              : "all";
+
+          const scopeText =
+            detectedRegions.length === 1
+              ? ` in ${regionFilter} region`
+              : " across all regions";
 
           // Use streaming for intro message
-          await addStreamedBotMessage({
-            text: `📊 Showing village water status${scopeText}:`,
-            autoSpeak: fromVoice,
-          }, 30);
+          await addStreamedBotMessage(
+            {
+              text: `📊 Showing village water status${scopeText}:`,
+              autoSpeak: fromVoice,
+            },
+            30,
+          );
 
           setTimeout(async () => {
             // Use streaming for widget message
-            await addStreamedBotMessage({
-              text: `🏘️ **Combined Village Water Status${scopeText}:**`,
-              widget: "combinedWaterStatus",
-              selectedRegion: regionFilter,
-              selectedScheme: "all",
-              autoSpeak: false,
-            }, 30);
+            await addStreamedBotMessage(
+              {
+                text: `🏘️ **Combined Village Water Status${scopeText}:**`,
+                widget: "combinedWaterStatus",
+                selectedRegion: regionFilter,
+                selectedScheme: "all",
+                autoSpeak: false,
+              },
+              30,
+            );
           }, 300);
 
           setLoading(false);
@@ -1973,82 +2104,118 @@ const CustomChatbot = ({
 
         // CASE 2: THREE-WAY COMBINATION - Pressure, Chlorine AND Water Consumption
         // Check this FIRST before 2-way combinations to avoid partial matches
-        const isPressureChlorineWaterCombination = (
+        const isPressureChlorineWaterCombination =
           (lowerText.includes("pressure") || lowerText.includes("pt")) &&
           (lowerText.includes("chlorine") || lowerText.includes("rca")) &&
-          (lowerText.includes("water consumption") || lowerText.includes("consumption") || lowerText.includes("water supply")) &&
-          (lowerText.includes("and") || lowerText.includes(","))
-        );
+          (lowerText.includes("water consumption") ||
+            lowerText.includes("consumption") ||
+            lowerText.includes("water supply")) &&
+          (lowerText.includes("and") || lowerText.includes(","));
 
         if (isPressureChlorineWaterCombination) {
-          console.log("🔄 COMBINATION QUERY: Pressure, Chlorine AND Water Consumption (3-way)");
-          
-          const regionFilter = detectedRegions.length === 1 ? 
-            (detectedRegions[0] === "aurangabad" ? "Aurangabad" : 
-             detectedRegions[0].charAt(0).toUpperCase() + detectedRegions[0].slice(1)) 
-            : "all";
-          
-          const scopeText = detectedRegions.length === 1 ? ` for ${regionFilter} region` : " across all regions";
+          console.log(
+            "🔄 COMBINATION QUERY: Pressure, Chlorine AND Water Consumption (3-way)",
+          );
+
+          const regionFilter =
+            detectedRegions.length === 1
+              ? detectedRegions[0] === "aurangabad"
+                ? "Aurangabad"
+                : detectedRegions[0].charAt(0).toUpperCase() +
+                  detectedRegions[0].slice(1)
+              : "all";
+
+          const scopeText =
+            detectedRegions.length === 1
+              ? ` for ${regionFilter} region`
+              : " across all regions";
 
           // Use streaming for intro message
-          await addStreamedBotMessage({
-            text: `📊 Showing comprehensive analysis: Pressure, Chlorine & Water Consumption${scopeText}:`,
-            autoSpeak: fromVoice,
-          }, 30);
+          await addStreamedBotMessage(
+            {
+              text: `📊 Showing comprehensive analysis: Pressure, Chlorine & Water Consumption${scopeText}:`,
+              autoSpeak: fromVoice,
+            },
+            30,
+          );
 
           // Fetch both chlorine and pressure data in parallel
           try {
-            const chlorineApiUrl = regionFilter !== "all" 
-              ? `/api/category-data/chlorine/combined?region=${encodeURIComponent(regionFilter)}`
-              : `/api/category-data/chlorine/combined`;
-            
-            const pressureApiUrl = regionFilter !== "all"
-              ? `/api/category-data/pressure/combined?region=${encodeURIComponent(regionFilter)}`
-              : `/api/category-data/pressure/combined`;
+            const chlorineApiUrl =
+              regionFilter !== "all"
+                ? `/api/category-data/chlorine/combined?region=${encodeURIComponent(regionFilter)}`
+                : `/api/category-data/chlorine/combined`;
+
+            const pressureApiUrl =
+              regionFilter !== "all"
+                ? `/api/category-data/pressure/combined?region=${encodeURIComponent(regionFilter)}`
+                : `/api/category-data/pressure/combined`;
 
             const [chlorineResponse, pressureResponse] = await Promise.all([
               fetch(chlorineApiUrl),
-              fetch(pressureApiUrl)
+              fetch(pressureApiUrl),
             ]);
 
             const chlorineData = await chlorineResponse.json();
             const pressureData = await pressureResponse.json();
 
             setTimeout(async () => {
-              await addStreamedBotMessage({
-                text: `⚡ **Pressure Analysis${scopeText}:**`,
-                widget: "combine-pressure-status",
-                combinedPressureData: pressureData.data || [],
-                combinedPressureCounts: pressureData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
-                selectedRegion: regionFilter,
-                selectedScheme: "all",
-                autoSpeak: false,
-              }, 30);
-              
-              await addStreamedBotMessage({
-                text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
-                widget: "combine-chlorine-status",
-                combinedChlorineData: chlorineData.data || [],
-                combinedChlorineCounts: chlorineData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
-                selectedRegion: regionFilter,
-                selectedScheme: "all",
-                autoSpeak: false,
-              }, 30);
-              
-              await addStreamedBotMessage({
-                text: `🏘️ **Village Water Status${scopeText}:**`,
-                widget: "combinedWaterStatus",
-                selectedRegion: regionFilter,
-                selectedScheme: "all",
-                autoSpeak: false,
-              }, 30);
+              await addStreamedBotMessage(
+                {
+                  text: `⚡ **Pressure Analysis${scopeText}:**`,
+                  widget: "combine-pressure-status",
+                  combinedPressureData: pressureData.data || [],
+                  combinedPressureCounts: pressureData.counts || {
+                    total: 0,
+                    optimal: 0,
+                    belowOptimal: 0,
+                    aboveOptimal: 0,
+                  },
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                30,
+              );
+
+              await addStreamedBotMessage(
+                {
+                  text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
+                  widget: "combine-chlorine-status",
+                  combinedChlorineData: chlorineData.data || [],
+                  combinedChlorineCounts: chlorineData.counts || {
+                    total: 0,
+                    optimal: 0,
+                    belowOptimal: 0,
+                    aboveOptimal: 0,
+                  },
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                30,
+              );
+
+              await addStreamedBotMessage(
+                {
+                  text: `🏘️ **Village Water Status${scopeText}:**`,
+                  widget: "combinedWaterStatus",
+                  selectedRegion: regionFilter,
+                  selectedScheme: "all",
+                  autoSpeak: false,
+                },
+                30,
+              );
             }, 300);
           } catch (error) {
             console.error("Error fetching 3-way combination data:", error);
-            await addStreamedBotMessage({
-              text: `⚠️ I encountered an error fetching the data. Please try again.`,
-              autoSpeak: fromVoice,
-            }, 30);
+            await addStreamedBotMessage(
+              {
+                text: `⚠️ I encountered an error fetching the data. Please try again.`,
+                autoSpeak: fromVoice,
+              },
+              30,
+            );
           }
 
           setLoading(false);
@@ -2056,24 +2223,31 @@ const CustomChatbot = ({
         }
 
         // CASE 3: Chlorine AND Pressure together (2-way only - exclude if water consumption mentioned)
-        const isChlorinePressureCombination = (
+        const isChlorinePressureCombination =
           (lowerText.includes("chlorine") || lowerText.includes("rca")) &&
           (lowerText.includes("pressure") || lowerText.includes("pt")) &&
           !lowerText.includes("water consumption") && // Exclude if water consumption mentioned (handled by 3-way)
           !lowerText.includes("consumption") && // Exclude if consumption mentioned
           !lowerText.includes("lpcd") && // Exclude if LPCD mentioned
-          (lowerText.includes("and") || lowerText.includes("both") || lowerText.includes("show me"))
-        );
+          (lowerText.includes("and") ||
+            lowerText.includes("both") ||
+            lowerText.includes("show me"));
 
         if (isChlorinePressureCombination) {
           console.log("🔄 COMBINATION QUERY: Chlorine AND Pressure");
-          
-          const regionFilter = detectedRegions.length === 1 ? 
-            (detectedRegions[0] === "aurangabad" ? "Aurangabad" : 
-             detectedRegions[0].charAt(0).toUpperCase() + detectedRegions[0].slice(1)) 
-            : "all";
-          
-          const scopeText = detectedRegions.length === 1 ? ` for ${regionFilter} region` : " across all regions";
+
+          const regionFilter =
+            detectedRegions.length === 1
+              ? detectedRegions[0] === "aurangabad"
+                ? "Aurangabad"
+                : detectedRegions[0].charAt(0).toUpperCase() +
+                  detectedRegions[0].slice(1)
+              : "all";
+
+          const scopeText =
+            detectedRegions.length === 1
+              ? ` for ${regionFilter} region`
+              : " across all regions";
 
           setChatMessages((prev) => [
             ...prev,
@@ -2086,17 +2260,19 @@ const CustomChatbot = ({
 
           // Fetch both datasets
           try {
-            const chlorineApiUrl = regionFilter !== "all" 
-              ? `/api/category-data/chlorine/combined?region=${encodeURIComponent(regionFilter)}`
-              : `/api/category-data/chlorine/combined`;
-            
-            const pressureApiUrl = regionFilter !== "all"
-              ? `/api/category-data/pressure/combined?region=${encodeURIComponent(regionFilter)}`
-              : `/api/category-data/pressure/combined`;
+            const chlorineApiUrl =
+              regionFilter !== "all"
+                ? `/api/category-data/chlorine/combined?region=${encodeURIComponent(regionFilter)}`
+                : `/api/category-data/chlorine/combined`;
+
+            const pressureApiUrl =
+              regionFilter !== "all"
+                ? `/api/category-data/pressure/combined?region=${encodeURIComponent(regionFilter)}`
+                : `/api/category-data/pressure/combined`;
 
             const [chlorineResponse, pressureResponse] = await Promise.all([
               fetch(chlorineApiUrl),
-              fetch(pressureApiUrl)
+              fetch(pressureApiUrl),
             ]);
 
             const chlorineData = await chlorineResponse.json();
@@ -2110,7 +2286,12 @@ const CustomChatbot = ({
                   text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
                   widget: "combine-chlorine-status",
                   combinedChlorineData: chlorineData.data || [],
-                  combinedChlorineCounts: chlorineData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
+                  combinedChlorineCounts: chlorineData.counts || {
+                    total: 0,
+                    optimal: 0,
+                    belowOptimal: 0,
+                    aboveOptimal: 0,
+                  },
                   selectedRegion: regionFilter,
                   selectedScheme: "all",
                   autoSpeak: false,
@@ -2120,7 +2301,12 @@ const CustomChatbot = ({
                   text: `⚡ **Pressure Analysis${scopeText}:**`,
                   widget: "combine-pressure-status",
                   combinedPressureData: pressureData.data || [],
-                  combinedPressureCounts: pressureData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
+                  combinedPressureCounts: pressureData.counts || {
+                    total: 0,
+                    optimal: 0,
+                    belowOptimal: 0,
+                    aboveOptimal: 0,
+                  },
                   selectedRegion: regionFilter,
                   selectedScheme: "all",
                   autoSpeak: false,
@@ -2144,21 +2330,30 @@ const CustomChatbot = ({
         }
 
         // CASE 3: Water Consumption AND LPCD together
-        const isWaterConsumptionLpcdCombination = (
-          (lowerText.includes("water consumption") || lowerText.includes("water supply") || lowerText.includes("consumption")) &&
+        const isWaterConsumptionLpcdCombination =
+          (lowerText.includes("water consumption") ||
+            lowerText.includes("water supply") ||
+            lowerText.includes("consumption")) &&
           (lowerText.includes("lpcd") || lowerText.includes("per capita")) &&
-          (lowerText.includes("and") || lowerText.includes("both") || lowerText.includes(","))
-        );
+          (lowerText.includes("and") ||
+            lowerText.includes("both") ||
+            lowerText.includes(","));
 
         if (isWaterConsumptionLpcdCombination) {
           console.log("🔄 COMBINATION QUERY: Water Consumption AND LPCD");
-          
-          const regionFilter = detectedRegions.length === 1 ? 
-            (detectedRegions[0] === "aurangabad" ? "Aurangabad" : 
-             detectedRegions[0].charAt(0).toUpperCase() + detectedRegions[0].slice(1)) 
-            : "all";
-          
-          const scopeText = detectedRegions.length === 1 ? ` for ${regionFilter} region` : " across all regions";
+
+          const regionFilter =
+            detectedRegions.length === 1
+              ? detectedRegions[0] === "aurangabad"
+                ? "Aurangabad"
+                : detectedRegions[0].charAt(0).toUpperCase() +
+                  detectedRegions[0].slice(1)
+              : "all";
+
+          const scopeText =
+            detectedRegions.length === 1
+              ? ` for ${regionFilter} region`
+              : " across all regions";
 
           setChatMessages((prev) => [
             ...prev,
@@ -2196,22 +2391,31 @@ const CustomChatbot = ({
         }
 
         // CASE 4: Chlorine AND Water Consumption together
-        const isChlorineWaterConsumptionCombination = (
+        const isChlorineWaterConsumptionCombination =
           (lowerText.includes("chlorine") || lowerText.includes("rca")) &&
-          (lowerText.includes("water consumption") || lowerText.includes("consumption") || lowerText.includes("water supply")) &&
+          (lowerText.includes("water consumption") ||
+            lowerText.includes("consumption") ||
+            lowerText.includes("water supply")) &&
           !lowerText.includes("pressure") && // Exclude if pressure is also mentioned (handled by 3-way combo)
-          (lowerText.includes("and") || lowerText.includes("both") || lowerText.includes(","))
-        );
+          (lowerText.includes("and") ||
+            lowerText.includes("both") ||
+            lowerText.includes(","));
 
         if (isChlorineWaterConsumptionCombination) {
           console.log("🔄 COMBINATION QUERY: Chlorine AND Water Consumption");
-          
-          const regionFilter = detectedRegions.length === 1 ? 
-            (detectedRegions[0] === "aurangabad" ? "Aurangabad" : 
-             detectedRegions[0].charAt(0).toUpperCase() + detectedRegions[0].slice(1)) 
-            : "all";
-          
-          const scopeText = detectedRegions.length === 1 ? ` for ${regionFilter} region` : " across all regions";
+
+          const regionFilter =
+            detectedRegions.length === 1
+              ? detectedRegions[0] === "aurangabad"
+                ? "Aurangabad"
+                : detectedRegions[0].charAt(0).toUpperCase() +
+                  detectedRegions[0].slice(1)
+              : "all";
+
+          const scopeText =
+            detectedRegions.length === 1
+              ? ` for ${regionFilter} region`
+              : " across all regions";
 
           setChatMessages((prev) => [
             ...prev,
@@ -2224,10 +2428,11 @@ const CustomChatbot = ({
 
           // Fetch chlorine data
           try {
-            const chlorineApiUrl = regionFilter !== "all" 
-              ? `/api/category-data/chlorine/combined?region=${encodeURIComponent(regionFilter)}`
-              : `/api/category-data/chlorine/combined`;
-            
+            const chlorineApiUrl =
+              regionFilter !== "all"
+                ? `/api/category-data/chlorine/combined?region=${encodeURIComponent(regionFilter)}`
+                : `/api/category-data/chlorine/combined`;
+
             const chlorineResponse = await fetch(chlorineApiUrl);
             const chlorineData = await chlorineResponse.json();
 
@@ -2239,7 +2444,12 @@ const CustomChatbot = ({
                   text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
                   widget: "combine-chlorine-status",
                   combinedChlorineData: chlorineData.data || [],
-                  combinedChlorineCounts: chlorineData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
+                  combinedChlorineCounts: chlorineData.counts || {
+                    total: 0,
+                    optimal: 0,
+                    belowOptimal: 0,
+                    aboveOptimal: 0,
+                  },
                   selectedRegion: regionFilter,
                   selectedScheme: "all",
                   autoSpeak: false,
@@ -2255,7 +2465,10 @@ const CustomChatbot = ({
               ]);
             }, 300);
           } catch (error) {
-            console.error("Error fetching chlorine and water consumption data:", error);
+            console.error(
+              "Error fetching chlorine and water consumption data:",
+              error,
+            );
             setChatMessages((prev) => [
               ...prev,
               {
@@ -2271,22 +2484,29 @@ const CustomChatbot = ({
         }
 
         // CASE 5: Pressure AND LPCD together
-        const isPressureLpcdCombination = (
+        const isPressureLpcdCombination =
           (lowerText.includes("pressure") || lowerText.includes("pt")) &&
           (lowerText.includes("lpcd") || lowerText.includes("per capita")) &&
           !lowerText.includes("water consumption") && // Exclude if water consumption is also mentioned
-          (lowerText.includes("and") || lowerText.includes("both") || lowerText.includes(","))
-        );
+          (lowerText.includes("and") ||
+            lowerText.includes("both") ||
+            lowerText.includes(","));
 
         if (isPressureLpcdCombination) {
           console.log("🔄 COMBINATION QUERY: Pressure AND LPCD");
-          
-          const regionFilter = detectedRegions.length === 1 ? 
-            (detectedRegions[0] === "aurangabad" ? "Aurangabad" : 
-             detectedRegions[0].charAt(0).toUpperCase() + detectedRegions[0].slice(1)) 
-            : "all";
-          
-          const scopeText = detectedRegions.length === 1 ? ` for ${regionFilter} region` : " across all regions";
+
+          const regionFilter =
+            detectedRegions.length === 1
+              ? detectedRegions[0] === "aurangabad"
+                ? "Aurangabad"
+                : detectedRegions[0].charAt(0).toUpperCase() +
+                  detectedRegions[0].slice(1)
+              : "all";
+
+          const scopeText =
+            detectedRegions.length === 1
+              ? ` for ${regionFilter} region`
+              : " across all regions";
 
           setChatMessages((prev) => [
             ...prev,
@@ -2299,10 +2519,11 @@ const CustomChatbot = ({
 
           // Fetch pressure data
           try {
-            const pressureApiUrl = regionFilter !== "all"
-              ? `/api/category-data/pressure/combined?region=${encodeURIComponent(regionFilter)}`
-              : `/api/category-data/pressure/combined`;
-            
+            const pressureApiUrl =
+              regionFilter !== "all"
+                ? `/api/category-data/pressure/combined?region=${encodeURIComponent(regionFilter)}`
+                : `/api/category-data/pressure/combined`;
+
             const pressureResponse = await fetch(pressureApiUrl);
             const pressureData = await pressureResponse.json();
 
@@ -2314,7 +2535,12 @@ const CustomChatbot = ({
                   text: `⚡ **Pressure Analysis${scopeText}:**`,
                   widget: "combine-pressure-status",
                   combinedPressureData: pressureData.data || [],
-                  combinedPressureCounts: pressureData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
+                  combinedPressureCounts: pressureData.counts || {
+                    total: 0,
+                    optimal: 0,
+                    belowOptimal: 0,
+                    aboveOptimal: 0,
+                  },
                   selectedRegion: regionFilter,
                   selectedScheme: "all",
                   autoSpeak: false,
@@ -2346,23 +2572,32 @@ const CustomChatbot = ({
         }
 
         // CASE 6: Pressure AND Water Consumption together
-        const isPressureWaterConsumptionCombination = (
+        const isPressureWaterConsumptionCombination =
           (lowerText.includes("pressure") || lowerText.includes("pt")) &&
-          (lowerText.includes("water consumption") || lowerText.includes("consumption") || lowerText.includes("water supply")) &&
+          (lowerText.includes("water consumption") ||
+            lowerText.includes("consumption") ||
+            lowerText.includes("water supply")) &&
           !lowerText.includes("chlorine") && // Exclude if chlorine is also mentioned (handled by 3-way combo)
           !lowerText.includes("lpcd") && // Exclude if LPCD is also mentioned
-          (lowerText.includes("and") || lowerText.includes("both") || lowerText.includes(","))
-        );
+          (lowerText.includes("and") ||
+            lowerText.includes("both") ||
+            lowerText.includes(","));
 
         if (isPressureWaterConsumptionCombination) {
           console.log("🔄 COMBINATION QUERY: Pressure AND Water Consumption");
-          
-          const regionFilter = detectedRegions.length === 1 ? 
-            (detectedRegions[0] === "aurangabad" ? "Aurangabad" : 
-             detectedRegions[0].charAt(0).toUpperCase() + detectedRegions[0].slice(1)) 
-            : "all";
-          
-          const scopeText = detectedRegions.length === 1 ? ` for ${regionFilter} region` : " across all regions";
+
+          const regionFilter =
+            detectedRegions.length === 1
+              ? detectedRegions[0] === "aurangabad"
+                ? "Aurangabad"
+                : detectedRegions[0].charAt(0).toUpperCase() +
+                  detectedRegions[0].slice(1)
+              : "all";
+
+          const scopeText =
+            detectedRegions.length === 1
+              ? ` for ${regionFilter} region`
+              : " across all regions";
 
           setChatMessages((prev) => [
             ...prev,
@@ -2375,10 +2610,11 @@ const CustomChatbot = ({
 
           // Fetch pressure data
           try {
-            const pressureApiUrl = regionFilter !== "all"
-              ? `/api/category-data/pressure/combined?region=${encodeURIComponent(regionFilter)}`
-              : `/api/category-data/pressure/combined`;
-            
+            const pressureApiUrl =
+              regionFilter !== "all"
+                ? `/api/category-data/pressure/combined?region=${encodeURIComponent(regionFilter)}`
+                : `/api/category-data/pressure/combined`;
+
             const pressureResponse = await fetch(pressureApiUrl);
             const pressureData = await pressureResponse.json();
 
@@ -2390,7 +2626,12 @@ const CustomChatbot = ({
                   text: `⚡ **Pressure Analysis${scopeText}:**`,
                   widget: "combine-pressure-status",
                   combinedPressureData: pressureData.data || [],
-                  combinedPressureCounts: pressureData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
+                  combinedPressureCounts: pressureData.counts || {
+                    total: 0,
+                    optimal: 0,
+                    belowOptimal: 0,
+                    aboveOptimal: 0,
+                  },
                   selectedRegion: regionFilter,
                   selectedScheme: "all",
                   autoSpeak: false,
@@ -2406,7 +2647,10 @@ const CustomChatbot = ({
               ]);
             }, 300);
           } catch (error) {
-            console.error("Error fetching pressure and water consumption data:", error);
+            console.error(
+              "Error fetching pressure and water consumption data:",
+              error,
+            );
             setChatMessages((prev) => [
               ...prev,
               {
@@ -2422,22 +2666,29 @@ const CustomChatbot = ({
         }
 
         // CASE 7: Chlorine AND LPCD together
-        const isChlorineLpcdCombination = (
+        const isChlorineLpcdCombination =
           (lowerText.includes("chlorine") || lowerText.includes("rca")) &&
           (lowerText.includes("lpcd") || lowerText.includes("per capita")) &&
           !lowerText.includes("pressure") && // Exclude if pressure is also mentioned
-          (lowerText.includes("and") || lowerText.includes("both") || lowerText.includes(","))
-        );
+          (lowerText.includes("and") ||
+            lowerText.includes("both") ||
+            lowerText.includes(","));
 
         if (isChlorineLpcdCombination) {
           console.log("🔄 COMBINATION QUERY: Chlorine AND LPCD");
-          
-          const regionFilter = detectedRegions.length === 1 ? 
-            (detectedRegions[0] === "aurangabad" ? "Aurangabad" : 
-             detectedRegions[0].charAt(0).toUpperCase() + detectedRegions[0].slice(1)) 
-            : "all";
-          
-          const scopeText = detectedRegions.length === 1 ? ` for ${regionFilter} region` : " across all regions";
+
+          const regionFilter =
+            detectedRegions.length === 1
+              ? detectedRegions[0] === "aurangabad"
+                ? "Aurangabad"
+                : detectedRegions[0].charAt(0).toUpperCase() +
+                  detectedRegions[0].slice(1)
+              : "all";
+
+          const scopeText =
+            detectedRegions.length === 1
+              ? ` for ${regionFilter} region`
+              : " across all regions";
 
           setChatMessages((prev) => [
             ...prev,
@@ -2450,10 +2701,11 @@ const CustomChatbot = ({
 
           // Fetch chlorine data
           try {
-            const chlorineApiUrl = regionFilter !== "all" 
-              ? `/api/category-data/chlorine/combined?region=${encodeURIComponent(regionFilter)}`
-              : `/api/category-data/chlorine/combined`;
-            
+            const chlorineApiUrl =
+              regionFilter !== "all"
+                ? `/api/category-data/chlorine/combined?region=${encodeURIComponent(regionFilter)}`
+                : `/api/category-data/chlorine/combined`;
+
             const chlorineResponse = await fetch(chlorineApiUrl);
             const chlorineData = await chlorineResponse.json();
 
@@ -2465,7 +2717,12 @@ const CustomChatbot = ({
                   text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
                   widget: "combine-chlorine-status",
                   combinedChlorineData: chlorineData.data || [],
-                  combinedChlorineCounts: chlorineData.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 },
+                  combinedChlorineCounts: chlorineData.counts || {
+                    total: 0,
+                    optimal: 0,
+                    belowOptimal: 0,
+                    aboveOptimal: 0,
+                  },
                   selectedRegion: regionFilter,
                   selectedScheme: "all",
                   autoSpeak: false,
@@ -2500,22 +2757,28 @@ const CustomChatbot = ({
         const isMultiRegionSameWidget = detectedRegions.length >= 2;
 
         if (isMultiRegionSameWidget) {
-          console.log(`🔄 MULTI-REGION QUERY: ${detectedRegions.length} regions detected:`, detectedRegions);
+          console.log(
+            `🔄 MULTI-REGION QUERY: ${detectedRegions.length} regions detected:`,
+            detectedRegions,
+          );
 
           // Detect which widget type is requested
-          const isChlorineRequest = lowerText.includes("chlorine") || lowerText.includes("rca");
-          const isPressureRequest = lowerText.includes("pressure") || lowerText.includes("pt");
-          const isLpcdRequest = lowerText.includes("lpcd") || lowerText.includes("water supply");
+          const isChlorineRequest =
+            lowerText.includes("chlorine") || lowerText.includes("rca");
+          const isPressureRequest =
+            lowerText.includes("pressure") || lowerText.includes("pt");
+          const isLpcdRequest =
+            lowerText.includes("lpcd") || lowerText.includes("water supply");
           const isVillageRequest = lowerText.includes("village");
 
           if (isChlorineRequest) {
             console.log("🧪 Multi-region chlorine query");
-            
+
             setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
-                text: `🧪 Showing chlorine analysis for ${detectedRegions.length} regions: ${detectedRegions.map(r => r.charAt(0).toUpperCase() + r.slice(1)).join(", ")}`,
+                text: `🧪 Showing chlorine analysis for ${detectedRegions.length} regions: ${detectedRegions.map((r) => r.charAt(0).toUpperCase() + r.slice(1)).join(", ")}`,
                 autoSpeak: fromVoice,
               },
             ]);
@@ -2523,17 +2786,24 @@ const CustomChatbot = ({
             // Fetch chlorine data for each region
             try {
               const fetchPromises = detectedRegions.map(async (region) => {
-                const regionName = region === "aurangabad" ? "Aurangabad" : 
-                  region.charAt(0).toUpperCase() + region.slice(1);
-                
+                const regionName =
+                  region === "aurangabad"
+                    ? "Aurangabad"
+                    : region.charAt(0).toUpperCase() + region.slice(1);
+
                 const apiUrl = `/api/category-data/chlorine/combined?region=${encodeURIComponent(regionName)}`;
                 const response = await fetch(apiUrl);
                 const data = await response.json();
-                
+
                 return {
                   region: regionName,
                   data: data.data || [],
-                  counts: data.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 }
+                  counts: data.counts || {
+                    total: 0,
+                    optimal: 0,
+                    belowOptimal: 0,
+                    aboveOptimal: 0,
+                  },
                 };
               });
 
@@ -2553,9 +2823,11 @@ const CustomChatbot = ({
 
                 setChatMessages((prev) => [...prev, ...widgets]);
               }, 300);
-
             } catch (error) {
-              console.error("Error fetching multi-region chlorine data:", error);
+              console.error(
+                "Error fetching multi-region chlorine data:",
+                error,
+              );
               setChatMessages((prev) => [
                 ...prev,
                 {
@@ -2572,12 +2844,12 @@ const CustomChatbot = ({
 
           if (isPressureRequest) {
             console.log("⚡ Multi-region pressure query");
-            
+
             setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
-                text: `⚡ Showing pressure analysis for ${detectedRegions.length} regions: ${detectedRegions.map(r => r.charAt(0).toUpperCase() + r.slice(1)).join(", ")}`,
+                text: `⚡ Showing pressure analysis for ${detectedRegions.length} regions: ${detectedRegions.map((r) => r.charAt(0).toUpperCase() + r.slice(1)).join(", ")}`,
                 autoSpeak: fromVoice,
               },
             ]);
@@ -2585,17 +2857,24 @@ const CustomChatbot = ({
             // Fetch pressure data for each region
             try {
               const fetchPromises = detectedRegions.map(async (region) => {
-                const regionName = region === "aurangabad" ? "Aurangabad" : 
-                  region.charAt(0).toUpperCase() + region.slice(1);
-                
+                const regionName =
+                  region === "aurangabad"
+                    ? "Aurangabad"
+                    : region.charAt(0).toUpperCase() + region.slice(1);
+
                 const apiUrl = `/api/category-data/pressure/combined?region=${encodeURIComponent(regionName)}`;
                 const response = await fetch(apiUrl);
                 const data = await response.json();
-                
+
                 return {
                   region: regionName,
                   data: data.data || [],
-                  counts: data.counts || { total: 0, optimal: 0, belowOptimal: 0, aboveOptimal: 0 }
+                  counts: data.counts || {
+                    total: 0,
+                    optimal: 0,
+                    belowOptimal: 0,
+                    aboveOptimal: 0,
+                  },
                 };
               });
 
@@ -2615,9 +2894,11 @@ const CustomChatbot = ({
 
                 setChatMessages((prev) => [...prev, ...widgets]);
               }, 300);
-
             } catch (error) {
-              console.error("Error fetching multi-region pressure data:", error);
+              console.error(
+                "Error fetching multi-region pressure data:",
+                error,
+              );
               setChatMessages((prev) => [
                 ...prev,
                 {
@@ -2634,21 +2915,23 @@ const CustomChatbot = ({
 
           if (isLpcdRequest) {
             console.log("💧 Multi-region LPCD query");
-            
+
             setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
-                text: `💧 Showing LPCD analysis for ${detectedRegions.length} regions: ${detectedRegions.map(r => r.charAt(0).toUpperCase() + r.slice(1)).join(", ")}`,
+                text: `💧 Showing LPCD analysis for ${detectedRegions.length} regions: ${detectedRegions.map((r) => r.charAt(0).toUpperCase() + r.slice(1)).join(", ")}`,
                 autoSpeak: fromVoice,
               },
             ]);
 
             setTimeout(() => {
               const widgets = detectedRegions.map((region) => {
-                const regionName = region === "aurangabad" ? "Aurangabad" : 
-                  region.charAt(0).toUpperCase() + region.slice(1);
-                
+                const regionName =
+                  region === "aurangabad"
+                    ? "Aurangabad"
+                    : region.charAt(0).toUpperCase() + region.slice(1);
+
                 return {
                   type: "bot" as const,
                   text: `💧 **LPCD Analysis - ${regionName} Region:**`,
@@ -2668,21 +2951,23 @@ const CustomChatbot = ({
 
           if (isVillageRequest) {
             console.log("🏘️ Multi-region village query");
-            
+
             setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
-                text: `🏘️ Showing village water status for ${detectedRegions.length} regions: ${detectedRegions.map(r => r.charAt(0).toUpperCase() + r.slice(1)).join(", ")}`,
+                text: `🏘️ Showing village water status for ${detectedRegions.length} regions: ${detectedRegions.map((r) => r.charAt(0).toUpperCase() + r.slice(1)).join(", ")}`,
                 autoSpeak: fromVoice,
               },
             ]);
 
             setTimeout(() => {
               const widgets = detectedRegions.map((region) => {
-                const regionName = region === "aurangabad" ? "Aurangabad" : 
-                  region.charAt(0).toUpperCase() + region.slice(1);
-                
+                const regionName =
+                  region === "aurangabad"
+                    ? "Aurangabad"
+                    : region.charAt(0).toUpperCase() + region.slice(1);
+
                 return {
                   type: "bot" as const,
                   text: `🏘️ **Village Water Status - ${regionName} Region:**`,
@@ -2703,27 +2988,30 @@ const CustomChatbot = ({
 
         // PRIORITY -4.5: GUIDANCE/HELP INTENT - Detect when users need help/guidance (not just data)
         // If user is asking "what to do", "help", "guide me", skip widget detection and go to conversational AI
-        const isGuidanceRequest = (
-          (lowerText.includes("what to do") || 
-           lowerText.includes("what should i do") || 
-           lowerText.includes("what can i do") ||
-           lowerText.includes("help me") || 
-           lowerText.includes("guide me") ||
-           lowerText.includes("how to fix") ||
-           lowerText.includes("how do i fix") ||
-           lowerText.includes("ticket please") ||
-           lowerText.includes("create ticket") ||
-           lowerText.includes("make a ticket")) &&
+        const isGuidanceRequest =
+          (lowerText.includes("what to do") ||
+            lowerText.includes("what should i do") ||
+            lowerText.includes("what can i do") ||
+            lowerText.includes("help me") ||
+            lowerText.includes("guide me") ||
+            lowerText.includes("how to fix") ||
+            lowerText.includes("how do i fix") ||
+            lowerText.includes("ticket please") ||
+            lowerText.includes("create ticket") ||
+            lowerText.includes("make a ticket")) &&
           // But NOT if they're asking for specific data (show, display, view)
-          !(lowerText.startsWith("show ") || 
-            lowerText.startsWith("display ") || 
+          !(
+            lowerText.startsWith("show ") ||
+            lowerText.startsWith("display ") ||
             lowerText.startsWith("view ") ||
-            lowerText.startsWith("get "))
-        );
+            lowerText.startsWith("get ")
+          );
 
         if (isGuidanceRequest) {
-          console.log("🎯 GUIDANCE REQUEST DETECTED - Skipping widget detection, going straight to conversational AI");
-          
+          console.log(
+            "🎯 GUIDANCE REQUEST DETECTED - Skipping widget detection, going straight to conversational AI",
+          );
+
           try {
             // Build conversation history (last 8 messages = 4 exchanges)
             const conversationHistory = chatMessages.slice(-8).map((msg) => ({
@@ -2733,7 +3021,9 @@ const CustomChatbot = ({
 
             // Detect language from selected language setting
             const languageCode = selectedLanguage.split("-")[0]; // "en-IN" -> "en"
-            const apiLanguage = ["en", "hi", "mr"].includes(languageCode) ? languageCode : "en";
+            const apiLanguage = ["en", "hi", "mr"].includes(languageCode)
+              ? languageCode
+              : "en";
 
             const gptResponse = await fetch("/api/ai/conversational-fallback", {
               method: "POST",
@@ -2749,60 +3039,73 @@ const CustomChatbot = ({
 
             if (gptResponse.ok) {
               const gptData = await gptResponse.json();
-              response = gptData.reply || "I'm sorry, I couldn't process your request. Please try asking about water infrastructure data, schemes, or regions.";
-              console.log("✅ Conversational AI response for guidance:", response);
+              response =
+                gptData.reply ||
+                "I'm sorry, I couldn't process your request. Please try asking about water infrastructure data, schemes, or regions.";
+              console.log(
+                "✅ Conversational AI response for guidance:",
+                response,
+              );
             } else {
               console.error("Conversational AI API error:", gptResponse.status);
-              response = "I'm here to help! Could you be more specific about what you need assistance with?";
+              response =
+                "I'm here to help! Could you be more specific about what you need assistance with?";
             }
           } catch (error) {
             console.error("Error calling conversational AI API:", error);
-            response = "I'm sorry, I encountered an error. Please try rephrasing your question.";
+            response =
+              "I'm sorry, I encountered an error. Please try rephrasing your question.";
           }
 
           // Use streaming for word-by-word display
-          await addStreamedBotMessage({
-            text: response,
-            autoSpeak: fromVoice,
-          }, 30);
-          
+          await addStreamedBotMessage(
+            {
+              text: response,
+              autoSpeak: fromVoice,
+            },
+            30,
+          );
+
           setLoading(false);
           return; // Early exit - guidance provided, don't show widgets
         }
 
         // PRIORITY -4.6: INFORMATIONAL QUERY DETECTION - Detect questions about ranges, definitions, explanations
         // Route to conversational AI instead of showing widgets
-        const isInformationalQuery = (
+        const isInformationalQuery =
           (lowerText.includes("what is") ||
-           lowerText.includes("what's") ||
-           lowerText.includes("define") ||
-           lowerText.includes("definition of") ||
-           lowerText.includes("explain") ||
-           lowerText.includes("tell me about") ||
-           lowerText.includes("what does") ||
-           lowerText.includes("what are")) &&
+            lowerText.includes("what's") ||
+            lowerText.includes("define") ||
+            lowerText.includes("definition of") ||
+            lowerText.includes("explain") ||
+            lowerText.includes("tell me about") ||
+            lowerText.includes("what does") ||
+            lowerText.includes("what are")) &&
           (lowerText.includes("range") ||
-           lowerText.includes("optimal") ||
-           lowerText.includes("chlorine") ||
-           lowerText.includes("pressure") ||
-           lowerText.includes("lpcd") ||
-           lowerText.includes("mean") ||
-           lowerText.includes("level"))
-        ) && 
-        // But NOT if they're asking for specific location data
-        !(lowerText.includes(" in nagpur") ||
-          lowerText.includes(" in amravati") ||
-          lowerText.includes(" in pune") ||
-          lowerText.includes(" in nashik") ||
-          lowerText.includes(" in konkan") ||
-          lowerText.includes(" in chhatrapati sambhajinagar") ||
-          lowerText.includes(" for region") ||
-          lowerText.includes(" for scheme") ||
-          lowerText.includes(" for village"));
+            lowerText.includes("optimal") ||
+            lowerText.includes("chlorine") ||
+            lowerText.includes("pressure") ||
+            lowerText.includes("lpcd") ||
+            lowerText.includes("mean") ||
+            lowerText.includes("level")) &&
+          // But NOT if they're asking for specific location data
+          !(
+            lowerText.includes(" in nagpur") ||
+            lowerText.includes(" in amravati") ||
+            lowerText.includes(" in pune") ||
+            lowerText.includes(" in nashik") ||
+            lowerText.includes(" in konkan") ||
+            lowerText.includes(" in chhatrapati sambhajinagar") ||
+            lowerText.includes(" for region") ||
+            lowerText.includes(" for scheme") ||
+            lowerText.includes(" for village")
+          );
 
         if (isInformationalQuery) {
-          console.log("📚 INFORMATIONAL QUERY DETECTED - Routing to conversational AI for explanation");
-          
+          console.log(
+            "📚 INFORMATIONAL QUERY DETECTED - Routing to conversational AI for explanation",
+          );
+
           try {
             // Build conversation history (last 8 messages = 4 exchanges)
             const conversationHistory = chatMessages.slice(-8).map((msg) => ({
@@ -2812,7 +3115,9 @@ const CustomChatbot = ({
 
             // Detect language from selected language setting
             const languageCode = selectedLanguage.split("-")[0]; // "en-IN" -> "en"
-            const apiLanguage = ["en", "hi", "mr"].includes(languageCode) ? languageCode : "en";
+            const apiLanguage = ["en", "hi", "mr"].includes(languageCode)
+              ? languageCode
+              : "en";
 
             const gptResponse = await fetch("/api/ai/conversational-fallback", {
               method: "POST",
@@ -2828,91 +3133,114 @@ const CustomChatbot = ({
 
             if (gptResponse.ok) {
               const gptData = await gptResponse.json();
-              response = gptData.reply || "I'm sorry, I couldn't process your request. Please try asking about water infrastructure data, schemes, or regions.";
-              console.log("✅ Conversational AI response for informational query:", response);
+              response =
+                gptData.reply ||
+                "I'm sorry, I couldn't process your request. Please try asking about water infrastructure data, schemes, or regions.";
+              console.log(
+                "✅ Conversational AI response for informational query:",
+                response,
+              );
             } else {
               console.error("Conversational AI API error:", gptResponse.status);
-              response = "I'm here to help! Could you be more specific about what you need information about?";
+              response =
+                "I'm here to help! Could you be more specific about what you need information about?";
             }
           } catch (error) {
             console.error("Error calling conversational AI API:", error);
-            response = "I'm sorry, I encountered an error. Please try rephrasing your question.";
+            response =
+              "I'm sorry, I encountered an error. Please try rephrasing your question.";
           }
 
           // Use streaming for word-by-word display
-          await addStreamedBotMessage({
-            text: response,
-            autoSpeak: fromVoice,
-          }, 30);
-          
+          await addStreamedBotMessage(
+            {
+              text: response,
+              autoSpeak: fromVoice,
+            },
+            30,
+          );
+
           setLoading(false);
           return; // Early exit - explanation provided, don't show widgets
         }
 
         // PRIORITY -4: Check for HISTORICAL DATA EXPORT requests (before all other logic)
         // This must be first to prevent LPCD statistics handlers from intercepting
-        const isExportKeywordPresent = (
+        const isExportKeywordPresent =
           lowerText.includes("excel") ||
           lowerText.includes("download") ||
           lowerText.includes("export") ||
           lowerText.includes("get excel") ||
           lowerText.includes("give me excel") ||
-          lowerText.includes("generate excel")
-        );
-        
+          lowerText.includes("generate excel");
+
         if (isExportKeywordPresent) {
           // Extract date range and region
           const dateRange = extractDateRange(text);
-          const region = regions.find((r) => lowerText.includes(r.toLowerCase()));
-          
+          const region = regions.find((r) =>
+            lowerText.includes(r.toLowerCase()),
+          );
+
           // Check if this is a historical data request (date range specified)
           const isHistoricalRequest = dateRange.startDate && dateRange.endDate;
 
           if (isHistoricalRequest) {
-            console.log("✅ Historical data export request detected - BYPASSING all other handlers");
+            console.log(
+              "✅ Historical data export request detected - BYPASSING all other handlers",
+            );
 
             // Detect data type from query
             let dataType = detectDataType(text);
-            
+
             // If data type not detected from keywords, try to infer from current page
             if (!dataType) {
               const currentPath = window.location.pathname;
-              if (currentPath.includes('/lpcd') || currentPath.includes('/water-scheme')) {
-                dataType = 'lpcd';
-                console.log('Inferred LPCD data type from current page');
-              } else if (currentPath.includes('/chlorine')) {
-                dataType = 'chlorine';
-                console.log('Inferred Chlorine data type from current page');
-              } else if (currentPath.includes('/pressure')) {
-                dataType = 'pressure';
-                console.log('Inferred Pressure data type from current page');
+              if (
+                currentPath.includes("/lpcd") ||
+                currentPath.includes("/water-scheme")
+              ) {
+                dataType = "lpcd";
+                console.log("Inferred LPCD data type from current page");
+              } else if (currentPath.includes("/chlorine")) {
+                dataType = "chlorine";
+                console.log("Inferred Chlorine data type from current page");
+              } else if (currentPath.includes("/pressure")) {
+                dataType = "pressure";
+                console.log("Inferred Pressure data type from current page");
               } else {
                 // Ambiguous request - ask user for clarification
                 response = `Please specify which historical data you'd like to download:\n• **LPCD** (water consumption data)\n• **Chlorine** (residual chlorine levels)\n• **Pressure** (pressure transmitter data)\n\nExample: "download lpcd historical data from ${dateRange.startDate} to ${dateRange.endDate}"`;
-                
+
                 // Use streaming for word-by-word display
-                await addStreamedBotMessage({
-                  text: response,
-                  autoSpeak: fromVoice,
-                }, 30);
-                
+                await addStreamedBotMessage(
+                  {
+                    text: response,
+                    autoSpeak: fromVoice,
+                  },
+                  30,
+                );
+
                 setLoading(false);
                 return;
               }
             }
 
             const dateDescription = `from ${dateRange.startDate} to ${dateRange.endDate}`;
-            const regionDescription = region ? ` for ${region} region` : '';
-            const dataTypeName = dataType === 'all' ? 'all historical' : dataType.toUpperCase();
-            
-            response = `📥 Downloading ${dataTypeName} historical data ${dateDescription}${regionDescription}...\n\nPlease wait while I prepare your ${dataType === 'all' ? '3 Excel files' : 'Excel file'}.`;
+            const regionDescription = region ? ` for ${region} region` : "";
+            const dataTypeName =
+              dataType === "all" ? "all historical" : dataType.toUpperCase();
+
+            response = `📥 Downloading ${dataTypeName} historical data ${dateDescription}${regionDescription}...\n\nPlease wait while I prepare your ${dataType === "all" ? "3 Excel files" : "Excel file"}.`;
 
             // Use streaming for word-by-word display
-            await addStreamedBotMessage({
-              text: response,
-              autoSpeak: fromVoice,
-            }, 30);
-            
+            await addStreamedBotMessage(
+              {
+                text: response,
+                autoSpeak: fromVoice,
+              },
+              30,
+            );
+
             setLoading(false);
 
             // Execute the export asynchronously
@@ -2921,15 +3249,21 @@ const CustomChatbot = ({
                 dataType!,
                 dateRange.startDate!,
                 dateRange.endDate!,
-                region || undefined
+                region || undefined,
               );
 
               if (result.success) {
-                const successText = `✅ **Success!** Downloaded ${result.count} historical data file${result.count > 1 ? 's' : ''}!\n\n${dataType === 'all' ? '• LPCD Historical Data\n• Chlorine Historical Data\n• Pressure Historical Data' : `• ${dataTypeName} Historical Data`}\n\nDate Range: ${dateRange.startDate} to ${dateRange.endDate}${regionDescription}`;
-                await addStreamedBotMessage({ text: successText, autoSpeak: false }, 50);
+                const successText = `✅ **Success!** Downloaded ${result.count} historical data file${result.count > 1 ? "s" : ""}!\n\n${dataType === "all" ? "• LPCD Historical Data\n• Chlorine Historical Data\n• Pressure Historical Data" : `• ${dataTypeName} Historical Data`}\n\nDate Range: ${dateRange.startDate} to ${dateRange.endDate}${regionDescription}`;
+                await addStreamedBotMessage(
+                  { text: successText, autoSpeak: false },
+                  50,
+                );
               } else {
-                const errorText = `❌ **Failed to download historical data**\n\nError: ${result.error instanceof Error ? result.error.message : 'Unknown error'}\n\nPlease check:\n• Date range is valid\n• You have an active internet connection\n• The data exists for the specified period`;
-                await addStreamedBotMessage({ text: errorText, autoSpeak: false }, 50);
+                const errorText = `❌ **Failed to download historical data**\n\nError: ${result.error instanceof Error ? result.error.message : "Unknown error"}\n\nPlease check:\n• Date range is valid\n• You have an active internet connection\n• The data exists for the specified period`;
+                await addStreamedBotMessage(
+                  { text: errorText, autoSpeak: false },
+                  50,
+                );
               }
             }, 500);
 
@@ -2939,32 +3273,42 @@ const CustomChatbot = ({
 
         // PRIORITY -3: Check for PDF report queries (HIGHEST PRIORITY - prevents SQL routing)
         if (detectPdfReportIntent(text)) {
-          console.log("🔍 PDF Report intent detected - short-circuiting to PDF generation");
-          
+          console.log(
+            "🔍 PDF Report intent detected - short-circuiting to PDF generation",
+          );
+
           const resolved = await resolveSchemeIdentifier(text);
           const identifier = resolved.schemeId || resolved.schemeName;
-          
+
           if (!identifier) {
             // Use streaming for word-by-word display
-            await addStreamedBotMessage({
-              text: "Please specify which scheme you'd like a PDF report for. For example:\n• 'pdf report of 20003791'\n• 'smart report for Bidgaon Tarodi wss'\n• 'download report for [scheme name or ID]'",
-              autoSpeak: fromVoice,
-            }, 30);
-            
+            await addStreamedBotMessage(
+              {
+                text: "Please specify which scheme you'd like a PDF report for. For example:\n• 'pdf report of 20003791'\n• 'smart report for Bidgaon Tarodi wss'\n• 'download report for [scheme name or ID]'",
+                autoSpeak: fromVoice,
+              },
+              30,
+            );
+
             setLoading(false);
             return;
           }
 
           // Only proceed with PDF if we have a resolved scheme ID (more reliable)
           if (!resolved.schemeId) {
-            console.log(`Could not resolve scheme identifier "${identifier}" to a scheme ID - falling back to normal handlers`);
+            console.log(
+              `Could not resolve scheme identifier "${identifier}" to a scheme ID - falling back to normal handlers`,
+            );
             // Fall through to normal interpretation path
           } else {
             // Use streaming for word-by-word display
-            await addStreamedBotMessage({
-              text: `🔍 Generating professional report for: ${resolved.schemeName || identifier}...`,
-              autoSpeak: fromVoice,
-            }, 30);
+            await addStreamedBotMessage(
+              {
+                text: `🔍 Generating professional report for: ${resolved.schemeName || identifier}...`,
+                autoSpeak: fromVoice,
+              },
+              30,
+            );
 
             try {
               const response = await fetch(
@@ -2973,11 +3317,14 @@ const CustomChatbot = ({
 
               if (!response.ok) {
                 // Use streaming for word-by-word display
-                await addStreamedBotMessage({
-                  text: `❌ Could not find scheme: ${identifier}. Please check the scheme name or ID and try again.`,
-                  autoSpeak: fromVoice,
-                }, 30);
-                
+                await addStreamedBotMessage(
+                  {
+                    text: `❌ Could not find scheme: ${identifier}. Please check the scheme name or ID and try again.`,
+                    autoSpeak: fromVoice,
+                  },
+                  30,
+                );
+
                 setLoading(false);
                 return;
               }
@@ -2985,30 +3332,39 @@ const CustomChatbot = ({
               const schemeData = await response.json();
 
               // Use streaming for word-by-word display
-              await addStreamedBotMessage({
-                text: `📄 Preparing your professional report for ${schemeData.schemeInfo?.scheme_name || identifier}...`,
-                autoSpeak: fromVoice,
-              }, 30);
+              await addStreamedBotMessage(
+                {
+                  text: `📄 Preparing your professional report for ${schemeData.schemeInfo?.scheme_name || identifier}...`,
+                  autoSpeak: fromVoice,
+                },
+                30,
+              );
 
               await generateProfessionalSchemePDF(schemeData);
 
               // Use streaming for word-by-word display
-              await addStreamedBotMessage({
-                text: `✅ Report generated successfully! Your professional PDF report for **${schemeData.schemeInfo?.scheme_name || identifier}** has been downloaded.`,
-                autoSpeak: fromVoice,
-              }, 30);
-              
+              await addStreamedBotMessage(
+                {
+                  text: `✅ Report generated successfully! Your professional PDF report for **${schemeData.schemeInfo?.scheme_name || identifier}** has been downloaded.`,
+                  autoSpeak: fromVoice,
+                },
+                30,
+              );
+
               setLoading(false);
               return;
             } catch (error) {
               console.error("Error generating PDF report:", error);
-              
+
               // Use streaming for word-by-word display
-              await addStreamedBotMessage({
-                text: `❌ Sorry, I encountered an error while generating the report. Please try again.`,
-                autoSpeak: fromVoice,
-              }, 30);
-              
+              await addStreamedBotMessage(
+                {
+                  text: `❌ Sorry, I encountered an error while generating the report. Please try again.`,
+                  autoSpeak: fromVoice,
+                },
+                30,
+              );
+
               setLoading(false);
               return;
             }
@@ -3357,7 +3713,9 @@ const CustomChatbot = ({
               //   return;
 
               case "SCHEME_ESR_SUMMARY":
-                const schemeIdentifier = enhancedInterpretation.entities?.schemeId || enhancedInterpretation.entities?.schemeName;
+                const schemeIdentifier =
+                  enhancedInterpretation.entities?.schemeId ||
+                  enhancedInterpretation.entities?.schemeName;
                 if (schemeIdentifier) {
                   const response = await fetch(
                     `/api/category-data/scheme-esr-summary/${encodeURIComponent(
@@ -3374,21 +3732,30 @@ const CustomChatbot = ({
                       `✅ **Completed ESRs:** ${data.esr_summary.no_fully_completed_esr}\n` +
                       `⏳ **Remaining ESRs:** ${data.esr_summary.balance_to_complete_esr}`;
 
-                    await addStreamedBotMessage({
-                      text: responseText,
-                      autoSpeak: fromVoice,
-                    }, 50);
+                    await addStreamedBotMessage(
+                      {
+                        text: responseText,
+                        autoSpeak: fromVoice,
+                      },
+                      50,
+                    );
                   } else {
-                    await addStreamedBotMessage({
-                      text: `❌ Sorry, I couldn't find ESR data for the scheme "${schemeIdentifier}". Please check the scheme name or ID and try again.`,
-                      autoSpeak: fromVoice,
-                    }, 50);
+                    await addStreamedBotMessage(
+                      {
+                        text: `❌ Sorry, I couldn't find ESR data for the scheme "${schemeIdentifier}". Please check the scheme name or ID and try again.`,
+                        autoSpeak: fromVoice,
+                      },
+                      50,
+                    );
                   }
                 } else {
-                  await addStreamedBotMessage({
-                    text: "❌ Please specify a scheme name or ID to get ESR summary information.",
-                    autoSpeak: fromVoice,
-                  }, 50);
+                  await addStreamedBotMessage(
+                    {
+                      text: "❌ Please specify a scheme name or ID to get ESR summary information.",
+                      autoSpeak: fromVoice,
+                    },
+                    50,
+                  );
                 }
                 setLoading(false);
                 return;
@@ -3398,7 +3765,9 @@ const CustomChatbot = ({
                 const schemeIdMatch = text.match(/\b(\d{7,8})\b/);
                 if (schemeIdMatch) {
                   // This is a scheme ID, not a village - redirect to SCHEME_ESR_SUMMARY
-                  console.log(`🔄 Detected scheme ID ${schemeIdMatch[1]} in ESR query, redirecting to SCHEME_ESR_SUMMARY`);
+                  console.log(
+                    `🔄 Detected scheme ID ${schemeIdMatch[1]} in ESR query, redirecting to SCHEME_ESR_SUMMARY`,
+                  );
                   const schemeResponse = await fetch(
                     `/api/category-data/scheme-esr-summary/${schemeIdMatch[1]}`,
                   );
@@ -3412,15 +3781,21 @@ const CustomChatbot = ({
                       `✅ **Completed ESRs:** ${data.esr_summary.no_fully_completed_esr}\n` +
                       `⏳ **Remaining ESRs:** ${data.esr_summary.balance_to_complete_esr}`;
 
-                    await addStreamedBotMessage({
-                      text: responseText,
-                      autoSpeak: fromVoice,
-                    }, 50);
+                    await addStreamedBotMessage(
+                      {
+                        text: responseText,
+                        autoSpeak: fromVoice,
+                      },
+                      50,
+                    );
                   } else {
-                    await addStreamedBotMessage({
-                      text: `❌ Sorry, I couldn't find ESR data for scheme ID "${schemeIdMatch[1]}". Please check the scheme ID and try again.`,
-                      autoSpeak: fromVoice,
-                    }, 50);
+                    await addStreamedBotMessage(
+                      {
+                        text: `❌ Sorry, I couldn't find ESR data for scheme ID "${schemeIdMatch[1]}". Please check the scheme ID and try again.`,
+                        autoSpeak: fromVoice,
+                      },
+                      50,
+                    );
                   }
                   setLoading(false);
                   return;
@@ -3447,21 +3822,30 @@ const CustomChatbot = ({
                         "Not specified"
                       }`;
 
-                    await addStreamedBotMessage({
-                      text: responseText,
-                      autoSpeak: fromVoice,
-                    }, 50);
+                    await addStreamedBotMessage(
+                      {
+                        text: responseText,
+                        autoSpeak: fromVoice,
+                      },
+                      50,
+                    );
                   } else {
-                    await addStreamedBotMessage({
-                      text: `❌ Sorry, I couldn't find ESR data for "${enhancedInterpretation.entities.villageName}" village. Please check the village name and try again.`,
-                      autoSpeak: fromVoice,
-                    }, 50);
+                    await addStreamedBotMessage(
+                      {
+                        text: `❌ Sorry, I couldn't find ESR data for "${enhancedInterpretation.entities.villageName}" village. Please check the village name and try again.`,
+                        autoSpeak: fromVoice,
+                      },
+                      50,
+                    );
                   }
                 } else {
-                  await addStreamedBotMessage({
-                    text: "❌ Please specify a village name to get ESR summary information.",
-                    autoSpeak: fromVoice,
-                  }, 50);
+                  await addStreamedBotMessage(
+                    {
+                      text: "❌ Please specify a village name to get ESR summary information.",
+                      autoSpeak: fromVoice,
+                    },
+                    50,
+                  );
                 }
                 setLoading(false);
                 return;
@@ -3471,7 +3855,9 @@ const CustomChatbot = ({
                 const regionSchemeIdMatch = text.match(/\b(\d{7,8})\b/);
                 if (regionSchemeIdMatch) {
                   // This is a scheme ID, not a region - redirect to SCHEME_ESR_SUMMARY
-                  console.log(`🔄 Detected scheme ID ${regionSchemeIdMatch[1]} in ESR query, redirecting to SCHEME_ESR_SUMMARY`);
+                  console.log(
+                    `🔄 Detected scheme ID ${regionSchemeIdMatch[1]} in ESR query, redirecting to SCHEME_ESR_SUMMARY`,
+                  );
                   const schemeResponse = await fetch(
                     `/api/category-data/scheme-esr-summary/${regionSchemeIdMatch[1]}`,
                   );
@@ -3485,15 +3871,21 @@ const CustomChatbot = ({
                       `✅ **Completed ESRs:** ${data.esr_summary.no_fully_completed_esr}\n` +
                       `⏳ **Remaining ESRs:** ${data.esr_summary.balance_to_complete_esr}`;
 
-                    await addStreamedBotMessage({
-                      text: responseText,
-                      autoSpeak: fromVoice,
-                    }, 50);
+                    await addStreamedBotMessage(
+                      {
+                        text: responseText,
+                        autoSpeak: fromVoice,
+                      },
+                      50,
+                    );
                   } else {
-                    await addStreamedBotMessage({
-                      text: `❌ Sorry, I couldn't find ESR data for scheme ID "${regionSchemeIdMatch[1]}". Please check the scheme ID and try again.`,
-                      autoSpeak: fromVoice,
-                    }, 50);
+                    await addStreamedBotMessage(
+                      {
+                        text: `❌ Sorry, I couldn't find ESR data for scheme ID "${regionSchemeIdMatch[1]}". Please check the scheme ID and try again.`,
+                        autoSpeak: fromVoice,
+                      },
+                      50,
+                    );
                   }
                   setLoading(false);
                   return;
@@ -3513,21 +3905,30 @@ const CustomChatbot = ({
                       `📍 **Location:** ${data.location.region}\n` +
                       `🏗️ **Total ESRs Integrated:** ${data.esr_count || 0}`;
 
-                    await addStreamedBotMessage({
-                      text: responseText,
-                      autoSpeak: fromVoice,
-                    }, 50);
+                    await addStreamedBotMessage(
+                      {
+                        text: responseText,
+                        autoSpeak: fromVoice,
+                      },
+                      50,
+                    );
                   } else {
-                    await addStreamedBotMessage({
-                      text: `❌ Sorry, I couldn't find ESR data for the "${enhancedInterpretation.entities.regionName}" region. Please check the region name and try again.`,
-                      autoSpeak: fromVoice,
-                    }, 50);
+                    await addStreamedBotMessage(
+                      {
+                        text: `❌ Sorry, I couldn't find ESR data for the "${enhancedInterpretation.entities.regionName}" region. Please check the region name and try again.`,
+                        autoSpeak: fromVoice,
+                      },
+                      50,
+                    );
                   }
                 } else {
-                  await addStreamedBotMessage({
-                    text: "❌ Please specify a region name to get ESR summary information.",
-                    autoSpeak: fromVoice,
-                  }, 50);
+                  await addStreamedBotMessage(
+                    {
+                      text: "❌ Please specify a region name to get ESR summary information.",
+                      autoSpeak: fromVoice,
+                    },
+                    50,
+                  );
                 }
                 setLoading(false);
                 return;
@@ -3638,7 +4039,9 @@ const CustomChatbot = ({
                 return;
 
               case "SCHEME_VILLAGE_SUMMARY":
-                const schemeVillageIdentifier = enhancedInterpretation.entities?.schemeId || enhancedInterpretation.entities?.schemeName;
+                const schemeVillageIdentifier =
+                  enhancedInterpretation.entities?.schemeId ||
+                  enhancedInterpretation.entities?.schemeName;
                 if (schemeVillageIdentifier) {
                   const response = await fetch(
                     `/api/category-data/scheme-village-summary/${encodeURIComponent(
@@ -3945,26 +4348,29 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
-                  
+
                   // Get enhanced contextual message for this widget (hybrid: template + optional AI)
                   const contextMessage = await getEnhancedWidgetMessage({
-                    widgetType: 'VillagesWithWaterWidget',
+                    widgetType: "VillagesWithWaterWidget",
                     region: selectedRegion,
                     scheme: selectedScheme,
                     village: selectedVillage,
                     count: villages.length,
-                    userQuery: text
+                    userQuery: text,
                   });
-                  
+
                   // Stream the message with widget
-                  await addStreamedBotMessage({
-                    text: contextMessage,
-                    widget: "villagesWithWater",
-                    villages: villages,
-                    selectedRegion: selectedRegion,
-                    selectedScheme: selectedScheme,
-                    autoSpeak: fromVoice,
-                  }, 30);
+                  await addStreamedBotMessage(
+                    {
+                      text: contextMessage,
+                      widget: "villagesWithWater",
+                      villages: villages,
+                      selectedRegion: selectedRegion,
+                      selectedScheme: selectedScheme,
+                      autoSpeak: fromVoice,
+                    },
+                    30,
+                  );
                 } else {
                   throw new Error("Failed to fetch villages with water data");
                 }
@@ -3984,26 +4390,29 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
-                  
+
                   // Get enhanced contextual message for this widget (hybrid: template + optional AI)
                   const contextMessage = await getEnhancedWidgetMessage({
-                    widgetType: 'VillagesNoWaterWidget',
+                    widgetType: "VillagesNoWaterWidget",
                     region: selectedRegion,
                     scheme: selectedScheme,
                     village: selectedVillage,
                     count: villages.length,
-                    userQuery: text
+                    userQuery: text,
                   });
-                  
+
                   // Stream the message with widget
-                  await addStreamedBotMessage({
-                    text: contextMessage,
-                    widget: "villagesNoWater",
-                    villages: villages,
-                    selectedRegion: selectedRegion,
-                    selectedScheme: selectedScheme,
-                    autoSpeak: fromVoice,
-                  }, 30);
+                  await addStreamedBotMessage(
+                    {
+                      text: contextMessage,
+                      widget: "villagesNoWater",
+                      villages: villages,
+                      selectedRegion: selectedRegion,
+                      selectedScheme: selectedScheme,
+                      autoSpeak: fromVoice,
+                    },
+                    30,
+                  );
                 } else {
                   throw new Error(
                     "Failed to fetch villages without water data",
@@ -4087,17 +4496,17 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
-                  
+
                   // Get enhanced contextual message for this widget (hybrid: template + optional AI)
                   const contextMessage = await getEnhancedWidgetMessage({
-                    widgetType: 'Above55LpcdWidget',
+                    widgetType: "Above55LpcdWidget",
                     region: selectedRegion,
                     scheme: selectedScheme,
                     village: selectedVillage,
                     count: villages.length,
-                    userQuery: text
+                    userQuery: text,
                   });
-                  
+
                   setChatMessages((prev) => [
                     ...prev,
                     {
@@ -4129,17 +4538,17 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
-                  
+
                   // Get enhanced contextual message for this widget (hybrid: template + optional AI)
                   const contextMessage = await getEnhancedWidgetMessage({
-                    widgetType: 'Below55LpcdWidget',
+                    widgetType: "Below55LpcdWidget",
                     region: selectedRegion,
                     scheme: selectedScheme,
                     village: selectedVillage,
                     count: villages.length,
-                    userQuery: text
+                    userQuery: text,
                   });
-                  
+
                   setChatMessages((prev) => [
                     ...prev,
                     {
@@ -4171,17 +4580,17 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
-                  
+
                   // Get enhanced contextual message for this widget (hybrid: template + optional AI)
                   const contextMessage = await getEnhancedWidgetMessage({
-                    widgetType: 'ConsistentAbove55LpcdWidget',
+                    widgetType: "ConsistentAbove55LpcdWidget",
                     region: selectedRegion,
                     scheme: selectedScheme,
                     village: selectedVillage,
                     count: villages.length,
-                    userQuery: text
+                    userQuery: text,
                   });
-                  
+
                   setChatMessages((prev) => [
                     ...prev,
                     {
@@ -4215,17 +4624,17 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
-                  
+
                   // Get enhanced contextual message for this widget (hybrid: template + optional AI)
                   const contextMessage = await getEnhancedWidgetMessage({
-                    widgetType: 'ConsistentBelow55LpcdWidget',
+                    widgetType: "ConsistentBelow55LpcdWidget",
                     region: selectedRegion,
                     scheme: selectedScheme,
                     village: selectedVillage,
                     count: villages.length,
-                    userQuery: text
+                    userQuery: text,
                   });
-                  
+
                   setChatMessages((prev) => [
                     ...prev,
                     {
@@ -4324,26 +4733,29 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
-                  
+
                   // Get enhanced contextual message for this widget (hybrid: template + optional AI)
                   const contextMessage = await getEnhancedWidgetMessage({
-                    widgetType: 'OptimalChlorineWidget',
+                    widgetType: "OptimalChlorineWidget",
                     region: selectedRegion,
                     scheme: selectedScheme,
                     village: selectedVillage,
                     count: esrs.length,
-                    userQuery: text
+                    userQuery: text,
                   });
-                  
+
                   // Stream the message with widget
-                  await addStreamedBotMessage({
-                    text: contextMessage,
-                    widget: "optimalChlorine",
-                    esrs: esrs,
-                    selectedRegion: selectedRegion,
-                    selectedScheme: selectedScheme,
-                    autoSpeak: fromVoice,
-                  }, 30);
+                  await addStreamedBotMessage(
+                    {
+                      text: contextMessage,
+                      widget: "optimalChlorine",
+                      esrs: esrs,
+                      selectedRegion: selectedRegion,
+                      selectedScheme: selectedScheme,
+                      autoSpeak: fromVoice,
+                    },
+                    30,
+                  );
                 } else {
                   throw new Error("Failed to fetch optimal chlorine data");
                 }
@@ -4365,14 +4777,17 @@ const CustomChatbot = ({
                   const result = await response.json();
                   const esrs = result.data || result;
                   // Stream the message with widget
-                  await addStreamedBotMessage({
-                    text: `📊 Found ${esrs.length} ESRs with chlorine levels below optimal (<0.2 mg/L) ${filterDescription}:`,
-                    widget: "belowChlorine",
-                    esrs: esrs,
-                    selectedRegion: selectedRegion,
-                    selectedScheme: selectedScheme,
-                    autoSpeak: fromVoice,
-                  }, 30);
+                  await addStreamedBotMessage(
+                    {
+                      text: `📊 Found ${esrs.length} ESRs with chlorine levels below optimal (<0.2 mg/L) ${filterDescription}:`,
+                      widget: "belowChlorine",
+                      esrs: esrs,
+                      selectedRegion: selectedRegion,
+                      selectedScheme: selectedScheme,
+                      autoSpeak: fromVoice,
+                    },
+                    30,
+                  );
                 } else {
                   throw new Error("Failed to fetch below chlorine data");
                 }
@@ -4394,14 +4809,17 @@ const CustomChatbot = ({
                   const result = await response.json();
                   const esrs = result.data || result;
                   // Stream the message with widget
-                  await addStreamedBotMessage({
-                    text: `📊 Found ${esrs.length} ESRs with chlorine levels above optimal (>0.5 mg/L) ${filterDescription}:`,
-                    widget: "aboveChlorine",
-                    esrs: esrs,
-                    selectedRegion: selectedRegion,
-                    selectedScheme: selectedScheme,
-                    autoSpeak: fromVoice,
-                  }, 30);
+                  await addStreamedBotMessage(
+                    {
+                      text: `📊 Found ${esrs.length} ESRs with chlorine levels above optimal (>0.5 mg/L) ${filterDescription}:`,
+                      widget: "aboveChlorine",
+                      esrs: esrs,
+                      selectedRegion: selectedRegion,
+                      selectedScheme: selectedScheme,
+                      autoSpeak: fromVoice,
+                    },
+                    30,
+                  );
                 } else {
                   throw new Error("Failed to fetch above chlorine data");
                 }
@@ -5721,32 +6139,63 @@ const CustomChatbot = ({
 
         // 0. MULTI-EQUIPMENT QUERIES - Check for multiple equipment types in one query
         const requestedEquipment = {
-          esr: lowerText.includes("esr") && !lowerText.includes("laser") && !lowerText.includes("user"),
-          flowMeter: lowerText.includes("flow meter") || lowerText.includes("flowmeter") || /\bfm\b/i.test(lowerText),
-          chlorine: lowerText.includes("chlorine") || lowerText.includes("rca") || lowerText.includes("analyzer"),
-          pressure: lowerText.includes("pressure") || /\bpt\b/i.test(lowerText) || lowerText.includes("transmitter")
+          esr:
+            lowerText.includes("esr") &&
+            !lowerText.includes("laser") &&
+            !lowerText.includes("user"),
+          flowMeter:
+            lowerText.includes("flow meter") ||
+            lowerText.includes("flowmeter") ||
+            /\bfm\b/i.test(lowerText),
+          chlorine:
+            lowerText.includes("chlorine") ||
+            lowerText.includes("rca") ||
+            lowerText.includes("analyzer"),
+          pressure:
+            lowerText.includes("pressure") ||
+            /\bpt\b/i.test(lowerText) ||
+            lowerText.includes("transmitter"),
         };
 
-        const equipmentCount = Object.values(requestedEquipment).filter(Boolean).length;
+        const equipmentCount =
+          Object.values(requestedEquipment).filter(Boolean).length;
         const isMultiEquipmentQuery = equipmentCount >= 2;
 
         if (isMultiEquipmentQuery) {
           console.log("🔧 Multi-equipment query detected:", requestedEquipment);
 
           // Determine the scope (region, scheme, or village)
-          const regions = ["amravati", "nagpur", "nashik", "pune", "konkan", "chhatrapati sambhajinagar", "aurangabad", "mumbai"];
-          const detectedRegion = regions.find(r => lowerText.includes(r.toLowerCase()));
-          
+          const regions = [
+            "amravati",
+            "nagpur",
+            "nashik",
+            "pune",
+            "konkan",
+            "chhatrapati sambhajinagar",
+            "aurangabad",
+            "mumbai",
+          ];
+          const detectedRegion = regions.find((r) =>
+            lowerText.includes(r.toLowerCase()),
+          );
+
           // PRIORITY: Scheme detection takes precedence over village detection
-          const hasSchemeMarker = lowerText.includes("wss") || lowerText.includes("rrwss") || lowerText.includes("rws");
+          const hasSchemeMarker =
+            lowerText.includes("wss") ||
+            lowerText.includes("rrwss") ||
+            lowerText.includes("rws");
           const hasNumericSchemeId = /\b\d{7,}\b/.test(lowerText);
-          const hasVillage = lowerText.includes("village") || lowerText.includes("gaon");
+          const hasVillage =
+            lowerText.includes("village") || lowerText.includes("gaon");
 
           let identifier = "";
           let queryType = "";
 
           if (detectedRegion) {
-            identifier = detectedRegion === "aurangabad" ? "chhatrapati sambhajinagar" : detectedRegion;
+            identifier =
+              detectedRegion === "aurangabad"
+                ? "chhatrapati sambhajinagar"
+                : detectedRegion;
             queryType = "region";
           } else if (hasSchemeMarker || hasNumericSchemeId) {
             // SCHEME DETECTION - prioritize when WSS/RRWSS/RWS or numeric ID is present
@@ -5756,22 +6205,25 @@ const CustomChatbot = ({
             } else {
               // Strip equipment-related keywords from text before extracting scheme name
               let cleanedText = lowerText
-                .replace(/\b(flow\s*meter[s]?|flowmeter[s]?|fm)\b/gi, '')
-                .replace(/\b(chlorine|analyzer[s]?|rca)\b/gi, '')
-                .replace(/\b(pressure|transmitter[s]?|pt)\b/gi, '')
-                .replace(/\b(esr[s]?)\b/gi, '')
-                .replace(/\b(and|or)\b/gi, '')
-                .replace(/\s+/g, ' ')  // Normalize spaces
+                .replace(/\b(flow\s*meter[s]?|flowmeter[s]?|fm)\b/gi, "")
+                .replace(/\b(chlorine|analyzer[s]?|rca)\b/gi, "")
+                .replace(/\b(pressure|transmitter[s]?|pt)\b/gi, "")
+                .replace(/\b(esr[s]?)\b/gi, "")
+                .replace(/\b(and|or)\b/gi, "")
+                .replace(/\s+/g, " ") // Normalize spaces
                 .trim();
-              
-              console.log("🧹 Cleaned text for scheme extraction:", cleanedText);
-              
+
+              console.log(
+                "🧹 Cleaned text for scheme extraction:",
+                cleanedText,
+              );
+
               // Extract scheme name from cleaned text
               const schemePatterns = [
                 /([a-z0-9\s&-]+\s*(?:wss|rrwss|rws))/i,
                 /(?:in|for|from|of)\s+([a-z0-9\s&-]+\s*(?:wss|rrwss|rws))/i,
               ];
-              
+
               for (const pattern of schemePatterns) {
                 const match = cleanedText.match(pattern);
                 if (match) {
@@ -5801,7 +6253,7 @@ const CustomChatbot = ({
           if (identifier && queryType) {
             try {
               const equipmentResponse = await fetch(
-                `/api/category-data/equipment-combination/${encodeURIComponent(identifier)}?type=${queryType}`
+                `/api/category-data/equipment-combination/${encodeURIComponent(identifier)}?type=${queryType}`,
               );
 
               if (equipmentResponse.ok) {
@@ -5823,8 +6275,10 @@ const CustomChatbot = ({
                 }
 
                 responseText += `\n📍 **Location:** ${data.location.region}`;
-                if (data.location.circle) responseText += ` > ${data.location.circle}`;
-                if (data.location.division) responseText += ` > ${data.location.division}`;
+                if (data.location.circle)
+                  responseText += ` > ${data.location.circle}`;
+                if (data.location.division)
+                  responseText += ` > ${data.location.division}`;
 
                 setChatMessages((prev) => [
                   ...prev,
@@ -5844,7 +6298,7 @@ const CustomChatbot = ({
         }
 
         // 1. FULLY COMPLETED ESR QUERIES - Handle queries about fully completed ESRs
-        const hasFullyCompletedESR = 
+        const hasFullyCompletedESR =
           (lowerText.includes("fully") || lowerText.includes("full")) &&
           (lowerText.includes("complete") || lowerText.includes("completed")) &&
           lowerText.includes("esr");
@@ -5853,9 +6307,23 @@ const CustomChatbot = ({
           console.log("🏗️ Fully completed ESR query detected");
 
           // Check if it's for all regions, a specific region, or a scheme
-          const regions = ["amravati", "nagpur", "nashik", "pune", "konkan", "chhatrapati sambhajinagar", "aurangabad", "mumbai"];
-          const detectedRegion = regions.find(r => lowerText.includes(r.toLowerCase()));
-          const hasSchemeMarker = lowerText.includes("wss") || lowerText.includes("rrwss") || lowerText.includes("rws");
+          const regions = [
+            "amravati",
+            "nagpur",
+            "nashik",
+            "pune",
+            "konkan",
+            "chhatrapati sambhajinagar",
+            "aurangabad",
+            "mumbai",
+          ];
+          const detectedRegion = regions.find((r) =>
+            lowerText.includes(r.toLowerCase()),
+          );
+          const hasSchemeMarker =
+            lowerText.includes("wss") ||
+            lowerText.includes("rrwss") ||
+            lowerText.includes("rws");
           const hasNumericSchemeId = /\b\d{7,}\b/.test(lowerText);
 
           try {
@@ -5863,7 +6331,7 @@ const CustomChatbot = ({
               // Query for a specific scheme
               const numericMatch = lowerText.match(/\b(\d{7,})\b/);
               let schemeIdentifier = "";
-              
+
               if (numericMatch) {
                 schemeIdentifier = numericMatch[1];
               } else {
@@ -5872,7 +6340,7 @@ const CustomChatbot = ({
                   /(?:in|for|from|of)\s+([a-z0-9\s&-]+\s*(?:wss|rrwss|rws))/i,
                   /([a-z0-9\s&-]+\s*(?:wss|rrwss|rws))/i,
                 ];
-                
+
                 for (const pattern of schemePatterns) {
                   const match = lowerText.match(pattern);
                   if (match) {
@@ -5880,8 +6348,11 @@ const CustomChatbot = ({
                     const captured = match[match.length - 1].trim();
                     // Remove common query prefixes and leading prepositions
                     schemeIdentifier = captured
-                      .replace(/^(fully completed esr |completed esr |esr |how many |show |list )/i, '')
-                      .replace(/^(in|for|from|of|at)\s+/i, '')
+                      .replace(
+                        /^(fully completed esr |completed esr |esr |how many |show |list )/i,
+                        "",
+                      )
+                      .replace(/^(in|for|from|of|at)\s+/i, "")
                       .trim();
                     break;
                   }
@@ -5889,14 +6360,17 @@ const CustomChatbot = ({
               }
 
               if (schemeIdentifier) {
-                const response = await fetch(`/api/category-data/fully-completed-esr/${encodeURIComponent(schemeIdentifier)}?type=scheme`);
+                const response = await fetch(
+                  `/api/category-data/fully-completed-esr/${encodeURIComponent(schemeIdentifier)}?type=scheme`,
+                );
                 if (response.ok) {
                   const data = await response.json();
-                  const responseText = `🏗️ **Fully Completed ESRs in ${data.identifier}:**\n\n` +
+                  const responseText =
+                    `🏗️ **Fully Completed ESRs in ${data.identifier}:**\n\n` +
                     `✅ **Fully Completed ESRs:** ${(data.fully_completed_esr || 0).toLocaleString()}\n` +
                     `📊 **Total ESRs:** ${(data.total_esr || 0).toLocaleString()}\n` +
                     `📈 **Completion Rate:** ${data.total_esr > 0 ? ((data.fully_completed_esr / data.total_esr) * 100).toFixed(1) : 0}%\n\n` +
-                    `📍 **Location:** ${data.location.region}${data.location.circle ? ` > ${data.location.circle}` : ''}${data.location.division ? ` > ${data.location.division}` : ''}`;
+                    `📍 **Location:** ${data.location.region}${data.location.circle ? ` > ${data.location.circle}` : ""}${data.location.division ? ` > ${data.location.division}` : ""}`;
 
                   await displayStreamingResponse(responseText, fromVoice, 50);
                   setLoading(false);
@@ -5905,7 +6379,7 @@ const CustomChatbot = ({
                   await displayStreamingResponse(
                     `❌ Sorry, I couldn't find ESR data for scheme "${schemeIdentifier}". Please check the scheme name and try again.`,
                     fromVoice,
-                    30
+                    30,
                   );
                   setLoading(false);
                   return;
@@ -5913,11 +6387,17 @@ const CustomChatbot = ({
               }
             } else if (detectedRegion) {
               // Query for a specific region
-              const regionName = detectedRegion === "aurangabad" ? "chhatrapati sambhajinagar" : detectedRegion;
-              const response = await fetch(`/api/category-data/fully-completed-esr/${encodeURIComponent(regionName)}?type=region`);
+              const regionName =
+                detectedRegion === "aurangabad"
+                  ? "chhatrapati sambhajinagar"
+                  : detectedRegion;
+              const response = await fetch(
+                `/api/category-data/fully-completed-esr/${encodeURIComponent(regionName)}?type=region`,
+              );
               if (response.ok) {
                 const data = await response.json();
-                const responseText = `🏗️ **Fully Completed ESRs in ${data.identifier}:**\n\n` +
+                const responseText =
+                  `🏗️ **Fully Completed ESRs in ${data.identifier}:**\n\n` +
                   `✅ **Fully Completed ESRs:** ${(data.fully_completed_esr || 0).toLocaleString()}\n` +
                   `📊 **Total ESRs Integrated:** ${(data.total_esr || 0).toLocaleString()}\n` +
                   `📈 **Completion Rate:** ${data.total_esr > 0 ? ((data.fully_completed_esr / data.total_esr) * 100).toFixed(1) : 0}%`;
@@ -5928,10 +6408,13 @@ const CustomChatbot = ({
               }
             } else {
               // Query for all regions
-              const response = await fetch(`/api/category-data/fully-completed-esr/all?type=all`);
+              const response = await fetch(
+                `/api/category-data/fully-completed-esr/all?type=all`,
+              );
               if (response.ok) {
                 const data = await response.json();
-                const responseText = `🏗️ **Fully Completed ESRs Across All Regions:**\n\n` +
+                const responseText =
+                  `🏗️ **Fully Completed ESRs Across All Regions:**\n\n` +
                   `✅ **Total Fully Completed ESRs:** ${(data.fully_completed_esr || 0).toLocaleString()}\n` +
                   `📊 **Total ESRs Integrated:** ${(data.total_esr || 0).toLocaleString()}\n` +
                   `📈 **Overall Completion Rate:** ${data.total_esr > 0 ? ((data.fully_completed_esr / data.total_esr) * 100).toFixed(1) : 0}%`;
@@ -6062,7 +6545,7 @@ const CustomChatbot = ({
         // Historical queries are now handled with highest priority above
 
         // PRIORITY 1: Handle specific keyword queries based on the specification
-        
+
         // Note: Flow Meters section moved to section 3.5 below (after summary statistics)
         // for better organization with chlorine and pressure transmitters
 
@@ -6189,69 +6672,95 @@ const CustomChatbot = ({
           processedText.includes("flow meter") ||
           processedText.includes("flowmeters") ||
           processedText.includes("flowmeter") ||
-          (processedText.includes("fm") && (lowerText.includes("count") || lowerText.includes("total") || lowerText.includes("how many")))
+          (processedText.includes("fm") &&
+            (lowerText.includes("count") ||
+              lowerText.includes("total") ||
+              lowerText.includes("how many")))
         ) {
           console.log("Flow meters query detected");
 
           try {
             // Check if it's a scheme query (WSS, RRWSS, or numeric scheme ID)
-            const isSchemeQuery = 
-              lowerText.includes("wss") || 
-              lowerText.includes("rrwss") || 
+            const isSchemeQuery =
+              lowerText.includes("wss") ||
+              lowerText.includes("rrwss") ||
               lowerText.includes("rws") ||
               lowerText.includes("scheme") ||
               /\b\d{6,}\b/.test(lowerText);
 
             // Check if it's a village query
-            const isVillageQuery = 
-              lowerText.includes("village") || 
-              lowerText.includes("gaon");
+            const isVillageQuery =
+              lowerText.includes("village") || lowerText.includes("gaon");
 
             // Region names for detection
-            const regionNames = ["amravati", "nagpur", "nashik", "pune", "konkan", "chhatrapati sambhajinagar", "aurangabad", "mumbai"];
-            const detectedRegion = regionNames.find(region => lowerText.includes(region.toLowerCase()));
+            const regionNames = [
+              "amravati",
+              "nagpur",
+              "nashik",
+              "pune",
+              "konkan",
+              "chhatrapati sambhajinagar",
+              "aurangabad",
+              "mumbai",
+            ];
+            const detectedRegion = regionNames.find((region) =>
+              lowerText.includes(region.toLowerCase()),
+            );
 
             if (isSchemeQuery) {
               // SCHEME QUERY - Extract scheme name or ID
               let schemeIdentifier = "";
-              
+
               // First, clean the text by removing equipment-related keywords and prepositions
               let cleanedForScheme = lowerText
-                .replace(/\b(flow\s*meters?|flowmeters?|fm|connected?|integrated?)\b/gi, '')
-                .replace(/\b(in|for|from|of|at)\s+/gi, ' ') // Remove prepositions
-                .replace(/\s+/g, ' ')
+                .replace(
+                  /\b(flow\s*meters?|flowmeters?|fm|connected?|integrated?)\b/gi,
+                  "",
+                )
+                .replace(/\b(in|for|from|of|at)\s+/gi, " ") // Remove prepositions
+                .replace(/\s+/g, " ")
                 .trim();
-              
-              console.log("Cleaned text for flow meter scheme extraction:", cleanedForScheme);
-              
+
+              console.log(
+                "Cleaned text for flow meter scheme extraction:",
+                cleanedForScheme,
+              );
+
               // Try to extract scheme ID (numeric) from original text
               const schemeIdMatch = lowerText.match(/\b(\d{6,})\b/);
               if (schemeIdMatch) {
                 schemeIdentifier = schemeIdMatch[1];
               } else {
                 // Try to extract scheme name (WSS/RRWSS pattern) from cleaned text
-                const schemeNameMatch = cleanedForScheme.match(/([a-z0-9\s&-]+)\s*(wss|rrwss|rws)/i);
+                const schemeNameMatch = cleanedForScheme.match(
+                  /([a-z0-9\s&-]+)\s*(wss|rrwss|rws)/i,
+                );
                 if (schemeNameMatch) {
                   schemeIdentifier = schemeNameMatch[0].trim();
-                  console.log("Extracted flow meter scheme identifier:", schemeIdentifier);
+                  console.log(
+                    "Extracted flow meter scheme identifier:",
+                    schemeIdentifier,
+                  );
                 }
               }
 
               if (schemeIdentifier) {
                 const equipmentResponse = await fetch(
-                  `/api/category-data/flow-meter-count/${encodeURIComponent(schemeIdentifier)}?type=scheme`
+                  `/api/category-data/flow-meter-count/${encodeURIComponent(schemeIdentifier)}?type=scheme`,
                 );
-                
+
                 if (equipmentResponse.ok) {
                   const data = await equipmentResponse.json();
                   response = `📊 **Flow Meters in ${data.identifier}**: **${(data.flow_meter_count || 0).toLocaleString()}**\n\n📍 **Location:** ${data.location.region} > ${data.location.scheme}`;
                 } else if (equipmentResponse.status === 404) {
                   response = `Sorry, I couldn't find data for scheme "${schemeIdentifier}". Please check the scheme name/ID and try again.`;
                 } else {
-                  response = "Sorry, I couldn't fetch the flow meter data for that scheme. Please try again.";
+                  response =
+                    "Sorry, I couldn't fetch the flow meter data for that scheme. Please try again.";
                 }
               } else {
-                response = "Please specify a valid scheme name (e.g., 'Bidgaon Tarodi WSS') or scheme ID.";
+                response =
+                  "Please specify a valid scheme name (e.g., 'Bidgaon Tarodi WSS') or scheme ID.";
               }
             } else if (isVillageQuery && !detectedRegion) {
               // VILLAGE QUERY - Extract village name
@@ -6264,7 +6773,12 @@ const CustomChatbot = ({
 
               for (const pattern of villagePatterns) {
                 const match = lowerText.match(pattern);
-                if (match && match[1] && !match[1].includes("flow") && !match[1].includes("meter")) {
+                if (
+                  match &&
+                  match[1] &&
+                  !match[1].includes("flow") &&
+                  !match[1].includes("meter")
+                ) {
                   villageIdentifier = match[1].trim();
                   break;
                 }
@@ -6272,34 +6786,40 @@ const CustomChatbot = ({
 
               if (villageIdentifier) {
                 const equipmentResponse = await fetch(
-                  `/api/category-data/flow-meter-count/${encodeURIComponent(villageIdentifier)}?type=village`
+                  `/api/category-data/flow-meter-count/${encodeURIComponent(villageIdentifier)}?type=village`,
                 );
-                
+
                 if (equipmentResponse.ok) {
                   const data = await equipmentResponse.json();
                   response = `📊 **Flow Meters in ${data.identifier} village**: **${(data.flow_meter_count || 0).toLocaleString()}**\n\n📍 **Location:** ${data.location.region} > ${data.location.scheme} > ${data.location.village}`;
                 } else if (equipmentResponse.status === 404) {
                   response = `Sorry, I couldn't find data for "${villageIdentifier}" village. Please check the village name and try again.`;
                 } else {
-                  response = "Sorry, I couldn't fetch the flow meter data for that village. Please try again.";
+                  response =
+                    "Sorry, I couldn't fetch the flow meter data for that village. Please try again.";
                 }
               } else {
-                response = "Please specify a valid village name (e.g., 'flow meters in Bidgaon village').";
+                response =
+                  "Please specify a valid village name (e.g., 'flow meters in Bidgaon village').";
               }
             } else if (detectedRegion) {
               // REGION QUERY
-              const regionIdentifier = detectedRegion === "aurangabad" ? "chhatrapati sambhajinagar" : detectedRegion;
+              const regionIdentifier =
+                detectedRegion === "aurangabad"
+                  ? "chhatrapati sambhajinagar"
+                  : detectedRegion;
               const equipmentResponse = await fetch(
-                `/api/category-data/flow-meter-count/${encodeURIComponent(regionIdentifier)}?type=region`
+                `/api/category-data/flow-meter-count/${encodeURIComponent(regionIdentifier)}?type=region`,
               );
-              
+
               if (equipmentResponse.ok) {
                 const data = await equipmentResponse.json();
                 response = `📊 **Flow Meters in ${data.identifier}**: **${(data.flow_meter_count || 0).toLocaleString()}**\n\n📍 **Location:** ${data.location.region}`;
               } else if (equipmentResponse.status === 404) {
                 response = `Sorry, I couldn't find data for "${regionIdentifier}" region. Please check the region name and try again.`;
               } else {
-                response = "Sorry, I couldn't fetch the flow meter data for that region. Please try again.";
+                response =
+                  "Sorry, I couldn't fetch the flow meter data for that region. Please try again.";
               }
             } else {
               // TOTAL ACROSS ALL REGIONS
@@ -6309,7 +6829,8 @@ const CustomChatbot = ({
               }
               const regions = await regionResponse.json();
               const totalFlowMeters = regions.reduce(
-                (sum: number, region: any) => sum + (region.flow_meter_integrated || 0),
+                (sum: number, region: any) =>
+                  sum + (region.flow_meter_integrated || 0),
                 0,
               );
               response = `📊 **Total Flow Meters across all regions**: **${totalFlowMeters.toLocaleString()}**`;
@@ -6334,64 +6855,87 @@ const CustomChatbot = ({
 
           try {
             // Check if it's a scheme query (WSS, RRWSS, or numeric scheme ID)
-            const isSchemeQuery = 
-              lowerText.includes("wss") || 
-              lowerText.includes("rrwss") || 
+            const isSchemeQuery =
+              lowerText.includes("wss") ||
+              lowerText.includes("rrwss") ||
               lowerText.includes("rws") ||
               lowerText.includes("scheme") ||
               /\b\d{6,}\b/.test(lowerText);
 
             // Check if it's a village query
-            const isVillageQuery = 
-              lowerText.includes("village") || 
-              lowerText.includes("gaon");
+            const isVillageQuery =
+              lowerText.includes("village") || lowerText.includes("gaon");
 
             // Region names for detection
-            const regionNames = ["amravati", "nagpur", "nashik", "pune", "konkan", "chhatrapati sambhajinagar", "aurangabad", "mumbai"];
-            const detectedRegion = regionNames.find(region => lowerText.includes(region.toLowerCase()));
+            const regionNames = [
+              "amravati",
+              "nagpur",
+              "nashik",
+              "pune",
+              "konkan",
+              "chhatrapati sambhajinagar",
+              "aurangabad",
+              "mumbai",
+            ];
+            const detectedRegion = regionNames.find((region) =>
+              lowerText.includes(region.toLowerCase()),
+            );
 
             if (isSchemeQuery) {
               // SCHEME QUERY - Extract scheme name or ID
               let schemeIdentifier = "";
-              
+
               // First, clean the text by removing equipment-related keywords and prepositions
               let cleanedForScheme = lowerText
-                .replace(/\b(chlorine\s*(analyzers?|rca|connected?|integrated?))\b/gi, '')
-                .replace(/\b(residual\s*chlorine\s*analyzers?)\b/gi, '')
-                .replace(/\b(in|for|from|of|at)\s+/gi, ' ') // Remove prepositions
-                .replace(/\s+/g, ' ')
+                .replace(
+                  /\b(chlorine\s*(analyzers?|rca|connected?|integrated?))\b/gi,
+                  "",
+                )
+                .replace(/\b(residual\s*chlorine\s*analyzers?)\b/gi, "")
+                .replace(/\b(in|for|from|of|at)\s+/gi, " ") // Remove prepositions
+                .replace(/\s+/g, " ")
                 .trim();
-              
-              console.log("Cleaned text for chlorine scheme extraction:", cleanedForScheme);
-              
+
+              console.log(
+                "Cleaned text for chlorine scheme extraction:",
+                cleanedForScheme,
+              );
+
               // Try to extract scheme ID (numeric) from original text
               const schemeIdMatch = lowerText.match(/\b(\d{6,})\b/);
               if (schemeIdMatch) {
                 schemeIdentifier = schemeIdMatch[1];
               } else {
                 // Try to extract scheme name (WSS/RRWSS pattern) from cleaned text
-                const schemeNameMatch = cleanedForScheme.match(/([a-z0-9\s&-]+)\s*(wss|rrwss|rws)/i);
+                const schemeNameMatch = cleanedForScheme.match(
+                  /([a-z0-9\s&-]+)\s*(wss|rrwss|rws)/i,
+                );
                 if (schemeNameMatch) {
                   schemeIdentifier = schemeNameMatch[0].trim();
-                  console.log("Extracted chlorine scheme identifier:", schemeIdentifier);
+                  console.log(
+                    "Extracted chlorine scheme identifier:",
+                    schemeIdentifier,
+                  );
                 }
               }
 
               if (schemeIdentifier) {
                 const equipmentResponse = await fetch(
-                  `/api/category-data/chlorine-count/${encodeURIComponent(schemeIdentifier)}?type=scheme`
+                  `/api/category-data/chlorine-count/${encodeURIComponent(schemeIdentifier)}?type=scheme`,
                 );
-                
+
                 if (equipmentResponse.ok) {
                   const data = await equipmentResponse.json();
                   response = `📊 **Chlorine Analyzers (RCA) in ${data.identifier}**: **${(data.chlorine_count || 0).toLocaleString()}**\n\n📍 **Location:** ${data.location.region} > ${data.location.scheme}`;
                 } else if (equipmentResponse.status === 404) {
                   response = `Sorry, I couldn't find data for scheme "${schemeIdentifier}". Please check the scheme name/ID and try again.`;
                 } else {
-                  response = "Sorry, I couldn't fetch the chlorine analyzer data for that scheme. Please try again.";
+                  response =
+                    "Sorry, I couldn't fetch the chlorine analyzer data for that scheme. Please try again.";
                 }
               } else {
-                response = "Please specify a valid scheme name (e.g., 'Bidgaon Tarodi WSS') or scheme ID.";
+                response =
+                  "Please specify a valid scheme name (e.g., 'Bidgaon Tarodi WSS') or scheme ID.";
               }
             } else if (isVillageQuery && !detectedRegion) {
               // VILLAGE QUERY - Extract village name
@@ -6404,7 +6948,12 @@ const CustomChatbot = ({
 
               for (const pattern of villagePatterns) {
                 const match = lowerText.match(pattern);
-                if (match && match[1] && !match[1].includes("chlorine") && !match[1].includes("analyzer")) {
+                if (
+                  match &&
+                  match[1] &&
+                  !match[1].includes("chlorine") &&
+                  !match[1].includes("analyzer")
+                ) {
                   villageIdentifier = match[1].trim();
                   break;
                 }
@@ -6412,34 +6961,40 @@ const CustomChatbot = ({
 
               if (villageIdentifier) {
                 const equipmentResponse = await fetch(
-                  `/api/category-data/chlorine-count/${encodeURIComponent(villageIdentifier)}?type=village`
+                  `/api/category-data/chlorine-count/${encodeURIComponent(villageIdentifier)}?type=village`,
                 );
-                
+
                 if (equipmentResponse.ok) {
                   const data = await equipmentResponse.json();
                   response = `📊 **Chlorine Analyzers (RCA) in ${data.identifier} village**: **${(data.chlorine_count || 0).toLocaleString()}**\n\n📍 **Location:** ${data.location.region} > ${data.location.scheme} > ${data.location.village}`;
                 } else if (equipmentResponse.status === 404) {
                   response = `Sorry, I couldn't find data for "${villageIdentifier}" village. Please check the village name and try again.`;
                 } else {
-                  response = "Sorry, I couldn't fetch the chlorine analyzer data for that village. Please try again.";
+                  response =
+                    "Sorry, I couldn't fetch the chlorine analyzer data for that village. Please try again.";
                 }
               } else {
-                response = "Please specify a valid village name (e.g., 'chlorine analyzers in Bidgaon village').";
+                response =
+                  "Please specify a valid village name (e.g., 'chlorine analyzers in Bidgaon village').";
               }
             } else if (detectedRegion) {
               // REGION QUERY
-              const regionIdentifier = detectedRegion === "aurangabad" ? "chhatrapati sambhajinagar" : detectedRegion;
+              const regionIdentifier =
+                detectedRegion === "aurangabad"
+                  ? "chhatrapati sambhajinagar"
+                  : detectedRegion;
               const equipmentResponse = await fetch(
-                `/api/category-data/chlorine-count/${encodeURIComponent(regionIdentifier)}?type=region`
+                `/api/category-data/chlorine-count/${encodeURIComponent(regionIdentifier)}?type=region`,
               );
-              
+
               if (equipmentResponse.ok) {
                 const data = await equipmentResponse.json();
                 response = `📊 **Chlorine Analyzers (RCA) in ${data.identifier}**: **${(data.chlorine_count || 0).toLocaleString()}**\n\n📍 **Location:** ${data.location.region}`;
               } else if (equipmentResponse.status === 404) {
                 response = `Sorry, I couldn't find data for "${regionIdentifier}" region. Please check the region name and try again.`;
               } else {
-                response = "Sorry, I couldn't fetch the chlorine analyzer data for that region. Please try again.";
+                response =
+                  "Sorry, I couldn't fetch the chlorine analyzer data for that region. Please try again.";
               }
             } else {
               // TOTAL ACROSS ALL REGIONS
@@ -6449,7 +7004,8 @@ const CustomChatbot = ({
               }
               const regions = await regionResponse.json();
               const totalChlorineAnalyzers = regions.reduce(
-                (sum: number, region: any) => sum + (region.rca_integrated || 0),
+                (sum: number, region: any) =>
+                  sum + (region.rca_integrated || 0),
                 0,
               );
               response = `📊 **Total Chlorine Analyzers (RCA) across all regions**: **${totalChlorineAnalyzers.toLocaleString()}**`;
@@ -6469,69 +7025,95 @@ const CustomChatbot = ({
         if (
           processedText.includes("pressure transmitters") ||
           processedText.includes("pressure transmitter") ||
-          (processedText.includes("pt") && (lowerText.includes("count") || lowerText.includes("total") || lowerText.includes("how many")))
+          (processedText.includes("pt") &&
+            (lowerText.includes("count") ||
+              lowerText.includes("total") ||
+              lowerText.includes("how many")))
         ) {
           console.log("Pressure transmitters query detected");
 
           try {
             // Check if it's a scheme query (WSS, RRWSS, or numeric scheme ID)
-            const isSchemeQuery = 
-              lowerText.includes("wss") || 
-              lowerText.includes("rrwss") || 
+            const isSchemeQuery =
+              lowerText.includes("wss") ||
+              lowerText.includes("rrwss") ||
               lowerText.includes("rws") ||
               lowerText.includes("scheme") ||
               /\b\d{6,}\b/.test(lowerText);
 
             // Check if it's a village query
-            const isVillageQuery = 
-              lowerText.includes("village") || 
-              lowerText.includes("gaon");
+            const isVillageQuery =
+              lowerText.includes("village") || lowerText.includes("gaon");
 
             // Region names for detection
-            const regionNames = ["amravati", "nagpur", "nashik", "pune", "konkan", "chhatrapati sambhajinagar", "aurangabad", "mumbai"];
-            const detectedRegion = regionNames.find(region => lowerText.includes(region.toLowerCase()));
+            const regionNames = [
+              "amravati",
+              "nagpur",
+              "nashik",
+              "pune",
+              "konkan",
+              "chhatrapati sambhajinagar",
+              "aurangabad",
+              "mumbai",
+            ];
+            const detectedRegion = regionNames.find((region) =>
+              lowerText.includes(region.toLowerCase()),
+            );
 
             if (isSchemeQuery) {
               // SCHEME QUERY - Extract scheme name or ID
               let schemeIdentifier = "";
-              
+
               // First, clean the text by removing equipment-related keywords and prepositions
               let cleanedForScheme = lowerText
-                .replace(/\b(pressure\s*(transmitters?|pt|connected?|integrated?))\b/gi, '')
-                .replace(/\b(in|for|from|of|at)\s+/gi, ' ') // Remove prepositions
-                .replace(/\s+/g, ' ')
+                .replace(
+                  /\b(pressure\s*(transmitters?|pt|connected?|integrated?))\b/gi,
+                  "",
+                )
+                .replace(/\b(in|for|from|of|at)\s+/gi, " ") // Remove prepositions
+                .replace(/\s+/g, " ")
                 .trim();
-              
-              console.log("Cleaned text for pressure scheme extraction:", cleanedForScheme);
-              
+
+              console.log(
+                "Cleaned text for pressure scheme extraction:",
+                cleanedForScheme,
+              );
+
               // Try to extract scheme ID (numeric) from original text
               const schemeIdMatch = lowerText.match(/\b(\d{6,})\b/);
               if (schemeIdMatch) {
                 schemeIdentifier = schemeIdMatch[1];
               } else {
                 // Try to extract scheme name (WSS/RRWSS pattern) from cleaned text
-                const schemeNameMatch = cleanedForScheme.match(/([a-z0-9\s&-]+)\s*(wss|rrwss|rws)/i);
+                const schemeNameMatch = cleanedForScheme.match(
+                  /([a-z0-9\s&-]+)\s*(wss|rrwss|rws)/i,
+                );
                 if (schemeNameMatch) {
                   schemeIdentifier = schemeNameMatch[0].trim();
-                  console.log("Extracted pressure scheme identifier:", schemeIdentifier);
+                  console.log(
+                    "Extracted pressure scheme identifier:",
+                    schemeIdentifier,
+                  );
                 }
               }
 
               if (schemeIdentifier) {
                 const equipmentResponse = await fetch(
-                  `/api/category-data/pressure-count/${encodeURIComponent(schemeIdentifier)}?type=scheme`
+                  `/api/category-data/pressure-count/${encodeURIComponent(schemeIdentifier)}?type=scheme`,
                 );
-                
+
                 if (equipmentResponse.ok) {
                   const data = await equipmentResponse.json();
                   response = `📊 **Pressure Transmitters (PT) in ${data.identifier}**: **${(data.pressure_count || 0).toLocaleString()}**\n\n📍 **Location:** ${data.location.region} > ${data.location.scheme}`;
                 } else if (equipmentResponse.status === 404) {
                   response = `Sorry, I couldn't find data for scheme "${schemeIdentifier}". Please check the scheme name/ID and try again.`;
                 } else {
-                  response = "Sorry, I couldn't fetch the pressure transmitter data for that scheme. Please try again.";
+                  response =
+                    "Sorry, I couldn't fetch the pressure transmitter data for that scheme. Please try again.";
                 }
               } else {
-                response = "Please specify a valid scheme name (e.g., 'Bidgaon Tarodi WSS') or scheme ID.";
+                response =
+                  "Please specify a valid scheme name (e.g., 'Bidgaon Tarodi WSS') or scheme ID.";
               }
             } else if (isVillageQuery && !detectedRegion) {
               // VILLAGE QUERY - Extract village name
@@ -6544,7 +7126,12 @@ const CustomChatbot = ({
 
               for (const pattern of villagePatterns) {
                 const match = lowerText.match(pattern);
-                if (match && match[1] && !match[1].includes("pressure") && !match[1].includes("transmitter")) {
+                if (
+                  match &&
+                  match[1] &&
+                  !match[1].includes("pressure") &&
+                  !match[1].includes("transmitter")
+                ) {
                   villageIdentifier = match[1].trim();
                   break;
                 }
@@ -6552,34 +7139,40 @@ const CustomChatbot = ({
 
               if (villageIdentifier) {
                 const equipmentResponse = await fetch(
-                  `/api/category-data/pressure-count/${encodeURIComponent(villageIdentifier)}?type=village`
+                  `/api/category-data/pressure-count/${encodeURIComponent(villageIdentifier)}?type=village`,
                 );
-                
+
                 if (equipmentResponse.ok) {
                   const data = await equipmentResponse.json();
                   response = `📊 **Pressure Transmitters (PT) in ${data.identifier} village**: **${(data.pressure_count || 0).toLocaleString()}**\n\n📍 **Location:** ${data.location.region} > ${data.location.scheme} > ${data.location.village}`;
                 } else if (equipmentResponse.status === 404) {
                   response = `Sorry, I couldn't find data for "${villageIdentifier}" village. Please check the village name and try again.`;
                 } else {
-                  response = "Sorry, I couldn't fetch the pressure transmitter data for that village. Please try again.";
+                  response =
+                    "Sorry, I couldn't fetch the pressure transmitter data for that village. Please try again.";
                 }
               } else {
-                response = "Please specify a valid village name (e.g., 'pressure transmitters in Bidgaon village').";
+                response =
+                  "Please specify a valid village name (e.g., 'pressure transmitters in Bidgaon village').";
               }
             } else if (detectedRegion) {
               // REGION QUERY
-              const regionIdentifier = detectedRegion === "aurangabad" ? "chhatrapati sambhajinagar" : detectedRegion;
+              const regionIdentifier =
+                detectedRegion === "aurangabad"
+                  ? "chhatrapati sambhajinagar"
+                  : detectedRegion;
               const equipmentResponse = await fetch(
-                `/api/category-data/pressure-count/${encodeURIComponent(regionIdentifier)}?type=region`
+                `/api/category-data/pressure-count/${encodeURIComponent(regionIdentifier)}?type=region`,
               );
-              
+
               if (equipmentResponse.ok) {
                 const data = await equipmentResponse.json();
                 response = `📊 **Pressure Transmitters (PT) in ${data.identifier}**: **${(data.pressure_count || 0).toLocaleString()}**\n\n📍 **Location:** ${data.location.region}`;
               } else if (equipmentResponse.status === 404) {
                 response = `Sorry, I couldn't find data for "${regionIdentifier}" region. Please check the region name and try again.`;
               } else {
-                response = "Sorry, I couldn't fetch the pressure transmitter data for that region. Please try again.";
+                response =
+                  "Sorry, I couldn't fetch the pressure transmitter data for that region. Please try again.";
               }
             } else {
               // TOTAL ACROSS ALL REGIONS
@@ -6589,7 +7182,8 @@ const CustomChatbot = ({
               }
               const regions = await regionResponse.json();
               const totalPressureTransmitters = regions.reduce(
-                (sum: number, region: any) => sum + (region.pressure_transmitter_integrated || 0),
+                (sum: number, region: any) =>
+                  sum + (region.pressure_transmitter_integrated || 0),
                 0,
               );
               response = `📊 **Total Pressure Transmitters (PT) across all regions**: **${totalPressureTransmitters.toLocaleString()}**`;
@@ -6759,84 +7353,104 @@ const CustomChatbot = ({
           interpretResult.keyword === "scheme analysis" ||
           interpretResult.keyword === "schemes analysis"
         ) {
-          console.log(
-            "Enhanced scheme details query detected - showing CombinedSchemesWidget",
-          );
+          // CRITICAL CHECK: If a specific scheme name or ID is mentioned, 
+          // treat it as COMPREHENSIVE_SCHEME_ANALYSIS, NOT as generic scheme details
+          
+          // Check for numeric scheme ID (7-8 digits)
+          const hasSchemeId = /\b(\d{7,8})\b/.test(lowerText);
+          
+          // Check for scheme name patterns (WSS, RRWSS, VRRWSS, village names followed by wss/scheme)
+          const schemeNamePatterns = [
+            /\b[a-z]+\s+(tarodi|wadi|gondapur|dhonkhed|pophali|bidgaon|chawarda)\s+(wss|rrwss|vrrwss|scheme)/i,
+            /\b(bidgaon|tarodi|wadi|gondapur|dhonkhed|pophali|chawarda|hatedi|khambora)\s+(tarodi|wss|rrwss|vrrwss)/i,
+            /\b[a-z]+\s+(&|and)\s+\d+\s+(villages?|vrrwss|rrwss|wss)/i,
+          ];
+          const hasSchemeNamePattern = schemeNamePatterns.some(pattern => pattern.test(lowerText));
+          
+          // If scheme identifier present, skip CombinedSchemesWidget and let it fall through to enhanced interpretation
+          if (hasSchemeId || hasSchemeNamePattern) {
+            console.log("🔍 Scheme identifier detected with 'details' keyword - skipping CombinedSchemesWidget, routing to COMPREHENSIVE_SCHEME_ANALYSIS");
+            // Fall through to let handleEnhancedInterpretation process this
+          } else {
+            console.log(
+              "Enhanced scheme details query detected - showing CombinedSchemesWidget",
+            );
 
-          // Extract region from query if mentioned
-          const detectedRegion = regions.find((region) =>
-            lowerText.includes(region.toLowerCase()),
-          );
+            // Extract region from query if mentioned
+            const detectedRegion = regions.find((region) =>
+              lowerText.includes(region.toLowerCase()),
+            );
 
-          let apiUrl = "/api/category-data/combined-schemes";
-          let scopeText = " across all regions";
-          let selectedRegion = "all";
+            let apiUrl = "/api/category-data/combined-schemes";
+            let scopeText = " across all regions";
+            let selectedRegion = "all";
 
-          if (detectedRegion) {
-            const regionName =
-              detectedRegion === "aurangabad"
-                ? "Chhatrapati Sambhajinagar"
-                : detectedRegion
-                    .split(" ")
-                    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-                    .join(" ");
+            if (detectedRegion) {
+              const regionName =
+                detectedRegion === "aurangabad"
+                  ? "Chhatrapati Sambhajinagar"
+                  : detectedRegion
+                      .split(" ")
+                      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+                      .join(" ");
 
-            apiUrl += `?region=${encodeURIComponent(regionName)}`;
-            scopeText = ` in ${regionName} region`;
-            selectedRegion = regionName;
-          }
-
-          try {
-            const response = await fetch(apiUrl);
-
-            if (response.ok) {
-              const schemes = await response.json();
-
-              // Add message with count
-              const responseMessage = `Here's the comprehensive scheme analysis${scopeText} - found ${schemes.length} schemes.`;
-              setChatMessages((prev) => [
-                ...prev,
-                { type: "bot", text: responseMessage },
-              ]);
-
-              // Show CombinedSchemesWidget
-              if (schemes && schemes.length > 0) {
-                setChatMessages((prev) => [
-                  ...prev,
-                  {
-                    type: "bot",
-                    text: `Here is the detailed schemes analysis${scopeText}:`,
-                    widget: "combinedSchemes",
-                    schemes: schemes,
-                    selectedRegion: selectedRegion,
-                  },
-                ]);
-              } else {
-                setChatMessages((prev) => [
-                  ...prev,
-                  {
-                    type: "bot",
-                    text: `No schemes found${scopeText}.`,
-                  },
-                ]);
-              }
-
-              setLoading(false);
-              return;
+              apiUrl += `?region=${encodeURIComponent(regionName)}`;
+              scopeText = ` in ${regionName} region`;
+              selectedRegion = regionName;
             }
-          } catch (error) {
-            console.error("Error fetching scheme details:", error);
-          }
 
-          setChatMessages((prev) => [
-            ...prev,
-            {
-              type: "bot",
-              text: "Sorry, I couldn't fetch the scheme details. Please try again.",
-            },
-          ]);
-          setLoading(false);
-          return;
+            try {
+              const response = await fetch(apiUrl);
+
+              if (response.ok) {
+                const schemes = await response.json();
+
+                // Add message with count
+                const responseMessage = `Here's the comprehensive scheme analysis${scopeText} - found ${schemes.length} schemes.`;
+                setChatMessages((prev) => [
+                  ...prev,
+                  { type: "bot", text: responseMessage },
+                ]);
+
+                // Show CombinedSchemesWidget
+                if (schemes && schemes.length > 0) {
+                  setChatMessages((prev) => [
+                    ...prev,
+                    {
+                      type: "bot",
+                      text: `Here is the detailed schemes analysis${scopeText}:`,
+                      widget: "combinedSchemes",
+                      schemes: schemes,
+                      selectedRegion: selectedRegion,
+                    },
+                  ]);
+                } else {
+                  setChatMessages((prev) => [
+                    ...prev,
+                    {
+                      type: "bot",
+                      text: `No schemes found${scopeText}.`,
+                    },
+                  ]);
+                }
+
+                setLoading(false);
+                return;
+              }
+            } catch (error) {
+              console.error("Error fetching scheme details:", error);
+            }
+
+            setChatMessages((prev) => [
+              ...prev,
+              {
+                type: "bot",
+                text: "Sorry, I couldn't fetch the scheme details. Please try again.",
+              },
+            ]);
+            setLoading(false);
+            return;
+          }
         }
 
         // 2. Smart Report / PDF Report queries
@@ -6862,7 +7476,7 @@ const CustomChatbot = ({
 
           // Extract scheme identifier from query (scheme name or scheme ID)
           let schemeIdentifier = "";
-          
+
           // STEP 1: Check for numeric scheme ID first (most specific pattern)
           // Match patterns like: 20003791, 7940695, etc.
           const numericIdMatch = text.match(/\b(\d{7,8})\b/);
@@ -6870,36 +7484,52 @@ const CustomChatbot = ({
             schemeIdentifier = numericIdMatch[1];
             console.log("Extracted numeric scheme ID:", schemeIdentifier);
           }
-          
+
           // STEP 2: If no numeric ID found, try to extract scheme name
           if (!schemeIdentifier) {
             // Remove the report keywords from the beginning to isolate the scheme name
             let cleanedText = text
-              .replace(/^.*?\b(smart|pdf|professional|comprehensive|detailed|performance)\s+(report|reports)\s+(for|of|on)\s+/i, '')
-              .replace(/^.*?\b(generate|create|download)\s+(report|reports)\s+(for|of|on)\s+/i, '')
-              .replace(/^.*?\b(report|reports)\s+(for|of|on)\s+/i, '');
-            
+              .replace(
+                /^.*?\b(smart|pdf|professional|comprehensive|detailed|performance)\s+(report|reports)\s+(for|of|on)\s+/i,
+                "",
+              )
+              .replace(
+                /^.*?\b(generate|create|download)\s+(report|reports)\s+(for|of|on)\s+/i,
+                "",
+              )
+              .replace(/^.*?\b(report|reports)\s+(for|of|on)\s+/i, "");
+
             // If we still have the original text, try different patterns
             if (cleanedText === text) {
               // Pattern 1: "for <scheme_name>"
-              const forMatch = text.match(/\b(?:for|of|on)\s+(?:scheme\s+)?(.+?)(?:\s*$|[.?!])/i);
+              const forMatch = text.match(
+                /\b(?:for|of|on)\s+(?:scheme\s+)?(.+?)(?:\s*$|[.?!])/i,
+              );
               if (forMatch && forMatch[1]) {
                 cleanedText = forMatch[1];
               } else {
                 // Pattern 2: "<scheme_name> scheme"
-                const schemeMatch = text.match(/(.+?)\s+(?:scheme|wss|rrwss|vrrwss)/i);
+                const schemeMatch = text.match(
+                  /(.+?)\s+(?:scheme|wss|rrwss|vrrwss)/i,
+                );
                 if (schemeMatch && schemeMatch[1]) {
                   cleanedText = schemeMatch[1];
                 }
               }
             }
-            
+
             // Clean up only report-related keywords at the start/end, preserve everything else
             schemeIdentifier = cleanedText
-              .replace(/^(smart|pdf|professional|comprehensive|detailed|performance|report|reports|generate|create|download)\s+/gi, '')
-              .replace(/\s+(smart|pdf|professional|comprehensive|detailed|performance|report|reports)$/gi, '')
+              .replace(
+                /^(smart|pdf|professional|comprehensive|detailed|performance|report|reports|generate|create|download)\s+/gi,
+                "",
+              )
+              .replace(
+                /\s+(smart|pdf|professional|comprehensive|detailed|performance|report|reports)$/gi,
+                "",
+              )
               .trim();
-            
+
             console.log("Extracted scheme name:", schemeIdentifier);
           }
 
@@ -6950,7 +7580,7 @@ const CustomChatbot = ({
 
             // Generate PDF using the professional PDF generator
             setChatMessages((prev) => [
-                ...prev,
+              ...prev,
               {
                 type: "bot",
                 text: `📄 Preparing your professional report for ${schemeData.schemeInfo?.scheme_name || schemeIdentifier}...`,
@@ -8146,7 +8776,9 @@ const CustomChatbot = ({
                 return;
               } else if (sqlData.isConversational) {
                 // Query is conversational - skip error, continue to conversational fallback
-                console.log("💬 Query detected as conversational, continuing to AI fallback");
+                console.log(
+                  "💬 Query detected as conversational, continuing to AI fallback",
+                );
                 // Don't return - let execution continue to conversational fallback below
               }
             }
@@ -8162,57 +8794,72 @@ const CustomChatbot = ({
 
           try {
             // Build conversation history from recent messages (last 6 messages = 3 exchanges)
-            const conversationHistory = chatMessages.slice(-6).map(msg => ({
+            const conversationHistory = chatMessages.slice(-6).map((msg) => ({
               role: msg.type === "user" ? "user" : "bot",
-              text: msg.text
+              text: msg.text,
             }));
 
             // Normalize language code: en-IN → en, hi-IN → hi, mr-IN → mr
-            const normalizedLanguage = selectedLanguage.split('-')[0] as "en" | "hi" | "mr";
+            const normalizedLanguage = selectedLanguage.split("-")[0] as
+              | "en"
+              | "hi"
+              | "mr";
 
             // Call conversational fallback endpoint
-            const conversationalResponse = await fetch("/api/ai/conversational-fallback", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                query: text,
-                conversationHistory: conversationHistory,
-                language: normalizedLanguage,
-              }),
-            });
+            const conversationalResponse = await fetch(
+              "/api/ai/conversational-fallback",
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  query: text,
+                  conversationHistory: conversationHistory,
+                  language: normalizedLanguage,
+                }),
+              },
+            );
 
             if (conversationalResponse.ok) {
               const data = await conversationalResponse.json();
-              
+
               if (data.success && data.reply) {
                 console.log("✅ Conversational AI response received");
-                
+
                 // Use streaming for word-by-word display
-                await addStreamedBotMessage({
-                  text: data.reply,
-                  autoSpeak: fromVoice,
-                }, 30);
-                
+                await addStreamedBotMessage(
+                  {
+                    text: data.reply,
+                    autoSpeak: fromVoice,
+                  },
+                  30,
+                );
+
                 setLoading(false);
                 return;
               }
             }
-            
+
             // If conversational API fails, show minimal fallback
             console.warn("Conversational API failed, using minimal fallback");
           } catch (conversationalError) {
-            console.error("Conversational fallback error:", conversationalError);
+            console.error(
+              "Conversational fallback error:",
+              conversationalError,
+            );
           }
 
           // Ultra-minimal fallback if conversational AI fails
           const minimalFallback = `I'm not sure I understood that. Try asking about:\n• Scheme details\n• Village water data\n• ESR information\n• Regional statistics`;
-          
+
           // Use streaming for word-by-word display
-          await addStreamedBotMessage({
-            text: minimalFallback,
-            autoSpeak: fromVoice,
-          }, 30);
-          
+          await addStreamedBotMessage(
+            {
+              text: minimalFallback,
+              autoSpeak: fromVoice,
+            },
+            30,
+          );
+
           setLoading(false);
           return;
         }
@@ -8624,16 +9271,15 @@ const CustomChatbot = ({
 
         // Combined LPCD Analysis - Use combined API for comprehensive LPCD statistics
         // IMPORTANT: Skip if this is an export/download request with dates
-        const isExportRequest = (
+        const isExportRequest =
           lowerText.includes("excel") ||
           lowerText.includes("download") ||
           lowerText.includes("export") ||
           lowerText.includes("get excel") ||
           lowerText.includes("give me excel") ||
-          lowerText.includes("generate excel")
-        );
-        
-        const hasDateIndicators = (
+          lowerText.includes("generate excel");
+
+        const hasDateIndicators =
           lowerText.includes("from") ||
           lowerText.includes("to") ||
           lowerText.includes("between") ||
@@ -8652,26 +9298,25 @@ const CustomChatbot = ({
           lowerText.includes("december") ||
           lowerText.includes("last week") ||
           lowerText.includes("last month") ||
-          lowerText.includes("yesterday")
-        );
+          lowerText.includes("yesterday");
 
         if (
           !isExportRequest && // Don't trigger if it's an export request
           !hasDateIndicators && // Don't trigger if dates are mentioned
           (processedText.includes("lpcd statistics") ||
-          processedText.includes("lpcd values") ||
-          processedText.includes("lpcd analysis") ||
-          processedText.includes("lpcd data") ||
-          processedText.includes("lpcd information") ||
-          processedText.includes("lpcd statistics analysis") ||
-          processedText.includes("lpcd performance") ||
-          processedText.includes("lpcd metrics") ||
-          processedText.includes("lpcd distribution") ||
-          processedText.includes("lpcd status") ||
-          (processedText.includes("lpcd") &&
-            (lowerText.includes(" in ") || lowerText.includes(" for "))) ||
-          /\blpcd\s+in\s+\w+/.test(lowerText) ||
-          /\blpcd\s+for\s+\w+/.test(lowerText))
+            processedText.includes("lpcd values") ||
+            processedText.includes("lpcd analysis") ||
+            processedText.includes("lpcd data") ||
+            processedText.includes("lpcd information") ||
+            processedText.includes("lpcd statistics analysis") ||
+            processedText.includes("lpcd performance") ||
+            processedText.includes("lpcd metrics") ||
+            processedText.includes("lpcd distribution") ||
+            processedText.includes("lpcd status") ||
+            (processedText.includes("lpcd") &&
+              (lowerText.includes(" in ") || lowerText.includes(" for "))) ||
+            /\blpcd\s+in\s+\w+/.test(lowerText) ||
+            /\blpcd\s+for\s+\w+/.test(lowerText))
         ) {
           console.log("Combined LPCD analysis query detected");
 
@@ -13939,8 +14584,10 @@ const CustomChatbot = ({
                     schemeData.pressure_transmitter_connected || 0,
                   total_esr_integrated: schemeData.total_esr_integrated || 0,
                   fully_completed_esr: schemeData.no_fully_completed_esr || 0,
-                  total_villages_integrated: schemeData.total_villages_integrated || 0,
-                  fully_completed_villages: schemeData.fully_completed_villages || 0,
+                  total_villages_integrated:
+                    schemeData.total_villages_integrated || 0,
+                  fully_completed_villages:
+                    schemeData.fully_completed_villages || 0,
                 };
               } else {
                 // Fetch global summary for all regions
@@ -14099,93 +14746,93 @@ const CustomChatbot = ({
           console.log("Excel download request detected (non-historical)");
 
           // Regular export without date range (historical exports handled at top of function)
-            if (region) {
-              filters = { region };
+          if (region) {
+            filters = { region };
 
-              // Apply status filters if detected
-              if (statusFilters.status) {
-                filters.status = statusFilters.status;
-              }
-              if (statusFilters.mjpCommissioned) {
-                filters.mjpCommissioned = statusFilters.mjpCommissioned;
-              }
-              if (statusFilters.mjpFullyCompleted) {
-                filters.mjpFullyCompleted = statusFilters.mjpFullyCompleted;
-              }
-
-              // Build response message based on detected filters
-              let statusDescription = "";
-              if (statusFilters.mjpFullyCompleted) {
-                statusDescription = " with MJP fully completed status";
-              } else if (statusFilters.mjpCommissioned) {
-                statusDescription = " with MJP commissioned status";
-              } else if (statusFilters.status === "fully_completed") {
-                statusDescription = " with fully completed status";
-              } else if (statusFilters.status === "in_progress") {
-                statusDescription = " with in progress status";
-              } else if (statusFilters.status === "connected") {
-                statusDescription = " with connected IoT status";
-              } else if (statusFilters.status === "not_connected") {
-                statusDescription = " with not connected IoT status";
-              }
-
-              response = `I'll help you download an Excel file with schemes in ${region} region${statusDescription}. The download will start shortly.`;
+            // Apply status filters if detected
+            if (statusFilters.status) {
+              filters.status = statusFilters.status;
             }
-            // No region specified, apply status filters if detected
-            else if (Object.keys(statusFilters).length > 0) {
-              filters = { ...statusFilters };
-
-              let statusDescription = "";
-              if (statusFilters.mjpFullyCompleted) {
-                statusDescription = "MJP fully completed";
-              } else if (statusFilters.mjpCommissioned) {
-                statusDescription = "MJP commissioned";
-              } else if (statusFilters.status === "fully_completed") {
-                statusDescription = "fully completed";
-              } else if (statusFilters.status === "in_progress") {
-                statusDescription = "in progress";
-              } else if (statusFilters.status === "connected") {
-                statusDescription = "connected IoT";
-              } else if (statusFilters.status === "not_connected") {
-                statusDescription = "not connected IoT";
-              }
-
-              response = `I'll help you download an Excel file with ${statusDescription} schemes across Maharashtra. The download will start shortly.`;
-            } else if (
-              lowerText.includes("partial") ||
-              lowerText.includes("ongoing") ||
-              lowerText.includes("in progress")
-            ) {
-              filters = { status: "Partial Integration" };
-              response = `I'll help you download an Excel file with partially completed schemes across Maharashtra. The download will start shortly.`;
-            } else {
-              response = `I'll help you download an Excel file with all water schemes across Maharashtra. The download will start shortly.`;
+            if (statusFilters.mjpCommissioned) {
+              filters.mjpCommissioned = statusFilters.mjpCommissioned;
+            }
+            if (statusFilters.mjpFullyCompleted) {
+              filters.mjpFullyCompleted = statusFilters.mjpFullyCompleted;
             }
 
-            // Apply filters first if any were specified
-            if (filterContext && filters) {
-              filterContext.applyFilters(filters);
+            // Build response message based on detected filters
+            let statusDescription = "";
+            if (statusFilters.mjpFullyCompleted) {
+              statusDescription = " with MJP fully completed status";
+            } else if (statusFilters.mjpCommissioned) {
+              statusDescription = " with MJP commissioned status";
+            } else if (statusFilters.status === "fully_completed") {
+              statusDescription = " with fully completed status";
+            } else if (statusFilters.status === "in_progress") {
+              statusDescription = " with in progress status";
+            } else if (statusFilters.status === "connected") {
+              statusDescription = " with connected IoT status";
+            } else if (statusFilters.status === "not_connected") {
+              statusDescription = " with not connected IoT status";
             }
 
-            // Apply region filter first if specified, then trigger download
-            if (region) {
-              console.log(
-                `Applying region filter: ${region} before Excel export`,
-              );
-              window.dispatchEvent(
-                new CustomEvent("regionFilterChange", {
-                  detail: { region: region },
-                }),
-              );
+            response = `I'll help you download an Excel file with schemes in ${region} region${statusDescription}. The download will start shortly.`;
+          }
+          // No region specified, apply status filters if detected
+          else if (Object.keys(statusFilters).length > 0) {
+            filters = { ...statusFilters };
 
-              // Wait a moment for filter to apply, then trigger export
-              setTimeout(() => {
-                triggerExcelExport();
-              }, 500);
-            } else {
-              // Trigger immediate export for all regions
+            let statusDescription = "";
+            if (statusFilters.mjpFullyCompleted) {
+              statusDescription = "MJP fully completed";
+            } else if (statusFilters.mjpCommissioned) {
+              statusDescription = "MJP commissioned";
+            } else if (statusFilters.status === "fully_completed") {
+              statusDescription = "fully completed";
+            } else if (statusFilters.status === "in_progress") {
+              statusDescription = "in progress";
+            } else if (statusFilters.status === "connected") {
+              statusDescription = "connected IoT";
+            } else if (statusFilters.status === "not_connected") {
+              statusDescription = "not connected IoT";
+            }
+
+            response = `I'll help you download an Excel file with ${statusDescription} schemes across Maharashtra. The download will start shortly.`;
+          } else if (
+            lowerText.includes("partial") ||
+            lowerText.includes("ongoing") ||
+            lowerText.includes("in progress")
+          ) {
+            filters = { status: "Partial Integration" };
+            response = `I'll help you download an Excel file with partially completed schemes across Maharashtra. The download will start shortly.`;
+          } else {
+            response = `I'll help you download an Excel file with all water schemes across Maharashtra. The download will start shortly.`;
+          }
+
+          // Apply filters first if any were specified
+          if (filterContext && filters) {
+            filterContext.applyFilters(filters);
+          }
+
+          // Apply region filter first if specified, then trigger download
+          if (region) {
+            console.log(
+              `Applying region filter: ${region} before Excel export`,
+            );
+            window.dispatchEvent(
+              new CustomEvent("regionFilterChange", {
+                detail: { region: region },
+              }),
+            );
+
+            // Wait a moment for filter to apply, then trigger export
+            setTimeout(() => {
               triggerExcelExport();
-            }
+            }, 500);
+          } else {
+            // Trigger immediate export for all regions
+            triggerExcelExport();
+          }
         }
         // Handle standalone Excel export requests without other keywords
         else if (
@@ -14325,17 +14972,17 @@ const CustomChatbot = ({
               // Check if this is from voice input
               const prevMessage = chatMessages[chatMessages.length - 1];
               const autoSpeak = prevMessage?.fromVoice === true;
-              
+
               // Use streaming to get token-by-token response
               response = await getOpenAIStreamingResponse(
                 contextPrompt,
                 detectedLanguage,
                 500, // Increased for non-English responses
                 0.5, // Lower temperature for more consistent responses
-                autoSpeak // Enable auto-speak if from voice
+                autoSpeak, // Enable auto-speak if from voice
               );
               console.log("Received streaming OpenAI response (complete)");
-              
+
               // Don't add the message here - it's already been added by the streaming function
               // Just return early to skip the normal message adding below
               setLoading(false);
@@ -14528,7 +15175,9 @@ const CustomChatbot = ({
 
             // Detect language from selected language setting
             const languageCode = selectedLanguage.split("-")[0]; // "en-IN" -> "en"
-            const apiLanguage = ["en", "hi", "mr"].includes(languageCode) ? languageCode : "en";
+            const apiLanguage = ["en", "hi", "mr"].includes(languageCode)
+              ? languageCode
+              : "en";
 
             const gptResponse = await fetch("/api/ai/conversational-fallback", {
               method: "POST",
@@ -14544,7 +15193,9 @@ const CustomChatbot = ({
 
             if (gptResponse.ok) {
               const gptData = await gptResponse.json();
-              response = gptData.reply || "I'm sorry, I couldn't process your request. Please try asking about water infrastructure data, schemes, or regions.";
+              response =
+                gptData.reply ||
+                "I'm sorry, I couldn't process your request. Please try asking about water infrastructure data, schemes, or regions.";
               console.log("✅ Conversational AI response generated:", response);
             } else {
               console.error("Conversational AI API error:", gptResponse.status);
@@ -14571,10 +15222,13 @@ const CustomChatbot = ({
         const autoSpeak = prevMessage?.fromVoice === true;
 
         // Use streaming for word-by-word display
-        await addStreamedBotMessage({
-          text: "I encountered an error processing your request. Please try again.",
-          autoSpeak, // Always auto-speak error messages if the query was from voice
-        }, 30);
+        await addStreamedBotMessage(
+          {
+            text: "I encountered an error processing your request. Please try again.",
+            autoSpeak, // Always auto-speak error messages if the query was from voice
+          },
+          30,
+        );
       } finally {
         setLoading(false);
       }
@@ -14734,7 +15388,7 @@ const CustomChatbot = ({
 
                       {/* Villages Tab Section */}
                       <div className="mb-4">
-                        <h4 className="text-sm font-bold text-white mb-2">
+                        <h4 className="text-sm font-bold text-black mb-2">
                           🏘️ Villages:
                         </h4>
                         <div className="grid grid-cols-2 gap-1">
@@ -15092,7 +15746,7 @@ const CustomChatbot = ({
 
                       {/* ESR / Sensors Tab Section */}
                       <div className="mb-4">
-                        <h4 className="text-sm font-bold text-white mb-2">
+                        <h4 className="text-sm font-bold text-black mb-2">
                           🔬 ESR / Sensors:
                         </h4>
                         <div className="grid grid-cols-2 gap-1">
@@ -15364,7 +16018,7 @@ const CustomChatbot = ({
 
                       {/* Excel Download Section */}
                       <div className="mb-4">
-                        <h4 className="text-sm font-bold text-white mb-2">
+                        <h4 className="text-sm font-bold text-black mb-2">
                           📊 Comprehensive Report:
                         </h4>
                         <div className="w-full">
@@ -15500,14 +16154,19 @@ const CustomChatbot = ({
                     <HelpdeskTicketWidget
                       ticket={msg.ticket}
                       onAction={async (action, ticketId) => {
-                        const result = await performTicketAction(ticketId, action as "reopen" | "close");
+                        const result = await performTicketAction(
+                          ticketId,
+                          action as "reopen" | "close",
+                        );
                         if (result.success) {
                           setChatMessages((prev) => [
                             ...prev,
                             {
                               type: "bot",
                               text: `✅ ${result.message}`,
-                              widget: result.ticket ? "helpdeskTicket" : undefined,
+                              widget: result.ticket
+                                ? "helpdeskTicket"
+                                : undefined,
                               ticket: result.ticket,
                             },
                           ]);
@@ -15556,150 +16215,240 @@ const CustomChatbot = ({
                 )}
 
                 {/* Render Interactive Helpdesk Steps */}
-                {msg.helpdeskStep === "SELECT_REGION" && msg.helpdeskOptions && (
-                  <div className="mt-3 p-3 bg-blue-50 rounded-lg border border-blue-200" data-testid="helpdesk-select-region">
-                    <p className="text-sm font-semibold mb-2 text-gray-700">Select Region:</p>
-                    <div className="grid grid-cols-2 gap-2">
-                      {(Array.isArray(msg.helpdeskOptions) ? msg.helpdeskOptions : msg.helpdeskOptions.regions || []).map((region: string) => (
-                        <Button
-                          key={region}
-                          size="sm"
-                          variant="outline"
-                          className="text-xs bg-white hover:bg-blue-100"
-                          data-testid={`region-button-${region.toLowerCase().replace(/\s+/g, '-')}`}
-                          onClick={async () => {
-                            setChatMessages((prev) => [...prev, { type: "user", text: region }]);
-                            const result = await processTicketMessage(region, 'selection');
-                            helpdeskState.current.collectedData = result.collectedData;
-                            helpdeskState.current.currentStep = result.currentStep;
-                            
-                            if (result.currentStep === "CONFIRM_TICKET") {
-                              setChatMessages((prev) => [...prev, {
-                                type: "bot",
-                                text: result.message || "📋 Please review your ticket details:",
-                                helpdeskStep: "CONFIRM_TICKET",
-                                helpdeskCollectedData: result.collectedData,
-                              }]);
-                            } else {
-                              setChatMessages((prev) => [...prev, {
-                                type: "bot",
-                                text: result.message || "Next step...",
-                                helpdeskStep: result.currentStep,
-                                helpdeskOptions: result.options,
-                                helpdeskCollectedData: result.collectedData,
-                              }]);
-                            }
-                          }}
-                        >
-                          📍 {region}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                {msg.helpdeskStep === "SELECT_REGION" &&
+                  msg.helpdeskOptions && (
+                    <div
+                      className="mt-3 p-3 bg-blue-50 rounded-lg border border-blue-200"
+                      data-testid="helpdesk-select-region"
+                    >
+                      <p className="text-sm font-semibold mb-2 text-gray-700">
+                        Select Region:
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {(Array.isArray(msg.helpdeskOptions)
+                          ? msg.helpdeskOptions
+                          : msg.helpdeskOptions.regions || []
+                        ).map((region: string) => (
+                          <Button
+                            key={region}
+                            size="sm"
+                            variant="outline"
+                            className="text-xs bg-white hover:bg-blue-100"
+                            data-testid={`region-button-${region.toLowerCase().replace(/\s+/g, "-")}`}
+                            onClick={async () => {
+                              setChatMessages((prev) => [
+                                ...prev,
+                                { type: "user", text: region },
+                              ]);
+                              const result = await processTicketMessage(
+                                region,
+                                "selection",
+                              );
+                              helpdeskState.current.collectedData =
+                                result.collectedData;
+                              helpdeskState.current.currentStep =
+                                result.currentStep;
 
-                {msg.helpdeskStep === "SELECT_CATEGORY" && msg.helpdeskOptions && (
-                  <div className="mt-3 p-3 bg-purple-50 rounded-lg border border-purple-200" data-testid="helpdesk-select-category">
-                    <p className="text-sm font-semibold mb-2 text-gray-700">Select Issue Category:</p>
-                    <div className="grid grid-cols-2 gap-2">
-                      {(Array.isArray(msg.helpdeskOptions) ? msg.helpdeskOptions : msg.helpdeskOptions.categories || []).map((category: string) => (
-                        <Button
-                          key={category}
-                          size="sm"
-                          variant="outline"
-                          className="text-xs bg-white hover:bg-purple-100"
-                          data-testid={`category-button-${category.toLowerCase().replace(/\s+/g, '-')}`}
-                          onClick={async () => {
-                            setChatMessages((prev) => [...prev, { type: "user", text: category }]);
-                            const result = await processTicketMessage(category, 'selection');
-                            helpdeskState.current.collectedData = result.collectedData;
-                            helpdeskState.current.currentStep = result.currentStep;
-                            
-                            setChatMessages((prev) => [...prev, {
-                              type: "bot",
-                              text: result.message || "Next step...",
-                              helpdeskStep: result.currentStep,
-                              helpdeskOptions: result.options,
-                              helpdeskCollectedData: result.collectedData,
-                            }]);
-                          }}
-                        >
-                          🏷️ {category}
-                        </Button>
-                      ))}
+                              if (result.currentStep === "CONFIRM_TICKET") {
+                                setChatMessages((prev) => [
+                                  ...prev,
+                                  {
+                                    type: "bot",
+                                    text:
+                                      result.message ||
+                                      "📋 Please review your ticket details:",
+                                    helpdeskStep: "CONFIRM_TICKET",
+                                    helpdeskCollectedData: result.collectedData,
+                                  },
+                                ]);
+                              } else {
+                                setChatMessages((prev) => [
+                                  ...prev,
+                                  {
+                                    type: "bot",
+                                    text: result.message || "Next step...",
+                                    helpdeskStep: result.currentStep,
+                                    helpdeskOptions: result.options,
+                                    helpdeskCollectedData: result.collectedData,
+                                  },
+                                ]);
+                              }
+                            }}
+                          >
+                            📍 {region}
+                          </Button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {msg.helpdeskStep === "SELECT_SPECIFIC_ISSUE" && msg.helpdeskOptions && (
-                  <div className="mt-3 p-3 bg-orange-50 rounded-lg border border-orange-200" data-testid="helpdesk-select-specific-issue">
-                    <p className="text-sm font-semibold mb-2 text-gray-700">Select Specific Issue:</p>
-                    <div className="grid grid-cols-1 gap-2">
-                      {(Array.isArray(msg.helpdeskOptions) ? msg.helpdeskOptions : msg.helpdeskOptions.issues || []).map((issue: string) => (
-                        <Button
-                          key={issue}
-                          size="sm"
-                          variant="outline"
-                          className="text-xs bg-white hover:bg-orange-100 text-left justify-start"
-                          data-testid={`issue-button-${issue.toLowerCase().replace(/\s+/g, '-')}`}
-                          onClick={async () => {
-                            setChatMessages((prev) => [...prev, { type: "user", text: issue }]);
-                            const result = await processTicketMessage(issue, 'selection');
-                            helpdeskState.current.collectedData = result.collectedData;
-                            helpdeskState.current.currentStep = result.currentStep;
-                            
-                            setChatMessages((prev) => [...prev, {
-                              type: "bot",
-                              text: result.message || "Next step...",
-                              helpdeskStep: result.currentStep,
-                              helpdeskOptions: result.options,
-                              helpdeskCollectedData: result.collectedData,
-                            }]);
-                          }}
-                        >
-                          🔧 {issue}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                {msg.helpdeskStep === "SELECT_CATEGORY" &&
+                  msg.helpdeskOptions && (
+                    <div
+                      className="mt-3 p-3 bg-purple-50 rounded-lg border border-purple-200"
+                      data-testid="helpdesk-select-category"
+                    >
+                      <p className="text-sm font-semibold mb-2 text-gray-700">
+                        Select Issue Category:
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {(Array.isArray(msg.helpdeskOptions)
+                          ? msg.helpdeskOptions
+                          : msg.helpdeskOptions.categories || []
+                        ).map((category: string) => (
+                          <Button
+                            key={category}
+                            size="sm"
+                            variant="outline"
+                            className="text-xs bg-white hover:bg-purple-100"
+                            data-testid={`category-button-${category.toLowerCase().replace(/\s+/g, "-")}`}
+                            onClick={async () => {
+                              setChatMessages((prev) => [
+                                ...prev,
+                                { type: "user", text: category },
+                              ]);
+                              const result = await processTicketMessage(
+                                category,
+                                "selection",
+                              );
+                              helpdeskState.current.collectedData =
+                                result.collectedData;
+                              helpdeskState.current.currentStep =
+                                result.currentStep;
 
-                {msg.helpdeskStep === "SELECT_LOCATION_LEVEL" && msg.helpdeskOptions && (
-                  <div className="mt-3 p-3 bg-green-50 rounded-lg border border-green-200" data-testid="helpdesk-select-location-level">
-                    <p className="text-sm font-semibold mb-2 text-gray-700">Select Location Level:</p>
-                    <div className="grid grid-cols-2 gap-2">
-                      {(Array.isArray(msg.helpdeskOptions) ? msg.helpdeskOptions : msg.helpdeskOptions.levels || []).map((level: string) => (
-                        <Button
-                          key={level}
-                          size="sm"
-                          variant="outline"
-                          className="text-xs bg-white hover:bg-green-100"
-                          data-testid={`level-button-${level.toLowerCase().replace(/\s+/g, '-')}`}
-                          onClick={async () => {
-                            setChatMessages((prev) => [...prev, { type: "user", text: level }]);
-                            const result = await processTicketMessage(level, 'selection');
-                            helpdeskState.current.collectedData = result.collectedData;
-                            helpdeskState.current.currentStep = result.currentStep;
-                            
-                            setChatMessages((prev) => [...prev, {
-                              type: "bot",
-                              text: result.message || "Next step...",
-                              helpdeskStep: result.currentStep,
-                              helpdeskOptions: result.options,
-                              helpdeskCollectedData: result.collectedData,
-                            }]);
-                          }}
-                        >
-                          📌 {level}
-                        </Button>
-                      ))}
+                              setChatMessages((prev) => [
+                                ...prev,
+                                {
+                                  type: "bot",
+                                  text: result.message || "Next step...",
+                                  helpdeskStep: result.currentStep,
+                                  helpdeskOptions: result.options,
+                                  helpdeskCollectedData: result.collectedData,
+                                },
+                              ]);
+                            }}
+                          >
+                            🏷️ {category}
+                          </Button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
+
+                {msg.helpdeskStep === "SELECT_SPECIFIC_ISSUE" &&
+                  msg.helpdeskOptions && (
+                    <div
+                      className="mt-3 p-3 bg-orange-50 rounded-lg border border-orange-200"
+                      data-testid="helpdesk-select-specific-issue"
+                    >
+                      <p className="text-sm font-semibold mb-2 text-gray-700">
+                        Select Specific Issue:
+                      </p>
+                      <div className="grid grid-cols-1 gap-2">
+                        {(Array.isArray(msg.helpdeskOptions)
+                          ? msg.helpdeskOptions
+                          : msg.helpdeskOptions.issues || []
+                        ).map((issue: string) => (
+                          <Button
+                            key={issue}
+                            size="sm"
+                            variant="outline"
+                            className="text-xs bg-white hover:bg-orange-100 text-left justify-start"
+                            data-testid={`issue-button-${issue.toLowerCase().replace(/\s+/g, "-")}`}
+                            onClick={async () => {
+                              setChatMessages((prev) => [
+                                ...prev,
+                                { type: "user", text: issue },
+                              ]);
+                              const result = await processTicketMessage(
+                                issue,
+                                "selection",
+                              );
+                              helpdeskState.current.collectedData =
+                                result.collectedData;
+                              helpdeskState.current.currentStep =
+                                result.currentStep;
+
+                              setChatMessages((prev) => [
+                                ...prev,
+                                {
+                                  type: "bot",
+                                  text: result.message || "Next step...",
+                                  helpdeskStep: result.currentStep,
+                                  helpdeskOptions: result.options,
+                                  helpdeskCollectedData: result.collectedData,
+                                },
+                              ]);
+                            }}
+                          >
+                            🔧 {issue}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                {msg.helpdeskStep === "SELECT_LOCATION_LEVEL" &&
+                  msg.helpdeskOptions && (
+                    <div
+                      className="mt-3 p-3 bg-green-50 rounded-lg border border-green-200"
+                      data-testid="helpdesk-select-location-level"
+                    >
+                      <p className="text-sm font-semibold mb-2 text-gray-700">
+                        Select Location Level:
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {(Array.isArray(msg.helpdeskOptions)
+                          ? msg.helpdeskOptions
+                          : msg.helpdeskOptions.levels || []
+                        ).map((level: string) => (
+                          <Button
+                            key={level}
+                            size="sm"
+                            variant="outline"
+                            className="text-xs bg-white hover:bg-green-100"
+                            data-testid={`level-button-${level.toLowerCase().replace(/\s+/g, "-")}`}
+                            onClick={async () => {
+                              setChatMessages((prev) => [
+                                ...prev,
+                                { type: "user", text: level },
+                              ]);
+                              const result = await processTicketMessage(
+                                level,
+                                "selection",
+                              );
+                              helpdeskState.current.collectedData =
+                                result.collectedData;
+                              helpdeskState.current.currentStep =
+                                result.currentStep;
+
+                              setChatMessages((prev) => [
+                                ...prev,
+                                {
+                                  type: "bot",
+                                  text: result.message || "Next step...",
+                                  helpdeskStep: result.currentStep,
+                                  helpdeskOptions: result.options,
+                                  helpdeskCollectedData: result.collectedData,
+                                },
+                              ]);
+                            }}
+                          >
+                            📌 {level}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                 {msg.helpdeskStep === "ENTER_LOCATION_NAME" && (
-                  <div className="mt-3 p-3 bg-teal-50 rounded-lg border border-teal-200" data-testid="helpdesk-enter-location-name">
-                    <p className="text-sm font-semibold mb-2 text-gray-700">Enter Location Name:</p>
+                  <div
+                    className="mt-3 p-3 bg-teal-50 rounded-lg border border-teal-200"
+                    data-testid="helpdesk-enter-location-name"
+                  >
+                    <p className="text-sm font-semibold mb-2 text-gray-700">
+                      Enter Location Name:
+                    </p>
                     <div className="flex gap-2">
                       <input
                         type="text"
@@ -15707,22 +16456,36 @@ const CustomChatbot = ({
                         className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
                         data-testid="input-location-name"
                         onKeyPress={async (e) => {
-                          if (e.key === 'Enter' && e.currentTarget.value.trim()) {
+                          if (
+                            e.key === "Enter" &&
+                            e.currentTarget.value.trim()
+                          ) {
                             const locationName = e.currentTarget.value.trim();
                             const inputElement = e.currentTarget;
-                            setChatMessages((prev) => [...prev, { type: "user", text: locationName }]);
-                            const result = await processTicketMessage(locationName, 'text');
-                            helpdeskState.current.collectedData = result.collectedData;
-                            helpdeskState.current.currentStep = result.currentStep;
-                            
-                            setChatMessages((prev) => [...prev, {
-                              type: "bot",
-                              text: result.message || "Next step...",
-                              helpdeskStep: result.currentStep,
-                              helpdeskOptions: result.options,
-                              helpdeskCollectedData: result.collectedData,
-                            }]);
-                            if (inputElement) inputElement.value = '';
+                            setChatMessages((prev) => [
+                              ...prev,
+                              { type: "user", text: locationName },
+                            ]);
+                            const result = await processTicketMessage(
+                              locationName,
+                              "text",
+                            );
+                            helpdeskState.current.collectedData =
+                              result.collectedData;
+                            helpdeskState.current.currentStep =
+                              result.currentStep;
+
+                            setChatMessages((prev) => [
+                              ...prev,
+                              {
+                                type: "bot",
+                                text: result.message || "Next step...",
+                                helpdeskStep: result.currentStep,
+                                helpdeskOptions: result.options,
+                                helpdeskCollectedData: result.collectedData,
+                              },
+                            ]);
+                            if (inputElement) inputElement.value = "";
                           }
                         }}
                       />
@@ -15731,42 +16494,69 @@ const CustomChatbot = ({
                 )}
 
                 {msg.helpdeskStep === "ENTER_DESCRIPTION" && (
-                  <div className="mt-3 p-3 bg-yellow-50 rounded-lg border border-yellow-200" data-testid="helpdesk-enter-description">
-                    <p className="text-sm font-semibold mb-2 text-gray-700">Describe the Issue:</p>
+                  <div
+                    className="mt-3 p-3 bg-yellow-50 rounded-lg border border-yellow-200"
+                    data-testid="helpdesk-enter-description"
+                  >
+                    <p className="text-sm font-semibold mb-2 text-gray-700">
+                      Describe the Issue:
+                    </p>
                     <div className="space-y-2">
                       <textarea
                         placeholder="Describe the issue in detail..."
                         className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 min-h-[80px]"
                         data-testid="textarea-description"
                         onKeyPress={async (e) => {
-                          if (e.key === 'Enter' && !e.shiftKey && e.currentTarget.value.trim()) {
+                          if (
+                            e.key === "Enter" &&
+                            !e.shiftKey &&
+                            e.currentTarget.value.trim()
+                          ) {
                             e.preventDefault();
                             const description = e.currentTarget.value.trim();
                             const textareaElement = e.currentTarget;
-                            setChatMessages((prev) => [...prev, { type: "user", text: description }]);
-                            const result = await processTicketMessage(description, 'text');
-                            helpdeskState.current.collectedData = result.collectedData;
-                            helpdeskState.current.currentStep = result.currentStep;
-                            
-                            setChatMessages((prev) => [...prev, {
-                              type: "bot",
-                              text: result.message || "Next step...",
-                              helpdeskStep: result.currentStep,
-                              helpdeskOptions: result.options,
-                              helpdeskCollectedData: result.collectedData,
-                            }]);
-                            if (textareaElement) textareaElement.value = '';
+                            setChatMessages((prev) => [
+                              ...prev,
+                              { type: "user", text: description },
+                            ]);
+                            const result = await processTicketMessage(
+                              description,
+                              "text",
+                            );
+                            helpdeskState.current.collectedData =
+                              result.collectedData;
+                            helpdeskState.current.currentStep =
+                              result.currentStep;
+
+                            setChatMessages((prev) => [
+                              ...prev,
+                              {
+                                type: "bot",
+                                text: result.message || "Next step...",
+                                helpdeskStep: result.currentStep,
+                                helpdeskOptions: result.options,
+                                helpdeskCollectedData: result.collectedData,
+                              },
+                            ]);
+                            if (textareaElement) textareaElement.value = "";
                           }
                         }}
                       />
-                      <p className="text-xs text-gray-500">Press Enter to submit, Shift+Enter for new line</p>
+                      <p className="text-xs text-gray-500">
+                        Press Enter to submit, Shift+Enter for new line
+                      </p>
                     </div>
                   </div>
                 )}
 
                 {msg.helpdeskStep === "ATTACH_IMAGES" && (
-                  <div className="mt-3 p-3 bg-indigo-50 rounded-lg border border-indigo-200" data-testid="helpdesk-attach-images">
-                    <p className="text-sm font-semibold mb-2 text-gray-700">Attach Files (Optional):</p>
+                  <div
+                    className="mt-3 p-3 bg-indigo-50 rounded-lg border border-indigo-200"
+                    data-testid="helpdesk-attach-images"
+                  >
+                    <p className="text-sm font-semibold mb-2 text-gray-700">
+                      Attach Files (Optional):
+                    </p>
                     <div className="space-y-2">
                       <input
                         type="file"
@@ -15779,46 +16569,69 @@ const CustomChatbot = ({
                         onChange={async (e) => {
                           const files = Array.from(e.target.files || []);
                           if (files.length > 5) {
-                            setChatMessages((prev) => [...prev, {
-                              type: "bot",
-                              text: "❌ You can only upload up to 5 files.",
-                            }]);
+                            setChatMessages((prev) => [
+                              ...prev,
+                              {
+                                type: "bot",
+                                text: "❌ You can only upload up to 5 files.",
+                              },
+                            ]);
                             return;
                           }
 
                           if (files.length > 0) {
-                            setChatMessages((prev) => [...prev, {
-                              type: "user",
-                              text: `📎 Uploading ${files.length} file(s)...`,
-                            }]);
+                            setChatMessages((prev) => [
+                              ...prev,
+                              {
+                                type: "user",
+                                text: `📎 Uploading ${files.length} file(s)...`,
+                              },
+                            ]);
 
-                            const uploadResult = await uploadHelpdeskFiles(files);
-                            
-                            const filesList = (uploadResult as any).files || (uploadResult as any).fileNames;
+                            const uploadResult =
+                              await uploadHelpdeskFiles(files);
+
+                            const filesList =
+                              (uploadResult as any).files ||
+                              (uploadResult as any).fileNames;
                             if (uploadResult.success && filesList) {
                               helpdeskState.current.uploadedFiles = filesList;
-                              
-                              setChatMessages((prev) => [...prev, {
-                                type: "bot",
-                                text: `✅ Successfully uploaded ${filesList.length} file(s): ${filesList.join(', ')}`,
-                              }]);
 
-                              const result = await processTicketMessage("Files uploaded", 'text');
-                              helpdeskState.current.collectedData = result.collectedData;
-                              helpdeskState.current.currentStep = result.currentStep;
-                              
-                              setChatMessages((prev) => [...prev, {
-                                type: "bot",
-                                text: result.message || "Next step...",
-                                helpdeskStep: result.currentStep,
-                                helpdeskOptions: result.options,
-                                helpdeskCollectedData: result.collectedData,
-                              }]);
+                              setChatMessages((prev) => [
+                                ...prev,
+                                {
+                                  type: "bot",
+                                  text: `✅ Successfully uploaded ${filesList.length} file(s): ${filesList.join(", ")}`,
+                                },
+                              ]);
+
+                              const result = await processTicketMessage(
+                                "Files uploaded",
+                                "text",
+                              );
+                              helpdeskState.current.collectedData =
+                                result.collectedData;
+                              helpdeskState.current.currentStep =
+                                result.currentStep;
+
+                              setChatMessages((prev) => [
+                                ...prev,
+                                {
+                                  type: "bot",
+                                  text: result.message || "Next step...",
+                                  helpdeskStep: result.currentStep,
+                                  helpdeskOptions: result.options,
+                                  helpdeskCollectedData: result.collectedData,
+                                },
+                              ]);
                             } else {
-                              setChatMessages((prev) => [...prev, {
-                                type: "bot",
-                                text: `❌ Upload failed: ${uploadResult.message}`,
-                              }]);
+                              setChatMessages((prev) => [
+                                ...prev,
+                                {
+                                  type: "bot",
+                                  text: `❌ Upload failed: ${uploadResult.message}`,
+                                },
+                              ]);
                             }
                           }
                         }}
@@ -15830,7 +16643,9 @@ const CustomChatbot = ({
                           className="flex-1"
                           data-testid="button-choose-files"
                           onClick={() => {
-                            document.getElementById(`file-upload-${i}`)?.click();
+                            document
+                              .getElementById(`file-upload-${i}`)
+                              ?.click();
                           }}
                         >
                           📎 Choose Files
@@ -15841,87 +16656,140 @@ const CustomChatbot = ({
                           className="flex-1"
                           data-testid="button-skip-upload"
                           onClick={async () => {
-                            setChatMessages((prev) => [...prev, { type: "user", text: "Skip file upload" }]);
-                            const result = await processTicketMessage("skip", 'text');
-                            helpdeskState.current.collectedData = result.collectedData;
-                            helpdeskState.current.currentStep = result.currentStep;
-                            
-                            setChatMessages((prev) => [...prev, {
-                              type: "bot",
-                              text: result.message || "Next step...",
-                              helpdeskStep: result.currentStep,
-                              helpdeskOptions: result.options,
-                              helpdeskCollectedData: result.collectedData,
-                            }]);
-                          }}
-                        >
-                          ⏭️ Skip
-                        </Button>
-                      </div>
-                      <p className="text-xs text-gray-500">Supports JPEG, PNG, GIF, PDF, Excel (.xlsx, .xls) - max 5 files</p>
-                      {helpdeskState.current.uploadedFiles && helpdeskState.current.uploadedFiles.length > 0 && (
-                        <div className="mt-2 p-2 bg-white rounded border border-indigo-200">
-                          <p className="text-xs font-semibold mb-1">Uploaded Files:</p>
-                          <ul className="text-xs space-y-1">
-                            {helpdeskState.current.uploadedFiles.map((file, idx) => (
-                              <li key={idx}>📄 {file}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
+                            setChatMessages((prev) => [
+                              ...prev,
+                              { type: "user", text: "Skip file upload" },
+                            ]);
+                            const result = await processTicketMessage(
+                              "skip",
+                              "text",
+                            );
+                            helpdeskState.current.collectedData =
+                              result.collectedData;
+                            helpdeskState.current.currentStep =
+                              result.currentStep;
 
-                {msg.helpdeskStep === "SELECT_PRIORITY" && msg.helpdeskOptions && (
-                  <div className="mt-3 p-3 bg-red-50 rounded-lg border border-red-200" data-testid="helpdesk-select-priority">
-                    <p className="text-sm font-semibold mb-2 text-gray-700">Select Priority Level:</p>
-                    <div className="grid grid-cols-1 gap-2">
-                      {(msg.helpdeskOptions as any).priorities?.map((priority: string, idx: number) => {
-                        const priorityStyles = {
-                          "High": "bg-red-100 hover:bg-red-200 border-red-300 text-red-800",
-                          "Medium": "bg-yellow-100 hover:bg-yellow-200 border-yellow-300 text-yellow-800",
-                          "Low": "bg-blue-100 hover:bg-blue-200 border-blue-300 text-blue-800"
-                        };
-                        const priorityIcons = {
-                          "High": "🔴",
-                          "Medium": "🟡",
-                          "Low": "🟢"
-                        };
-                        return (
-                          <Button
-                            key={idx}
-                            size="sm"
-                            variant="outline"
-                            className={`justify-start ${priorityStyles[priority as keyof typeof priorityStyles] || ''}`}
-                            data-testid={`button-priority-${priority.toLowerCase()}`}
-                            onClick={async () => {
-                              setChatMessages((prev) => [...prev, { type: "user", text: priority }]);
-                              const result = await processTicketMessage(priority, 'selection');
-                              helpdeskState.current.collectedData = result.collectedData;
-                              helpdeskState.current.currentStep = result.currentStep;
-                              
-                              setChatMessages((prev) => [...prev, {
+                            setChatMessages((prev) => [
+                              ...prev,
+                              {
                                 type: "bot",
                                 text: result.message || "Next step...",
                                 helpdeskStep: result.currentStep,
                                 helpdeskOptions: result.options,
                                 helpdeskCollectedData: result.collectedData,
-                              }]);
-                            }}
-                          >
-                            {priorityIcons[priority as keyof typeof priorityIcons]} {priority}
-                          </Button>
-                        );
-                      })}
+                              },
+                            ]);
+                          }}
+                        >
+                          ⏭️ Skip
+                        </Button>
+                      </div>
+                      <p className="text-xs text-gray-500">
+                        Supports JPEG, PNG, GIF, PDF, Excel (.xlsx, .xls) - max
+                        5 files
+                      </p>
+                      {helpdeskState.current.uploadedFiles &&
+                        helpdeskState.current.uploadedFiles.length > 0 && (
+                          <div className="mt-2 p-2 bg-white rounded border border-indigo-200">
+                            <p className="text-xs font-semibold mb-1">
+                              Uploaded Files:
+                            </p>
+                            <ul className="text-xs space-y-1">
+                              {helpdeskState.current.uploadedFiles.map(
+                                (file, idx) => (
+                                  <li key={idx}>📄 {file}</li>
+                                ),
+                              )}
+                            </ul>
+                          </div>
+                        )}
                     </div>
                   </div>
                 )}
 
+                {msg.helpdeskStep === "SELECT_PRIORITY" &&
+                  msg.helpdeskOptions && (
+                    <div
+                      className="mt-3 p-3 bg-red-50 rounded-lg border border-red-200"
+                      data-testid="helpdesk-select-priority"
+                    >
+                      <p className="text-sm font-semibold mb-2 text-gray-700">
+                        Select Priority Level:
+                      </p>
+                      <div className="grid grid-cols-1 gap-2">
+                        {(msg.helpdeskOptions as any).priorities?.map(
+                          (priority: string, idx: number) => {
+                            const priorityStyles = {
+                              High: "bg-red-100 hover:bg-red-200 border-red-300 text-red-800",
+                              Medium:
+                                "bg-yellow-100 hover:bg-yellow-200 border-yellow-300 text-yellow-800",
+                              Low: "bg-blue-100 hover:bg-blue-200 border-blue-300 text-blue-800",
+                            };
+                            const priorityIcons = {
+                              High: "🔴",
+                              Medium: "🟡",
+                              Low: "🟢",
+                            };
+                            return (
+                              <Button
+                                key={idx}
+                                size="sm"
+                                variant="outline"
+                                className={`justify-start ${priorityStyles[priority as keyof typeof priorityStyles] || ""}`}
+                                data-testid={`button-priority-${priority.toLowerCase()}`}
+                                onClick={async () => {
+                                  setChatMessages((prev) => [
+                                    ...prev,
+                                    { type: "user", text: priority },
+                                  ]);
+                                  const result = await processTicketMessage(
+                                    priority,
+                                    "selection",
+                                  );
+                                  helpdeskState.current.collectedData =
+                                    result.collectedData;
+                                  helpdeskState.current.currentStep =
+                                    result.currentStep;
+
+                                  setChatMessages((prev) => [
+                                    ...prev,
+                                    {
+                                      type: "bot",
+                                      text: result.message || "Next step...",
+                                      helpdeskStep: result.currentStep,
+                                      helpdeskOptions: result.options,
+                                      helpdeskCollectedData:
+                                        result.collectedData,
+                                    },
+                                  ]);
+                                }}
+                              >
+                                {
+                                  priorityIcons[
+                                    priority as keyof typeof priorityIcons
+                                  ]
+                                }{" "}
+                                {priority}
+                              </Button>
+                            );
+                          },
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                 {msg.helpdeskStep === "DASHBOARD_LINK" && (
-                  <div className="mt-3 p-3 bg-purple-50 rounded-lg border border-purple-200" data-testid="helpdesk-dashboard-link">
-                    <p className="text-sm font-semibold mb-2 text-gray-700">🔗 Dashboard Link (Optional):</p>
-                    <p className="text-xs text-gray-600 mb-3">Paste a dashboard URL you're referring to in your issue (if applicable):</p>
+                  <div
+                    className="mt-3 p-3 bg-purple-50 rounded-lg border border-purple-200"
+                    data-testid="helpdesk-dashboard-link"
+                  >
+                    <p className="text-sm font-semibold mb-2 text-gray-700">
+                      🔗 Dashboard Link (Optional):
+                    </p>
+                    <p className="text-xs text-gray-600 mb-3">
+                      Paste a dashboard URL you're referring to in your issue
+                      (if applicable):
+                    </p>
                     <Input
                       id={`dashboard-link-${Date.now()}`}
                       type="url"
@@ -15929,28 +16797,45 @@ const CustomChatbot = ({
                       className="w-full mb-3"
                       data-testid="input-dashboard-link"
                       onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
-                        if (e.key === 'Enter') {
+                        if (e.key === "Enter") {
                           const input = e.currentTarget;
                           const url = input.value.trim();
-                          
+
                           (async () => {
                             if (url) {
-                              setChatMessages((prev) => [...prev, { type: "user", text: `Dashboard Link: ${url}` }]);
+                              setChatMessages((prev) => [
+                                ...prev,
+                                {
+                                  type: "user",
+                                  text: `Dashboard Link: ${url}`,
+                                },
+                              ]);
                             } else {
-                              setChatMessages((prev) => [...prev, { type: "user", text: "Skip dashboard link" }]);
+                              setChatMessages((prev) => [
+                                ...prev,
+                                { type: "user", text: "Skip dashboard link" },
+                              ]);
                             }
-                            
-                            const result = await processTicketMessage(url || 'skip', 'text');
-                            helpdeskState.current.collectedData = result.collectedData;
-                            helpdeskState.current.currentStep = result.currentStep;
-                            
-                            setChatMessages((prev) => [...prev, {
-                              type: "bot",
-                              text: result.message || "Next step...",
-                              helpdeskStep: result.currentStep,
-                              helpdeskOptions: result.options,
-                              helpdeskCollectedData: result.collectedData,
-                            }]);
+
+                            const result = await processTicketMessage(
+                              url || "skip",
+                              "text",
+                            );
+                            helpdeskState.current.collectedData =
+                              result.collectedData;
+                            helpdeskState.current.currentStep =
+                              result.currentStep;
+
+                            setChatMessages((prev) => [
+                              ...prev,
+                              {
+                                type: "bot",
+                                text: result.message || "Next step...",
+                                helpdeskStep: result.currentStep,
+                                helpdeskOptions: result.options,
+                                helpdeskCollectedData: result.collectedData,
+                              },
+                            ]);
                           })();
                         }
                       }}
@@ -15961,26 +16846,42 @@ const CustomChatbot = ({
                         className="flex-1 bg-purple-600 hover:bg-purple-700 text-white"
                         data-testid="button-submit-dashboard-link"
                         onClick={async () => {
-                          const input = document.getElementById(`dashboard-link-${Date.now() - 1000}`) as HTMLInputElement;
-                          const url = input?.value.trim() || '';
-                          
+                          const input = document.getElementById(
+                            `dashboard-link-${Date.now() - 1000}`,
+                          ) as HTMLInputElement;
+                          const url = input?.value.trim() || "";
+
                           if (url) {
-                            setChatMessages((prev) => [...prev, { type: "user", text: `Dashboard Link: ${url}` }]);
+                            setChatMessages((prev) => [
+                              ...prev,
+                              { type: "user", text: `Dashboard Link: ${url}` },
+                            ]);
                           } else {
-                            setChatMessages((prev) => [...prev, { type: "user", text: "Skip dashboard link" }]);
+                            setChatMessages((prev) => [
+                              ...prev,
+                              { type: "user", text: "Skip dashboard link" },
+                            ]);
                           }
-                          
-                          const result = await processTicketMessage(url || 'skip', 'text');
-                          helpdeskState.current.collectedData = result.collectedData;
-                          helpdeskState.current.currentStep = result.currentStep;
-                          
-                          setChatMessages((prev) => [...prev, {
-                            type: "bot",
-                            text: result.message || "Next step...",
-                            helpdeskStep: result.currentStep,
-                            helpdeskOptions: result.options,
-                            helpdeskCollectedData: result.collectedData,
-                          }]);
+
+                          const result = await processTicketMessage(
+                            url || "skip",
+                            "text",
+                          );
+                          helpdeskState.current.collectedData =
+                            result.collectedData;
+                          helpdeskState.current.currentStep =
+                            result.currentStep;
+
+                          setChatMessages((prev) => [
+                            ...prev,
+                            {
+                              type: "bot",
+                              text: result.message || "Next step...",
+                              helpdeskStep: result.currentStep,
+                              helpdeskOptions: result.options,
+                              helpdeskCollectedData: result.collectedData,
+                            },
+                          ]);
                         }}
                       >
                         ✅ Continue
@@ -15991,18 +16892,29 @@ const CustomChatbot = ({
                         className="flex-1"
                         data-testid="button-skip-dashboard-link"
                         onClick={async () => {
-                          setChatMessages((prev) => [...prev, { type: "user", text: "Skip dashboard link" }]);
-                          const result = await processTicketMessage('skip', 'text');
-                          helpdeskState.current.collectedData = result.collectedData;
-                          helpdeskState.current.currentStep = result.currentStep;
-                          
-                          setChatMessages((prev) => [...prev, {
-                            type: "bot",
-                            text: result.message || "Next step...",
-                            helpdeskStep: result.currentStep,
-                            helpdeskOptions: result.options,
-                            helpdeskCollectedData: result.collectedData,
-                          }]);
+                          setChatMessages((prev) => [
+                            ...prev,
+                            { type: "user", text: "Skip dashboard link" },
+                          ]);
+                          const result = await processTicketMessage(
+                            "skip",
+                            "text",
+                          );
+                          helpdeskState.current.collectedData =
+                            result.collectedData;
+                          helpdeskState.current.currentStep =
+                            result.currentStep;
+
+                          setChatMessages((prev) => [
+                            ...prev,
+                            {
+                              type: "bot",
+                              text: result.message || "Next step...",
+                              helpdeskStep: result.currentStep,
+                              helpdeskOptions: result.options,
+                              helpdeskCollectedData: result.collectedData,
+                            },
+                          ]);
                         }}
                       >
                         ⏭️ Skip
@@ -16011,115 +16923,177 @@ const CustomChatbot = ({
                   </div>
                 )}
 
-                {msg.helpdeskStep === "CONFIRM_TICKET" && msg.helpdeskCollectedData && (
-                  <div className="mt-3 p-3 bg-green-50 rounded-lg border border-green-200" data-testid="helpdesk-confirm-ticket">
-                    <p className="text-sm font-semibold mb-3 text-gray-700">📋 Ticket Summary:</p>
-                    <div className="space-y-2 bg-white p-3 rounded-lg border border-gray-200 text-sm">
-                      {msg.helpdeskCollectedData.region && (
-                        <div><span className="font-semibold">Region:</span> {msg.helpdeskCollectedData.region}</div>
-                      )}
-                      {msg.helpdeskCollectedData.category && (
-                        <div><span className="font-semibold">Category:</span> {msg.helpdeskCollectedData.category}</div>
-                      )}
-                      {msg.helpdeskCollectedData.specific_issue && (
-                        <div><span className="font-semibold">Issue:</span> {msg.helpdeskCollectedData.specific_issue}</div>
-                      )}
-                      {msg.helpdeskCollectedData.description && (
-                        <div><span className="font-semibold">Description:</span> {msg.helpdeskCollectedData.description}</div>
-                      )}
-                      {msg.helpdeskCollectedData.level && (
-                        <div><span className="font-semibold">Level:</span> {msg.helpdeskCollectedData.level}</div>
-                      )}
-                      {msg.helpdeskCollectedData.scheme_name && (
-                        <div><span className="font-semibold">Scheme:</span> {msg.helpdeskCollectedData.scheme_name}</div>
-                      )}
-                      {msg.helpdeskCollectedData.village_name && (
-                        <div><span className="font-semibold">Village:</span> {msg.helpdeskCollectedData.village_name}</div>
-                      )}
-                      {msg.helpdeskCollectedData.esr_name && (
-                        <div><span className="font-semibold">ESR:</span> {msg.helpdeskCollectedData.esr_name}</div>
-                      )}
-                      {msg.helpdeskCollectedData.priority && (
-                        <div>
-                          <span className="font-semibold">Priority:</span>{' '}
-                          <span className={`px-2 py-1 rounded text-xs font-semibold ${
-                            msg.helpdeskCollectedData.priority === 'High' ? 'bg-red-100 text-red-800' :
-                            msg.helpdeskCollectedData.priority === 'Medium' ? 'bg-yellow-100 text-yellow-800' :
-                            'bg-blue-100 text-blue-800'
-                          }`}>
-                            {msg.helpdeskCollectedData.priority}
-                          </span>
-                        </div>
-                      )}
-                      {msg.helpdeskCollectedData.dashboard_url && (
-                        <div>
-                          <span className="font-semibold">Dashboard Link:</span>{' '}
-                          <a href={msg.helpdeskCollectedData.dashboard_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-xs break-all">
-                            {msg.helpdeskCollectedData.dashboard_url}
-                          </a>
-                        </div>
-                      )}
-                      {helpdeskState.current.uploadedFiles && helpdeskState.current.uploadedFiles.length > 0 && (
-                        <div>
-                          <span className="font-semibold">Attachments:</span>
-                          <ul className="ml-4 mt-1">
-                            {helpdeskState.current.uploadedFiles.map((file, idx) => (
-                              <li key={idx}>📄 {file}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </div>
-                    <div className="mt-3 flex gap-2">
-                      <Button
-                        size="sm"
-                        className="flex-1 bg-green-600 hover:bg-green-700 text-white"
-                        data-testid="button-submit-ticket"
-                        onClick={async () => {
-                          setChatMessages((prev) => [...prev, { type: "user", text: "Submit ticket" }]);
-                          setLoading(true);
-                          
-                          const createResult = await createTicket();
-                          
-                          if (createResult.success && createResult.ticket) {
-                            setChatMessages((prev) => [...prev, {
-                              type: "bot",
-                              text: `✅ Ticket created successfully!\n\nYour ticket ID is **${createResult.ticket.ticket_id}**\n\nEmail notifications have been sent to you and the regional vendor team.`,
-                              widget: "helpdeskTicket",
-                              ticket: createResult.ticket,
-                            }]);
-                            
+                {msg.helpdeskStep === "CONFIRM_TICKET" &&
+                  msg.helpdeskCollectedData && (
+                    <div
+                      className="mt-3 p-3 bg-green-50 rounded-lg border border-green-200"
+                      data-testid="helpdesk-confirm-ticket"
+                    >
+                      <p className="text-sm font-semibold mb-3 text-gray-700">
+                        📋 Ticket Summary:
+                      </p>
+                      <div className="space-y-2 bg-white p-3 rounded-lg border border-gray-200 text-sm">
+                        {msg.helpdeskCollectedData.region && (
+                          <div>
+                            <span className="font-semibold">Region:</span>{" "}
+                            {msg.helpdeskCollectedData.region}
+                          </div>
+                        )}
+                        {msg.helpdeskCollectedData.category && (
+                          <div>
+                            <span className="font-semibold">Category:</span>{" "}
+                            {msg.helpdeskCollectedData.category}
+                          </div>
+                        )}
+                        {msg.helpdeskCollectedData.specific_issue && (
+                          <div>
+                            <span className="font-semibold">Issue:</span>{" "}
+                            {msg.helpdeskCollectedData.specific_issue}
+                          </div>
+                        )}
+                        {msg.helpdeskCollectedData.description && (
+                          <div>
+                            <span className="font-semibold">Description:</span>{" "}
+                            {msg.helpdeskCollectedData.description}
+                          </div>
+                        )}
+                        {msg.helpdeskCollectedData.level && (
+                          <div>
+                            <span className="font-semibold">Level:</span>{" "}
+                            {msg.helpdeskCollectedData.level}
+                          </div>
+                        )}
+                        {msg.helpdeskCollectedData.scheme_name && (
+                          <div>
+                            <span className="font-semibold">Scheme:</span>{" "}
+                            {msg.helpdeskCollectedData.scheme_name}
+                          </div>
+                        )}
+                        {msg.helpdeskCollectedData.village_name && (
+                          <div>
+                            <span className="font-semibold">Village:</span>{" "}
+                            {msg.helpdeskCollectedData.village_name}
+                          </div>
+                        )}
+                        {msg.helpdeskCollectedData.esr_name && (
+                          <div>
+                            <span className="font-semibold">ESR:</span>{" "}
+                            {msg.helpdeskCollectedData.esr_name}
+                          </div>
+                        )}
+                        {msg.helpdeskCollectedData.priority && (
+                          <div>
+                            <span className="font-semibold">Priority:</span>{" "}
+                            <span
+                              className={`px-2 py-1 rounded text-xs font-semibold ${
+                                msg.helpdeskCollectedData.priority === "High"
+                                  ? "bg-red-100 text-red-800"
+                                  : msg.helpdeskCollectedData.priority ===
+                                      "Medium"
+                                    ? "bg-yellow-100 text-yellow-800"
+                                    : "bg-blue-100 text-blue-800"
+                              }`}
+                            >
+                              {msg.helpdeskCollectedData.priority}
+                            </span>
+                          </div>
+                        )}
+                        {msg.helpdeskCollectedData.dashboard_url && (
+                          <div>
+                            <span className="font-semibold">
+                              Dashboard Link:
+                            </span>{" "}
+                            <a
+                              href={msg.helpdeskCollectedData.dashboard_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-blue-600 hover:underline text-xs break-all"
+                            >
+                              {msg.helpdeskCollectedData.dashboard_url}
+                            </a>
+                          </div>
+                        )}
+                        {helpdeskState.current.uploadedFiles &&
+                          helpdeskState.current.uploadedFiles.length > 0 && (
+                            <div>
+                              <span className="font-semibold">
+                                Attachments:
+                              </span>
+                              <ul className="ml-4 mt-1">
+                                {helpdeskState.current.uploadedFiles.map(
+                                  (file, idx) => (
+                                    <li key={idx}>📄 {file}</li>
+                                  ),
+                                )}
+                              </ul>
+                            </div>
+                          )}
+                      </div>
+                      <div className="mt-3 flex gap-2">
+                        <Button
+                          size="sm"
+                          className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+                          data-testid="button-submit-ticket"
+                          onClick={async () => {
+                            setChatMessages((prev) => [
+                              ...prev,
+                              { type: "user", text: "Submit ticket" },
+                            ]);
+                            setLoading(true);
+
+                            const createResult = await createTicket();
+
+                            if (createResult.success && createResult.ticket) {
+                              setChatMessages((prev) => [
+                                ...prev,
+                                {
+                                  type: "bot",
+                                  text: `✅ Ticket created successfully!\n\nYour ticket ID is **${createResult.ticket.ticket_id}**\n\nEmail notifications have been sent to you and the regional vendor team.`,
+                                  widget: "helpdeskTicket",
+                                  ticket: createResult.ticket,
+                                },
+                              ]);
+
+                              helpdeskState.current = { active: false };
+                            } else {
+                              setChatMessages((prev) => [
+                                ...prev,
+                                {
+                                  type: "bot",
+                                  text: `❌ ${createResult.message || "Failed to create ticket"}`,
+                                },
+                              ]);
+                            }
+
+                            setLoading(false);
+                          }}
+                        >
+                          ✅ Submit Ticket
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="flex-1 border-red-300 text-red-600 hover:bg-red-50"
+                          data-testid="button-cancel-ticket"
+                          onClick={async () => {
+                            setChatMessages((prev) => [
+                              ...prev,
+                              { type: "user", text: "Cancel ticket creation" },
+                            ]);
+                            await addStreamedBotMessage(
+                              {
+                                text: "❌ Ticket creation cancelled. You can start a new ticket anytime by saying 'create a ticket'.",
+                              },
+                              30,
+                            );
                             helpdeskState.current = { active: false };
-                          } else {
-                            setChatMessages((prev) => [...prev, {
-                              type: "bot",
-                              text: `❌ ${createResult.message || "Failed to create ticket"}`,
-                            }]);
-                          }
-                          
-                          setLoading(false);
-                        }}
-                      >
-                        ✅ Submit Ticket
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="flex-1 border-red-300 text-red-600 hover:bg-red-50"
-                        data-testid="button-cancel-ticket"
-                        onClick={async () => {
-                          setChatMessages((prev) => [...prev, { type: "user", text: "Cancel ticket creation" }]);
-                          await addStreamedBotMessage({
-                            text: "❌ Ticket creation cancelled. You can start a new ticket anytime by saying 'create a ticket'.",
-                          }, 30);
-                          helpdeskState.current = { active: false };
-                        }}
-                      >
-                        ❌ Cancel
-                      </Button>
+                          }}
+                        >
+                          ❌ Cancel
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
                 {/* Render ESRCapacityWidget */}
                 {msg.widget === "esrCapacity" && (
@@ -16672,9 +17646,9 @@ const CustomChatbot = ({
 
 const ChatbotComponent: React.FC = () => {
   // Use shared chatbot context so header and other components can open/close it
-  const { 
-    showChatbot, 
-    toggleChatbot, 
+  const {
+    showChatbot,
+    toggleChatbot,
     closeChatbot,
     chatbotPosition,
     setChatbotPosition,
@@ -16833,74 +17807,74 @@ const ChatbotComponent: React.FC = () => {
               className="relative bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full h-full flex flex-col border border-gray-200 dark:border-slate-700 overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
-            {/* Header Bar - Drag Handle */}
-            <div className="chatbot-drag-handle flex-shrink-0 flex items-center justify-between p-6 border-b border-gray-200 dark:border-slate-700 bg-gradient-to-r from-purple-50 via-blue-50 to-indigo-50 dark:from-slate-800 dark:via-slate-800 dark:to-slate-800 rounded-t-2xl cursor-move">
-              <div className="flex items-center space-x-4">
-                <div className="w-12 h-12 bg-gradient-to-r from-purple-600 via-blue-600 to-indigo-600 rounded-2xl flex items-center justify-center shadow-lg">
-                  <MessageSquare className="w-7 h-7 text-white" />
+              {/* Header Bar - Drag Handle */}
+              <div className="chatbot-drag-handle flex-shrink-0 flex items-center justify-between p-6 border-b border-gray-200 dark:border-slate-700 bg-gradient-to-r from-purple-50 via-blue-50 to-indigo-50 dark:from-slate-800 dark:via-slate-800 dark:to-slate-800 rounded-t-2xl cursor-move">
+                <div className="flex items-center space-x-4">
+                  <div className="w-12 h-12 bg-gradient-to-r from-purple-600 via-blue-600 to-indigo-600 rounded-2xl flex items-center justify-center shadow-lg">
+                    <MessageSquare className="w-7 h-7 text-white" />
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-bold bg-gradient-to-r from-purple-700 to-indigo-700 bg-clip-text text-transparent dark:from-purple-400 dark:to-indigo-400">
+                      जलमित्र
+                    </h2>
+                    <p className="text-sm text-gray-600 dark:text-slate-300 font-medium">
+                      🤖 Your AI-powered water management assistant
+                    </p>
+                  </div>
+                  {modelLoading && (
+                    <div className="w-6 h-6 rounded-full border-3 border-purple-500 border-t-transparent animate-spin"></div>
+                  )}
                 </div>
-                <div>
-                  <h2 className="text-2xl font-bold bg-gradient-to-r from-purple-700 to-indigo-700 bg-clip-text text-transparent dark:from-purple-400 dark:to-indigo-400">
-                    जलमित्र
-                  </h2>
-                  <p className="text-sm text-gray-600 dark:text-slate-300 font-medium">
-                    🤖 Your AI-powered water management assistant
+
+                <div className="flex flex-col items-end">
+                  <p className="text-xL text-gray-500 dark:text-slate-400 font-medium mb-1">
+                    Designed & Developed by
                   </p>
+                  <a className="navbar-brand ps-1" href="https://cstech.ai/">
+                    <img
+                      alt="CS TECH Ai – Enhancing Possibilities"
+                      className="img-fluid logo"
+                      src="https://cstech.ai/img/logo.avif"
+                      style={{
+                        width: "220px",
+                        height: "auto",
+                        maxHeight: "160px",
+                        objectFit: "contain",
+                      }}
+                    />
+                  </a>
+                  <button
+                    onClick={closeChatbot}
+                    className="w-6 h-6 bg-gradient-to-r from-red-50 to-pink-50 hover:from-red-100 hover:to-pink-100 text-red-600 rounded-2xl flex items-center justify-center transition-all duration-200 group shadow-md hover:shadow-lg"
+                    data-testid="button-close-chatbot"
+                  >
+                    <X className="w-6 h-6 group-hover:scale-110 transition-transform" />
+                  </button>
                 </div>
-                {modelLoading && (
-                  <div className="w-6 h-6 rounded-full border-3 border-purple-500 border-t-transparent animate-spin"></div>
-                )}
               </div>
 
-              <div className="flex flex-col items-end">
-                <p className="text-xL text-gray-500 dark:text-slate-400 font-medium mb-1">
-                  Designed & Developed by
-                </p>
-                <a className="navbar-brand ps-1" href="https://cstech.ai/">
-                  <img
-                    alt="CS TECH Ai – Enhancing Possibilities"
-                    className="img-fluid logo"
-                    src="https://cstech.ai/img/logo.avif"
-                    style={{
-                      width: "220px",
-                      height: "auto",
-                      maxHeight: "160px",
-                      objectFit: "contain",
+              {/* Two-Column Layout: Chat + Suggestions */}
+              <div className="flex-1 flex overflow-hidden">
+                {/* Left: Chat Content */}
+                <div className="flex-1 flex flex-col min-w-0">
+                  <CustomChatbot
+                    onClose={closeChatbot}
+                    externalInput={suggestionInput}
+                  />
+                </div>
+
+                {/* Right: Suggestions Sidebar */}
+                <div className="w-80 flex-shrink-0 hidden lg:block">
+                  <ChatbotSuggestions
+                    onSuggestionClick={(question) => {
+                      setSuggestionInput(question);
+                      // Reset after a brief moment to allow new clicks
+                      setTimeout(() => setSuggestionInput(""), 500);
                     }}
                   />
-                </a>
-                <button
-                  onClick={closeChatbot}
-                  className="w-6 h-6 bg-gradient-to-r from-red-50 to-pink-50 hover:from-red-100 hover:to-pink-100 text-red-600 rounded-2xl flex items-center justify-center transition-all duration-200 group shadow-md hover:shadow-lg"
-                  data-testid="button-close-chatbot"
-                >
-                  <X className="w-6 h-6 group-hover:scale-110 transition-transform" />
-                </button>
+                </div>
               </div>
             </div>
-
-            {/* Two-Column Layout: Chat + Suggestions */}
-            <div className="flex-1 flex overflow-hidden">
-              {/* Left: Chat Content */}
-              <div className="flex-1 flex flex-col min-w-0">
-                <CustomChatbot
-                  onClose={closeChatbot}
-                  externalInput={suggestionInput}
-                />
-              </div>
-
-              {/* Right: Suggestions Sidebar */}
-              <div className="w-80 flex-shrink-0 hidden lg:block">
-                <ChatbotSuggestions
-                  onSuggestionClick={(question) => {
-                    setSuggestionInput(question);
-                    // Reset after a brief moment to allow new clicks
-                    setTimeout(() => setSuggestionInput(""), 500);
-                  }}
-                />
-              </div>
-            </div>
-          </div>
           </Rnd>
         </div>
       )}

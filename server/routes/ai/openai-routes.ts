@@ -462,8 +462,9 @@ SCHEME RECOGNITION PATTERNS:
 
 QUERY PATTERNS:
 - JUST a scheme ID (numeric like "7940695" or "20094594") → COMPREHENSIVE_SCHEME_ANALYSIS
-- JUST a scheme name (like "Bidgaon Tarodi wss" or "Hatedi & 5 Villages RRWSS") → COMPREHENSIVE_SCHEME_ANALYSIS  
-- "scheme details" or "scheme analysis" → SCHEME_DETAILS
+- JUST a scheme name (like "Bidgaon Tarodi wss" or "Hatedi & 5 Villages RRWSS") → COMPREHENSIVE_SCHEME_ANALYSIS
+- Scheme ID/name + "details", "information", "tell me about", "about", "info" → COMPREHENSIVE_SCHEME_ANALYSIS
+- "scheme details" or "scheme analysis" WITHOUT specific scheme identifier → SCHEME_DETAILS
 - "esr in [scheme_name]" → SCHEME_ESR_SUMMARY
 - "how many esr in scheme [id/name]" → ESR_COUNT
 - "esr in [village_name] village" OR "esr in [village_name]" (if simple village name) → VILLAGE_ESR_SUMMARY  
@@ -486,9 +487,15 @@ EXAMPLES:
 - "Bidgaon Tarodi wss" → Intent: COMPREHENSIVE_SCHEME_ANALYSIS, Scheme: "Bidgaon Tarodi wss" (JUST a scheme name means comprehensive analysis)
 - "20094594" → Intent: COMPREHENSIVE_SCHEME_ANALYSIS, SchemeId: "20094594" (JUST a numeric ID)
 - "Hatedi & 5 Villages RRWSS" → Intent: COMPREHENSIVE_SCHEME_ANALYSIS, Scheme: "Hatedi & 5 Villages RRWSS" (JUST a scheme name)
+- "7940695 details" → Intent: COMPREHENSIVE_SCHEME_ANALYSIS, SchemeId: "7940695" (scheme ID + details = comprehensive analysis)
+- "bidgaon tarodi wss details" → Intent: COMPREHENSIVE_SCHEME_ANALYSIS, Scheme: "bidgaon tarodi wss" (scheme name + details = comprehensive analysis)
+- "tell me about 20003791" → Intent: COMPREHENSIVE_SCHEME_ANALYSIS, SchemeId: "20003791" (tell me about + scheme ID = comprehensive analysis)
+- "tell me about bidgaon tarodi wss" → Intent: COMPREHENSIVE_SCHEME_ANALYSIS, Scheme: "bidgaon tarodi wss" (tell me about + scheme name = comprehensive analysis)
+- "20094594 information" → Intent: COMPREHENSIVE_SCHEME_ANALYSIS, SchemeId: "20094594" (scheme ID + information = comprehensive analysis)
+- "bidgaon tarodi wss info" → Intent: COMPREHENSIVE_SCHEME_ANALYSIS, Scheme: "bidgaon tarodi wss" (scheme name + info = comprehensive analysis)
 - "esr in bidgaon tarodi wss" → Intent: SCHEME_ESR_SUMMARY, Scheme: "bidgaon tarodi wss" (asking FOR ESR data)
 - "esr level water consumption in Khambora 60 VRRWSS Tq. & Dist. Akola" → Intent: ESR_WATER_CONSUMPTION, Scheme: "Khambora 60 VRRWSS Tq. & Dist. Akola"
-- "scheme details" → Intent: SCHEME_DETAILS
+- "scheme details" → Intent: SCHEME_DETAILS (WITHOUT specific scheme identifier)
 - "villages in hatedi scheme" → Intent: SCHEME_VILLAGE_SUMMARY, Scheme: "hatedi"
 - "esr in bidgaon village" → Intent: VILLAGE_ESR_SUMMARY, Village: "bidgaon"
 - "esr in gondapur" → Intent: VILLAGE_ESR_SUMMARY, Village: "gondapur" (simple village name)
