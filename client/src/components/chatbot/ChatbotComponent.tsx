@@ -192,6 +192,14 @@ interface ChatMessage {
   combinedPressureCounts?: any;
   // Chart widget data
   villageData?: any;
+  // Chlorine sensor export data
+  chlorineSensorExportData?: {
+    metric: string;
+    days: number;
+    region: string;
+    count: number;
+    label: string;
+  };
   // Helpdesk data
   ticket?: Ticket;
   tickets?: Ticket[];
@@ -4283,8 +4291,29 @@ const CustomChatbot = ({
               case "CHLORINE_SENSOR_STATUS":
                 // Handle chlorine sensor day-wise status queries (offline, below 0.2, above 0.5)
                 const metric = enhancedInterpretation.entities?.metric || "offline";
-                const days = enhancedInterpretation.entities?.days || 1;
+                const rawDays = enhancedInterpretation.entities?.days;
                 const sensorRegion = enhancedInterpretation.entities?.regionName || null;
+
+                // Validate and sanitize days input
+                let days = 1; // default
+                if (rawDays !== undefined && rawDays !== null) {
+                  const parsedDays = typeof rawDays === "number" ? rawDays : parseInt(String(rawDays), 10);
+                  if (isNaN(parsedDays)) {
+                    // Handle genuinely malformed inputs
+                    setChatMessages((prev) => [
+                      ...prev,
+                      {
+                        type: "bot",
+                        text: "❌ Invalid day count. Please specify a number between 1 and 30.",
+                        autoSpeak: fromVoice,
+                      },
+                    ]);
+                    setLoading(false);
+                    return;
+                  }
+                  // Clamp to valid range (1-30)
+                  days = Math.max(1, Math.min(30, parsedDays));
+                }
 
                 // Validate metric
                 if (!["offline", "below_0_2", "above_0_5"].includes(metric)) {
@@ -4351,11 +4380,23 @@ const CustomChatbot = ({
                       },
                     ]);
                   } else {
+                    // Provide detailed error feedback based on status code
+                    let errorMessage = "❌ Sorry, I couldn't fetch chlorine sensor status data.";
+                    if (sensorCountResponse.status === 400) {
+                      errorMessage += " The request parameters were invalid. Please check your query and try again.";
+                    } else if (sensorCountResponse.status === 404) {
+                      errorMessage += " The requested data was not found. Please verify the region name and try again.";
+                    } else if (sensorCountResponse.status >= 500) {
+                      errorMessage += " The server encountered an error. Please try again later.";
+                    } else {
+                      errorMessage += " Please try again.";
+                    }
+                    
                     setChatMessages((prev) => [
                       ...prev,
                       {
                         type: "bot",
-                        text: `❌ Sorry, I couldn't fetch chlorine sensor status data. Please try again.`,
+                        text: errorMessage,
                         autoSpeak: fromVoice,
                       },
                     ]);
@@ -17225,8 +17266,15 @@ const CustomChatbot = ({
                               params.append("region", msg.chlorineSensorExportData.region);
                             }
                             
+                            // Use fetch with credentials for proper authentication
                             const response = await fetch(
-                              `/api/chlorine/day-wise-sensors-export/${msg.chlorineSensorExportData.metric}/${msg.chlorineSensorExportData.days}?${params.toString()}`
+                              `/api/chlorine/day-wise-sensors-export/${msg.chlorineSensorExportData.metric}/${msg.chlorineSensorExportData.days}?${params.toString()}`,
+                              {
+                                credentials: 'same-origin',
+                                headers: {
+                                  'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                                },
+                              }
                             );
                             
                             if (response.ok) {
@@ -17234,7 +17282,9 @@ const CustomChatbot = ({
                               const url = window.URL.createObjectURL(blob);
                               const link = document.createElement("a");
                               link.href = url;
-                              link.download = `Chlorine_Sensors_${msg.chlorineSensorExportData.label.replace(/\s+/g, '_')}_${msg.chlorineSensorExportData.days}days_${msg.chlorineSensorExportData.region}_${new Date().toISOString().split('T')[0]}.xlsx`;
+                              const filename = `Chlorine_Sensors_${msg.chlorineSensorExportData.label.replace(/\s+/g, '_')}_${msg.chlorineSensorExportData.days}days_${msg.chlorineSensorExportData.region}_${new Date().toISOString().split('T')[0]}.xlsx`;
+                              link.download = filename;
+                              link.setAttribute('type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
                               document.body.appendChild(link);
                               link.click();
                               document.body.removeChild(link);
@@ -17247,9 +17297,15 @@ const CustomChatbot = ({
                                 30,
                               );
                             } else {
+                              const errorText = response.status === 401 
+                                ? "Authentication required. Please ensure you're logged in."
+                                : response.status === 403
+                                ? "You don't have permission to download this file."
+                                : "Failed to download Excel file. Please try again.";
+                              
                               await addStreamedBotMessage(
                                 {
-                                  text: "❌ Failed to download Excel file. Please try again.",
+                                  text: `❌ ${errorText}`,
                                 },
                                 30,
                               );
