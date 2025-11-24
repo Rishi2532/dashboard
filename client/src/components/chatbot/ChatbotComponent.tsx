@@ -3539,7 +3539,7 @@ const CustomChatbot = ({
                 responseText += `\n_...and ${count - 10} more sensors_`;
               }
 
-              responseText += `\n\n💡 **Tip:** You can view the complete day-wise breakdown on the Detailed Chlorine page.`;
+              responseText += `\n\n📥 Download the complete Excel report below with scheme, village, ESR, and chlorine details.`;
             } else {
               responseText += `\n\n✅ This is good news - no sensors are ${metricLabel} for ${daysText}!`;
             }
@@ -3547,6 +3547,14 @@ const CustomChatbot = ({
             await addStreamedBotMessage(
               {
                 text: responseText,
+                widget: count > 0 ? "chlorineSensorExport" : undefined,
+                chlorineSensorExportData: count > 0 ? {
+                  metric: dayWiseIntent.metric,
+                  days: dayWiseIntent.days,
+                  region: dayWiseIntent.region || "all",
+                  count: count,
+                  label: metricLabel,
+                } : undefined,
                 autoSpeak: false,
               },
               40,
