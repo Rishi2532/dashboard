@@ -3539,26 +3539,38 @@ const CustomChatbot = ({
                 responseText += `\n_...and ${count - 10} more sensors_`;
               }
 
-              responseText += `\n\n📥 Download the complete Excel report below with scheme, village, ESR, and chlorine details.`;
             } else {
               responseText += `\n\n✅ This is good news - no sensors are ${metricLabel} for ${daysText}!`;
             }
 
+            // Stream the message first
             await addStreamedBotMessage(
               {
                 text: responseText,
-                widget: count > 0 ? "chlorineSensorExport" : undefined,
-                chlorineSensorExportData: count > 0 ? {
-                  metric: dayWiseIntent.metric,
-                  days: dayWiseIntent.days,
-                  region: dayWiseIntent.region || "all",
-                  count: count,
-                  label: metricLabel,
-                } : undefined,
                 autoSpeak: false,
               },
               40,
             );
+
+            // Then add the download widget after streaming completes
+            if (count > 0) {
+              setChatMessages((prev) => [
+                ...prev,
+                {
+                  type: "bot",
+                  text: "📥 Download the complete Excel report below with scheme, village, ESR, and chlorine details.",
+                  widget: "chlorineSensorExport",
+                  chlorineSensorExportData: {
+                    metric: dayWiseIntent.metric,
+                    days: dayWiseIntent.days,
+                    region: dayWiseIntent.region || "all",
+                    count: count,
+                    label: metricLabel,
+                  },
+                  autoSpeak: false,
+                },
+              ]);
+            }
 
             setLoading(false);
             return;
@@ -4552,30 +4564,41 @@ const CustomChatbot = ({
                     const dayText = days === 1 ? "1 day" : `${days} consecutive days`;
 
                     let responseText = `📊 **Chlorine Sensor Status Report**\n\n`;
-                    responseText += `Found **${sensorCount} sensors** that are ${metricLabel} for ${dayText}${regionText}.\n\n`;
+                    responseText += `Found **${sensorCount} sensors** that are ${metricLabel} for ${dayText}${regionText}.`;
 
-                    if (sensorCount > 0) {
-                      responseText += `📥 Download the complete Excel report below with scheme, village, ESR, and chlorine details.`;
-                    } else {
-                      responseText += `ℹ️ No sensors found matching this criteria.`;
+                    if (sensorCount === 0) {
+                      responseText += `\n\nℹ️ No sensors found matching this criteria.`;
                     }
 
+                    // Add the main message first
                     setChatMessages((prev) => [
                       ...prev,
                       {
                         type: "bot",
                         text: responseText,
-                        widget: sensorCount > 0 ? "chlorineSensorExport" : undefined,
-                        chlorineSensorExportData: sensorCount > 0 ? {
-                          metric,
-                          days,
-                          region: sensorRegion || "all",
-                          count: sensorCount,
-                          label: metricLabel,
-                        } : undefined,
                         autoSpeak: fromVoice,
                       },
                     ]);
+
+                    // Then add the download widget as a separate message if there are results
+                    if (sensorCount > 0) {
+                      setChatMessages((prev) => [
+                        ...prev,
+                        {
+                          type: "bot",
+                          text: "📥 Download the complete Excel report below with scheme, village, ESR, and chlorine details.",
+                          widget: "chlorineSensorExport",
+                          chlorineSensorExportData: {
+                            metric,
+                            days,
+                            region: sensorRegion || "all",
+                            count: sensorCount,
+                            label: metricLabel,
+                          },
+                          autoSpeak: false,
+                        },
+                      ]);
+                    }
                   } else {
                     // Provide detailed error feedback based on status code
                     let errorMessage = "❌ Sorry, I couldn't fetch chlorine sensor status data.";
