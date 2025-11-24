@@ -432,7 +432,6 @@ const RaiseIssuePage = () => {
                             <SelectItem value="Nagpur">Nagpur</SelectItem>
                             <SelectItem value="Pune">Pune</SelectItem>
                             <SelectItem value="Konkan">Konkan</SelectItem>
-                            <SelectItem value="Aurangabad">Aurangabad</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
