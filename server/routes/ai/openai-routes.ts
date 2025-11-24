@@ -412,6 +412,36 @@ const SUPPORTED_KEYWORDS = [
   "total villages in scheme",
   "village count in scheme",
   "number of villages in scheme",
+
+  // Chlorine sensor day-wise status queries
+  "sensors offline",
+  "offline sensors",
+  "sensors below 0.2",
+  "sensors below chlorine",
+  "low chlorine sensors",
+  "sensors above 0.5",
+  "sensors above chlorine",
+  "high chlorine sensors",
+  "offline for days",
+  "offline for 1 day",
+  "offline for 2 days",
+  "offline for 3 days",
+  "offline for 5 days",
+  "offline for 7 days",
+  "offline for 10 days",
+  "offline for 30 days",
+  "below 0.2 for days",
+  "below chlorine for days",
+  "above 0.5 for days",
+  "above chlorine for days",
+  "how many sensors offline",
+  "how many sensors below",
+  "how many sensors above",
+  "chlorine sensor status",
+  "sensor status for days",
+  "day wise sensor status",
+  "sensors offline yesterday",
+  "sensors offline last week",
 ];
 
 // POST /api/ai/enhanced-interpret - Enhanced interpretation with intent classification and entity extraction
@@ -445,13 +475,17 @@ INTENT TYPES:
 11. FLOW_METER_COUNT - Count of flow meters in a village/scheme
 12. ESR_COUNT - Count of ESRs in a village/scheme
 13. ESR_CAPACITY - Total ESR capacity/volume/size for a scheme/village/region
-14. FALLBACK - Default for other queries
+14. CHLORINE_SENSOR_STATUS - Chlorine sensor status for specific days (offline, below 0.2, above 0.5)
+15. FALLBACK - Default for other queries
 
 ENTITY EXTRACTION:
 - Extract scheme names (e.g., "Bidgaon Tarodi WSS", "Hatedi & 5 Villages RRWSS", "Khambora 60 VRRWSS Tq. & Dist. Akola")
 - Extract village names (e.g., "Bidgaon", "Hatedi", "Gondapur")  
 - Extract scheme IDs if numeric - ALWAYS put numeric IDs in schemeId field, NOT schemeName (e.g., "20094594")
 - Extract regions with proper case (e.g., "Nagpur", "Amravati", "Pune", "Nashik", "Chhatrapati Sambhajinagar")
+- For chlorine sensor queries, extract:
+  * metric: "offline", "below_0_2", or "above_0_5"
+  * days: number of consecutive days (1-30, default to 1 if not specified)
 
 SCHEME RECOGNITION PATTERNS:
 - Look for WSS, RRWSS, VRRWSS, RWS patterns
@@ -479,6 +513,13 @@ QUERY PATTERNS:
 - "esr capacity", "esr volume", "esr size", "esr storage", "tank size", "esr holding" (with capacity-related keywords) → ESR_CAPACITY
 - "esr capacity in [scheme/village/region]" → ESR_CAPACITY with appropriate entity
 - "total esr capacity" or "overall esr capacity" → ESR_CAPACITY (all regions)
+- "sensors offline" or "offline sensors" or "how many sensors offline" → CHLORINE_SENSOR_STATUS with metric="offline", days=1
+- "sensors offline for [X] days" or "offline for [X] days" → CHLORINE_SENSOR_STATUS with metric="offline", days=X
+- "sensors below 0.2" or "sensors below chlorine" or "low chlorine sensors" → CHLORINE_SENSOR_STATUS with metric="below_0_2", days=1
+- "sensors below 0.2 for [X] days" or "below chlorine for [X] days" → CHLORINE_SENSOR_STATUS with metric="below_0_2", days=X
+- "sensors above 0.5" or "sensors above chlorine" or "high chlorine sensors" → CHLORINE_SENSOR_STATUS with metric="above_0_5", days=1
+- "sensors above 0.5 for [X] days" or "above chlorine for [X] days" → CHLORINE_SENSOR_STATUS with metric="above_0_5", days=X
+- "chlorine sensor status" or "sensor status for days" → CHLORINE_SENSOR_STATUS (default to offline for 1 day)
 
 PRIORITY: When uncertain between village vs scheme, prefer VILLAGE if the name is simple (1-2 words), prefer SCHEME if it contains scheme indicators (WSS, RRWSS, VRRWSS, Tq., &, numbers)
 
@@ -546,6 +587,16 @@ EXAMPLES:
 - "esr storage capacity" → Intent: ESR_CAPACITY
 - "tank size in bidgaon" → Intent: ESR_CAPACITY, Village: "bidgaon"
 - "esr holding capacity in nashik" → Intent: ESR_CAPACITY, Region: "Nashik"
+- "how many sensors offline" → Intent: CHLORINE_SENSOR_STATUS, metric: "offline", days: 1
+- "sensors offline for 5 days" → Intent: CHLORINE_SENSOR_STATUS, metric: "offline", days: 5
+- "sensors offline for 10 days in nagpur" → Intent: CHLORINE_SENSOR_STATUS, metric: "offline", days: 10, Region: "Nagpur"
+- "how many sensors below 0.2" → Intent: CHLORINE_SENSOR_STATUS, metric: "below_0_2", days: 1
+- "sensors below 0.2 for 7 days" → Intent: CHLORINE_SENSOR_STATUS, metric: "below_0_2", days: 7
+- "low chlorine sensors for 3 days in pune" → Intent: CHLORINE_SENSOR_STATUS, metric: "below_0_2", days: 3, Region: "Pune"
+- "sensors above 0.5" → Intent: CHLORINE_SENSOR_STATUS, metric: "above_0_5", days: 1
+- "sensors above 0.5 for 30 days" → Intent: CHLORINE_SENSOR_STATUS, metric: "above_0_5", days: 30
+- "high chlorine sensors for 2 days" → Intent: CHLORINE_SENSOR_STATUS, metric: "above_0_5", days: 2
+- "chlorine sensor status" → Intent: CHLORINE_SENSOR_STATUS, metric: "offline", days: 1 (default)
 
 Respond ONLY with valid JSON in this exact format:
 {
@@ -555,7 +606,9 @@ Respond ONLY with valid JSON in this exact format:
     "schemeName": "<extracted_scheme_name>" or null,
     "villageName": "<extracted_village_name>" or null,
     "schemeId": "<extracted_scheme_id>" or null,
-    "regionName": "<extracted_region_name>" or null
+    "regionName": "<extracted_region_name>" or null,
+    "metric": "<offline|below_0_2|above_0_5>" or null,
+    "days": <number_1_to_30> or null
   },
   "reasoning": "<brief_explanation>"
 }`;

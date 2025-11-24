@@ -4279,6 +4279,100 @@ const CustomChatbot = ({
                 }
                 setLoading(false);
                 return;
+
+              case "CHLORINE_SENSOR_STATUS":
+                // Handle chlorine sensor day-wise status queries (offline, below 0.2, above 0.5)
+                const metric = enhancedInterpretation.entities?.metric || "offline";
+                const days = enhancedInterpretation.entities?.days || 1;
+                const sensorRegion = enhancedInterpretation.entities?.regionName || null;
+
+                // Validate metric
+                if (!["offline", "below_0_2", "above_0_5"].includes(metric)) {
+                  setChatMessages((prev) => [
+                    ...prev,
+                    {
+                      type: "bot",
+                      text: "❌ Invalid sensor status metric. Please specify offline, below 0.2, or above 0.5.",
+                      autoSpeak: fromVoice,
+                    },
+                  ]);
+                  setLoading(false);
+                  return;
+                }
+
+                try {
+                  // Build query parameters for day-wise sensors
+                  const sensorParams = new URLSearchParams();
+                  if (sensorRegion) sensorParams.append("region", sensorRegion);
+
+                  // Fetch sensor count
+                  const sensorCountResponse = await fetch(
+                    `/api/chlorine/day-wise-sensors/${metric}/${days}?${sensorParams.toString()}`,
+                  );
+
+                  if (sensorCountResponse.ok) {
+                    const sensorData = await sensorCountResponse.json();
+                    const sensorCount = sensorData.count || 0;
+
+                    // Create friendly labels for each metric type
+                    const metricLabels = {
+                      offline: "offline",
+                      below_0_2: "below 0.2 mg/L (Low Chlorine)",
+                      above_0_5: "above 0.5 mg/L (High Chlorine)",
+                    };
+                    const metricLabel = metricLabels[metric as keyof typeof metricLabels];
+
+                    const regionText = sensorRegion ? ` in ${sensorRegion}` : "";
+                    const dayText = days === 1 ? "1 day" : `${days} consecutive days`;
+
+                    let responseText = `📊 **Chlorine Sensor Status Report**\n\n`;
+                    responseText += `Found **${sensorCount} sensors** that are ${metricLabel} for ${dayText}${regionText}.\n\n`;
+
+                    if (sensorCount > 0) {
+                      responseText += `You can download the detailed sensor list using the Excel button below.`;
+                    } else {
+                      responseText += `ℹ️ No sensors found matching this criteria.`;
+                    }
+
+                    setChatMessages((prev) => [
+                      ...prev,
+                      {
+                        type: "bot",
+                        text: responseText,
+                        widget: sensorCount > 0 ? "chlorineSensorExport" : undefined,
+                        chlorineSensorExportData: sensorCount > 0 ? {
+                          metric,
+                          days,
+                          region: sensorRegion || "all",
+                          count: sensorCount,
+                          label: metricLabel,
+                        } : undefined,
+                        autoSpeak: fromVoice,
+                      },
+                    ]);
+                  } else {
+                    setChatMessages((prev) => [
+                      ...prev,
+                      {
+                        type: "bot",
+                        text: `❌ Sorry, I couldn't fetch chlorine sensor status data. Please try again.`,
+                        autoSpeak: fromVoice,
+                      },
+                    ]);
+                  }
+                } catch (error) {
+                  console.error("Error fetching chlorine sensor status:", error);
+                  setChatMessages((prev) => [
+                    ...prev,
+                    {
+                      type: "bot",
+                      text: "❌ Sorry, I encountered an error while fetching chlorine sensor status. Please try again.",
+                      autoSpeak: fromVoice,
+                    },
+                  ]);
+                }
+                setLoading(false);
+                return;
             }
           } catch (error) {
             console.error("Error handling enhanced intent:", error);
@@ -17103,6 +17197,77 @@ const CustomChatbot = ({
                       selectedScheme={msg.selectedScheme || "all"}
                       selectedVillage={msg.selectedVillage || "all"}
                     />
+                  </div>
+                )}
+
+                {/* Render Chlorine Sensor Export Widget */}
+                {msg.widget === "chlorineSensorExport" && msg.chlorineSensorExportData && (
+                  <div className="mt-3 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                    <div className="flex items-center justify-between">
+                      <div className="flex-1">
+                        <p className="text-sm font-semibold text-blue-900 dark:text-blue-100">
+                          📊 {msg.chlorineSensorExportData.count} sensors found
+                        </p>
+                        <p className="text-xs text-blue-700 dark:text-blue-300 mt-1">
+                          Status: {msg.chlorineSensorExportData.label} for {msg.chlorineSensorExportData.days} day{msg.chlorineSensorExportData.days !== 1 ? 's' : ''}
+                          {msg.chlorineSensorExportData.region !== "all" ? ` in ${msg.chlorineSensorExportData.region}` : ""}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="default"
+                        className="ml-4 bg-green-600 hover:bg-green-700 text-white"
+                        data-testid="button-download-chlorine-sensor-excel"
+                        onClick={async () => {
+                          try {
+                            const params = new URLSearchParams();
+                            if (msg.chlorineSensorExportData.region !== "all") {
+                              params.append("region", msg.chlorineSensorExportData.region);
+                            }
+                            
+                            const response = await fetch(
+                              `/api/chlorine/day-wise-sensors-export/${msg.chlorineSensorExportData.metric}/${msg.chlorineSensorExportData.days}?${params.toString()}`
+                            );
+                            
+                            if (response.ok) {
+                              const blob = await response.blob();
+                              const url = window.URL.createObjectURL(blob);
+                              const link = document.createElement("a");
+                              link.href = url;
+                              link.download = `Chlorine_Sensors_${msg.chlorineSensorExportData.label.replace(/\s+/g, '_')}_${msg.chlorineSensorExportData.days}days_${msg.chlorineSensorExportData.region}_${new Date().toISOString().split('T')[0]}.xlsx`;
+                              document.body.appendChild(link);
+                              link.click();
+                              document.body.removeChild(link);
+                              window.URL.revokeObjectURL(url);
+                              
+                              await addStreamedBotMessage(
+                                {
+                                  text: `✅ Successfully downloaded Excel file with ${msg.chlorineSensorExportData.count} sensor records!`,
+                                },
+                                30,
+                              );
+                            } else {
+                              await addStreamedBotMessage(
+                                {
+                                  text: "❌ Failed to download Excel file. Please try again.",
+                                },
+                                30,
+                              );
+                            }
+                          } catch (error) {
+                            console.error("Error downloading sensor Excel:", error);
+                            await addStreamedBotMessage(
+                              {
+                                text: "❌ An error occurred while downloading the Excel file.",
+                              },
+                              30,
+                            );
+                          }
+                        }}
+                      >
+                        📥 Download Excel
+                      </Button>
+                    </div>
                   </div>
                 )}
 
