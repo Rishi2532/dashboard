@@ -1596,9 +1596,18 @@ const CustomChatbot = ({
   const detectPdfReportIntent = (text: string): boolean => {
     const lowerText = text.toLowerCase().trim();
 
-    // Require explicit PDF-specific keywords ONLY - no generic "report" matching
-    // This prevents hijacking analytical queries like "generate report on chlorine analyzers"
-    const explicitPdfKeywords = ["pdf", "smart report", "download report"];
+    // Check for PDF-specific keywords including scheme/detailed report patterns
+    const explicitPdfKeywords = [
+      "pdf", 
+      "smart report", 
+      "download report",
+      "detailed report",
+      "detailed scheme report",
+      "scheme report",
+      "comprehensive report",
+      "professional report",
+      "performance report"
+    ];
 
     // Check if query contains any explicit PDF keyword
     return explicitPdfKeywords.some((keyword) => lowerText.includes(keyword));

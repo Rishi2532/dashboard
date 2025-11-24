@@ -61,7 +61,7 @@ import {
   type InsertMqttTopicConfiguration,
 } from "@shared/schema";
 import { getDB, initializeDatabase } from "./db";
-import { eq, sql, and } from "drizzle-orm";
+import { eq, sql, and, ilike } from "drizzle-orm";
 import { parse } from "csv-parse";
 import { v4 as uuidv4 } from "uuid";
 
@@ -4190,9 +4190,9 @@ export class PostgresStorage implements IStorage {
       // Get all records and filter dates in JavaScript to handle mixed formats
       let query = db.select().from(chlorineHistory);
 
-      // Apply additional filters
+      // Apply additional filters with case-insensitive matching for region
       if (regionFilter && regionFilter !== "all") {
-        query = query.where(eq(chlorineHistory.region, regionFilter));
+        query = query.where(ilike(chlorineHistory.region, regionFilter));
       }
 
       if (schemeFilter) {
@@ -11097,9 +11097,9 @@ export class PostgresStorage implements IStorage {
         )`,
       ];
 
-      // Apply optional filters
+      // Apply optional filters with case-insensitive matching for region
       if (filter.region) {
-        conditions.push(eq(pressureHistory.region, filter.region));
+        conditions.push(ilike(pressureHistory.region, filter.region));
       }
 
       if (filter.scheme_id) {

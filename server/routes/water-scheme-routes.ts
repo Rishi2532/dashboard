@@ -2295,9 +2295,9 @@ router.get('/download/village-lpcd-history', async (req, res) => {
       const queryParams: any[] = [dateStrings];
       let paramIndex = 2;
 
-      // Add region filter
+      // Add region filter with case-insensitive matching
       if (region && region !== 'all') {
-        query += ` AND region = $${paramIndex++}`;
+        query += ` AND LOWER(region) = LOWER($${paramIndex++})`;
         queryParams.push(String(region));
       }
 
