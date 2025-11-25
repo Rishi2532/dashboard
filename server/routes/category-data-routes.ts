@@ -2678,11 +2678,13 @@ router.get("/division-wise-summary/export", async (req, res) => {
       `Division-wise summary export request for region: ${region || "All Regions"}`,
     );
 
+    const db = await getDB();
+
     // Build where conditions
     const whereConditions = [];
 
     if (region && region !== "All Regions") {
-      whereConditions.push(eq(waterSchemeData.region, region as string));
+      whereConditions.push(ilike(waterSchemeData.region, region as string));
     }
 
     // Fetch all data

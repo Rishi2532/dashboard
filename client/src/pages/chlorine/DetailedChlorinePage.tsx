@@ -1522,39 +1522,20 @@ const DetailedChlorinePage = () => {
               <TabsContent value="divisionwise">
                 <div className="space-y-4">
                   {/* Header */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Droplet className="h-6 w-6 text-blue-600" />
-                      <div>
-                        <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                          Division-Wise Water Infrastructure Summary
-                        </h2>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">
-                          View water supply and LPCD metrics grouped by division.
-                          Click any number to see village details.
-                        </p>
-                        <p className="text-xs text-blue-600 dark:text-blue-400 mt-1 font-medium">
-                          Note: Numbers in parentheses () beside divisions represent total village count
-                        </p>
-                      </div>
+                  <div className="flex items-center gap-2">
+                    <Droplet className="h-6 w-6 text-blue-600" />
+                    <div>
+                      <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                        Division-Wise Water Infrastructure Summary
+                      </h2>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">
+                        View water supply and LPCD metrics grouped by division.
+                        Click any number to see village details.
+                      </p>
+                      <p className="text-xs text-blue-600 dark:text-blue-400 mt-1 font-medium">
+                        Note: Numbers in parentheses () beside divisions represent total village count
+                      </p>
                     </div>
-                    {/* Excel Download Button */}
-                    {divisionSummaryData && divisionSummaryData.data.length > 0 && (
-                      <button
-                        onClick={() => {
-                          const region = divisionWiseRegion === "All Regions" ? "" : divisionWiseRegion;
-                          window.open(
-                            `/api/category-data/division-wise-summary/export?region=${region}`,
-                            "_blank"
-                          );
-                        }}
-                        className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors shadow-md font-medium"
-                        data-testid="button-export-excel"
-                      >
-                        <FileDown className="h-4 w-4" />
-                        Download Excel
-                      </button>
-                    )}
                   </div>
 
                   {/* Region Filter Buttons */}
