@@ -527,29 +527,39 @@ const CustomChatbot = ({
       // Generate unique ID for this message to track it reliably
       const messageId = `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
-      // Create initial empty bot message with all properties except empty text
+      // Extract widget/data properties to add AFTER text streaming
+      const { text, autoSpeak, ...widgetAndDataProps } = messageData;
+
+      // Create initial empty bot message WITHOUT widget/data properties
       const newMessage: ChatMessage = {
         type: "bot",
         text: "",
-        ...messageData, // Include all widget/ticket/data properties
-        autoSpeak: messageData.autoSpeak || false,
+        autoSpeak: autoSpeak || false,
         id: messageId, // Add unique ID for tracking
       };
 
-      // Add the empty message with all properties
+      // Add the empty message (text-only, no widgets yet)
       setChatMessages((prev) => [...prev, newMessage]);
 
       // Update ref immediately
       latestMessagesRef.current = [...latestMessagesRef.current, newMessage];
 
-      // If there's no text to stream, resolve immediately
-      if (!messageData.text || messageData.text.length === 0) {
+      // If there's no text to stream, add widgets immediately and resolve
+      if (!text || text.length === 0) {
+        // Add widget properties immediately if no text
+        setChatMessages((prevMessages: ChatMessage[]) => {
+          const newMessages = prevMessages.map((msg) =>
+            msg.id === messageId ? { ...msg, ...widgetAndDataProps } : msg,
+          );
+          latestMessagesRef.current = newMessages;
+          return newMessages;
+        });
         resolve();
         return;
       }
 
       // Split text into words while preserving formatting
-      const words = messageData.text.split(/(\s+)/); // Split by whitespace but keep the whitespace
+      const words = text.split(/(\s+)/); // Split by whitespace but keep the whitespace
       let currentText = "";
       let wordIndex = 0;
       let isCancelled = false;
@@ -558,6 +568,16 @@ const CustomChatbot = ({
       const streamInterval = setInterval(() => {
         if (isCancelled || wordIndex >= words.length) {
           clearInterval(streamInterval);
+          
+          // AFTER text streaming is complete, add widget/data properties
+          setChatMessages((prevMessages: ChatMessage[]) => {
+            const newMessages = prevMessages.map((msg) =>
+              msg.id === messageId ? { ...msg, ...widgetAndDataProps } : msg,
+            );
+            latestMessagesRef.current = newMessages;
+            return newMessages;
+          });
+          
           resolve(); // Resolve the promise when streaming is complete
           return;
         }
