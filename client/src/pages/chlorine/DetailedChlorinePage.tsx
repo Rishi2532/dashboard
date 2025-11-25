@@ -1018,7 +1018,7 @@ const DetailedChlorinePage = () => {
                   </div>
 
                   {/* Region Filter Tabs */}
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     <div className="flex flex-wrap gap-2">
                       <button
                         onClick={() => {
@@ -1055,9 +1055,11 @@ const DetailedChlorinePage = () => {
                         );
                       })}
                     </div>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 italic">
-                      * Numbers shown next to region names represent the total number of connected sensors in that region
-                    </p>
+                    <div className="bg-blue-50 dark:bg-blue-950/30 border-l-4 border-blue-500 p-3 rounded">
+                      <p className="text-sm font-semibold text-blue-900 dark:text-blue-200">
+                        ℹ️ Note: Numbers shown next to region names represent the total number of connected sensors in that region
+                      </p>
+                    </div>
                   </div>
 
                   {isLoadingDayWise ? (
