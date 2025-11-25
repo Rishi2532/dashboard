@@ -632,16 +632,15 @@ const DetailedChlorinePage = () => {
         <div className="flex-1 px-4 py-6">
           <div className="w-full max-w-[1800px] mx-auto">
             {/* Header */}
-            <div className="border-b pb-4 mb-6 flex justify-between items-center">
+            <div className="border-b pb-3 mb-4 flex justify-between items-center">
               <div className="flex items-center gap-3">
-                <Droplet className="h-8 w-8 text-blue-600" />
+                <Droplet className="h-7 w-7 text-blue-600" />
                 <div>
-                  <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+                  <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
                     Detailed Chlorine Sensor Statistics
                   </h1>
-                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                    Regional breakdown of chlorine sensor connectivity and
-                    status. Click any number to view details.
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-0.5">
+                    Regional breakdown of chlorine sensor connectivity and status. Click any number to view details.
                   </p>
                 </div>
               </div>
@@ -670,29 +669,29 @@ const DetailedChlorinePage = () => {
               }}
               data-testid="main-tabs"
             >
-              <TabsList className="mb-6 bg-gradient-to-r from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900 p-1.5 h-auto gap-2">
+              <TabsList className="mb-4 bg-gradient-to-r from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900 p-1 h-auto gap-1.5">
                 <TabsTrigger 
                   value="regional" 
                   data-testid="main-tab-regional"
-                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-blue-700 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300 px-6 py-3 rounded-lg font-medium hover:bg-white/50 dark:hover:bg-gray-700/50"
+                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-blue-700 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300 px-5 py-2.5 rounded-lg font-semibold text-sm hover:bg-white/50 dark:hover:bg-gray-700/50"
                 >
-                  <BarChart3 className="h-4 w-4 mr-2" />
+                  <BarChart3 className="h-4 w-4 mr-1.5" />
                   Regional RCA Statistics
                 </TabsTrigger>
                 <TabsTrigger 
                   value="daywise" 
                   data-testid="main-tab-daywise"
-                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-orange-600 data-[state=active]:to-orange-700 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300 px-6 py-3 rounded-lg font-medium hover:bg-white/50 dark:hover:bg-gray-700/50"
+                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-orange-600 data-[state=active]:to-orange-700 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300 px-5 py-2.5 rounded-lg font-semibold text-sm hover:bg-white/50 dark:hover:bg-gray-700/50"
                 >
-                  <Calendar className="h-4 w-4 mr-2" />
+                  <Calendar className="h-4 w-4 mr-1.5" />
                   Day-Wise Breakdown
                 </TabsTrigger>
                 <TabsTrigger
                   value="divisionwise"
                   data-testid="main-tab-divisionwise"
-                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-green-600 data-[state=active]:to-green-700 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300 px-6 py-3 rounded-lg font-medium hover:bg-white/50 dark:hover:bg-gray-700/50"
+                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-green-600 data-[state=active]:to-green-700 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300 px-5 py-2.5 rounded-lg font-semibold text-sm hover:bg-white/50 dark:hover:bg-gray-700/50"
                 >
-                  <Building2 className="h-4 w-4 mr-2" />
+                  <Building2 className="h-4 w-4 mr-1.5" />
                   Division-Wise Summary
                 </TabsTrigger>
               </TabsList>
@@ -700,16 +699,16 @@ const DetailedChlorinePage = () => {
               {/* Regional Statistics Tab */}
               <TabsContent value="regional">
                 <Card data-testid="card-regional-stats" className="border-2 border-blue-200 dark:border-blue-800 shadow-xl">
-                  <CardHeader className="bg-gradient-to-r from-blue-50 via-blue-100 to-blue-50 dark:from-blue-950 dark:via-blue-900 dark:to-blue-950 border-b-2 border-blue-200 dark:border-blue-800">
-                    <CardTitle className="flex items-center gap-3">
-                      <div className="p-2 bg-blue-600 rounded-lg shadow-md">
-                        <BarChart3 className="h-6 w-6 text-white" />
+                  <CardHeader className="bg-gradient-to-r from-blue-50 via-blue-100 to-blue-50 dark:from-blue-950 dark:via-blue-900 dark:to-blue-950 border-b border-blue-200 dark:border-blue-800 py-3">
+                    <CardTitle className="flex items-center gap-2.5">
+                      <div className="p-1.5 bg-blue-600 rounded-lg shadow-md">
+                        <BarChart3 className="h-5 w-5 text-white" />
                       </div>
                       <div>
-                        <div className="text-xl font-bold text-gray-900 dark:text-white">
+                        <div className="text-lg font-bold text-gray-900 dark:text-white">
                           Regional Residual Chlorine Analyzer (RCA) Statistics
                         </div>
-                        <div className="text-sm font-normal text-blue-700 dark:text-blue-300 mt-1">
+                        <div className="text-xs font-normal text-blue-700 dark:text-blue-300 mt-0.5">
                           Real-time monitoring of chlorine sensors across all regions
                         </div>
                       </div>
@@ -1024,39 +1023,37 @@ const DetailedChlorinePage = () => {
 
               {/* Day-Wise Breakdown Tab */}
               <TabsContent value="daywise">
-                <div className="space-y-4">
+                <div className="space-y-3">
                   {/* Header */}
-                  <div className="bg-gradient-to-r from-orange-50 via-orange-100 to-orange-50 dark:from-orange-950 dark:via-orange-900 dark:to-orange-950 border-2 border-orange-200 dark:border-orange-800 rounded-xl p-6 shadow-xl">
-                    <div className="flex items-center gap-4">
-                      <div className="p-3 bg-gradient-to-br from-orange-600 to-orange-700 rounded-xl shadow-lg">
-                        <Calendar className="h-8 w-8 text-white" />
+                  <div className="bg-gradient-to-r from-orange-50 via-orange-100 to-orange-50 dark:from-orange-950 dark:via-orange-900 dark:to-orange-950 border border-orange-200 dark:border-orange-800 rounded-lg p-3.5 shadow-md">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-gradient-to-br from-orange-600 to-orange-700 rounded-lg shadow-md">
+                        <Calendar className="h-5 w-5 text-white" />
                       </div>
                       <div className="flex-1">
-                        <h2 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                        <h2 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
                           Day-Wise Breakdown
-                          <TrendingUp className="h-6 w-6 text-orange-600 dark:text-orange-400" />
+                          <TrendingUp className="h-4 w-4 text-orange-600 dark:text-orange-400" />
                         </h2>
-                        <p className="text-sm text-gray-700 dark:text-gray-300 mt-2 leading-relaxed">
-                          Track sensors with consecutive days of issues - offline
-                          status or chlorine levels outside optimal range (only
-                          shows sensors with ongoing problems, not all sensors)
+                        <p className="text-xs text-gray-700 dark:text-gray-300 mt-0.5 leading-relaxed">
+                          Track sensors with consecutive days of issues - offline status or chlorine levels outside optimal range (only shows sensors with ongoing problems, not all sensors)
                         </p>
                       </div>
                     </div>
                   </div>
 
                   {/* Region Filter Tabs */}
-                  <div className="space-y-3">
-                    <div className="flex flex-wrap gap-3">
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap gap-2">
                       <button
                         onClick={() => {
                           setDayWiseRegion("All Regions");
                           setClickedDayWiseCell(null);
                         }}
-                        className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-300 shadow-md hover:shadow-lg ${
+                        className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md ${
                           dayWiseRegion === "All Regions"
-                            ? "bg-gradient-to-r from-orange-600 to-orange-700 text-white ring-2 ring-orange-400 scale-105"
-                            : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-orange-50 dark:hover:bg-gray-700 border-2 border-gray-200 dark:border-gray-700 hover:border-orange-300"
+                            ? "bg-gradient-to-r from-orange-600 to-orange-700 text-white ring-2 ring-orange-400"
+                            : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-orange-50 dark:hover:bg-gray-700 border border-gray-300 dark:border-gray-700 hover:border-orange-300"
                         }`}
                         data-testid="tab-daywise-all-regions"
                       >
@@ -1070,24 +1067,24 @@ const DetailedChlorinePage = () => {
                               setDayWiseRegion(stat.region);
                               setClickedDayWiseCell(null);
                             }}
-                            className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-300 shadow-md hover:shadow-lg ${
+                            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md ${
                               dayWiseRegion === stat.region
-                                ? "bg-gradient-to-r from-orange-600 to-orange-700 text-white ring-2 ring-orange-400 scale-105"
-                                : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-orange-50 dark:hover:bg-gray-700 border-2 border-gray-200 dark:border-gray-700 hover:border-orange-300"
+                                ? "bg-gradient-to-r from-orange-600 to-orange-700 text-white ring-2 ring-orange-400"
+                                : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-orange-50 dark:hover:bg-gray-700 border border-gray-300 dark:border-gray-700 hover:border-orange-300"
                             }`}
                             data-testid={`tab-daywise-${stat.region}`}
                           >
                             {stat.region}{" "}
-                            <span className="ml-1.5 bg-white/20 px-2 py-0.5 rounded-full text-xs font-bold">
+                            <span className="ml-1 bg-white/20 px-1.5 py-0.5 rounded-full text-xs font-bold">
                               {stat.totalConnected}
                             </span>
                           </button>
                         );
                       })}
                     </div>
-                    <div className="bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-950/30 dark:to-blue-900/20 border-l-4 border-blue-500 p-4 rounded-lg shadow-sm">
-                      <p className="text-sm font-semibold text-blue-900 dark:text-blue-200 flex items-center gap-2">
-                        <AlertCircle className="h-4 w-4" />
+                    <div className="bg-blue-50 dark:from-blue-950/30 border-l-4 border-blue-500 p-2.5 rounded-lg shadow-sm">
+                      <p className="text-xs font-semibold text-blue-900 dark:text-blue-200 flex items-center gap-2">
+                        <AlertCircle className="h-3.5 w-3.5" />
                         Note: Numbers shown next to region names represent the total number of connected sensors in that region
                       </p>
                     </div>
@@ -1100,37 +1097,37 @@ const DetailedChlorinePage = () => {
                       <Skeleton className="h-12 w-full" />
                     </div>
                   ) : dayWiseData && dayWiseData.data.length > 0 ? (
-                    <div className="space-y-4">
+                    <div className="space-y-3">
                       {/* Summary Section */}
-                      <div className="bg-gradient-to-br from-white via-gray-50 to-white dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 rounded-xl border-2 border-gray-300 dark:border-gray-600 p-6 shadow-2xl">
-                        <h3 className="text-base font-bold mb-5 text-gray-900 dark:text-white flex items-center gap-2">
-                          <TrendingUp className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+                      <div className="bg-gradient-to-br from-white via-gray-50 to-white dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 rounded-lg border border-gray-300 dark:border-gray-600 p-4 shadow-lg">
+                        <h3 className="text-sm font-bold mb-3 text-gray-900 dark:text-white flex items-center gap-2">
+                          <TrendingUp className="h-4 w-4 text-orange-600 dark:text-orange-400" />
                           Sensors with Consecutive Day Issues – {dayWiseRegion || "All Regions"} (Last 30 Days)
                         </h3>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
                           {/* Offline Critical */}
                           <div
                             className="group relative bg-gradient-to-br from-red-100 via-red-50 to-white dark:from-red-950/40 dark:via-red-900/20 dark:to-gray-900 
-      border-2 border-red-300 dark:border-red-800/60 rounded-xl p-4 shadow-lg hover:shadow-2xl transition-all duration-300 hover:scale-105 cursor-default"
+      border border-red-300 dark:border-red-800/60 rounded-lg p-3 shadow-md hover:shadow-lg transition-all duration-200 hover:scale-[1.02] cursor-default"
                           >
-                            <div className="flex items-center gap-2 mb-2">
-                              <div className="w-3 h-3 rounded-full bg-red-500 animate-pulse shadow-lg shadow-red-500/50"></div>
+                            <div className="flex items-center gap-1.5 mb-1.5">
+                              <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse shadow-md shadow-red-500/50"></div>
                               <span className="text-xs text-gray-700 dark:text-gray-300 font-semibold">
                                 Offline
                               </span>
-                              <span className="text-xs text-red-700 dark:text-red-400 font-bold bg-red-200 dark:bg-red-900/50 px-2 py-0.5 rounded-full">
+                              <span className="text-xs text-red-700 dark:text-red-400 font-bold bg-red-200 dark:bg-red-900/50 px-1.5 py-0.5 rounded-full">
                                 Critical
                               </span>
                             </div>
 
-                            <div className="text-3xl font-extrabold text-red-700 dark:text-red-400">
+                            <div className="text-2xl font-extrabold text-red-700 dark:text-red-400">
                               {dayWiseData.data.reduce(
                                 (sum, row) => sum + row.offline,
                                 0,
                               )}
                             </div>
-                            <div className="absolute top-3 right-3 text-red-200 dark:text-red-900/30 text-4xl">
+                            <div className="absolute top-2 right-2 text-red-200 dark:text-red-900/30 text-3xl">
                               ●
                             </div>
                           </div>
@@ -1138,25 +1135,25 @@ const DetailedChlorinePage = () => {
                           {/* Low Chlorine <0.2 */}
                           <div
                             className="group relative bg-gradient-to-br from-orange-100 via-orange-50 to-white dark:from-orange-950/40 dark:via-orange-900/20 dark:to-gray-900
-      border-2 border-orange-300 dark:border-orange-800/60 rounded-xl p-4 shadow-lg hover:shadow-2xl transition-all duration-300 hover:scale-105 cursor-default"
+      border border-orange-300 dark:border-orange-800/60 rounded-lg p-3 shadow-md hover:shadow-lg transition-all duration-200 hover:scale-[1.02] cursor-default"
                           >
-                            <div className="flex items-center gap-2 mb-2">
-                              <AlertCircle className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                            <div className="flex items-center gap-1.5 mb-1.5">
+                              <AlertCircle className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
                               <span className="text-xs text-gray-700 dark:text-gray-300 font-semibold">
                                 &lt;0.2 mg/l
                               </span>
-                              <span className="text-xs text-orange-700 dark:text-orange-400 font-bold bg-orange-200 dark:bg-orange-900/50 px-2 py-0.5 rounded-full">
+                              <span className="text-xs text-orange-700 dark:text-orange-400 font-bold bg-orange-200 dark:bg-orange-900/50 px-1.5 py-0.5 rounded-full">
                                 Low
                               </span>
                             </div>
 
-                            <div className="text-3xl font-extrabold text-orange-700 dark:text-orange-400">
+                            <div className="text-2xl font-extrabold text-orange-700 dark:text-orange-400">
                               {dayWiseData.data.reduce(
                                 (sum, row) => sum + row.below_0_2,
                                 0,
                               )}
                             </div>
-                            <div className="absolute top-3 right-3 text-orange-200 dark:text-orange-900/30 text-4xl">
+                            <div className="absolute top-2 right-2 text-orange-200 dark:text-orange-900/30 text-3xl">
                               ⚠
                             </div>
                           </div>
@@ -1164,25 +1161,25 @@ const DetailedChlorinePage = () => {
                           {/* High Chlorine >0.5 */}
                           <div
                             className="group relative bg-gradient-to-br from-red-100 via-red-50 to-white dark:from-red-950/40 dark:via-red-900/20 dark:to-gray-900 
-      border-2 border-red-300 dark:border-red-800/60 rounded-xl p-4 shadow-lg hover:shadow-2xl transition-all duration-300 hover:scale-105 cursor-default"
+      border border-red-300 dark:border-red-800/60 rounded-lg p-3 shadow-md hover:shadow-lg transition-all duration-200 hover:scale-[1.02] cursor-default"
                           >
-                            <div className="flex items-center gap-2 mb-2">
-                              <TrendingUp className="h-4 w-4 text-red-600 dark:text-red-400" />
+                            <div className="flex items-center gap-1.5 mb-1.5">
+                              <TrendingUp className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
                               <span className="text-xs text-gray-700 dark:text-gray-300 font-semibold">
                                 &gt;0.5 mg/l
                               </span>
-                              <span className="text-xs text-red-700 dark:text-red-400 font-bold bg-red-200 dark:bg-red-900/50 px-2 py-0.5 rounded-full">
+                              <span className="text-xs text-red-700 dark:text-red-400 font-bold bg-red-200 dark:bg-red-900/50 px-1.5 py-0.5 rounded-full">
                                 High
                               </span>
                             </div>
 
-                            <div className="text-3xl font-extrabold text-red-700 dark:text-red-400">
+                            <div className="text-2xl font-extrabold text-red-700 dark:text-red-400">
                               {dayWiseData.data.reduce(
                                 (sum, row) => sum + row.above_0_5,
                                 0,
                               )}
                             </div>
-                            <div className="absolute top-3 right-3 text-red-200 dark:text-red-900/30 text-4xl">
+                            <div className="absolute top-2 right-2 text-red-200 dark:text-red-900/30 text-3xl">
                               ▲
                             </div>
                           </div>
@@ -1190,25 +1187,25 @@ const DetailedChlorinePage = () => {
                           {/* Optimal Chlorine 0.2–0.5 */}
                           <div
                             className="group relative bg-gradient-to-br from-green-100 via-green-50 to-white dark:from-green-950/40 dark:via-green-900/20 dark:to-gray-900 
-      border-2 border-green-300 dark:border-green-800/60 rounded-xl p-4 shadow-lg hover:shadow-2xl transition-all duration-300 hover:scale-105 cursor-default"
+      border border-green-300 dark:border-green-800/60 rounded-lg p-3 shadow-md hover:shadow-lg transition-all duration-200 hover:scale-[1.02] cursor-default"
                           >
-                            <div className="flex items-center gap-2 mb-2">
-                              <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />
+                            <div className="flex items-center gap-1.5 mb-1.5">
+                              <CheckCircle2 className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
                               <span className="text-xs text-gray-700 dark:text-gray-300 font-semibold">
                                 0.2–0.5 mg/l
                               </span>
-                              <span className="text-xs text-green-700 dark:text-green-400 font-bold bg-green-200 dark:bg-green-900/50 px-2 py-0.5 rounded-full">
+                              <span className="text-xs text-green-700 dark:text-green-400 font-bold bg-green-200 dark:bg-green-900/50 px-1.5 py-0.5 rounded-full">
                                 Optimal
                               </span>
                             </div>
 
-                            <div className="text-3xl font-extrabold text-green-700 dark:text-green-400">
+                            <div className="text-2xl font-extrabold text-green-700 dark:text-green-400">
                               {dayWiseData.data.reduce(
                                 (sum, row) => sum + row.optimal_0_2_0_5,
                                 0,
                               )}
                             </div>
-                            <div className="absolute top-3 right-3 text-green-200 dark:text-green-900/30 text-4xl">
+                            <div className="absolute top-2 right-2 text-green-200 dark:text-green-900/30 text-3xl">
                               ✓
                             </div>
                           </div>
@@ -1561,34 +1558,33 @@ const DetailedChlorinePage = () => {
 
               {/* Division-Wise Summary Tab */}
               <TabsContent value="divisionwise">
-                <div className="space-y-4">
+                <div className="space-y-3">
                   {/* Header */}
-                  <div className="bg-gradient-to-r from-green-50 via-green-100 to-green-50 dark:from-green-950 dark:via-green-900 dark:to-green-950 border-2 border-green-200 dark:border-green-800 rounded-xl p-6 shadow-xl">
-                    <div className="flex items-center gap-4">
-                      <div className="p-3 bg-gradient-to-br from-green-600 to-green-700 rounded-xl shadow-lg">
-                        <Building2 className="h-8 w-8 text-white" />
+                  <div className="bg-gradient-to-r from-green-50 via-green-100 to-green-50 dark:from-green-950 dark:via-green-900 dark:to-green-950 border border-green-200 dark:border-green-800 rounded-lg p-3.5 shadow-md">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-gradient-to-br from-green-600 to-green-700 rounded-lg shadow-md">
+                        <Building2 className="h-5 w-5 text-white" />
                       </div>
                       <div className="flex-1">
-                        <h2 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                        <h2 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
                           Division-Wise Water Infrastructure Summary
-                          <CheckCircle2 className="h-6 w-6 text-green-600 dark:text-green-400" />
+                          <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />
                         </h2>
-                        <p className="text-sm text-gray-700 dark:text-gray-300 mt-2 leading-relaxed">
-                          View water supply and LPCD metrics grouped by division.
-                          Click any number to see village details.
+                        <p className="text-xs text-gray-700 dark:text-gray-300 mt-0.5">
+                          View water supply and LPCD metrics grouped by division. Click any number to see village details.
                         </p>
-                        <div className="flex items-center gap-2 mt-3 bg-white/50 dark:bg-gray-800/50 px-3 py-2 rounded-lg inline-flex">
-                          <AlertCircle className="h-4 w-4 text-green-700 dark:text-green-400" />
-                          <p className="text-xs text-green-700 dark:text-green-300 font-medium">
-                            Numbers in parentheses () beside divisions represent total village count
-                          </p>
-                        </div>
                       </div>
+                    </div>
+                    <div className="flex items-center gap-2 mt-2 bg-white/50 dark:bg-gray-800/50 px-2.5 py-1.5 rounded-lg inline-flex">
+                      <AlertCircle className="h-3.5 w-3.5 text-green-700 dark:text-green-400" />
+                      <p className="text-xs text-green-700 dark:text-green-300 font-medium">
+                        Numbers in parentheses () beside divisions represent total village count
+                      </p>
                     </div>
                   </div>
 
                   {/* Region Filter Buttons */}
-                  <div className="flex flex-wrap gap-3">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       onClick={() => {
                         setDivisionWiseRegion("All Regions");
