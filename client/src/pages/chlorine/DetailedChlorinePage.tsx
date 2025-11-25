@@ -1018,47 +1018,46 @@ const DetailedChlorinePage = () => {
                   </div>
 
                   {/* Region Filter Tabs */}
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      onClick={() => {
-                        setDayWiseRegion("All Regions");
-                        setClickedDayWiseCell(null);
-                      }}
-                      className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                        dayWiseRegion === "All Regions"
-                          ? "bg-blue-600 text-white"
-                          : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
-                      }`}
-                      data-testid="tab-daywise-all-regions"
-                    >
-                      All Regions
-                    </button>
-                    {regionalStats.map((stat, index) => {
-                      const totalIssues =
-                        stat.onlineWithWaterChlorineAbove +
-                        stat.onlineWithWaterChlorineBelow +
-                        stat.totalOffline;
-                      return (
-                        <button
-                          key={stat.region}
-                          onClick={() => {
-                            setDayWiseRegion(stat.region);
-                            setClickedDayWiseCell(null);
-                          }}
-                          className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                            dayWiseRegion === stat.region
-                              ? "bg-blue-600 text-white"
-                              : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
-                          }`}
-                          data-testid={`tab-daywise-${stat.region}`}
-                        >
-                          {stat.region}{" "}
-                          {totalIssues > 0 && (
-                            <span className="ml-1">{totalIssues}</span>
-                          )}
-                        </button>
-                      );
-                    })}
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => {
+                          setDayWiseRegion("All Regions");
+                          setClickedDayWiseCell(null);
+                        }}
+                        className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                          dayWiseRegion === "All Regions"
+                            ? "bg-blue-600 text-white"
+                            : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
+                        }`}
+                        data-testid="tab-daywise-all-regions"
+                      >
+                        All Regions
+                      </button>
+                      {regionalStats.map((stat, index) => {
+                        return (
+                          <button
+                            key={stat.region}
+                            onClick={() => {
+                              setDayWiseRegion(stat.region);
+                              setClickedDayWiseCell(null);
+                            }}
+                            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                              dayWiseRegion === stat.region
+                                ? "bg-blue-600 text-white"
+                                : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
+                            }`}
+                            data-testid={`tab-daywise-${stat.region}`}
+                          >
+                            {stat.region}{" "}
+                            <span className="ml-1">{stat.totalConnected}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 italic">
+                      * Numbers shown next to region names represent the total number of connected sensors in that region
+                    </p>
                   </div>
 
                   {isLoadingDayWise ? (
