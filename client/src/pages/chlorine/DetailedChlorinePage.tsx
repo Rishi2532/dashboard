@@ -629,10 +629,10 @@ const DetailedChlorinePage = () => {
         <div className="hidden lg:block">
           <Sidebar />
         </div>
-        <div className="flex-1 px-4 py-6">
+        <div className="flex-1 px-4 py-3">
           <div className="w-full max-w-[1800px] mx-auto">
             {/* Header */}
-            <div className="border-b pb-3 mb-4 flex justify-between items-center">
+            <div className="border-b pb-2.5 mb-3 flex justify-between items-center">
               <div className="flex items-center gap-3">
                 <Droplet className="h-7 w-7 text-blue-600" />
                 <div>
