@@ -1072,104 +1072,105 @@ const DetailedChlorinePage = () => {
                   ) : dayWiseData && dayWiseData.data.length > 0 ? (
                     <div className="space-y-4">
                       {/* Summary Section */}
-                      <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
-                        <h3 className="text-sm font-semibold mb-3 text-gray-900 dark:text-white">
-                          Sensors with Consecutive Day Issues - {dayWiseRegion || "All Regions"} (Last 30 Days):
+                      <div className="bg-gradient-to-br from-white to-gray-50 dark:from-gray-900 dark:to-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 shadow-sm">
+                        <h3 className="text-base font-semibold mb-5 text-gray-900 dark:text-white">
+                          Sensors with Consecutive Day Issues - {dayWiseRegion || "All Regions"} (Last 30 Days)
                         </h3>
-                        <div className="flex flex-wrap gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                           {/* Offline Critical */}
-                          <div className="flex items-center gap-3 bg-red-50 dark:bg-red-950/20 px-4 py-3 rounded">
-                            <div className="w-3 h-3 rounded-full bg-red-500"></div>
-                            <div>
-                              <div className="text-xs text-gray-700 dark:text-gray-300 mb-0.5">
-                                Offline
-                              </div>
-                              <div className="text-xs text-red-700 dark:text-red-400">
-                                Critical
+                          <div className="group relative bg-gradient-to-br from-red-50 to-red-100/50 dark:from-red-950/30 dark:to-red-950/10 border border-red-200 dark:border-red-900/50 rounded-xl p-5 shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
+                            <div className="flex items-start justify-between mb-3">
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-3.5 h-3.5 rounded-full bg-red-500 shadow-sm"></div>
+                                <div>
+                                  <div className="text-xs font-medium text-gray-600 dark:text-gray-400">
+                                    Offline
+                                  </div>
+                                  <div className="text-xs font-semibold text-red-700 dark:text-red-400">
+                                    Critical
+                                  </div>
+                                </div>
                               </div>
                             </div>
-                            <div className="text-3xl font-bold text-gray-900 dark:text-white ml-4">
+                            <div className="text-4xl font-bold text-gray-900 dark:text-white tracking-tight">
                               {dayWiseData.data.reduce(
                                 (sum, row) => sum + row.offline,
                                 0,
                               )}
                             </div>
+                            <div className="absolute top-3 right-3 text-red-200 dark:text-red-900/30 text-3xl">●</div>
                           </div>
 
                           {/* Low Chlorine <0.2 */}
-                          <div className="flex items-center gap-3 bg-orange-50 dark:bg-orange-950/20 px-4 py-3 rounded">
-                            <div className="text-orange-500 text-lg">⚠</div>
-                            <div>
-                              <div className="text-xs text-gray-700 dark:text-gray-300 mb-0.5">
-                                &lt;0.2 mg/l
-                              </div>
-                              <div className="text-xs text-orange-700 dark:text-orange-400">
-                                Low Chlorine
+                          <div className="group relative bg-gradient-to-br from-orange-50 to-orange-100/50 dark:from-orange-950/30 dark:to-orange-950/10 border border-orange-200 dark:border-orange-900/50 rounded-xl p-5 shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
+                            <div className="flex items-start justify-between mb-3">
+                              <div className="flex items-center gap-2.5">
+                                <div className="text-orange-500 text-xl font-bold">⚠</div>
+                                <div>
+                                  <div className="text-xs font-medium text-gray-600 dark:text-gray-400">
+                                    &lt;0.2 mg/l
+                                  </div>
+                                  <div className="text-xs font-semibold text-orange-700 dark:text-orange-400">
+                                    Low Chlorine
+                                  </div>
+                                </div>
                               </div>
                             </div>
-                            <div className="text-3xl font-bold text-gray-900 dark:text-white ml-4">
+                            <div className="text-4xl font-bold text-gray-900 dark:text-white tracking-tight">
                               {dayWiseData.data.reduce(
                                 (sum, row) => sum + row.below_0_2,
                                 0,
                               )}
                             </div>
+                            <div className="absolute top-3 right-3 text-orange-200 dark:text-orange-900/30 text-3xl">⚠</div>
                           </div>
 
-                          {/* >0.5 mg/l Low Chlorine - Duplicate for display */}
-                          {/* <div className="flex items-center gap-3 bg-orange-50 dark:bg-orange-950/20 px-4 py-3 rounded">
-                            <div className="text-orange-500 text-lg">⚠</div>
-                            <div>
-                              <div className="text-xs text-gray-700 dark:text-gray-300 mb-0.5">
-                                &gt;0.5 mg/l
-                              </div>
-                              <div className="text-xs text-orange-700 dark:text-orange-400">
-                                Low Chlorine
-                              </div>
-                            </div>
-                            <div className="text-3xl font-bold text-gray-900 dark:text-white ml-4">
-                              {dayWiseData.data.reduce(
-                                (sum, row) => sum + row.below_0_2,
-                                0,
-                              )}
-                            </div>
-                          </div> */}
-
                           {/* High Chlorine >0.5 */}
-                          <div className="flex items-center gap-3 bg-red-50 dark:bg-red-950/20 px-4 py-3 rounded">
-                            <div className="text-red-600 text-lg">▲</div>
-                            <div>
-                              <div className="text-xs text-gray-700 dark:text-gray-300 mb-0.5">
-                                &gt;0.5 mg/l
-                              </div>
-                              <div className="text-xs text-red-700 dark:text-red-400">
-                                High Chlorine
+                          <div className="group relative bg-gradient-to-br from-red-50 to-red-100/50 dark:from-red-950/30 dark:to-red-950/10 border border-red-200 dark:border-red-900/50 rounded-xl p-5 shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
+                            <div className="flex items-start justify-between mb-3">
+                              <div className="flex items-center gap-2.5">
+                                <div className="text-red-600 text-xl font-bold">▲</div>
+                                <div>
+                                  <div className="text-xs font-medium text-gray-600 dark:text-gray-400">
+                                    &gt;0.5 mg/l
+                                  </div>
+                                  <div className="text-xs font-semibold text-red-700 dark:text-red-400">
+                                    High Chlorine
+                                  </div>
+                                </div>
                               </div>
                             </div>
-                            <div className="text-3xl font-bold text-gray-900 dark:text-white ml-4">
+                            <div className="text-4xl font-bold text-gray-900 dark:text-white tracking-tight">
                               {dayWiseData.data.reduce(
                                 (sum, row) => sum + row.above_0_5,
                                 0,
                               )}
                             </div>
+                            <div className="absolute top-3 right-3 text-red-200 dark:text-red-900/30 text-3xl">▲</div>
                           </div>
 
                           {/* Optimal Chlorine 0.2-0.5 */}
-                          <div className="flex items-center gap-3 bg-green-50 dark:bg-green-950/20 px-4 py-3 rounded">
-                            <div className="text-green-600 text-lg">✓</div>
-                            <div>
-                              <div className="text-xs text-gray-700 dark:text-gray-300 mb-0.5">
-                                0.2-0.5 mg/l
-                              </div>
-                              <div className="text-xs text-green-700 dark:text-green-400">
-                                Optimal Chlorine
+                          <div className="group relative bg-gradient-to-br from-green-50 to-green-100/50 dark:from-green-950/30 dark:to-green-950/10 border border-green-200 dark:border-green-900/50 rounded-xl p-5 shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
+                            <div className="flex items-start justify-between mb-3">
+                              <div className="flex items-center gap-2.5">
+                                <div className="text-green-600 text-xl font-bold">✓</div>
+                                <div>
+                                  <div className="text-xs font-medium text-gray-600 dark:text-gray-400">
+                                    0.2-0.5 mg/l
+                                  </div>
+                                  <div className="text-xs font-semibold text-green-700 dark:text-green-400">
+                                    Optimal Chlorine
+                                  </div>
+                                </div>
                               </div>
                             </div>
-                            <div className="text-3xl font-bold text-gray-900 dark:text-white ml-4">
+                            <div className="text-4xl font-bold text-gray-900 dark:text-white tracking-tight">
                               {dayWiseData.data.reduce(
                                 (sum, row) => sum + row.optimal_0_2_0_5,
                                 0,
                               )}
                             </div>
+                            <div className="absolute top-3 right-3 text-green-200 dark:text-green-900/30 text-3xl">✓</div>
                           </div>
                         </div>
                       </div>
@@ -1819,7 +1820,7 @@ const DetailedChlorinePage = () => {
                                         LPCD{divisionVillages.data[0]?.lpcd_date_day7 ? ` (${formatDate(divisionVillages.data[0].lpcd_date_day7)})` : ""}
                                       </TableHead>
                                       <TableHead className="font-bold !px-3 !py-2 text-center">
-                                        Water Supply (MLD){divisionVillages.data[0]?.water_date_day7 ? ` (${formatDate(divisionVillages.data[0].water_date_day7)})` : ""}
+                                        Water Supply (LL){divisionVillages.data[0]?.water_date_day7 ? ` (${formatDate(divisionVillages.data[0].water_date_day7)})` : ""}
                                       </TableHead>
                                     </TableRow>
                                   </TableHeader>

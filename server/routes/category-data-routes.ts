@@ -6,6 +6,26 @@ import ExcelJS from "exceljs";
 
 const router = Router();
 
+// Utility function to convert water values from MLD to LL (1 MLD = 10 LL)
+const convertWaterValueToLL = (value: number | null | undefined): number | null | undefined => {
+  if (value === null || value === undefined) return value;
+  return value * 10;
+};
+
+// Utility function to convert all water values in a record from MLD to LL
+const convertRecordWaterValuesToLL = <T extends Record<string, any>>(record: T): T => {
+  const converted = { ...record };
+  const waterFields = ['water_value_day1', 'water_value_day2', 'water_value_day3', 'water_value_day4', 'water_value_day5', 'water_value_day6', 'water_value_day7'];
+  
+  waterFields.forEach(field => {
+    if (field in converted) {
+      converted[field] = convertWaterValueToLL(converted[field]);
+    }
+  });
+  
+  return converted;
+};
+
 // Helper function to get villages with water for a specific region or all regions
 const getVillagesWithWater = async (region?: string, schemeId?: string) => {
   const db = await getDB();
@@ -115,7 +135,8 @@ const getVillagesWithWater = async (region?: string, schemeId?: string) => {
     }
   }
 
-  return Array.from(groupedResults.values());
+  // Convert water values from MLD to LL before returning
+  return Array.from(groupedResults.values()).map(convertRecordWaterValuesToLL);
 };
 
 // Helper function to get villages with no water
@@ -226,7 +247,8 @@ const getVillagesNoWater = async (region?: string, schemeId?: string) => {
     }
   }
 
-  return Array.from(groupedResults.values());
+  // Convert water values from MLD to LL before returning
+  return Array.from(groupedResults.values()).map(convertRecordWaterValuesToLL);
 };
 
 // Helper function to get villages with consistent water (7 days)
@@ -279,7 +301,9 @@ const getVillagesConsistentWater = async (region?: string, schemeId?: string) =>
     .from(waterSchemeData)
     .where(and(...whereConditions));
 
-  return await query.orderBy(waterSchemeData.village_name);
+  const results = await query.orderBy(waterSchemeData.village_name);
+  // Convert water values from MLD to LL before returning
+  return results.map(convertRecordWaterValuesToLL);
 };
 
 // Helper function to get villages with consistent zero water
@@ -325,7 +349,9 @@ const getVillagesConsistentZeroWater = async (region?: string, schemeId?: string
     .from(waterSchemeData)
     .where(and(...whereConditions));
 
-  return await query.orderBy(waterSchemeData.village_name);
+  const results = await query.orderBy(waterSchemeData.village_name);
+  // Convert water values from MLD to LL before returning
+  return results.map(convertRecordWaterValuesToLL);
 };
 
 // Helper function to get villages above 55 LPCD
@@ -2471,10 +2497,13 @@ router.get("/division-villages", async (req, res) => {
 
     const uniqueVillages = Array.from(uniqueVillagesMap.values());
 
+    // Convert water values from MLD to LL before returning
+    const convertedVillages = uniqueVillages.map(convertRecordWaterValuesToLL);
+
     res.json({
       success: true,
-      data: uniqueVillages,
-      count: uniqueVillages.length,
+      data: convertedVillages,
+      count: convertedVillages.length,
       division: division,
       region: region || "All Regions",
       metric: metric || "all",
@@ -2566,6 +2595,9 @@ router.get("/division-villages/export", async (req, res) => {
 
     const uniqueVillages = Array.from(uniqueVillagesMap.values());
 
+    // Convert water values from MLD to LL before exporting
+    const convertedVillages = uniqueVillages.map(convertRecordWaterValuesToLL);
+
     // Create Excel workbook
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet("Villages");
@@ -2593,7 +2625,7 @@ router.get("/division-villages/export", async (req, res) => {
       "Population",
       "LPCD Value",
       "LPCD Date",
-      "Water Supply (MLD)",
+      "Water Supply (LL)",
       "Water Date",
     ]);
 
@@ -2610,8 +2642,8 @@ router.get("/division-villages/export", async (req, res) => {
       cell.font = { color: { argb: "FFFFFFFF" }, bold: true };
     });
 
-    // Add data rows
-    uniqueVillages.forEach((village: any) => {
+    // Add data rows (using converted values)
+    convertedVillages.forEach((village: any) => {
       worksheet.addRow([
         village.village_name,
         village.scheme_name,
@@ -2716,6 +2748,9 @@ router.get("/division-wise-summary/export", async (req, res) => {
 
     const uniqueVillages = Array.from(uniqueVillagesMap.values());
 
+    // Convert water values from MLD to LL before exporting
+    const convertedVillages = uniqueVillages.map(convertRecordWaterValuesToLL);
+
     // Create Excel workbook
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet("Division-Wise Summary");
@@ -2736,7 +2771,7 @@ router.get("/division-wise-summary/export", async (req, res) => {
       "Block",
       "Population",
       "LPCD Value",
-      "Water Supply (MLD)",
+      "Water Supply (LL)",
     ]);
 
     // Style headers
@@ -2752,8 +2787,8 @@ router.get("/division-wise-summary/export", async (req, res) => {
       cell.font = { color: { argb: "FFFFFFFF" }, bold: true };
     });
 
-    // Add data rows
-    uniqueVillages.forEach((village: any) => {
+    // Add data rows (using converted values)
+    convertedVillages.forEach((village: any) => {
       worksheet.addRow([
         village.division,
         village.region,
