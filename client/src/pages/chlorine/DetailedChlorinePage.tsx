@@ -1175,7 +1175,7 @@ const DetailedChlorinePage = () => {
                       </div>
 
                       {/* Timeline Table */}
-                      <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden max-w-4xl">
+                      <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden max-w-6xl">
                         {/* Header */}
                         <div className="grid grid-cols-[160px_200px_200px_200px_200px] gap-3 px-4 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 font-semibold text-xs">
                           <div className="text-gray-700 dark:text-gray-300">
