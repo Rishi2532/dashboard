@@ -1011,8 +1011,8 @@ const DetailedChlorinePage = () => {
                         Day-Wise Breakdown
                       </h2>
                       <p className="text-sm text-gray-600 dark:text-gray-400">
-                        Track consecutive days of sensor issues and chlorine
-                        levels outside optimal range
+                        Track sensors with consecutive days of issues - offline status or chlorine
+                        levels outside optimal range (only shows sensors with ongoing problems, not all sensors)
                       </p>
                     </div>
                   </div>
@@ -1073,8 +1073,7 @@ const DetailedChlorinePage = () => {
                       {/* Summary Section */}
                       <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
                         <h3 className="text-sm font-semibold mb-3 text-gray-900 dark:text-white">
-                          Summary for {dayWiseRegion || "All Regions"} (Last 30
-                          Days):
+                          Sensors with Consecutive Day Issues - {dayWiseRegion || "All Regions"} (Last 30 Days):
                         </h3>
                         <div className="flex flex-wrap gap-4">
                           {/* Offline Critical */}
