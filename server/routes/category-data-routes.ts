@@ -2567,7 +2567,6 @@ router.get("/division-villages/export", async (req, res) => {
     const uniqueVillages = Array.from(uniqueVillagesMap.values());
 
     // Create Excel workbook
-    const ExcelJS = require("exceljs");
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet("Villages");
 
@@ -2718,7 +2717,6 @@ router.get("/division-wise-summary/export", async (req, res) => {
     const uniqueVillages = Array.from(uniqueVillagesMap.values());
 
     // Create Excel workbook
-    const ExcelJS = require("exceljs");
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet("Division-Wise Summary");
 
