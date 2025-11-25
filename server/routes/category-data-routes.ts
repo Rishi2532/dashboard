@@ -2275,6 +2275,216 @@ router.get("/esr-capacity", async (req, res) => {
   }
 });
 
+// Division-wise summary endpoint
+// Note: This route must be defined BEFORE the generic /:category handler to avoid route conflicts
+router.get("/division-wise-summary", async (req, res) => {
+  try {
+    const { region } = req.query;
+    const db = await getDB();
+
+    // Build WHERE conditions based on region filter
+    const whereConditions: any[] = [];
+    if (region && region !== "All Regions") {
+      whereConditions.push(ilike(waterSchemeData.region, region as string));
+    }
+
+    // Query to get all villages with their data
+    const query = db
+      .select({
+        region: waterSchemeData.region,
+        division: waterSchemeData.division,
+        village_name: waterSchemeData.village_name,
+        scheme_id: waterSchemeData.scheme_id,
+        scheme_name: waterSchemeData.scheme_name,
+        block: waterSchemeData.block,
+        sub_division: waterSchemeData.sub_division,
+        population: waterSchemeData.population,
+        lpcd_value_day7: waterSchemeData.lpcd_value_day7,
+        water_value_day7: waterSchemeData.water_value_day7,
+      })
+      .from(waterSchemeData)
+      .where(whereConditions.length > 0 ? and(...whereConditions) : undefined);
+
+    const villages = await query;
+
+    // Aggregate data by division
+    const divisionMap = new Map<string, {
+      region: string;
+      division: string;
+      totalVillages: number;
+      villagesWithWater: number;
+      villagesNoWater: number;
+      villagesAbove55: number;
+      villagesBelow55: number;
+    }>();
+
+    // Use a Set to track unique villages per division
+    const uniqueVillages = new Map<string, Set<string>>();
+
+    villages.forEach((village: any) => {
+      const divisionKey = `${village.region}|||${village.division}`;
+      const villageKey = `${village.scheme_id}-${village.village_name}`;
+
+      // Initialize division if not exists
+      if (!divisionMap.has(divisionKey)) {
+        divisionMap.set(divisionKey, {
+          region: village.region || "",
+          division: village.division || "Unknown",
+          totalVillages: 0,
+          villagesWithWater: 0,
+          villagesNoWater: 0,
+          villagesAbove55: 0,
+          villagesBelow55: 0,
+        });
+        uniqueVillages.set(divisionKey, new Set());
+      }
+
+      const villageSet = uniqueVillages.get(divisionKey)!;
+      const divisionData = divisionMap.get(divisionKey)!;
+
+      // Only count unique villages
+      if (!villageSet.has(villageKey)) {
+        villageSet.add(villageKey);
+        divisionData.totalVillages++;
+
+        // Check water status
+        const hasWater = village.water_value_day7 && village.water_value_day7 > 0;
+        if (hasWater) {
+          divisionData.villagesWithWater++;
+        } else {
+          divisionData.villagesNoWater++;
+        }
+
+        // Check LPCD status
+        const lpcdValue = village.lpcd_value_day7;
+        if (lpcdValue && lpcdValue >= 55) {
+          divisionData.villagesAbove55++;
+        } else if (lpcdValue && lpcdValue > 0 && lpcdValue < 55) {
+          divisionData.villagesBelow55++;
+        }
+      }
+    });
+
+    // Convert map to array and sort by region and division
+    const divisionSummary = Array.from(divisionMap.values()).sort((a, b) => {
+      if (a.region !== b.region) {
+        return a.region.localeCompare(b.region);
+      }
+      return a.division.localeCompare(b.division);
+    });
+
+    res.json({
+      success: true,
+      data: divisionSummary,
+      region: region || "All Regions",
+    });
+  } catch (error: any) {
+    console.error("Error fetching division-wise summary:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch division-wise summary",
+      details: error.message,
+    });
+  }
+});
+
+// Get village details for a specific division and metric
+// Note: This route must be defined BEFORE the generic /:category handler to avoid route conflicts
+router.get("/division-villages", async (req, res) => {
+  try {
+    const { region, division, metric } = req.query;
+    
+    if (!division) {
+      return res.status(400).json({
+        success: false,
+        error: "Division parameter is required",
+      });
+    }
+
+    const db = await getDB();
+
+    // Build WHERE conditions
+    const whereConditions: any[] = [
+      ilike(waterSchemeData.division, division as string),
+    ];
+
+    if (region && region !== "All Regions") {
+      whereConditions.push(ilike(waterSchemeData.region, region as string));
+    }
+
+    // Add metric-specific conditions
+    if (metric === "withWater") {
+      whereConditions.push(
+        isNotNull(waterSchemeData.water_value_day7),
+        sql`${waterSchemeData.water_value_day7} > 0`
+      );
+    } else if (metric === "noWater") {
+      whereConditions.push(
+        sql`(${waterSchemeData.water_value_day7} = 0 OR ${waterSchemeData.water_value_day7} IS NULL)`
+      );
+    } else if (metric === "above55") {
+      whereConditions.push(
+        isNotNull(waterSchemeData.lpcd_value_day7),
+        sql`${waterSchemeData.lpcd_value_day7} >= 55`
+      );
+    } else if (metric === "below55") {
+      whereConditions.push(
+        isNotNull(waterSchemeData.lpcd_value_day7),
+        sql`${waterSchemeData.lpcd_value_day7} > 0 AND ${waterSchemeData.lpcd_value_day7} < 55`
+      );
+    }
+
+    // Query to get villages
+    const query = db
+      .select({
+        region: waterSchemeData.region,
+        circle: waterSchemeData.circle,
+        division: waterSchemeData.division,
+        sub_division: waterSchemeData.sub_division,
+        block: waterSchemeData.block,
+        scheme_id: waterSchemeData.scheme_id,
+        scheme_name: waterSchemeData.scheme_name,
+        village_name: waterSchemeData.village_name,
+        population: waterSchemeData.population,
+        lpcd_value_day7: waterSchemeData.lpcd_value_day7,
+        water_value_day7: waterSchemeData.water_value_day7,
+        water_date_day7: waterSchemeData.water_date_day7,
+      })
+      .from(waterSchemeData)
+      .where(and(...whereConditions))
+      .orderBy(waterSchemeData.village_name);
+
+    const villages = await query;
+
+    // Deduplicate villages
+    const uniqueVillagesMap = new Map();
+    villages.forEach((village: any) => {
+      const key = `${village.scheme_id}-${village.village_name}`;
+      if (!uniqueVillagesMap.has(key)) {
+        uniqueVillagesMap.set(key, village);
+      }
+    });
+
+    const uniqueVillages = Array.from(uniqueVillagesMap.values());
+
+    res.json({
+      success: true,
+      data: uniqueVillages,
+      count: uniqueVillages.length,
+      division: division,
+      region: region || "All Regions",
+      metric: metric || "all",
+    });
+  } catch (error: any) {
+    console.error("Error fetching division villages:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch division villages",
+      details: error.message,
+    });
+  }
+});
+
 // Main route handler for category-specific data
 router.get("/:category", async (req, res) => {
   try {
@@ -5343,213 +5553,5 @@ const getESRCapacityData = async (region?: string, schemeId?: string, village?: 
     sumByVillage: sumByVillage
   };
 };
-
-// Division-wise summary endpoint
-router.get("/division-wise-summary", async (req, res) => {
-  try {
-    const { region } = req.query;
-    const db = await getDB();
-
-    // Build WHERE conditions based on region filter
-    const whereConditions: any[] = [];
-    if (region && region !== "All Regions") {
-      whereConditions.push(ilike(waterSchemeData.region, region as string));
-    }
-
-    // Query to get all villages with their data
-    const query = db
-      .select({
-        region: waterSchemeData.region,
-        division: waterSchemeData.division,
-        village_name: waterSchemeData.village_name,
-        scheme_id: waterSchemeData.scheme_id,
-        scheme_name: waterSchemeData.scheme_name,
-        block: waterSchemeData.block,
-        sub_division: waterSchemeData.sub_division,
-        population: waterSchemeData.population,
-        lpcd_value_day7: waterSchemeData.lpcd_value_day7,
-        water_value_day7: waterSchemeData.water_value_day7,
-      })
-      .from(waterSchemeData)
-      .where(whereConditions.length > 0 ? and(...whereConditions) : undefined);
-
-    const villages = await query;
-
-    // Aggregate data by division
-    const divisionMap = new Map<string, {
-      region: string;
-      division: string;
-      totalVillages: number;
-      villagesWithWater: number;
-      villagesNoWater: number;
-      villagesAbove55: number;
-      villagesBelow55: number;
-    }>();
-
-    // Use a Set to track unique villages per division
-    const uniqueVillages = new Map<string, Set<string>>();
-
-    villages.forEach((village: any) => {
-      const divisionKey = `${village.region}|||${village.division}`;
-      const villageKey = `${village.scheme_id}-${village.village_name}`;
-
-      // Initialize division if not exists
-      if (!divisionMap.has(divisionKey)) {
-        divisionMap.set(divisionKey, {
-          region: village.region || "",
-          division: village.division || "Unknown",
-          totalVillages: 0,
-          villagesWithWater: 0,
-          villagesNoWater: 0,
-          villagesAbove55: 0,
-          villagesBelow55: 0,
-        });
-        uniqueVillages.set(divisionKey, new Set());
-      }
-
-      const villageSet = uniqueVillages.get(divisionKey)!;
-      const divisionData = divisionMap.get(divisionKey)!;
-
-      // Only count unique villages
-      if (!villageSet.has(villageKey)) {
-        villageSet.add(villageKey);
-        divisionData.totalVillages++;
-
-        // Check water status
-        const hasWater = village.water_value_day7 && village.water_value_day7 > 0;
-        if (hasWater) {
-          divisionData.villagesWithWater++;
-        } else {
-          divisionData.villagesNoWater++;
-        }
-
-        // Check LPCD status
-        const lpcdValue = village.lpcd_value_day7;
-        if (lpcdValue && lpcdValue >= 55) {
-          divisionData.villagesAbove55++;
-        } else if (lpcdValue && lpcdValue > 0 && lpcdValue < 55) {
-          divisionData.villagesBelow55++;
-        }
-      }
-    });
-
-    // Convert map to array and sort by region and division
-    const divisionSummary = Array.from(divisionMap.values()).sort((a, b) => {
-      if (a.region !== b.region) {
-        return a.region.localeCompare(b.region);
-      }
-      return a.division.localeCompare(b.division);
-    });
-
-    res.json({
-      success: true,
-      data: divisionSummary,
-      region: region || "All Regions",
-    });
-  } catch (error: any) {
-    console.error("Error fetching division-wise summary:", error);
-    res.status(500).json({
-      success: false,
-      error: "Failed to fetch division-wise summary",
-      details: error.message,
-    });
-  }
-});
-
-// Get village details for a specific division and metric
-router.get("/division-villages", async (req, res) => {
-  try {
-    const { region, division, metric } = req.query;
-    
-    if (!division) {
-      return res.status(400).json({
-        success: false,
-        error: "Division parameter is required",
-      });
-    }
-
-    const db = await getDB();
-
-    // Build WHERE conditions
-    const whereConditions: any[] = [
-      ilike(waterSchemeData.division, division as string),
-    ];
-
-    if (region && region !== "All Regions") {
-      whereConditions.push(ilike(waterSchemeData.region, region as string));
-    }
-
-    // Add metric-specific conditions
-    if (metric === "withWater") {
-      whereConditions.push(
-        isNotNull(waterSchemeData.water_value_day7),
-        sql`${waterSchemeData.water_value_day7} > 0`
-      );
-    } else if (metric === "noWater") {
-      whereConditions.push(
-        sql`(${waterSchemeData.water_value_day7} = 0 OR ${waterSchemeData.water_value_day7} IS NULL)`
-      );
-    } else if (metric === "above55") {
-      whereConditions.push(
-        isNotNull(waterSchemeData.lpcd_value_day7),
-        sql`${waterSchemeData.lpcd_value_day7} >= 55`
-      );
-    } else if (metric === "below55") {
-      whereConditions.push(
-        isNotNull(waterSchemeData.lpcd_value_day7),
-        sql`${waterSchemeData.lpcd_value_day7} > 0 AND ${waterSchemeData.lpcd_value_day7} < 55`
-      );
-    }
-
-    // Query to get villages
-    const query = db
-      .select({
-        region: waterSchemeData.region,
-        circle: waterSchemeData.circle,
-        division: waterSchemeData.division,
-        sub_division: waterSchemeData.sub_division,
-        block: waterSchemeData.block,
-        scheme_id: waterSchemeData.scheme_id,
-        scheme_name: waterSchemeData.scheme_name,
-        village_name: waterSchemeData.village_name,
-        population: waterSchemeData.population,
-        lpcd_value_day7: waterSchemeData.lpcd_value_day7,
-        water_value_day7: waterSchemeData.water_value_day7,
-        water_date_day7: waterSchemeData.water_date_day7,
-      })
-      .from(waterSchemeData)
-      .where(and(...whereConditions))
-      .orderBy(waterSchemeData.village_name);
-
-    const villages = await query;
-
-    // Deduplicate villages
-    const uniqueVillagesMap = new Map();
-    villages.forEach((village: any) => {
-      const key = `${village.scheme_id}-${village.village_name}`;
-      if (!uniqueVillagesMap.has(key)) {
-        uniqueVillagesMap.set(key, village);
-      }
-    });
-
-    const uniqueVillages = Array.from(uniqueVillagesMap.values());
-
-    res.json({
-      success: true,
-      data: uniqueVillages,
-      count: uniqueVillages.length,
-      division: division,
-      region: region || "All Regions",
-      metric: metric || "all",
-    });
-  } catch (error: any) {
-    console.error("Error fetching division villages:", error);
-    res.status(500).json({
-      success: false,
-      error: "Failed to fetch division villages",
-      details: error.message,
-    });
-  }
-});
 
 export default router;
