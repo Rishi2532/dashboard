@@ -1579,125 +1579,175 @@ const DetailedChlorinePage = () => {
                   ) : divisionSummaryData &&
                     divisionSummaryData.data.length > 0 ? (
                     <div className="space-y-4">
-                      {/* Division Summary Table */}
-                      <Card>
-                        <CardHeader>
-                          <CardTitle className="flex items-center gap-2">
-                            <Droplet className="h-5 w-5 text-blue-600" />
-                            Division Summary for {divisionWiseRegion}
-                          </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                          <div className="overflow-x-auto">
-                            <Table>
-                              <TableHeader>
-                                <TableRow className="bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20">
-                                  <TableHead className="font-bold !px-4 !py-3 text-gray-900 dark:text-white">
-                                    Division
-                                  </TableHead>
-                                  <TableHead className="font-bold !px-4 !py-3 text-center text-gray-900 dark:text-white">
-                                    Total Villages
-                                  </TableHead>
-                                  <TableHead className="font-bold !px-4 !py-3 text-center text-green-700 dark:text-green-400">
-                                    Villages with Water
-                                  </TableHead>
-                                  <TableHead className="font-bold !px-4 !py-3 text-center text-red-700 dark:text-red-400">
-                                    Villages without Water
-                                  </TableHead>
-                                  <TableHead className="font-bold !px-4 !py-3 text-center text-blue-700 dark:text-blue-400">
-                                    Villages &gt;55 LPCD
-                                  </TableHead>
-                                  <TableHead className="font-bold !px-4 !py-3 text-center text-orange-700 dark:text-orange-400">
-                                    Villages &lt;55 LPCD
-                                  </TableHead>
-                                </TableRow>
-                              </TableHeader>
-                              <TableBody>
-                                {divisionSummaryData.data.map(
-                                  (division, index) => (
-                                    <TableRow
-                                      key={`${division.region}-${division.division}-${index}`}
-                                      className="hover:bg-blue-50 dark:hover:bg-blue-900/10 transition-colors"
-                                      data-testid={`row-division-${index}`}
-                                    >
-                                      <TableCell className="!px-4 !py-3 font-medium text-gray-900 dark:text-white">
-                                        {division.division}
-                                      </TableCell>
-                                      <TableCell className="!px-4 !py-3 text-center font-semibold text-gray-700 dark:text-gray-300">
-                                        {division.totalVillages}
-                                      </TableCell>
-                                      <TableCell className="!px-4 !py-3 text-center">
-                                        <button
-                                          onClick={() =>
-                                            setClickedDivisionCell({
-                                              division: division.division,
-                                              region: division.region,
-                                              metric: "withWater",
-                                              label: `Villages with Water in ${division.division}`,
-                                            })
-                                          }
-                                          className="text-green-600 dark:text-green-400 hover:text-green-800 dark:hover:text-green-300 font-bold hover:underline cursor-pointer transition-colors px-3 py-1 rounded-md hover:bg-green-50 dark:hover:bg-green-900/20"
-                                          data-testid={`button-withwater-${index}`}
-                                        >
-                                          {division.villagesWithWater}
-                                        </button>
-                                      </TableCell>
-                                      <TableCell className="!px-4 !py-3 text-center">
-                                        <button
-                                          onClick={() =>
-                                            setClickedDivisionCell({
-                                              division: division.division,
-                                              region: division.region,
-                                              metric: "noWater",
-                                              label: `Villages without Water in ${division.division}`,
-                                            })
-                                          }
-                                          className="text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 font-bold hover:underline cursor-pointer transition-colors px-3 py-1 rounded-md hover:bg-red-50 dark:hover:bg-red-900/20"
-                                          data-testid={`button-nowater-${index}`}
-                                        >
-                                          {division.villagesNoWater}
-                                        </button>
-                                      </TableCell>
-                                      <TableCell className="!px-4 !py-3 text-center">
-                                        <button
-                                          onClick={() =>
-                                            setClickedDivisionCell({
-                                              division: division.division,
-                                              region: division.region,
-                                              metric: "above55",
-                                              label: `Villages >55 LPCD in ${division.division}`,
-                                            })
-                                          }
-                                          className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-bold hover:underline cursor-pointer transition-colors px-3 py-1 rounded-md hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                                          data-testid={`button-above55-${index}`}
-                                        >
-                                          {division.villagesAbove55}
-                                        </button>
-                                      </TableCell>
-                                      <TableCell className="!px-4 !py-3 text-center">
-                                        <button
-                                          onClick={() =>
-                                            setClickedDivisionCell({
-                                              division: division.division,
-                                              region: division.region,
-                                              metric: "below55",
-                                              label: `Villages <55 LPCD in ${division.division}`,
-                                            })
-                                          }
-                                          className="text-orange-600 dark:text-orange-400 hover:text-orange-800 dark:hover:text-orange-300 font-bold hover:underline cursor-pointer transition-colors px-3 py-1 rounded-md hover:bg-orange-50 dark:hover:bg-orange-900/20"
-                                          data-testid={`button-below55-${index}`}
-                                        >
-                                          {division.villagesBelow55}
-                                        </button>
-                                      </TableCell>
-                                    </TableRow>
-                                  ),
-                                )}
-                              </TableBody>
-                            </Table>
+                      {/* Division Summary with Progress Bars */}
+                      <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden max-w-6xl">
+                        {/* Header */}
+                        <div className="grid grid-cols-[200px_200px_200px_200px_200px] gap-3 px-4 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 font-semibold text-xs">
+                          <div className="text-gray-700 dark:text-gray-300">
+                            Division
                           </div>
-                        </CardContent>
-                      </Card>
+                          <div className="text-center text-gray-700 dark:text-gray-300 flex items-center justify-center gap-1.5">
+                            <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                            With Water
+                          </div>
+                          <div className="text-center text-gray-700 dark:text-gray-300 flex items-center justify-center gap-1.5">
+                            <div className="w-2 h-2 rounded-full bg-red-500"></div>
+                            No Water
+                          </div>
+                          <div className="text-center text-gray-700 dark:text-gray-300 flex items-center justify-center gap-1.5">
+                            <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+                            &gt;55 LPCD
+                          </div>
+                          <div className="text-center text-gray-700 dark:text-gray-300 flex items-center justify-center gap-1.5">
+                            <div className="w-2 h-2 rounded-full bg-orange-500"></div>
+                            &lt;55 LPCD
+                          </div>
+                        </div>
+
+                        {/* Division Rows */}
+                        <div className="max-h-[600px] overflow-y-auto">
+                          {divisionSummaryData.data.map((division, index) => {
+                            const maxValue = Math.max(
+                              ...divisionSummaryData.data.flatMap((d) => [
+                                d.villagesWithWater,
+                                d.villagesNoWater,
+                                d.villagesAbove55,
+                                d.villagesBelow55,
+                              ]),
+                            );
+
+                            return (
+                              <div
+                                key={`${division.region}-${division.division}-${index}`}
+                                className={`grid grid-cols-[200px_200px_200px_200px_200px] gap-3 px-4 py-2 border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 ${
+                                  index % 2 === 0
+                                    ? "bg-white dark:bg-gray-900"
+                                    : "bg-gray-50/30 dark:bg-gray-800/30"
+                                }`}
+                                data-testid={`row-division-${index}`}
+                              >
+                                {/* Division Name */}
+                                <div className="flex items-center gap-2">
+                                  <div className="font-medium text-sm text-gray-900 dark:text-white">
+                                    {division.division}
+                                  </div>
+                                  <span className="text-xs text-gray-500">
+                                    ({division.totalVillages})
+                                  </span>
+                                </div>
+
+                                {/* With Water Progress Bar */}
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm font-semibold text-gray-900 dark:text-white w-8">
+                                    {division.villagesWithWater}
+                                  </span>
+                                  <div
+                                    className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
+                                    onClick={() =>
+                                      division.villagesWithWater > 0 &&
+                                      setClickedDivisionCell({
+                                        division: division.division,
+                                        region: division.region,
+                                        metric: "withWater",
+                                        label: `Villages with Water in ${division.division}`,
+                                      })
+                                    }
+                                    data-testid={`button-withwater-${index}`}
+                                  >
+                                    <div
+                                      className="h-full bg-green-500 rounded-full transition-all"
+                                      style={{
+                                        width: `${maxValue > 0 ? (division.villagesWithWater / maxValue) * 100 : 0}%`,
+                                      }}
+                                    ></div>
+                                  </div>
+                                </div>
+
+                                {/* No Water Progress Bar */}
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm font-semibold text-gray-900 dark:text-white w-8">
+                                    {division.villagesNoWater}
+                                  </span>
+                                  <div
+                                    className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
+                                    onClick={() =>
+                                      division.villagesNoWater > 0 &&
+                                      setClickedDivisionCell({
+                                        division: division.division,
+                                        region: division.region,
+                                        metric: "noWater",
+                                        label: `Villages without Water in ${division.division}`,
+                                      })
+                                    }
+                                    data-testid={`button-nowater-${index}`}
+                                  >
+                                    <div
+                                      className="h-full bg-red-500 rounded-full transition-all"
+                                      style={{
+                                        width: `${maxValue > 0 ? (division.villagesNoWater / maxValue) * 100 : 0}%`,
+                                      }}
+                                    ></div>
+                                  </div>
+                                </div>
+
+                                {/* Above 55 LPCD Progress Bar */}
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm font-semibold text-gray-900 dark:text-white w-8">
+                                    {division.villagesAbove55}
+                                  </span>
+                                  <div
+                                    className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
+                                    onClick={() =>
+                                      division.villagesAbove55 > 0 &&
+                                      setClickedDivisionCell({
+                                        division: division.division,
+                                        region: division.region,
+                                        metric: "above55",
+                                        label: `Villages >55 LPCD in ${division.division}`,
+                                      })
+                                    }
+                                    data-testid={`button-above55-${index}`}
+                                  >
+                                    <div
+                                      className="h-full bg-blue-500 rounded-full transition-all"
+                                      style={{
+                                        width: `${maxValue > 0 ? (division.villagesAbove55 / maxValue) * 100 : 0}%`,
+                                      }}
+                                    ></div>
+                                  </div>
+                                </div>
+
+                                {/* Below 55 LPCD Progress Bar */}
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm font-semibold text-gray-900 dark:text-white w-8">
+                                    {division.villagesBelow55}
+                                  </span>
+                                  <div
+                                    className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
+                                    onClick={() =>
+                                      division.villagesBelow55 > 0 &&
+                                      setClickedDivisionCell({
+                                        division: division.division,
+                                        region: division.region,
+                                        metric: "below55",
+                                        label: `Villages <55 LPCD in ${division.division}`,
+                                      })
+                                    }
+                                    data-testid={`button-below55-${index}`}
+                                  >
+                                    <div
+                                      className="h-full bg-orange-500 rounded-full transition-all"
+                                      style={{
+                                        width: `${maxValue > 0 ? (division.villagesBelow55 / maxValue) * 100 : 0}%`,
+                                      }}
+                                    ></div>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
 
                       {/* Village Details Card - shown when a cell is clicked */}
                       {clickedDivisionCell && (
@@ -1788,10 +1838,8 @@ const DetailedChlorinePage = () => {
                                                   : "bg-orange-600"
                                               }
                                             >
-                                              {village.lpcd_value_day7
-                                                ? village.lpcd_value_day7.toFixed(
-                                                    2,
-                                                  )
+                                              {village.lpcd_value_day7 !== null && village.lpcd_value_day7 !== undefined
+                                                ? Number(village.lpcd_value_day7).toFixed(2)
                                                 : "N/A"}
                                             </Badge>
                                           </TableCell>
@@ -1812,9 +1860,7 @@ const DetailedChlorinePage = () => {
                                             >
                                               {village.water_value_day7 &&
                                               village.water_value_day7 > 0
-                                                ? village.water_value_day7.toFixed(
-                                                    2,
-                                                  )
+                                                ? Number(village.water_value_day7).toFixed(2)
                                                 : "No Water"}
                                             </Badge>
                                           </TableCell>

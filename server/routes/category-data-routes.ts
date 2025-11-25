@@ -2351,16 +2351,18 @@ router.get("/division-wise-summary", async (req, res) => {
         const hasWater = village.water_value_day7 && village.water_value_day7 > 0;
         if (hasWater) {
           divisionData.villagesWithWater++;
+          
+          // Only count LPCD for villages that have water
+          const lpcdValue = village.lpcd_value_day7;
+          if (lpcdValue !== null && lpcdValue !== undefined) {
+            if (lpcdValue >= 55) {
+              divisionData.villagesAbove55++;
+            } else if (lpcdValue > 0 && lpcdValue < 55) {
+              divisionData.villagesBelow55++;
+            }
+          }
         } else {
           divisionData.villagesNoWater++;
-        }
-
-        // Check LPCD status
-        const lpcdValue = village.lpcd_value_day7;
-        if (lpcdValue && lpcdValue >= 55) {
-          divisionData.villagesAbove55++;
-        } else if (lpcdValue && lpcdValue > 0 && lpcdValue < 55) {
-          divisionData.villagesBelow55++;
         }
       }
     });
