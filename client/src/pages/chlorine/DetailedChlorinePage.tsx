@@ -108,10 +108,11 @@ interface DayWiseBreakdown {
   offline: number;
   below_0_2: number;
   above_0_5: number;
+  optimal_0_2_0_5: number;
 }
 
 interface DayWiseClickedCell {
-  metric: "offline" | "below_0_2" | "above_0_5";
+  metric: "offline" | "below_0_2" | "above_0_5" | "optimal_0_2_0_5";
   days: number;
   label: string;
 }
@@ -1151,13 +1152,32 @@ const DetailedChlorinePage = () => {
                               )}
                             </div>
                           </div>
+
+                          {/* Optimal Chlorine 0.2-0.5 */}
+                          <div className="flex items-center gap-3 bg-green-50 dark:bg-green-950/20 px-4 py-3 rounded">
+                            <div className="text-green-600 text-lg">✓</div>
+                            <div>
+                              <div className="text-xs text-gray-700 dark:text-gray-300 mb-0.5">
+                                0.2-0.5 mg/l
+                              </div>
+                              <div className="text-xs text-green-700 dark:text-green-400">
+                                Optimal Chlorine
+                              </div>
+                            </div>
+                            <div className="text-3xl font-bold text-gray-900 dark:text-white ml-4">
+                              {dayWiseData.data.reduce(
+                                (sum, row) => sum + row.optimal_0_2_0_5,
+                                0,
+                              )}
+                            </div>
+                          </div>
                         </div>
                       </div>
 
                       {/* Timeline Table */}
                       <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden max-w-4xl">
                         {/* Header */}
-                        <div className="grid grid-cols-[160px_200px_200px_200px] gap-3 px-4 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 font-semibold text-xs">
+                        <div className="grid grid-cols-[160px_200px_200px_200px_200px] gap-3 px-4 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 font-semibold text-xs">
                           <div className="text-gray-700 dark:text-gray-300">
                             Consecutive Days
                           </div>
@@ -1173,6 +1193,10 @@ const DetailedChlorinePage = () => {
                             <span className="text-red-600 text-sm">▲</span>
                             &gt;0.5 mg/l
                           </div>
+                          <div className="text-center text-gray-700 dark:text-gray-300 flex items-center justify-center gap-1.5">
+                            <span className="text-green-600 text-sm">✓</span>
+                            0.2-0.5 mg/l
+                          </div>
                         </div>
 
                         {/* Timeline Rows */}
@@ -1183,13 +1207,14 @@ const DetailedChlorinePage = () => {
                                 r.offline,
                                 r.below_0_2,
                                 r.above_0_5,
+                                r.optimal_0_2_0_5,
                               ]),
                             );
 
                             return (
                               <div
                                 key={row.days}
-                                className={`grid grid-cols-[160px_200px_200px_200px] gap-3 px-4 py-1.5 border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 ${
+                                className={`grid grid-cols-[160px_200px_200px_200px_200px] gap-3 px-4 py-1.5 border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 ${
                                   index % 2 === 0
                                     ? "bg-white dark:bg-gray-900"
                                     : "bg-gray-50/30 dark:bg-gray-800/30"
@@ -1295,6 +1320,33 @@ const DetailedChlorinePage = () => {
                                       className="h-full bg-red-500 rounded-full transition-all"
                                       style={{
                                         width: `${maxValue > 0 ? (row.above_0_5 / maxValue) * 100 : 0}%`,
+                                      }}
+                                    ></div>
+                                  </div>
+                                </div>
+
+                                {/* Optimal 0.2-0.5 Progress Bar */}
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm font-semibold text-gray-900 dark:text-white w-8">
+                                    {row.optimal_0_2_0_5}
+                                  </span>
+                                  <div
+                                    className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
+                                    onClick={() => {
+                                      if (row.optimal_0_2_0_5 > 0) {
+                                        setClickedDayWiseCell({
+                                          metric: "optimal_0_2_0_5",
+                                          days: row.days,
+                                          label: `Chlorine 0.2-0.5 (Optimal) for ${row.days} day${row.days > 1 ? "s" : ""}`,
+                                        });
+                                      }
+                                    }}
+                                    data-testid={`badge-optimal-${row.days}`}
+                                  >
+                                    <div
+                                      className="h-full bg-green-500 rounded-full transition-all"
+                                      style={{
+                                        width: `${maxValue > 0 ? (row.optimal_0_2_0_5 / maxValue) * 100 : 0}%`,
                                       }}
                                     ></div>
                                   </div>

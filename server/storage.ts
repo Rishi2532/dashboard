@@ -354,10 +354,11 @@ export interface IStorage {
       offline: number;
       below_0_2: number;
       above_0_5: number;
+      optimal_0_2_0_5: number;
     }>
   >;
   getChlorineSensorsByDayWiseCriteria(
-    metric: "offline" | "below_0_2" | "above_0_5",
+    metric: "offline" | "below_0_2" | "above_0_5" | "optimal_0_2_0_5",
     days: number,
     regionName?: string,
   ): Promise<
@@ -3334,7 +3335,8 @@ export class PostgresStorage implements IStorage {
             TO_DATE(ch.chlorine_date, 'DD-Mon-YY') as date_val,
             ROW_NUMBER() OVER (PARTITION BY ch.scheme_id, ch.village_name, ch.esr_name ORDER BY TO_DATE(ch.chlorine_date, 'DD-Mon-YY') DESC) as rn,
             CASE WHEN ch.chlorine_value < 0.2 THEN 1 ELSE 0 END as is_below,
-            CASE WHEN ch.chlorine_value > 0.5 THEN 1 ELSE 0 END as is_above
+            CASE WHEN ch.chlorine_value > 0.5 THEN 1 ELSE 0 END as is_above,
+            CASE WHEN ch.chlorine_value >= 0.2 AND ch.chlorine_value <= 0.5 THEN 1 ELSE 0 END as is_optimal
           FROM chlorine_history ch
           WHERE TO_DATE(ch.chlorine_date, 'DD-Mon-YY') >= CURRENT_DATE - INTERVAL '30 days'
             AND TO_DATE(ch.chlorine_date, 'DD-Mon-YY') <= CURRENT_DATE
@@ -3379,7 +3381,24 @@ export class PostgresStorage implements IStorage {
                     AND rh3.rn > 0
                 )
                 AND rh2.is_above = 1
-            ), 0) as consecutive_above_0_5
+            ), 0) as consecutive_above_0_5,
+            COALESCE((
+              SELECT COUNT(*)
+              FROM ranked_history rh2
+              WHERE rh2.scheme_id = rh1.scheme_id
+                AND rh2.village_name = rh1.village_name
+                AND rh2.esr_name = rh1.esr_name
+                AND rh2.rn <= (
+                  SELECT COALESCE(MIN(rh3.rn) - 1, 30)
+                  FROM ranked_history rh3
+                  WHERE rh3.scheme_id = rh1.scheme_id
+                    AND rh3.village_name = rh1.village_name
+                    AND rh3.esr_name = rh1.esr_name
+                    AND rh3.is_optimal = 0
+                    AND rh3.rn > 0
+                )
+                AND rh2.is_optimal = 1
+            ), 0) as consecutive_optimal_0_2_0_5
           FROM (SELECT DISTINCT scheme_id, village_name, esr_name FROM ranked_history) rh1
         ),
         -- Combine all metrics
@@ -3405,13 +3424,22 @@ export class PostgresStorage implements IStorage {
             'above_0_5' as metric_type
           FROM chlorine_consecutive
           WHERE consecutive_above_0_5 > 0
+          
+          UNION ALL
+          
+          SELECT 
+            LEAST(consecutive_optimal_0_2_0_5, 30) as days_count,
+            'optimal_0_2_0_5' as metric_type
+          FROM chlorine_consecutive
+          WHERE consecutive_optimal_0_2_0_5 > 0
         )
         -- Aggregate by day number
         SELECT 
           generate_series as days,
           COALESCE(SUM(CASE WHEN metric_type = 'offline' THEN 1 ELSE 0 END), 0)::integer as offline,
           COALESCE(SUM(CASE WHEN metric_type = 'below_0_2' THEN 1 ELSE 0 END), 0)::integer as below_0_2,
-          COALESCE(SUM(CASE WHEN metric_type = 'above_0_5' THEN 1 ELSE 0 END), 0)::integer as above_0_5
+          COALESCE(SUM(CASE WHEN metric_type = 'above_0_5' THEN 1 ELSE 0 END), 0)::integer as above_0_5,
+          COALESCE(SUM(CASE WHEN metric_type = 'optimal_0_2_0_5' THEN 1 ELSE 0 END), 0)::integer as optimal_0_2_0_5
         FROM generate_series(1, 30) 
         LEFT JOIN day_counts ON day_counts.days_count = generate_series
         GROUP BY generate_series
@@ -3425,6 +3453,7 @@ export class PostgresStorage implements IStorage {
         offline: Number(row.offline) || 0,
         below_0_2: Number(row.below_0_2) || 0,
         above_0_5: Number(row.above_0_5) || 0,
+        optimal_0_2_0_5: Number(row.optimal_0_2_0_5) || 0,
       }));
     } catch (error) {
       console.error("Error calculating day-wise breakdown:", error);
@@ -3510,11 +3539,13 @@ export class PostgresStorage implements IStorage {
           consecutive_days: Number(row.consecutive_days) || 0,
         }));
       } else {
-        // Get sensors with consecutive chlorine readings below 0.2 or above 0.5
+        // Get sensors with consecutive chlorine readings below 0.2, above 0.5, or optimal (0.2-0.5)
         const chlorineCondition =
           metric === "below_0_2"
             ? sql`ch.chlorine_value < 0.2`
-            : sql`ch.chlorine_value > 0.5`;
+            : metric === "above_0_5"
+            ? sql`ch.chlorine_value > 0.5`
+            : sql`ch.chlorine_value >= 0.2 AND ch.chlorine_value <= 0.5`;
 
         const query = sql`
           WITH ranked_history AS (

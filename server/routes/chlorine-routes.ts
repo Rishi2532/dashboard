@@ -236,9 +236,9 @@ router.get("/day-wise-sensors/:metric/:days", async (req, res) => {
     console.log(`Fetching sensors for metric: ${metric}, days: ${days}, region: ${region || 'all'}`);
     
     // Validate metric
-    if (!['offline', 'below_0_2', 'above_0_5'].includes(metric)) {
+    if (!['offline', 'below_0_2', 'above_0_5', 'optimal_0_2_0_5'].includes(metric)) {
       return res.status(400).json({ 
-        error: "Invalid metric. Must be 'offline', 'below_0_2', or 'above_0_5'" 
+        error: "Invalid metric. Must be 'offline', 'below_0_2', 'above_0_5', or 'optimal_0_2_0_5'" 
       });
     }
     
@@ -251,7 +251,7 @@ router.get("/day-wise-sensors/:metric/:days", async (req, res) => {
     }
     
     const sensors = await storage.getChlorineSensorsByDayWiseCriteria(
-      metric as 'offline' | 'below_0_2' | 'above_0_5',
+      metric as 'offline' | 'below_0_2' | 'above_0_5' | 'optimal_0_2_0_5',
       daysNum,
       region as string | undefined
     );
@@ -282,9 +282,9 @@ router.get("/day-wise-sensors-export/:metric/:days", async (req, res) => {
     console.log(`Exporting sensors for metric: ${metric}, days: ${days}, region: ${region || 'all'}`);
     
     // Validate metric
-    if (!['offline', 'below_0_2', 'above_0_5'].includes(metric)) {
+    if (!['offline', 'below_0_2', 'above_0_5', 'optimal_0_2_0_5'].includes(metric)) {
       return res.status(400).json({ 
-        error: "Invalid metric. Must be 'offline', 'below_0_2', or 'above_0_5'" 
+        error: "Invalid metric. Must be 'offline', 'below_0_2', 'above_0_5', or 'optimal_0_2_0_5'" 
       });
     }
     
@@ -297,7 +297,7 @@ router.get("/day-wise-sensors-export/:metric/:days", async (req, res) => {
     }
     
     const sensors = await storage.getChlorineSensorsByDayWiseCriteria(
-      metric as 'offline' | 'below_0_2' | 'above_0_5',
+      metric as 'offline' | 'below_0_2' | 'above_0_5' | 'optimal_0_2_0_5',
       daysNum,
       region as string | undefined
     );
@@ -312,8 +312,10 @@ router.get("/day-wise-sensors-export/:metric/:days", async (req, res) => {
       metricLabel = `Offline for ${daysNum} days`;
     } else if (metric === 'below_0_2') {
       metricLabel = `Chlorine <0.2 for ${daysNum} consecutive days`;
-    } else {
+    } else if (metric === 'above_0_5') {
       metricLabel = `Chlorine >0.5 for ${daysNum} consecutive days`;
+    } else {
+      metricLabel = `Chlorine 0.2-0.5 (Optimal) for ${daysNum} consecutive days`;
     }
     
     // Add headers
