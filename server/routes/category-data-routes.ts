@@ -2,6 +2,7 @@ import { Router } from "express";
 import { getDB } from "../db";
 import { eq, and, sql, isNotNull, ilike } from "drizzle-orm";
 import { waterSchemeData, chlorineData, pressureData, waterConsumption, schemeStatuses, villages, regions, waterSchemeDataHistory, chlorineHistory, pressureHistory } from "@shared/schema";
+import ExcelJS from "exceljs";
 
 const router = Router();
 
@@ -2449,6 +2450,7 @@ router.get("/division-villages", async (req, res) => {
         village_name: waterSchemeData.village_name,
         population: waterSchemeData.population,
         lpcd_value_day7: waterSchemeData.lpcd_value_day7,
+        lpcd_date_day7: waterSchemeData.lpcd_date_day7,
         water_value_day7: waterSchemeData.water_value_day7,
         water_date_day7: waterSchemeData.water_date_day7,
       })
@@ -2482,6 +2484,322 @@ router.get("/division-villages", async (req, res) => {
     res.status(500).json({
       success: false,
       error: "Failed to fetch division villages",
+      details: error.message,
+    });
+  }
+});
+
+// Export division villages to Excel
+router.get("/division-villages/export", async (req, res) => {
+  try {
+    const { region, division, metric } = req.query;
+
+    if (!division) {
+      return res.status(400).json({
+        success: false,
+        error: "Division parameter is required",
+      });
+    }
+
+    const db = await getDB();
+
+    // Build WHERE conditions
+    const whereConditions: any[] = [
+      ilike(waterSchemeData.division, division as string),
+    ];
+
+    if (region && region !== "All Regions") {
+      whereConditions.push(ilike(waterSchemeData.region, region as string));
+    }
+
+    // Add metric-specific conditions
+    if (metric === "withWater") {
+      whereConditions.push(
+        isNotNull(waterSchemeData.water_value_day7),
+        sql`${waterSchemeData.water_value_day7} > 0`
+      );
+    } else if (metric === "noWater") {
+      whereConditions.push(
+        sql`(${waterSchemeData.water_value_day7} = 0 OR ${waterSchemeData.water_value_day7} IS NULL)`
+      );
+    } else if (metric === "above55") {
+      whereConditions.push(
+        isNotNull(waterSchemeData.lpcd_value_day7),
+        sql`${waterSchemeData.lpcd_value_day7} >= 55`
+      );
+    } else if (metric === "below55") {
+      whereConditions.push(
+        isNotNull(waterSchemeData.lpcd_value_day7),
+        sql`${waterSchemeData.lpcd_value_day7} > 0 AND ${waterSchemeData.lpcd_value_day7} < 55`
+      );
+    }
+
+    // Query to get villages
+    const query = db
+      .select({
+        region: waterSchemeData.region,
+        division: waterSchemeData.division,
+        block: waterSchemeData.block,
+        scheme_id: waterSchemeData.scheme_id,
+        scheme_name: waterSchemeData.scheme_name,
+        village_name: waterSchemeData.village_name,
+        population: waterSchemeData.population,
+        lpcd_value_day7: waterSchemeData.lpcd_value_day7,
+        lpcd_date_day7: waterSchemeData.lpcd_date_day7,
+        water_value_day7: waterSchemeData.water_value_day7,
+        water_date_day7: waterSchemeData.water_date_day7,
+      })
+      .from(waterSchemeData)
+      .where(and(...whereConditions))
+      .orderBy(waterSchemeData.village_name);
+
+    const allVillages = await query;
+
+    // Deduplicate villages
+    const uniqueVillagesMap = new Map();
+    allVillages.forEach((village: any) => {
+      const key = `${village.scheme_id}-${village.village_name}`;
+      if (!uniqueVillagesMap.has(key)) {
+        uniqueVillagesMap.set(key, village);
+      }
+    });
+
+    const uniqueVillages = Array.from(uniqueVillagesMap.values());
+
+    // Create Excel workbook
+    const ExcelJS = require("exceljs");
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet("Villages");
+
+    // Determine metric label
+    let metricLabel = "All Villages";
+    if (metric === "withWater") metricLabel = "Villages with Water";
+    else if (metric === "noWater") metricLabel = "Villages without Water";
+    else if (metric === "above55") metricLabel = "Villages >55 LPCD";
+    else if (metric === "below55") metricLabel = "Villages <55 LPCD";
+
+    // Add title
+    worksheet.mergeCells("A1:J1");
+    const titleCell = worksheet.getCell("A1");
+    titleCell.value = `${metricLabel} in ${division} - ${region || "All Regions"}`;
+    titleCell.font = { size: 14, bold: true };
+    titleCell.alignment = { horizontal: "center", vertical: "middle" };
+
+    // Add headers
+    worksheet.addRow([
+      "Village Name",
+      "Scheme Name",
+      "Block",
+      "Region",
+      "Population",
+      "LPCD Value",
+      "LPCD Date",
+      "Water Supply (MLD)",
+      "Water Date",
+    ]);
+
+    // Style headers
+    const headerRow = worksheet.getRow(2);
+    headerRow.font = { bold: true };
+    headerRow.alignment = { horizontal: "center", vertical: "middle" };
+    headerRow.eachCell((cell) => {
+      cell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FF4472C4" },
+      };
+      cell.font = { color: { argb: "FFFFFFFF" }, bold: true };
+    });
+
+    // Add data rows
+    uniqueVillages.forEach((village: any) => {
+      worksheet.addRow([
+        village.village_name,
+        village.scheme_name,
+        village.block,
+        village.region,
+        village.population || "N/A",
+        village.lpcd_value_day7 !== null && village.lpcd_value_day7 !== undefined
+          ? Number(village.lpcd_value_day7).toFixed(2)
+          : "N/A",
+        village.lpcd_date_day7
+          ? new Date(village.lpcd_date_day7).toLocaleDateString()
+          : "N/A",
+        village.water_value_day7 && village.water_value_day7 > 0
+          ? Number(village.water_value_day7).toFixed(2)
+          : "No Water",
+        village.water_date_day7
+          ? new Date(village.water_date_day7).toLocaleDateString()
+          : "N/A",
+      ]);
+    });
+
+    // Auto-fit columns
+    worksheet.columns.forEach((column: any) => {
+      let maxLength = 0;
+      column.eachCell({ includeEmpty: true }, (cell: any) => {
+        const columnLength = cell.value ? String(cell.value).length : 10;
+        if (columnLength > maxLength) {
+          maxLength = columnLength;
+        }
+      });
+      column.width = maxLength < 10 ? 10 : maxLength + 2;
+    });
+
+    // Set response headers
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename=${metricLabel.replace(/\s+/g, "-")}-${division}-${new Date().toISOString().split("T")[0]}.xlsx`,
+    );
+
+    // Write to response
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error: any) {
+    console.error("Error exporting division villages:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to export division villages",
+      details: error.message,
+    });
+  }
+});
+
+// Export division-wise summary to Excel
+router.get("/division-wise-summary/export", async (req, res) => {
+  try {
+    const { region } = req.query;
+
+    console.log(
+      `Division-wise summary export request for region: ${region || "All Regions"}`,
+    );
+
+    // Build where conditions
+    const whereConditions = [];
+
+    if (region && region !== "All Regions") {
+      whereConditions.push(eq(waterSchemeData.region, region as string));
+    }
+
+    // Fetch all data
+    const query = db
+      .select({
+        region: waterSchemeData.region,
+        division: waterSchemeData.division,
+        village_name: waterSchemeData.village_name,
+        scheme_name: waterSchemeData.scheme_name,
+        block: waterSchemeData.block,
+        population: waterSchemeData.population,
+        lpcd_value_day7: waterSchemeData.lpcd_value_day7,
+        water_value_day7: waterSchemeData.water_value_day7,
+        scheme_id: waterSchemeData.scheme_id,
+      })
+      .from(waterSchemeData)
+      .where(and(...whereConditions))
+      .orderBy(waterSchemeData.division, waterSchemeData.village_name);
+
+    const allVillages = await query;
+
+    // Deduplicate
+    const uniqueVillagesMap = new Map();
+    allVillages.forEach((village: any) => {
+      const key = `${village.scheme_id}-${village.village_name}`;
+      if (!uniqueVillagesMap.has(key)) {
+        uniqueVillagesMap.set(key, village);
+      }
+    });
+
+    const uniqueVillages = Array.from(uniqueVillagesMap.values());
+
+    // Create Excel workbook
+    const ExcelJS = require("exceljs");
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet("Division-Wise Summary");
+
+    // Add title
+    worksheet.mergeCells("A1:H1");
+    const titleCell = worksheet.getCell("A1");
+    titleCell.value = `Division-Wise Water Infrastructure Summary - ${region || "All Regions"}`;
+    titleCell.font = { size: 14, bold: true };
+    titleCell.alignment = { horizontal: "center", vertical: "middle" };
+
+    // Add headers
+    worksheet.addRow([
+      "Division",
+      "Region",
+      "Village Name",
+      "Scheme Name",
+      "Block",
+      "Population",
+      "LPCD Value",
+      "Water Supply (MLD)",
+    ]);
+
+    // Style headers
+    const headerRow = worksheet.getRow(2);
+    headerRow.font = { bold: true };
+    headerRow.alignment = { horizontal: "center", vertical: "middle" };
+    headerRow.eachCell((cell) => {
+      cell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FF4472C4" },
+      };
+      cell.font = { color: { argb: "FFFFFFFF" }, bold: true };
+    });
+
+    // Add data rows
+    uniqueVillages.forEach((village: any) => {
+      worksheet.addRow([
+        village.division,
+        village.region,
+        village.village_name,
+        village.scheme_name,
+        village.block,
+        village.population || "N/A",
+        village.lpcd_value_day7 !== null && village.lpcd_value_day7 !== undefined
+          ? Number(village.lpcd_value_day7).toFixed(2)
+          : "N/A",
+        village.water_value_day7 && village.water_value_day7 > 0
+          ? Number(village.water_value_day7).toFixed(2)
+          : "No Water",
+      ]);
+    });
+
+    // Auto-fit columns
+    worksheet.columns.forEach((column: any) => {
+      let maxLength = 0;
+      column.eachCell({ includeEmpty: true }, (cell: any) => {
+        const columnLength = cell.value ? String(cell.value).length : 10;
+        if (columnLength > maxLength) {
+          maxLength = columnLength;
+        }
+      });
+      column.width = maxLength < 10 ? 10 : maxLength + 2;
+    });
+
+    // Set response headers
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename=Division-Wise-Summary-${region || "All-Regions"}-${new Date().toISOString().split("T")[0]}.xlsx`,
+    );
+
+    // Write to response
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error: any) {
+    console.error("Error exporting division-wise summary:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to export division-wise summary",
       details: error.message,
     });
   }

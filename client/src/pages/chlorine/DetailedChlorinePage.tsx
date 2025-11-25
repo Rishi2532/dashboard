@@ -14,7 +14,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
-import { Droplet, RefreshCw, Download, X, Eye } from "lucide-react";
+import { Droplet, RefreshCw, Download, X, Eye, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -1522,17 +1522,39 @@ const DetailedChlorinePage = () => {
               <TabsContent value="divisionwise">
                 <div className="space-y-4">
                   {/* Header */}
-                  <div className="flex items-center gap-2">
-                    <Droplet className="h-6 w-6 text-blue-600" />
-                    <div>
-                      <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                        Division-Wise Water Infrastructure Summary
-                      </h2>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">
-                        View water supply and LPCD metrics grouped by division.
-                        Click any number to see village details.
-                      </p>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Droplet className="h-6 w-6 text-blue-600" />
+                      <div>
+                        <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                          Division-Wise Water Infrastructure Summary
+                        </h2>
+                        <p className="text-sm text-gray-600 dark:text-gray-400">
+                          View water supply and LPCD metrics grouped by division.
+                          Click any number to see village details.
+                        </p>
+                        <p className="text-xs text-blue-600 dark:text-blue-400 mt-1 font-medium">
+                          Note: Numbers in parentheses () beside divisions represent total village count
+                        </p>
+                      </div>
                     </div>
+                    {/* Excel Download Button */}
+                    {divisionSummaryData && divisionSummaryData.data.length > 0 && (
+                      <button
+                        onClick={() => {
+                          const region = divisionWiseRegion === "All Regions" ? "" : divisionWiseRegion;
+                          window.open(
+                            `/api/category-data/division-wise-summary/export?region=${region}`,
+                            "_blank"
+                          );
+                        }}
+                        className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors shadow-md font-medium"
+                        data-testid="button-export-excel"
+                      >
+                        <FileDown className="h-4 w-4" />
+                        Download Excel
+                      </button>
+                    )}
                   </div>
 
                   {/* Region Filter Buttons */}
@@ -1758,15 +1780,33 @@ const DetailedChlorinePage = () => {
                                 <Droplet className="h-5 w-5 text-blue-600" />
                                 {clickedDivisionCell.label}
                               </CardTitle>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setClickedDivisionCell(null)}
-                                className="hover:bg-blue-100 dark:hover:bg-blue-900/30"
-                                data-testid="button-close-division-details"
-                              >
-                                <X className="h-4 w-4" />
-                              </Button>
+                              <div className="flex items-center gap-2">
+                                {divisionVillages && divisionVillages.data.length > 0 && (
+                                  <button
+                                    onClick={() => {
+                                      const region = clickedDivisionCell.region === "All Regions" ? "" : clickedDivisionCell.region;
+                                      window.open(
+                                        `/api/category-data/division-villages/export?division=${clickedDivisionCell.division}&region=${region}&metric=${clickedDivisionCell.metric}`,
+                                        "_blank"
+                                      );
+                                    }}
+                                    className="flex items-center gap-2 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-md transition-colors text-sm font-medium"
+                                    data-testid="button-export-villages-excel"
+                                  >
+                                    <FileDown className="h-3.5 w-3.5" />
+                                    Excel
+                                  </button>
+                                )}
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setClickedDivisionCell(null)}
+                                  className="hover:bg-blue-100 dark:hover:bg-blue-900/30"
+                                  data-testid="button-close-division-details"
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              </div>
                             </div>
                           </CardHeader>
                           <CardContent className="pt-4">
@@ -1795,10 +1835,10 @@ const DetailedChlorinePage = () => {
                                         Population
                                       </TableHead>
                                       <TableHead className="font-bold !px-3 !py-2 text-center">
-                                        LPCD (Day 7)
+                                        LPCD{divisionVillages.data[0]?.lpcd_date_day7 ? ` (${formatDate(divisionVillages.data[0].lpcd_date_day7)})` : ""}
                                       </TableHead>
                                       <TableHead className="font-bold !px-3 !py-2 text-center">
-                                        Water Supply (Day 7)
+                                        Water Supply (MLD){divisionVillages.data[0]?.water_date_day7 ? ` (${formatDate(divisionVillages.data[0].water_date_day7)})` : ""}
                                       </TableHead>
                                     </TableRow>
                                   </TableHeader>
