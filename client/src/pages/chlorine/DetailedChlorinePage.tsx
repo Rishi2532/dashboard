@@ -256,25 +256,25 @@ const DetailedChlorinePage = () => {
     success: boolean;
     data: { [region: string]: DayWiseBreakdown[] };
   }>({
-    queryKey: ["/api/chlorine/day-wise-breakdown/all-regions"],
+    queryKey: ["/api/chlorine/day-wise-breakdown/all-regions", regionalStats],
+    enabled: regionalStats.length > 0,
     queryFn: async () => {
-      const response = await fetch(
-        `/api/chlorine/day-wise-breakdown?region=all`,
-      );
-
-      if (!response.ok) throw new Error("Failed to fetch region comparison data");
-      const allData = await response.json();
-      
+      const regions = regionalStats.map(stat => stat.region);
       const grouped: { [region: string]: DayWiseBreakdown[] } = {};
-      if (allData.data && regionalStats) {
-        regionalStats.forEach((stat) => {
-          grouped[stat.region] = [];
-        });
-      }
+      
+      await Promise.all(regions.map(async (region) => {
+        const response = await fetch(`/api/chlorine/day-wise-breakdown?region=${encodeURIComponent(region)}`);
+        if (response.ok) {
+          const data = await response.json();
+          grouped[region] = data.data || [];
+        }
+      }));
       
       return { success: true, data: grouped };
     },
   });
+
+  const [comparisonCategory, setComparisonCategory] = useState<'offline' | 'below_0_2' | 'above_0_5' | 'optimal_0_2_0_5'>('offline');
 
   const { data: dayWiseSensors, isLoading: isLoadingDayWiseSensors } =
     useQuery<{
@@ -1360,119 +1360,163 @@ const DetailedChlorinePage = () => {
                     </Card>
                   )}
                 </div>
-                  {/* Region Comparison Tab */}
+                  {/* Region Comparison Table */}
                   <Card className="border-0 shadow-lg rounded-xl overflow-hidden">
                     <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 dark:from-violet-950 dark:to-purple-950 border-b border-violet-200 dark:border-violet-800 py-3">
-                      <div className="flex items-center gap-2">
-                        <div className="p-1.5 bg-gradient-to-br from-violet-500 to-purple-600 rounded-lg shadow-sm">
-                          <BarChart3 className="h-4 w-4 text-white" />
-                        </div>
-                        <div>
-                          <h3 className="text-base font-bold text-gray-900 dark:text-white">
-                            Region Performance Comparison
-                          </h3>
-                          <p className="text-[11px] text-gray-600 dark:text-gray-400">
-                            Side-by-side performance metrics across all regions
-                          </p>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className="p-1.5 bg-gradient-to-br from-violet-500 to-purple-600 rounded-lg shadow-sm">
+                            <BarChart3 className="h-4 w-4 text-white" />
+                          </div>
+                          <div>
+                            <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                              Region Comparison
+                            </h3>
+                            <p className="text-[11px] text-gray-600 dark:text-gray-400">
+                              Compare all regions side-by-side (Days 1-30)
+                            </p>
+                          </div>
                         </div>
                       </div>
                     </CardHeader>
                     <CardContent className="p-4">
-                      {isLoading ? (
+                      {/* Category Tabs */}
+                      <div className="flex flex-wrap gap-2 mb-4">
+                        <button
+                          onClick={() => setComparisonCategory('offline')}
+                          className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+                            comparisonCategory === 'offline'
+                              ? 'bg-gradient-to-r from-red-500 to-red-600 text-white shadow-md'
+                              : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-red-300'
+                          }`}
+                          data-testid="tab-comparison-offline"
+                        >
+                          <span className="flex items-center gap-1.5">
+                            <div className="w-2 h-2 rounded-full bg-red-400"></div>
+                            Offline
+                          </span>
+                        </button>
+                        <button
+                          onClick={() => setComparisonCategory('below_0_2')}
+                          className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+                            comparisonCategory === 'below_0_2'
+                              ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-md'
+                              : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-orange-300'
+                          }`}
+                          data-testid="tab-comparison-below"
+                        >
+                          <span className="flex items-center gap-1.5">
+                            <AlertCircle className="h-3 w-3 text-orange-400" />
+                            &lt;0.2 mg/l
+                          </span>
+                        </button>
+                        <button
+                          onClick={() => setComparisonCategory('above_0_5')}
+                          className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+                            comparisonCategory === 'above_0_5'
+                              ? 'bg-gradient-to-r from-rose-500 to-rose-600 text-white shadow-md'
+                              : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-rose-300'
+                          }`}
+                          data-testid="tab-comparison-above"
+                        >
+                          <span className="flex items-center gap-1.5">
+                            <TrendingUp className="h-3 w-3 text-rose-400" />
+                            &gt;0.5 mg/l
+                          </span>
+                        </button>
+                        <button
+                          onClick={() => setComparisonCategory('optimal_0_2_0_5')}
+                          className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+                            comparisonCategory === 'optimal_0_2_0_5'
+                              ? 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-md'
+                              : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-emerald-300'
+                          }`}
+                          data-testid="tab-comparison-optimal"
+                        >
+                          <span className="flex items-center gap-1.5">
+                            <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                            Optimal (0.2-0.5)
+                          </span>
+                        </button>
+                      </div>
+
+                      {isLoadingRegionComparison ? (
                         <div className="space-y-3">
-                          <Skeleton className="h-56 w-full rounded-lg" />
+                          <Skeleton className="h-64 w-full rounded-lg" />
                         </div>
-                      ) : regionalStats.length > 0 ? (
+                      ) : regionComparisonData && Object.keys(regionComparisonData.data).length > 0 ? (
                         <div className="overflow-x-auto">
-                          <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-                            {regionalStats.map((region) => {
-                              const regionDayWise = dayWiseData?.data || [];
-                              const offlineCount = regionDayWise.reduce((sum, row) => sum + row.offline, 0);
-                              const below02 = regionDayWise.reduce((sum, row) => sum + row.below_0_2, 0);
-                              const above05 = regionDayWise.reduce((sum, row) => sum + row.above_0_5, 0);
-                              const optimal = regionDayWise.reduce((sum, row) => sum + row.optimal_0_2_0_5, 0);
-                              const total = offlineCount + below02 + above05 + optimal;
-                              
-                              return (
-                                <div key={region.region} className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4 hover:shadow-md transition-all">
-                                  <div className="flex items-center justify-between mb-4">
-                                    <h4 className="font-bold text-lg text-gray-900 dark:text-white">{region.region}</h4>
-                                    <Badge className="bg-violet-100 text-violet-700 dark:bg-violet-900 dark:text-violet-400">
-                                      {region.totalConnected}
-                                    </Badge>
-                                  </div>
-                                  
-                                  <div className="space-y-3">
-                                    {/* Offline */}
-                                    <div>
-                                      <div className="flex items-center justify-between mb-1">
-                                        <span className="text-xs font-medium text-red-700 dark:text-red-400">Offline</span>
-                                        <span className="text-xs font-bold text-red-700 dark:text-red-400">{offlineCount}</span>
-                                      </div>
-                                      <div className="h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
-                                        <div className="h-full bg-gradient-to-r from-red-400 to-red-600" style={{ width: `${total > 0 ? (offlineCount / total) * 100 : 0}%` }}></div>
-                                      </div>
-                                    </div>
+                          <Table>
+                            <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
+                              <TableRow>
+                                <TableHead className="font-bold text-xs uppercase tracking-wide !px-3 !py-2 text-center bg-violet-100 dark:bg-violet-900 min-w-[60px]">
+                                  Days
+                                </TableHead>
+                                {Object.keys(regionComparisonData.data).map((region) => (
+                                  <TableHead 
+                                    key={region} 
+                                    className="font-bold text-xs uppercase tracking-wide !px-3 !py-2 text-center bg-violet-50 dark:bg-violet-950 min-w-[100px]"
+                                  >
+                                    {region}
+                                  </TableHead>
+                                ))}
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {Array.from({ length: 30 }, (_, i) => i + 1).map((day) => {
+                                const regions = Object.keys(regionComparisonData.data);
+                                const maxValueForDay = Math.max(
+                                  ...regions.map(region => {
+                                    const dayData = regionComparisonData.data[region]?.find(d => d.days === day);
+                                    return dayData ? dayData[comparisonCategory] : 0;
+                                  })
+                                );
 
-                                    {/* Below 0.2 */}
-                                    <div>
-                                      <div className="flex items-center justify-between mb-1">
-                                        <span className="text-xs font-medium text-orange-700 dark:text-orange-400">&lt;0.2 mg/l</span>
-                                        <span className="text-xs font-bold text-orange-700 dark:text-orange-400">{below02}</span>
+                                return (
+                                  <TableRow 
+                                    key={day} 
+                                    className={`hover:bg-violet-50/50 dark:hover:bg-violet-900/10 ${day % 2 === 0 ? 'bg-gray-50/50 dark:bg-gray-800/20' : ''}`}
+                                    data-testid={`row-comparison-day-${day}`}
+                                  >
+                                    <TableCell className="!px-3 !py-2 text-center">
+                                      <div className="w-7 h-7 mx-auto rounded-full bg-gradient-to-br from-violet-100 to-violet-200 dark:from-violet-800 dark:to-violet-900 flex items-center justify-center shadow-sm">
+                                        <span className="text-xs font-bold text-violet-700 dark:text-violet-300">{day}</span>
                                       </div>
-                                      <div className="h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
-                                        <div className="h-full bg-gradient-to-r from-orange-400 to-orange-600" style={{ width: `${total > 0 ? (below02 / total) * 100 : 0}%` }}></div>
-                                      </div>
-                                    </div>
+                                    </TableCell>
+                                    {regions.map((region) => {
+                                      const dayData = regionComparisonData.data[region]?.find(d => d.days === day);
+                                      const value = dayData ? dayData[comparisonCategory] : 0;
+                                      const barWidth = maxValueForDay > 0 ? (value / maxValueForDay) * 100 : 0;
+                                      
+                                      const colorClass = comparisonCategory === 'offline' 
+                                        ? 'from-red-400 to-red-600' 
+                                        : comparisonCategory === 'below_0_2' 
+                                        ? 'from-orange-400 to-orange-600'
+                                        : comparisonCategory === 'above_0_5'
+                                        ? 'from-rose-400 to-rose-600'
+                                        : 'from-emerald-400 to-emerald-600';
 
-                                    {/* Above 0.5 */}
-                                    <div>
-                                      <div className="flex items-center justify-between mb-1">
-                                        <span className="text-xs font-medium text-rose-700 dark:text-rose-400">&gt;0.5 mg/l</span>
-                                        <span className="text-xs font-bold text-rose-700 dark:text-rose-400">{above05}</span>
-                                      </div>
-                                      <div className="h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
-                                        <div className="h-full bg-gradient-to-r from-rose-400 to-rose-600" style={{ width: `${total > 0 ? (above05 / total) * 100 : 0}%` }}></div>
-                                      </div>
-                                    </div>
-
-                                    {/* Optimal */}
-                                    <div>
-                                      <div className="flex items-center justify-between mb-1">
-                                        <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">Optimal</span>
-                                        <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">{optimal}</span>
-                                      </div>
-                                      <div className="h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
-                                        <div className="h-full bg-gradient-to-r from-emerald-400 to-emerald-600" style={{ width: `${total > 0 ? (optimal / total) * 100 : 0}%` }}></div>
-                                      </div>
-                                    </div>
-                                  </div>
-
-                                  {/* Health Score */}
-                                  <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
-                                    <div className="flex items-center justify-between">
-                                      <span className="text-xs font-medium text-gray-600 dark:text-gray-400">Health Score</span>
-                                      <div className="flex items-center gap-2">
-                                        <div className="w-16 h-1.5 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
-                                          <div 
-                                            className={`h-full ${
-                                              optimal >= total * 0.7 ? 'bg-green-500' :
-                                              optimal >= total * 0.5 ? 'bg-yellow-500' :
-                                              'bg-red-500'
-                                            }`}
-                                            style={{ width: `${total > 0 ? (optimal / total) * 100 : 0}%` }}
-                                          ></div>
-                                        </div>
-                                        <span className="text-xs font-bold text-gray-900 dark:text-white">
-                                          {total > 0 ? Math.round((optimal / total) * 100) : 0}%
-                                        </span>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
+                                      return (
+                                        <TableCell key={region} className="!px-3 !py-2">
+                                          <div className="flex items-center gap-2">
+                                            <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
+                                              {value}
+                                            </span>
+                                            <div className="flex-1 h-3 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden min-w-[40px]">
+                                              <div
+                                                className={`h-full bg-gradient-to-r ${colorClass} rounded-full transition-all`}
+                                                style={{ width: `${barWidth}%` }}
+                                              ></div>
+                                            </div>
+                                          </div>
+                                        </TableCell>
+                                      );
+                                    })}
+                                  </TableRow>
+                                );
+                              })}
+                            </TableBody>
+                          </Table>
                         </div>
                       ) : (
                         <div className="text-center py-8">
