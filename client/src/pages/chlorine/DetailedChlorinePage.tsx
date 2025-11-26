@@ -1360,6 +1360,128 @@ const DetailedChlorinePage = () => {
                     </Card>
                   )}
                 </div>
+                  {/* Region Comparison Tab */}
+                  <Card className="border-0 shadow-lg rounded-xl overflow-hidden">
+                    <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 dark:from-violet-950 dark:to-purple-950 border-b border-violet-200 dark:border-violet-800 py-3">
+                      <div className="flex items-center gap-2">
+                        <div className="p-1.5 bg-gradient-to-br from-violet-500 to-purple-600 rounded-lg shadow-sm">
+                          <BarChart3 className="h-4 w-4 text-white" />
+                        </div>
+                        <div>
+                          <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                            Region Performance Comparison
+                          </h3>
+                          <p className="text-[11px] text-gray-600 dark:text-gray-400">
+                            Side-by-side performance metrics across all regions
+                          </p>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="p-4">
+                      {isLoading ? (
+                        <div className="space-y-3">
+                          <Skeleton className="h-56 w-full rounded-lg" />
+                        </div>
+                      ) : regionalStats.length > 0 ? (
+                        <div className="overflow-x-auto">
+                          <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+                            {regionalStats.map((region) => {
+                              const regionDayWise = dayWiseData?.data || [];
+                              const offlineCount = regionDayWise.reduce((sum, row) => sum + row.offline, 0);
+                              const below02 = regionDayWise.reduce((sum, row) => sum + row.below_0_2, 0);
+                              const above05 = regionDayWise.reduce((sum, row) => sum + row.above_0_5, 0);
+                              const optimal = regionDayWise.reduce((sum, row) => sum + row.optimal_0_2_0_5, 0);
+                              const total = offlineCount + below02 + above05 + optimal;
+                              
+                              return (
+                                <div key={region.region} className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4 hover:shadow-md transition-all">
+                                  <div className="flex items-center justify-between mb-4">
+                                    <h4 className="font-bold text-lg text-gray-900 dark:text-white">{region.region}</h4>
+                                    <Badge className="bg-violet-100 text-violet-700 dark:bg-violet-900 dark:text-violet-400">
+                                      {region.totalConnected}
+                                    </Badge>
+                                  </div>
+                                  
+                                  <div className="space-y-3">
+                                    {/* Offline */}
+                                    <div>
+                                      <div className="flex items-center justify-between mb-1">
+                                        <span className="text-xs font-medium text-red-700 dark:text-red-400">Offline</span>
+                                        <span className="text-xs font-bold text-red-700 dark:text-red-400">{offlineCount}</span>
+                                      </div>
+                                      <div className="h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
+                                        <div className="h-full bg-gradient-to-r from-red-400 to-red-600" style={{ width: `${total > 0 ? (offlineCount / total) * 100 : 0}%` }}></div>
+                                      </div>
+                                    </div>
+
+                                    {/* Below 0.2 */}
+                                    <div>
+                                      <div className="flex items-center justify-between mb-1">
+                                        <span className="text-xs font-medium text-orange-700 dark:text-orange-400">&lt;0.2 mg/l</span>
+                                        <span className="text-xs font-bold text-orange-700 dark:text-orange-400">{below02}</span>
+                                      </div>
+                                      <div className="h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
+                                        <div className="h-full bg-gradient-to-r from-orange-400 to-orange-600" style={{ width: `${total > 0 ? (below02 / total) * 100 : 0}%` }}></div>
+                                      </div>
+                                    </div>
+
+                                    {/* Above 0.5 */}
+                                    <div>
+                                      <div className="flex items-center justify-between mb-1">
+                                        <span className="text-xs font-medium text-rose-700 dark:text-rose-400">&gt;0.5 mg/l</span>
+                                        <span className="text-xs font-bold text-rose-700 dark:text-rose-400">{above05}</span>
+                                      </div>
+                                      <div className="h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
+                                        <div className="h-full bg-gradient-to-r from-rose-400 to-rose-600" style={{ width: `${total > 0 ? (above05 / total) * 100 : 0}%` }}></div>
+                                      </div>
+                                    </div>
+
+                                    {/* Optimal */}
+                                    <div>
+                                      <div className="flex items-center justify-between mb-1">
+                                        <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">Optimal</span>
+                                        <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">{optimal}</span>
+                                      </div>
+                                      <div className="h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
+                                        <div className="h-full bg-gradient-to-r from-emerald-400 to-emerald-600" style={{ width: `${total > 0 ? (optimal / total) * 100 : 0}%` }}></div>
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  {/* Health Score */}
+                                  <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                                    <div className="flex items-center justify-between">
+                                      <span className="text-xs font-medium text-gray-600 dark:text-gray-400">Health Score</span>
+                                      <div className="flex items-center gap-2">
+                                        <div className="w-16 h-1.5 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
+                                          <div 
+                                            className={`h-full ${
+                                              optimal >= total * 0.7 ? 'bg-green-500' :
+                                              optimal >= total * 0.5 ? 'bg-yellow-500' :
+                                              'bg-red-500'
+                                            }`}
+                                            style={{ width: `${total > 0 ? (optimal / total) * 100 : 0}%` }}
+                                          ></div>
+                                        </div>
+                                        <span className="text-xs font-bold text-gray-900 dark:text-white">
+                                          {total > 0 ? Math.round((optimal / total) * 100) : 0}%
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-center py-8">
+                          <BarChart3 className="h-10 w-10 text-gray-300 mx-auto mb-2" />
+                          <p className="text-sm text-gray-500">No comparison data available</p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
               </TabsContent>
 
               <TabsContent value="divisionwise" className="mt-4">
