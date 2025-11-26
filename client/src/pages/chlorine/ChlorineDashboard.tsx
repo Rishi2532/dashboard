@@ -1653,11 +1653,13 @@ const ChlorineDashboard: React.FC = () => {
         </p>
       </div>
 
-      {/* Region Filter */}
-      <div className="bg-white rounded-xl shadow-md mb-6 p-4 border border-blue-100">
-        <div className="flex flex-col md:flex-row gap-4 items-center">
-          <div className="w-full md:w-64">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+      {/* Filters Section - Grid-based layout like PressureDashboard */}
+      <div className="bg-white rounded-xl shadow-sm mb-6 p-6 border border-blue-100">
+        {/* Filters Row */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+          {/* Select Region */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               <TranslatedText>Select Region</TranslatedText>
             </label>
             <Select
@@ -1665,13 +1667,13 @@ const ChlorineDashboard: React.FC = () => {
               onValueChange={(value) => {
                 setSelectedRegion(value);
                 setPage(1);
-                // Track filter usage
                 if (value !== "all") {
                   trackFilterUsage("region", value, undefined, "chlorine_dashboard");
                 }
               }}
+              data-testid="select-region"
             >
-              <SelectTrigger className="bg-white border border-blue-200 shadow-sm focus:ring-blue-500 focus:border-blue-500">
+              <SelectTrigger className="bg-white border border-blue-200 shadow-sm focus:ring-blue-500 focus:border-blue-500 h-11">
                 <SelectValue placeholder="All Regions" />
               </SelectTrigger>
               <SelectContent>
@@ -1689,15 +1691,16 @@ const ChlorineDashboard: React.FC = () => {
           </div>
 
           {/* Commissioned Status Filter */}
-          <div className="w-full md:w-64">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               Commissioned Status
             </label>
             <Select
               value={commissionedFilter}
               onValueChange={handleCommissionedFilterChange}
+              data-testid="select-commissioned-status"
             >
-              <SelectTrigger className="bg-white border border-blue-200 shadow-sm focus:ring-blue-500 focus:border-blue-500">
+              <SelectTrigger className="bg-white border border-blue-200 shadow-sm h-11">
                 <SelectValue placeholder="All Status" />
               </SelectTrigger>
               <SelectContent>
@@ -1708,17 +1711,17 @@ const ChlorineDashboard: React.FC = () => {
             </Select>
           </div>
 
-          {/* Fully Completed Filter */}
-          <div className="w-full md:w-64">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+          {/* Completion Status Filter */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               Completion Status
             </label>
             <Select
               value={fullyCompletedFilter}
               onValueChange={handleFullyCompletedFilterChange}
-              disabled={false} // Never disable the filter, we'll handle the logic in filtering
+              data-testid="select-completion-status"
             >
-              <SelectTrigger className="bg-white border border-blue-200 shadow-sm focus:ring-blue-500 focus:border-blue-500">
+              <SelectTrigger className="bg-white border border-blue-200 shadow-sm h-11">
                 <SelectValue placeholder="All Status" />
               </SelectTrigger>
               <SelectContent>
@@ -1729,16 +1732,17 @@ const ChlorineDashboard: React.FC = () => {
             </Select>
           </div>
 
-          {/* Scheme Status Filter */}
-          <div className="w-full md:w-64">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+          {/* IoT Status Filter */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               IoT Status
             </label>
             <Select
               value={schemeStatusFilter}
               onValueChange={handleSchemeStatusFilterChange}
+              data-testid="select-iot-status"
             >
-              <SelectTrigger className="bg-white border border-blue-200 shadow-sm focus:ring-blue-500 focus:border-blue-500">
+              <SelectTrigger className="bg-white border border-blue-200 shadow-sm h-11">
                 <SelectValue placeholder="All IoT Status" />
               </SelectTrigger>
               <SelectContent>
@@ -1750,36 +1754,40 @@ const ChlorineDashboard: React.FC = () => {
               </SelectContent>
             </Select>
           </div>
+        </div>
 
-          <div className="w-full md:w-96 relative">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+        {/* Search and Actions Row */}
+        <div className="flex flex-col md:flex-row gap-4 items-stretch md:items-center">
+          {/* Search ESRs */}
+          <div className="flex-1">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               Search ESRs
             </label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 text-gray-400 -translate-y-1/2" />
               <Input
                 placeholder="Search by scheme, village or ESR name..."
-                className="pl-9 pr-4 py-2 border-blue-200 focus:ring-blue-500 focus:border-blue-500"
+                className="pl-9 pr-10 py-2 border-blue-200 focus:ring-blue-500 focus:border-blue-500 h-11"
                 value={searchQuery}
                 onChange={(e) => {
                   const newValue = e.target.value;
                   setSearchQuery(newValue);
-                  setPage(1); // Reset to first page on search
-                  
-                  // Track search activity after user stops typing (debounced)
+                  setPage(1);
                   if (newValue.trim().length > 2) {
                     setTimeout(() => {
-                      if (searchQuery === newValue) { // Only track if value hasn't changed
+                      if (searchQuery === newValue) {
                         trackFilterUsage("search", newValue, filteredData.length, "chlorine_dashboard");
                       }
                     }, 1000);
                   }
                 }}
+                data-testid="input-search-esr"
               />
               {searchQuery && (
                 <button
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   onClick={() => setSearchQuery("")}
+                  data-testid="button-clear-search"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1787,7 +1795,8 @@ const ChlorineDashboard: React.FC = () => {
             </div>
           </div>
 
-          <div className="ml-auto self-end flex gap-2">
+          {/* Action Buttons */}
+          <div className="flex gap-2 md:self-end">
             <Button
               onClick={() =>
                 exportToExcel(
@@ -1796,28 +1805,35 @@ const ChlorineDashboard: React.FC = () => {
                 )
               }
               variant="outline"
-              className="bg-green-50 border-green-200 text-green-700 hover:bg-green-100 gap-2"
+              className="bg-green-50 border-green-200 text-green-700 hover:bg-green-100 gap-2 h-11 px-4"
+              data-testid="button-export-excel"
             >
               <Download className="h-4 w-4" />
-              Export to Excel
+              <span className="hidden sm:inline">Export to Excel</span>
+              <span className="sm:hidden">Export</span>
               {filteredData.length > 0 ? ` (${filteredData.length})` : ""}
             </Button>
             <Button
               onClick={() => setShowHistoricalData(!showHistoricalData)}
               variant={showHistoricalData ? "default" : "outline"}
-              className="flex items-center gap-2"
+              className="flex items-center gap-2 h-11 px-4"
+              data-testid="button-historical-data"
             >
               <History className="h-4 w-4" />
-              {showHistoricalData ? "Current Data" : "Historical Data"}
+              <span className="hidden sm:inline">
+                {showHistoricalData ? "Current Data" : "Historical Data"}
+              </span>
+              <span className="sm:hidden">History</span>
             </Button>
-
             <Button
               onClick={() => refetch()}
               variant="outline"
-              className="bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100 gap-2"
+              className="bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100 gap-2 h-11 px-4"
+              data-testid="button-refresh-data"
             >
               <RefreshCw className="h-4 w-4" />
-              Refresh Data
+              <span className="hidden sm:inline">Refresh Data</span>
+              <span className="sm:hidden">Refresh</span>
             </Button>
           </div>
         </div>

@@ -275,6 +275,43 @@ const DetailedChlorinePage = () => {
   });
 
   const [comparisonCategory, setComparisonCategory] = useState<'offline' | 'below_0_2' | 'above_0_5' | 'optimal_0_2_0_5'>('offline');
+  const [dayWiseSubTab, setDayWiseSubTab] = useState<'single-region' | 'region-comparison'>('single-region');
+  
+  interface RegionComparisonClickedCell {
+    region: string;
+    day: number;
+    category: 'offline' | 'below_0_2' | 'above_0_5' | 'optimal_0_2_0_5';
+    label: string;
+  }
+  const [clickedRegionComparisonCell, setClickedRegionComparisonCell] = useState<RegionComparisonClickedCell | null>(null);
+  
+  const { data: regionComparisonSensors, isLoading: isLoadingRegionComparisonSensors } =
+    useQuery<{
+      success: boolean;
+      data: DayWiseSensor[];
+      count: number;
+    }>({
+      queryKey: [
+        "/api/chlorine/day-wise-sensors",
+        clickedRegionComparisonCell?.category,
+        clickedRegionComparisonCell?.day,
+        clickedRegionComparisonCell?.region,
+      ],
+      enabled: !!clickedRegionComparisonCell,
+      queryFn: async () => {
+        const params = new URLSearchParams();
+        if (clickedRegionComparisonCell?.region) {
+          params.append("region", clickedRegionComparisonCell.region);
+        }
+
+        const response = await fetch(
+          `/api/chlorine/day-wise-sensors/${clickedRegionComparisonCell?.category}/${clickedRegionComparisonCell?.day}?${params.toString()}`,
+        );
+
+        if (!response.ok) throw new Error("Failed to fetch region comparison sensors");
+        return response.json();
+      },
+    });
 
   const { data: dayWiseSensors, isLoading: isLoadingDayWiseSensors } =
     useQuery<{
@@ -1043,57 +1080,102 @@ const DetailedChlorinePage = () => {
                       </div>
                     </CardHeader>
                     <CardContent className="p-4">
-                      <div className="flex flex-wrap gap-1.5 mb-4">
+                      {/* Sub-tab toggle: Single Region vs Region Comparison */}
+                      <div className="flex items-center gap-2 mb-4 p-1 bg-gray-100 dark:bg-gray-800 rounded-lg w-fit">
                         <button
                           onClick={() => {
-                            setDayWiseRegion("All Regions");
-                            setClickedDayWiseCell(null);
+                            setDayWiseSubTab('single-region');
+                            setClickedRegionComparisonCell(null);
                           }}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
-                            dayWiseRegion === "All Regions"
-                              ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md"
-                              : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-orange-300 hover:bg-orange-50 dark:hover:bg-orange-950"
+                          className={`px-4 py-2 rounded-md text-xs font-semibold transition-all ${
+                            dayWiseSubTab === 'single-region'
+                              ? 'bg-white dark:bg-gray-700 text-orange-600 dark:text-orange-400 shadow-sm'
+                              : 'text-gray-600 dark:text-gray-400 hover:text-gray-800'
                           }`}
-                          data-testid="tab-daywise-all-regions"
+                          data-testid="subtab-single-region"
                         >
                           <span className="flex items-center gap-1.5">
-                            <MapPin className="h-3 w-3" />
-                            All Regions
+                            <MapPin className="h-3.5 w-3.5" />
+                            Single Region View
                           </span>
                         </button>
-                        {regionalStats.map((stat) => (
-                          <button
-                            key={stat.region}
-                            onClick={() => {
-                              setDayWiseRegion(stat.region);
-                              setClickedDayWiseCell(null);
-                            }}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
-                              dayWiseRegion === stat.region
-                                ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md"
-                                : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-orange-300 hover:bg-orange-50 dark:hover:bg-orange-950"
-                            }`}
-                            data-testid={`tab-daywise-${stat.region}`}
-                          >
-                            {stat.region}
-                            <span className="ml-1.5 bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded-full text-[10px]">
-                              {stat.totalConnected}
-                            </span>
-                          </button>
-                        ))}
+                        <button
+                          onClick={() => {
+                            setDayWiseSubTab('region-comparison');
+                            setClickedDayWiseCell(null);
+                          }}
+                          className={`px-4 py-2 rounded-md text-xs font-semibold transition-all ${
+                            dayWiseSubTab === 'region-comparison'
+                              ? 'bg-white dark:bg-gray-700 text-violet-600 dark:text-violet-400 shadow-sm'
+                              : 'text-gray-600 dark:text-gray-400 hover:text-gray-800'
+                          }`}
+                          data-testid="subtab-region-comparison"
+                        >
+                          <span className="flex items-center gap-1.5">
+                            <BarChart3 className="h-3.5 w-3.5" />
+                            Region Comparison
+                          </span>
+                        </button>
                       </div>
 
-                      {isLoadingDayWise ? (
-                        <div className="space-y-3">
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                            <Skeleton className="h-16 rounded-lg" />
-                            <Skeleton className="h-16 rounded-lg" />
-                            <Skeleton className="h-16 rounded-lg" />
-                            <Skeleton className="h-16 rounded-lg" />
+                      {dayWiseSubTab === 'single-region' && (
+                        <>
+                          {/* Region selector for single-region view */}
+                          <div className="flex flex-wrap gap-1.5 mb-4">
+                            <button
+                              onClick={() => {
+                                setDayWiseRegion("All Regions");
+                                setClickedDayWiseCell(null);
+                              }}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
+                                dayWiseRegion === "All Regions"
+                                  ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md"
+                                  : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-orange-300 hover:bg-orange-50 dark:hover:bg-orange-950"
+                              }`}
+                              data-testid="tab-daywise-all-regions"
+                            >
+                              <span className="flex items-center gap-1.5">
+                                <MapPin className="h-3 w-3" />
+                                All Regions
+                              </span>
+                            </button>
+                            {regionalStats.map((stat) => (
+                              <button
+                                key={stat.region}
+                                onClick={() => {
+                                  setDayWiseRegion(stat.region);
+                                  setClickedDayWiseCell(null);
+                                }}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
+                                  dayWiseRegion === stat.region
+                                    ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md"
+                                    : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-orange-300 hover:bg-orange-50 dark:hover:bg-orange-950"
+                                }`}
+                                data-testid={`tab-daywise-${stat.region}`}
+                              >
+                                {stat.region}
+                                <span className="ml-1.5 bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded-full text-[10px]">
+                                  {stat.totalConnected}
+                                </span>
+                              </button>
+                            ))}
                           </div>
-                          <Skeleton className="h-56 w-full rounded-lg" />
-                        </div>
-                      ) : dayWiseData && dayWiseData.data.length > 0 ? (
+                        </>
+                      )}
+
+                      {dayWiseSubTab === 'single-region' && (
+                        <>
+                          {isLoadingDayWise ? (
+                            <div className="space-y-3">
+                              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                <Skeleton className="h-16 rounded-lg" />
+                                <Skeleton className="h-16 rounded-lg" />
+                                <Skeleton className="h-16 rounded-lg" />
+                                <Skeleton className="h-16 rounded-lg" />
+                              </div>
+                              <Skeleton className="h-56 w-full rounded-lg" />
+                            </div>
+                          ) : dayWiseData && dayWiseData.data.length > 0 ? (
                         <div className="space-y-4">
                           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                             <div className="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950/50 dark:to-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-3 shadow-sm">
@@ -1240,11 +1322,220 @@ const DetailedChlorinePage = () => {
                             </div>
                           </div>
                         </div>
-                      ) : (
-                        <div className="text-center py-8">
-                          <Calendar className="h-10 w-10 text-gray-300 mx-auto mb-2" />
-                          <p className="text-sm text-gray-500">No day-wise data available</p>
-                        </div>
+                          ) : (
+                            <div className="text-center py-8">
+                              <Calendar className="h-10 w-10 text-gray-300 mx-auto mb-2" />
+                              <p className="text-sm text-gray-500">No day-wise data available</p>
+                            </div>
+                          )}
+                        </>
+                      )}
+
+                      {/* Region Comparison View */}
+                      {dayWiseSubTab === 'region-comparison' && (
+                        <>
+                          {/* Category Tabs */}
+                          <div className="flex flex-wrap gap-2 mb-4">
+                            <button
+                              onClick={() => setComparisonCategory('offline')}
+                              className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+                                comparisonCategory === 'offline'
+                                  ? 'bg-gradient-to-r from-red-500 to-red-600 text-white shadow-md'
+                                  : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-red-300'
+                              }`}
+                              data-testid="tab-comparison-offline"
+                            >
+                              <span className="flex items-center gap-1.5">
+                                <div className="w-2 h-2 rounded-full bg-red-400"></div>
+                                Offline
+                              </span>
+                            </button>
+                            <button
+                              onClick={() => setComparisonCategory('below_0_2')}
+                              className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+                                comparisonCategory === 'below_0_2'
+                                  ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-md'
+                                  : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-orange-300'
+                              }`}
+                              data-testid="tab-comparison-below"
+                            >
+                              <span className="flex items-center gap-1.5">
+                                <AlertCircle className="h-3 w-3 text-orange-400" />
+                                &lt;0.2 mg/l
+                              </span>
+                            </button>
+                            <button
+                              onClick={() => setComparisonCategory('above_0_5')}
+                              className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+                                comparisonCategory === 'above_0_5'
+                                  ? 'bg-gradient-to-r from-rose-500 to-rose-600 text-white shadow-md'
+                                  : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-rose-300'
+                              }`}
+                              data-testid="tab-comparison-above"
+                            >
+                              <span className="flex items-center gap-1.5">
+                                <TrendingUp className="h-3 w-3 text-rose-400" />
+                                &gt;0.5 mg/l
+                              </span>
+                            </button>
+                            <button
+                              onClick={() => setComparisonCategory('optimal_0_2_0_5')}
+                              className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+                                comparisonCategory === 'optimal_0_2_0_5'
+                                  ? 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-md'
+                                  : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-emerald-300'
+                              }`}
+                              data-testid="tab-comparison-optimal"
+                            >
+                              <span className="flex items-center gap-1.5">
+                                <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                                Optimal (0.2-0.5)
+                              </span>
+                            </button>
+                          </div>
+
+                          {isLoadingRegionComparison ? (
+                            <div className="space-y-3">
+                              <Skeleton className="h-64 w-full rounded-lg" />
+                            </div>
+                          ) : regionComparisonData && Object.keys(regionComparisonData.data).length > 0 ? (
+                            <div className="overflow-x-auto">
+                              <Table>
+                                <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
+                                  <TableRow>
+                                    <TableHead className="font-bold text-xs uppercase tracking-wide !px-3 !py-2 text-center bg-violet-100 dark:bg-violet-900 min-w-[60px]">
+                                      Days
+                                    </TableHead>
+                                    {Object.keys(regionComparisonData.data).map((region) => (
+                                      <TableHead 
+                                        key={region} 
+                                        className="font-bold text-xs uppercase tracking-wide !px-3 !py-2 text-center bg-violet-50 dark:bg-violet-950 min-w-[100px]"
+                                      >
+                                        {region}
+                                      </TableHead>
+                                    ))}
+                                  </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                  {Array.from({ length: 30 }, (_, i) => i + 1).map((day) => {
+                                    const regions = Object.keys(regionComparisonData.data);
+                                    const maxValueForDay = Math.max(
+                                      ...regions.map(region => {
+                                        const dayData = regionComparisonData.data[region]?.find(d => d.days === day);
+                                        return dayData ? dayData[comparisonCategory] : 0;
+                                      })
+                                    );
+
+                                    return (
+                                      <TableRow 
+                                        key={day} 
+                                        className={`hover:bg-violet-50/50 dark:hover:bg-violet-900/10 ${day % 2 === 0 ? 'bg-gray-50/50 dark:bg-gray-800/20' : ''}`}
+                                        data-testid={`row-comparison-day-${day}`}
+                                      >
+                                        <TableCell className="!px-3 !py-2 text-center">
+                                          <div className="w-7 h-7 mx-auto rounded-full bg-gradient-to-br from-violet-100 to-violet-200 dark:from-violet-800 dark:to-violet-900 flex items-center justify-center shadow-sm">
+                                            <span className="text-xs font-bold text-violet-700 dark:text-violet-300">{day}</span>
+                                          </div>
+                                        </TableCell>
+                                        {regions.map((region) => {
+                                          const dayData = regionComparisonData.data[region]?.find(d => d.days === day);
+                                          const value = dayData ? dayData[comparisonCategory] : 0;
+                                          const barWidth = maxValueForDay > 0 ? (value / maxValueForDay) * 100 : 0;
+                                          
+                                          const colorClass = comparisonCategory === 'offline' 
+                                            ? 'from-red-400 to-red-600' 
+                                            : comparisonCategory === 'below_0_2' 
+                                            ? 'from-orange-400 to-orange-600'
+                                            : comparisonCategory === 'above_0_5'
+                                            ? 'from-rose-400 to-rose-600'
+                                            : 'from-emerald-400 to-emerald-600';
+
+                                          const getCategoryLabel = () => {
+                                            if (comparisonCategory === 'offline') return 'Offline';
+                                            if (comparisonCategory === 'below_0_2') return '<0.2 mg/l';
+                                            if (comparisonCategory === 'above_0_5') return '>0.5 mg/l';
+                                            return 'Optimal';
+                                          };
+
+                                          return (
+                                            <TableCell key={region} className="!px-3 !py-2">
+                                              <div 
+                                                className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-all"
+                                                onClick={() => value > 0 && setClickedRegionComparisonCell({
+                                                  region,
+                                                  day,
+                                                  category: comparisonCategory,
+                                                  label: `${getCategoryLabel()} for ${day} day${day > 1 ? 's' : ''} - ${region}`
+                                                })}
+                                                data-testid={`cell-comparison-${region}-${day}`}
+                                              >
+                                                <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
+                                                  {value}
+                                                </span>
+                                                <div className="flex-1 h-3 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden min-w-[40px]">
+                                                  <div
+                                                    className={`h-full bg-gradient-to-r ${colorClass} rounded-full transition-all`}
+                                                    style={{ width: `${barWidth}%` }}
+                                                  ></div>
+                                                </div>
+                                              </div>
+                                            </TableCell>
+                                          );
+                                        })}
+                                      </TableRow>
+                                    );
+                                  })}
+                                  {/* Totals Row */}
+                                  <TableRow className="bg-gradient-to-r from-violet-100 to-purple-100 dark:from-violet-900/50 dark:to-purple-900/50 font-bold border-t-2 border-violet-300 dark:border-violet-700">
+                                    <TableCell className="!px-3 !py-3 text-center">
+                                      <div className="w-8 h-8 mx-auto rounded-full bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shadow-md">
+                                        <span className="text-[10px] font-bold text-white">Total</span>
+                                      </div>
+                                    </TableCell>
+                                    {Object.keys(regionComparisonData.data).map((region) => {
+                                      const total = regionComparisonData.data[region]?.reduce((sum, d) => sum + d[comparisonCategory], 0) || 0;
+                                      const maxTotal = Math.max(
+                                        ...Object.keys(regionComparisonData.data).map(r => 
+                                          regionComparisonData.data[r]?.reduce((sum, d) => sum + d[comparisonCategory], 0) || 0
+                                        )
+                                      );
+                                      const barWidth = maxTotal > 0 ? (total / maxTotal) * 100 : 0;
+                                      
+                                      const colorClass = comparisonCategory === 'offline' 
+                                        ? 'from-red-500 to-red-700' 
+                                        : comparisonCategory === 'below_0_2' 
+                                        ? 'from-orange-500 to-orange-700'
+                                        : comparisonCategory === 'above_0_5'
+                                        ? 'from-rose-500 to-rose-700'
+                                        : 'from-emerald-500 to-emerald-700';
+
+                                      return (
+                                        <TableCell key={region} className="!px-3 !py-3">
+                                          <div className="flex items-center gap-2">
+                                            <span className="text-sm font-bold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                              {total}
+                                            </span>
+                                            <div className="flex-1 h-4 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden min-w-[40px]">
+                                              <div
+                                                className={`h-full bg-gradient-to-r ${colorClass} rounded-full transition-all`}
+                                                style={{ width: `${barWidth}%` }}
+                                              ></div>
+                                            </div>
+                                          </div>
+                                        </TableCell>
+                                      );
+                                    })}
+                                  </TableRow>
+                                </TableBody>
+                              </Table>
+                            </div>
+                          ) : (
+                            <div className="text-center py-8">
+                              <BarChart3 className="h-10 w-10 text-gray-300 mx-auto mb-2" />
+                              <p className="text-sm text-gray-500">No comparison data available</p>
+                            </div>
+                          )}
+                        </>
                       )}
                     </CardContent>
                   </Card>
@@ -1359,173 +1650,118 @@ const DetailedChlorinePage = () => {
                       </CardContent>
                     </Card>
                   )}
-                </div>
-                  {/* Region Comparison Table */}
-                  <Card className="border-0 shadow-lg rounded-xl overflow-hidden">
-                    <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 dark:from-violet-950 dark:to-purple-950 border-b border-violet-200 dark:border-violet-800 py-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <div className="p-1.5 bg-gradient-to-br from-violet-500 to-purple-600 rounded-lg shadow-sm">
-                            <BarChart3 className="h-4 w-4 text-white" />
-                          </div>
-                          <div>
-                            <h3 className="text-base font-bold text-gray-900 dark:text-white">
-                              Region Comparison
-                            </h3>
-                            <p className="text-[11px] text-gray-600 dark:text-gray-400">
-                              Compare all regions side-by-side (Days 1-30)
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="p-4">
-                      {/* Category Tabs */}
-                      <div className="flex flex-wrap gap-2 mb-4">
-                        <button
-                          onClick={() => setComparisonCategory('offline')}
-                          className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
-                            comparisonCategory === 'offline'
-                              ? 'bg-gradient-to-r from-red-500 to-red-600 text-white shadow-md'
-                              : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-red-300'
-                          }`}
-                          data-testid="tab-comparison-offline"
-                        >
-                          <span className="flex items-center gap-1.5">
-                            <div className="w-2 h-2 rounded-full bg-red-400"></div>
-                            Offline
-                          </span>
-                        </button>
-                        <button
-                          onClick={() => setComparisonCategory('below_0_2')}
-                          className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
-                            comparisonCategory === 'below_0_2'
-                              ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-md'
-                              : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-orange-300'
-                          }`}
-                          data-testid="tab-comparison-below"
-                        >
-                          <span className="flex items-center gap-1.5">
-                            <AlertCircle className="h-3 w-3 text-orange-400" />
-                            &lt;0.2 mg/l
-                          </span>
-                        </button>
-                        <button
-                          onClick={() => setComparisonCategory('above_0_5')}
-                          className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
-                            comparisonCategory === 'above_0_5'
-                              ? 'bg-gradient-to-r from-rose-500 to-rose-600 text-white shadow-md'
-                              : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-rose-300'
-                          }`}
-                          data-testid="tab-comparison-above"
-                        >
-                          <span className="flex items-center gap-1.5">
-                            <TrendingUp className="h-3 w-3 text-rose-400" />
-                            &gt;0.5 mg/l
-                          </span>
-                        </button>
-                        <button
-                          onClick={() => setComparisonCategory('optimal_0_2_0_5')}
-                          className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
-                            comparisonCategory === 'optimal_0_2_0_5'
-                              ? 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-md'
-                              : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-emerald-300'
-                          }`}
-                          data-testid="tab-comparison-optimal"
-                        >
-                          <span className="flex items-center gap-1.5">
-                            <CheckCircle2 className="h-3 w-3 text-emerald-400" />
-                            Optimal (0.2-0.5)
-                          </span>
-                        </button>
-                      </div>
 
-                      {isLoadingRegionComparison ? (
-                        <div className="space-y-3">
-                          <Skeleton className="h-64 w-full rounded-lg" />
-                        </div>
-                      ) : regionComparisonData && Object.keys(regionComparisonData.data).length > 0 ? (
-                        <div className="overflow-x-auto">
-                          <Table>
-                            <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
-                              <TableRow>
-                                <TableHead className="font-bold text-xs uppercase tracking-wide !px-3 !py-2 text-center bg-violet-100 dark:bg-violet-900 min-w-[60px]">
-                                  Days
-                                </TableHead>
-                                {Object.keys(regionComparisonData.data).map((region) => (
-                                  <TableHead 
-                                    key={region} 
-                                    className="font-bold text-xs uppercase tracking-wide !px-3 !py-2 text-center bg-violet-50 dark:bg-violet-950 min-w-[100px]"
-                                  >
-                                    {region}
-                                  </TableHead>
-                                ))}
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {Array.from({ length: 30 }, (_, i) => i + 1).map((day) => {
-                                const regions = Object.keys(regionComparisonData.data);
-                                const maxValueForDay = Math.max(
-                                  ...regions.map(region => {
-                                    const dayData = regionComparisonData.data[region]?.find(d => d.days === day);
-                                    return dayData ? dayData[comparisonCategory] : 0;
-                                  })
+                  {/* Region Comparison Clicked Sensor List */}
+                  {clickedRegionComparisonCell && (
+                    <Card className="border-0 shadow-lg rounded-xl overflow-hidden">
+                      <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 dark:from-violet-950 dark:to-purple-950 border-b border-violet-200 dark:border-violet-800 py-2.5">
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="flex items-center gap-2">
+                            <div className="p-1.5 bg-gradient-to-br from-violet-500 to-purple-600 rounded-lg shadow-sm">
+                              <BarChart3 className="h-4 w-4 text-white" />
+                            </div>
+                            <div>
+                              <div className="text-sm font-bold text-gray-900 dark:text-white">
+                                {clickedRegionComparisonCell.label}
+                              </div>
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <Badge className="bg-violet-100 text-violet-700 dark:bg-violet-900 dark:text-violet-400 text-[10px] px-1.5 py-0">
+                                  {clickedRegionComparisonCell.region}
+                                </Badge>
+                                <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                                  {regionComparisonSensors?.count || 0} sensors
+                                </Badge>
+                              </div>
+                            </div>
+                          </CardTitle>
+                          <div className="flex gap-1.5">
+                            <button
+                              onClick={() => {
+                                window.open(
+                                  `/api/chlorine/day-wise-sensors/export/${clickedRegionComparisonCell.category}/${clickedRegionComparisonCell.day}?region=${encodeURIComponent(clickedRegionComparisonCell.region)}`,
+                                  "_blank"
                                 );
-
-                                return (
-                                  <TableRow 
-                                    key={day} 
-                                    className={`hover:bg-violet-50/50 dark:hover:bg-violet-900/10 ${day % 2 === 0 ? 'bg-gray-50/50 dark:bg-gray-800/20' : ''}`}
-                                    data-testid={`row-comparison-day-${day}`}
-                                  >
-                                    <TableCell className="!px-3 !py-2 text-center">
-                                      <div className="w-7 h-7 mx-auto rounded-full bg-gradient-to-br from-violet-100 to-violet-200 dark:from-violet-800 dark:to-violet-900 flex items-center justify-center shadow-sm">
-                                        <span className="text-xs font-bold text-violet-700 dark:text-violet-300">{day}</span>
-                                      </div>
+                              }}
+                              className="flex items-center gap-1.5 px-2 py-1 bg-green-600 hover:bg-green-700 text-white rounded-md transition-colors text-xs font-medium shadow-sm"
+                              data-testid="button-export-comparison-excel"
+                            >
+                              <FileDown className="h-3 w-3" />
+                              Excel
+                            </button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setClickedRegionComparisonCell(null)}
+                              className="h-7 w-7 p-0 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                              data-testid="button-close-comparison-details"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="p-0">
+                        {isLoadingRegionComparisonSensors ? (
+                          <div className="space-y-2 p-5">
+                            <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-10 w-full" />
+                          </div>
+                        ) : regionComparisonSensors && regionComparisonSensors.data.length > 0 ? (
+                          <div className="overflow-x-auto max-h-[400px]">
+                            <Table>
+                              <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
+                                <TableRow>
+                                  <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">Region</TableHead>
+                                  <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">Division</TableHead>
+                                  <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">Scheme ID</TableHead>
+                                  <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">Scheme Name</TableHead>
+                                  <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">Village</TableHead>
+                                  <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">ESR Name</TableHead>
+                                  <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">Status</TableHead>
+                                  <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center">Chlorine</TableHead>
+                                  <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center">Date</TableHead>
+                                  <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center">Days</TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {regionComparisonSensors.data.map((sensor, idx) => (
+                                  <TableRow key={`${sensor.scheme_id}-${sensor.village_name}-${idx}`} className="hover:bg-violet-50/50 dark:hover:bg-violet-900/10" data-testid={`row-comparison-sensor-${idx}`}>
+                                    <TableCell className="!px-4 !py-3 text-sm">{sensor.region}</TableCell>
+                                    <TableCell className="!px-4 !py-3 text-sm">{sensor.division}</TableCell>
+                                    <TableCell className="!px-4 !py-3 text-sm font-mono text-blue-600">{sensor.scheme_id}</TableCell>
+                                    <TableCell className="!px-4 !py-3 text-sm font-medium">{sensor.scheme_name}</TableCell>
+                                    <TableCell className="!px-4 !py-3 text-sm">{sensor.village_name}</TableCell>
+                                    <TableCell className="!px-4 !py-3 text-sm">{sensor.esr_name}</TableCell>
+                                    <TableCell className="!px-4 !py-3">
+                                      <Badge variant={sensor.chlorine_status === "Online" ? "default" : "destructive"}>
+                                        {sensor.chlorine_status}
+                                      </Badge>
                                     </TableCell>
-                                    {regions.map((region) => {
-                                      const dayData = regionComparisonData.data[region]?.find(d => d.days === day);
-                                      const value = dayData ? dayData[comparisonCategory] : 0;
-                                      const barWidth = maxValueForDay > 0 ? (value / maxValueForDay) * 100 : 0;
-                                      
-                                      const colorClass = comparisonCategory === 'offline' 
-                                        ? 'from-red-400 to-red-600' 
-                                        : comparisonCategory === 'below_0_2' 
-                                        ? 'from-orange-400 to-orange-600'
-                                        : comparisonCategory === 'above_0_5'
-                                        ? 'from-rose-400 to-rose-600'
-                                        : 'from-emerald-400 to-emerald-600';
-
-                                      return (
-                                        <TableCell key={region} className="!px-3 !py-2">
-                                          <div className="flex items-center gap-2">
-                                            <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
-                                              {value}
-                                            </span>
-                                            <div className="flex-1 h-3 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden min-w-[40px]">
-                                              <div
-                                                className={`h-full bg-gradient-to-r ${colorClass} rounded-full transition-all`}
-                                                style={{ width: `${barWidth}%` }}
-                                              ></div>
-                                            </div>
-                                          </div>
-                                        </TableCell>
-                                      );
-                                    })}
+                                    <TableCell className="!px-4 !py-3 text-center tabular-nums text-sm">
+                                      {sensor.latest_chlorine_value !== null ? Number(sensor.latest_chlorine_value).toFixed(2) : "N/A"}
+                                    </TableCell>
+                                    <TableCell className="!px-4 !py-3 text-center text-sm">{formatDate(sensor.latest_chlorine_date)}</TableCell>
+                                    <TableCell className="!px-4 !py-3 text-center">
+                                      <Badge variant="secondary" className="bg-violet-100 text-violet-700 dark:bg-violet-900 dark:text-violet-400">
+                                        {sensor.consecutive_days} day{sensor.consecutive_days > 1 ? "s" : ""}
+                                      </Badge>
+                                    </TableCell>
                                   </TableRow>
-                                );
-                              })}
-                            </TableBody>
-                          </Table>
-                        </div>
-                      ) : (
-                        <div className="text-center py-8">
-                          <BarChart3 className="h-10 w-10 text-gray-300 mx-auto mb-2" />
-                          <p className="text-sm text-gray-500">No comparison data available</p>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
+                                ))}
+                              </TableBody>
+                            </Table>
+                          </div>
+                        ) : (
+                          <div className="text-center py-12">
+                            <AlertCircle className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+                            <p className="text-gray-500">No sensors found</p>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
+                </div>
               </TabsContent>
 
               <TabsContent value="divisionwise" className="mt-4">
