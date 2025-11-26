@@ -696,8 +696,8 @@ const DetailedChlorinePage = () => {
         <div className="hidden lg:block">
           <Sidebar />
         </div>
-        <div className="flex-1 px-3 sm:px-4 md:px-6 py-3 sm:py-4 overflow-auto">
-          <div className="w-full max-w-6xl mx-auto space-y-4">
+        <div className="flex-1 px-4 sm:px-6 lg:px-8 py-4 overflow-auto">
+          <div className="w-full max-w-[1400px] mx-auto space-y-4">
             <div className="bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-800 rounded-xl p-4 shadow-lg">
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
                 <div className="flex items-center gap-3">
@@ -768,17 +768,25 @@ const DetailedChlorinePage = () => {
               <TabsContent value="regional" className="mt-4">
                 <Card data-testid="card-regional-stats" className="border-0 shadow-lg rounded-xl overflow-hidden">
                   <CardHeader className="bg-gradient-to-r from-slate-50 to-blue-50 dark:from-gray-900 dark:to-blue-950 border-b border-gray-200 dark:border-gray-700 py-3">
-                    <CardTitle className="flex items-center gap-2">
-                      <div className="p-1.5 bg-gradient-to-br from-blue-500 to-blue-700 rounded-lg shadow-sm">
-                        <BarChart3 className="h-4 w-4 text-white" />
+                    <CardTitle className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="p-1.5 bg-gradient-to-br from-blue-500 to-blue-700 rounded-lg shadow-sm">
+                          <BarChart3 className="h-4 w-4 text-white" />
+                        </div>
+                        <div>
+                          <div className="text-base font-bold text-gray-900 dark:text-white">
+                            Regional RCA Statistics
+                          </div>
+                          <div className="text-[11px] font-normal text-gray-600 dark:text-gray-400">
+                            Click on any stat card or chart bar to view detailed sensor list
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <div className="text-base font-bold text-gray-900 dark:text-white">
-                          Regional RCA Statistics
-                        </div>
-                        <div className="text-[11px] font-normal text-gray-600 dark:text-gray-400">
-                          Click on any stat card or chart bar to view detailed sensor list
-                        </div>
+                      <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 rounded-lg">
+                        <Zap className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                        <span className="text-[11px] font-medium text-blue-700 dark:text-blue-300">
+                          Numbers represent <span className="font-bold">Residual Chlorine Analyzers (RCAs)</span>
+                        </span>
                       </div>
                     </CardTitle>
                   </CardHeader>
@@ -988,17 +996,25 @@ const DetailedChlorinePage = () => {
                 <div className="space-y-4">
                   <Card className="border-0 shadow-lg rounded-xl overflow-hidden">
                     <CardHeader className="bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-950 dark:to-amber-950 border-b border-orange-200 dark:border-orange-800 py-3">
-                      <div className="flex items-center gap-2">
-                        <div className="p-1.5 bg-gradient-to-br from-orange-500 to-amber-600 rounded-lg shadow-sm">
-                          <Calendar className="h-4 w-4 text-white" />
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className="p-1.5 bg-gradient-to-br from-orange-500 to-amber-600 rounded-lg shadow-sm">
+                            <Calendar className="h-4 w-4 text-white" />
+                          </div>
+                          <div>
+                            <h2 className="text-base font-bold text-gray-900 dark:text-white">
+                              Day-Wise Breakdown
+                            </h2>
+                            <p className="text-[11px] text-gray-600 dark:text-gray-400">
+                              Track sensors with consecutive days of issues (offline or chlorine outside optimal range)
+                            </p>
+                          </div>
                         </div>
-                        <div className="flex-1">
-                          <h2 className="text-base font-bold text-gray-900 dark:text-white">
-                            Day-Wise Breakdown
-                          </h2>
-                          <p className="text-[11px] text-gray-600 dark:text-gray-400">
-                            Track sensors with consecutive days of issues (offline or chlorine outside optimal range)
-                          </p>
+                        <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800 rounded-lg">
+                          <Activity className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
+                          <span className="text-[11px] font-medium text-orange-700 dark:text-orange-300">
+                            Numbers represent <span className="font-bold">Residual Chlorine Analyzers (RCAs)</span>
+                          </span>
                         </div>
                       </div>
                     </CardHeader>
@@ -1322,40 +1338,48 @@ const DetailedChlorinePage = () => {
                 </div>
               </TabsContent>
 
-              <TabsContent value="divisionwise" className="mt-5">
-                <div className="space-y-5">
-                  <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
-                    <CardHeader className="bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-b border-green-200 dark:border-green-800 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl shadow-md">
-                          <Building2 className="h-5 w-5 text-white" />
+              <TabsContent value="divisionwise" className="mt-4">
+                <div className="space-y-4">
+                  <Card className="border-0 shadow-lg rounded-xl overflow-hidden">
+                    <CardHeader className="bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-b border-green-200 dark:border-green-800 py-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className="p-1.5 bg-gradient-to-br from-green-500 to-emerald-600 rounded-lg shadow-sm">
+                            <Building2 className="h-4 w-4 text-white" />
+                          </div>
+                          <div>
+                            <h2 className="text-base font-bold text-gray-900 dark:text-white">
+                              Division-Wise Water Infrastructure
+                            </h2>
+                            <p className="text-[11px] text-gray-600 dark:text-gray-400">
+                              Click any progress bar to see village-level details
+                            </p>
+                          </div>
                         </div>
-                        <div className="flex-1">
-                          <h2 className="text-lg font-bold text-gray-900 dark:text-white">
-                            Division-Wise Water Infrastructure
-                          </h2>
-                          <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
-                            Click any progress bar to see village-level details
-                          </p>
+                        <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-lg">
+                          <Home className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                            Numbers represent <span className="font-bold">Villages</span> in each category
+                          </span>
                         </div>
                       </div>
                     </CardHeader>
-                    <CardContent className="p-5">
-                      <div className="flex flex-wrap gap-2 mb-5">
+                    <CardContent className="p-4">
+                      <div className="flex flex-wrap gap-1.5 mb-4">
                         <button
                           onClick={() => {
                             setDivisionWiseRegion("All Regions");
                             setClickedDivisionCell(null);
                           }}
-                          className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
+                          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
                             divisionWiseRegion === "All Regions"
-                              ? "bg-gradient-to-r from-green-500 to-emerald-500 text-white shadow-lg"
+                              ? "bg-gradient-to-r from-green-500 to-emerald-500 text-white shadow-md"
                               : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-green-300 hover:bg-green-50 dark:hover:bg-green-950"
                           }`}
                           data-testid="tab-divisionwise-all-regions"
                         >
-                          <span className="flex items-center gap-2">
-                            <MapPin className="h-3.5 w-3.5" />
+                          <span className="flex items-center gap-1.5">
+                            <MapPin className="h-3 w-3" />
                             All Regions
                           </span>
                         </button>
@@ -1366,9 +1390,9 @@ const DetailedChlorinePage = () => {
                               setDivisionWiseRegion(stat.region);
                               setClickedDivisionCell(null);
                             }}
-                            className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
+                            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
                               divisionWiseRegion === stat.region
-                                ? "bg-gradient-to-r from-green-500 to-emerald-500 text-white shadow-lg"
+                                ? "bg-gradient-to-r from-green-500 to-emerald-500 text-white shadow-md"
                                 : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-green-300 hover:bg-green-50 dark:hover:bg-green-950"
                             }`}
                             data-testid={`tab-divisionwise-${stat.region}`}
@@ -1389,71 +1413,71 @@ const DetailedChlorinePage = () => {
                           <Skeleton className="h-64 w-full rounded-xl" />
                         </div>
                       ) : divisionSummaryData && divisionSummaryData.data.length > 0 ? (
-                        <div className="space-y-5">
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                            <div className="bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950/50 dark:to-slate-900/30 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm">
-                              <div className="flex items-center gap-2 mb-2">
-                                <Building2 className="h-4 w-4 text-slate-500" />
-                                <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Total Divisions</span>
+                        <div className="space-y-4">
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                            <div className="bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950/50 dark:to-slate-900/30 border border-slate-200 dark:border-slate-800 rounded-lg p-3 shadow-sm">
+                              <div className="flex items-center gap-1.5 mb-1.5">
+                                <Building2 className="h-3.5 w-3.5 text-slate-500" />
+                                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Total Divisions</span>
                               </div>
-                              <div className="text-2xl font-bold text-slate-700 dark:text-slate-300">
+                              <div className="text-xl font-bold text-slate-700 dark:text-slate-300">
                                 {divisionSummaryData.data.length}
                               </div>
                             </div>
 
-                            <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950/50 dark:to-emerald-900/30 border border-emerald-200 dark:border-emerald-800 rounded-xl p-4 shadow-sm">
-                              <div className="flex items-center gap-2 mb-2">
-                                <Droplet className="h-4 w-4 text-emerald-500" />
-                                <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">With Water</span>
+                            <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950/50 dark:to-emerald-900/30 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3 shadow-sm">
+                              <div className="flex items-center gap-1.5 mb-1.5">
+                                <Droplet className="h-3.5 w-3.5 text-emerald-500" />
+                                <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">With Water</span>
                               </div>
-                              <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+                              <div className="text-xl font-bold text-emerald-700 dark:text-emerald-400">
                                 {divisionSummaryData.data.reduce((sum, d) => sum + d.villagesWithWater, 0).toLocaleString()}
                               </div>
                             </div>
 
-                            <div className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/50 dark:to-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-xl p-4 shadow-sm">
-                              <div className="flex items-center gap-2 mb-2">
-                                <TrendingUp className="h-4 w-4 text-blue-500" />
-                                <span className="text-xs font-medium text-blue-600 dark:text-blue-400">&gt;55 LPCD</span>
+                            <div className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/50 dark:to-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-3 shadow-sm">
+                              <div className="flex items-center gap-1.5 mb-1.5">
+                                <TrendingUp className="h-3.5 w-3.5 text-blue-500" />
+                                <span className="text-[11px] font-medium text-blue-600 dark:text-blue-400">&gt;55 LPCD</span>
                               </div>
-                              <div className="text-2xl font-bold text-blue-700 dark:text-blue-400">
+                              <div className="text-xl font-bold text-blue-700 dark:text-blue-400">
                                 {divisionSummaryData.data.reduce((sum, d) => sum + d.villagesAbove55, 0).toLocaleString()}
                               </div>
                             </div>
 
-                            <div className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950/50 dark:to-orange-900/30 border border-orange-200 dark:border-orange-800 rounded-xl p-4 shadow-sm">
-                              <div className="flex items-center gap-2 mb-2">
-                                <AlertCircle className="h-4 w-4 text-orange-500" />
-                                <span className="text-xs font-medium text-orange-600 dark:text-orange-400">&lt;55 LPCD</span>
+                            <div className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950/50 dark:to-orange-900/30 border border-orange-200 dark:border-orange-800 rounded-lg p-3 shadow-sm">
+                              <div className="flex items-center gap-1.5 mb-1.5">
+                                <AlertCircle className="h-3.5 w-3.5 text-orange-500" />
+                                <span className="text-[11px] font-medium text-orange-600 dark:text-orange-400">&lt;55 LPCD</span>
                               </div>
-                              <div className="text-2xl font-bold text-orange-700 dark:text-orange-400">
+                              <div className="text-xl font-bold text-orange-700 dark:text-orange-400">
                                 {divisionSummaryData.data.reduce((sum, d) => sum + d.villagesBelow55, 0).toLocaleString()}
                               </div>
                             </div>
                           </div>
 
-                          <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
-                            <div className="grid grid-cols-[200px_1fr_1fr_1fr_1fr] gap-4 px-5 py-3 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-                              <div className="text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">Division</div>
-                              <div className="text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-2">
-                                <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
+                          <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
+                            <div className="grid grid-cols-[180px_1fr_1fr_1fr_1fr] gap-3 px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+                              <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">Division</div>
+                              <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
                                 With Water
                               </div>
-                              <div className="text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-2">
-                                <div className="w-2 h-2 rounded-full bg-red-500"></div>
+                              <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                <div className="w-1.5 h-1.5 rounded-full bg-red-500"></div>
                                 No Water
                               </div>
-                              <div className="text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-2">
-                                <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+                              <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                <div className="w-1.5 h-1.5 rounded-full bg-blue-500"></div>
                                 &gt;55 LPCD
                               </div>
-                              <div className="text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-2">
-                                <div className="w-2 h-2 rounded-full bg-orange-500"></div>
+                              <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                <div className="w-1.5 h-1.5 rounded-full bg-orange-500"></div>
                                 &lt;55 LPCD
                               </div>
                             </div>
 
-                            <div className="max-h-[500px] overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800">
+                            <div className="max-h-[400px] overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800">
                               {divisionSummaryData.data.map((division, index) => {
                                 const maxValue = Math.max(
                                   ...divisionSummaryData.data.flatMap((d) => [d.villagesWithWater, d.villagesNoWater, d.villagesAbove55, d.villagesBelow55]),
@@ -1462,22 +1486,22 @@ const DetailedChlorinePage = () => {
                                 return (
                                   <div
                                     key={`${division.region}-${division.division}-${index}`}
-                                    className={`grid grid-cols-[200px_1fr_1fr_1fr_1fr] gap-4 px-5 py-3 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors ${
+                                    className={`grid grid-cols-[180px_1fr_1fr_1fr_1fr] gap-3 px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors ${
                                       index % 2 === 0 ? "bg-white dark:bg-gray-900" : "bg-gray-50/50 dark:bg-gray-800/20"
                                     }`}
                                     data-testid={`row-division-${index}`}
                                   >
-                                    <div className="flex items-center gap-2">
-                                      <span className="font-medium text-sm text-gray-900 dark:text-white">{division.division}</span>
-                                      <span className="text-xs text-gray-500 bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded">
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="font-medium text-xs text-gray-900 dark:text-white">{division.division}</span>
+                                      <span className="text-[10px] text-gray-500 bg-gray-100 dark:bg-gray-700 px-1 py-0.5 rounded">
                                         {division.totalVillages}
                                       </span>
                                     </div>
 
-                                    <div className="flex items-center gap-3">
-                                      <span className="text-sm font-semibold text-gray-900 dark:text-white w-10 text-right tabular-nums">{division.villagesWithWater}</span>
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">{division.villagesWithWater}</span>
                                       <div
-                                        className="flex-1 h-5 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                        className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                         onClick={() => division.villagesWithWater > 0 && setClickedDivisionCell({ division: division.division, region: division.region, metric: "withWater", label: `Villages with Water - ${division.division}` })}
                                         data-testid={`button-withwater-${index}`}
                                       >
@@ -1485,10 +1509,10 @@ const DetailedChlorinePage = () => {
                                       </div>
                                     </div>
 
-                                    <div className="flex items-center gap-3">
-                                      <span className="text-sm font-semibold text-gray-900 dark:text-white w-10 text-right tabular-nums">{division.villagesNoWater}</span>
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">{division.villagesNoWater}</span>
                                       <div
-                                        className="flex-1 h-5 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                        className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                         onClick={() => division.villagesNoWater > 0 && setClickedDivisionCell({ division: division.division, region: division.region, metric: "noWater", label: `Villages without Water - ${division.division}` })}
                                         data-testid={`button-nowater-${index}`}
                                       >
@@ -1496,10 +1520,10 @@ const DetailedChlorinePage = () => {
                                       </div>
                                     </div>
 
-                                    <div className="flex items-center gap-3">
-                                      <span className="text-sm font-semibold text-gray-900 dark:text-white w-10 text-right tabular-nums">{division.villagesAbove55}</span>
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">{division.villagesAbove55}</span>
                                       <div
-                                        className="flex-1 h-5 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                        className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                         onClick={() => division.villagesAbove55 > 0 && setClickedDivisionCell({ division: division.division, region: division.region, metric: "above55", label: `Villages >55 LPCD - ${division.division}` })}
                                         data-testid={`button-above55-${index}`}
                                       >
@@ -1507,10 +1531,10 @@ const DetailedChlorinePage = () => {
                                       </div>
                                     </div>
 
-                                    <div className="flex items-center gap-3">
-                                      <span className="text-sm font-semibold text-gray-900 dark:text-white w-10 text-right tabular-nums">{division.villagesBelow55}</span>
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">{division.villagesBelow55}</span>
                                       <div
-                                        className="flex-1 h-5 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                        className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                         onClick={() => division.villagesBelow55 > 0 && setClickedDivisionCell({ division: division.division, region: division.region, metric: "below55", label: `Villages <55 LPCD - ${division.division}` })}
                                         data-testid={`button-below55-${index}`}
                                       >
@@ -1524,37 +1548,37 @@ const DetailedChlorinePage = () => {
                           </div>
                         </div>
                       ) : (
-                        <div className="text-center py-12">
-                          <Building2 className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                          <p className="text-gray-500">No division data available for {divisionWiseRegion}</p>
+                        <div className="text-center py-8">
+                          <Building2 className="h-10 w-10 text-gray-300 mx-auto mb-2" />
+                          <p className="text-sm text-gray-500">No division data available for {divisionWiseRegion}</p>
                         </div>
                       )}
                     </CardContent>
                   </Card>
 
                   {clickedDivisionCell && (
-                    <Card className="border-0 shadow-xl rounded-2xl overflow-hidden">
-                      <CardHeader className="bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-950 dark:to-green-950 border-b border-emerald-200 dark:border-emerald-800 py-4">
+                    <Card className="border-0 shadow-lg rounded-xl overflow-hidden">
+                      <CardHeader className="bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-950 dark:to-green-950 border-b border-emerald-200 dark:border-emerald-800 py-2.5">
                         <div className="flex items-center justify-between">
-                          <CardTitle className="flex items-center gap-3">
-                            <div className="p-2 bg-gradient-to-br from-emerald-500 to-green-600 rounded-xl shadow-md">
-                              <Home className="h-5 w-5 text-white" />
+                          <CardTitle className="flex items-center gap-2">
+                            <div className="p-1.5 bg-gradient-to-br from-emerald-500 to-green-600 rounded-lg shadow-sm">
+                              <Home className="h-4 w-4 text-white" />
                             </div>
                             <div>
-                              <div className="text-base font-bold text-gray-900 dark:text-white">
+                              <div className="text-sm font-bold text-gray-900 dark:text-white">
                                 {clickedDivisionCell.label}
                               </div>
-                              <div className="flex items-center gap-2 mt-1">
-                                <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-400">
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-400 text-[10px] px-1.5 py-0">
                                   {clickedDivisionCell.region}
                                 </Badge>
-                                <Badge variant="secondary">
+                                <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
                                   {divisionVillages?.count || 0} villages
                                 </Badge>
                               </div>
                             </div>
                           </CardTitle>
-                          <div className="flex gap-2">
+                          <div className="flex gap-1.5">
                             {divisionVillages && divisionVillages.data.length > 0 && (
                               <button
                                 onClick={() => {
@@ -1564,10 +1588,10 @@ const DetailedChlorinePage = () => {
                                     "_blank"
                                   );
                                 }}
-                                className="flex items-center gap-2 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors text-sm font-medium shadow-sm"
+                                className="flex items-center gap-1.5 px-2 py-1 bg-green-600 hover:bg-green-700 text-white rounded-md transition-colors text-xs font-medium shadow-sm"
                                 data-testid="button-export-villages-excel"
                               >
-                                <FileDown className="h-3.5 w-3.5" />
+                                <FileDown className="h-3 w-3" />
                                 Excel
                               </button>
                             )}
@@ -1575,10 +1599,10 @@ const DetailedChlorinePage = () => {
                               variant="ghost"
                               size="sm"
                               onClick={() => setClickedDivisionCell(null)}
-                              className="hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                              className="h-7 w-7 p-0 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
                               data-testid="button-close-division-details"
                             >
-                              <X className="h-4 w-4" />
+                              <X className="h-3.5 w-3.5" />
                             </Button>
                           </div>
                         </div>
