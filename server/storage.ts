@@ -3462,7 +3462,7 @@ export class PostgresStorage implements IStorage {
   }
 
   async getChlorineSensorsByDayWiseCriteria(
-    metric: "offline" | "below_0_2" | "above_0_5",
+    metric: "offline" | "below_0_2" | "above_0_5" | "optimal_0_2_0_5",
     days: number,
     regionName?: string,
   ): Promise<

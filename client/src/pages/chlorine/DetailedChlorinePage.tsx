@@ -1567,7 +1567,7 @@ const DetailedChlorinePage = () => {
                               onClick={() => {
                                 const region = dayWiseRegion === "All Regions" ? "" : dayWiseRegion;
                                 window.open(
-                                  `/api/chlorine/day-wise-sensors/export/${clickedDayWiseCell.metric}/${clickedDayWiseCell.days}?region=${region}`,
+                                  `/api/chlorine/day-wise-sensors-export/${clickedDayWiseCell.metric}/${clickedDayWiseCell.days}?region=${encodeURIComponent(region)}`,
                                   "_blank"
                                 );
                               }}
@@ -1678,7 +1678,7 @@ const DetailedChlorinePage = () => {
                             <button
                               onClick={() => {
                                 window.open(
-                                  `/api/chlorine/day-wise-sensors/export/${clickedRegionComparisonCell.category}/${clickedRegionComparisonCell.day}?region=${encodeURIComponent(clickedRegionComparisonCell.region)}`,
+                                  `/api/chlorine/day-wise-sensors-export/${clickedRegionComparisonCell.category}/${clickedRegionComparisonCell.day}?region=${encodeURIComponent(clickedRegionComparisonCell.region)}`,
                                   "_blank"
                                 );
                               }}
