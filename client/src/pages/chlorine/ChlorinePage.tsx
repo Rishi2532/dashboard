@@ -9,7 +9,7 @@ const ChlorinePage = () => {
         <div className="hidden lg:block">
           <Sidebar />
         </div>
-        <div className="flex-1 px-4">
+        <div className="flex-1 px-2 sm:px-3 lg:px-4">
           <div className="w-full">
             <div className="border-b pb-2 mb-4 flex justify-between items-center">
               {/* <h1 className="text-2xl font-bold">Chlorine Monitoring Dashboard</h1> */}

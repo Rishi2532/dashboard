@@ -252,6 +252,30 @@ const DetailedChlorinePage = () => {
     },
   });
 
+  const { data: regionComparisonData, isLoading: isLoadingRegionComparison } = useQuery<{
+    success: boolean;
+    data: { [region: string]: DayWiseBreakdown[] };
+  }>({
+    queryKey: ["/api/chlorine/day-wise-breakdown/all-regions"],
+    queryFn: async () => {
+      const response = await fetch(
+        `/api/chlorine/day-wise-breakdown?region=all`,
+      );
+
+      if (!response.ok) throw new Error("Failed to fetch region comparison data");
+      const allData = await response.json();
+      
+      const grouped: { [region: string]: DayWiseBreakdown[] } = {};
+      if (allData.data && regionalStats) {
+        regionalStats.forEach((stat) => {
+          grouped[stat.region] = [];
+        });
+      }
+      
+      return { success: true, data: grouped };
+    },
+  });
+
   const { data: dayWiseSensors, isLoading: isLoadingDayWiseSensors } =
     useQuery<{
       success: boolean;
