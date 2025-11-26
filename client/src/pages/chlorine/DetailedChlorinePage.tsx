@@ -545,84 +545,84 @@ const DetailedChlorinePage = () => {
     const chartData = segments;
 
     return (
-      <div className="space-y-6">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div 
-            className="relative overflow-hidden bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700 rounded-xl p-4 shadow-lg cursor-pointer hover:shadow-xl hover:scale-[1.02] transition-all duration-300"
+            className="relative overflow-hidden bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
             onClick={() => handleCellClick("connected", stat.region, "Connected Sensors")}
             data-testid={`stat-card-connected-${stat.region}`}
           >
-            <div className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full -mr-8 -mt-8"></div>
+            <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
             <div className="relative z-10">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="p-2 bg-white/20 backdrop-blur-sm rounded-lg">
-                  <Wifi className="h-4 w-4 text-white" />
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                  <Wifi className="h-3.5 w-3.5 text-white" />
                 </div>
-                <span className="text-xs font-medium text-blue-100">Total Connected</span>
+                <span className="text-[11px] font-medium text-blue-100">Total Connected</span>
               </div>
-              <div className="text-3xl font-bold text-white">{stat.totalConnected.toLocaleString()}</div>
+              <div className="text-2xl font-bold text-white">{stat.totalConnected.toLocaleString()}</div>
             </div>
           </div>
 
           <div 
-            className="relative overflow-hidden bg-gradient-to-br from-emerald-500 via-emerald-600 to-emerald-700 rounded-xl p-4 shadow-lg cursor-pointer hover:shadow-xl hover:scale-[1.02] transition-all duration-300"
+            className="relative overflow-hidden bg-gradient-to-br from-emerald-500 via-emerald-600 to-emerald-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
             onClick={() => handleCellClick("online", stat.region, "Online")}
             data-testid={`stat-card-online-${stat.region}`}
           >
-            <div className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full -mr-8 -mt-8"></div>
+            <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
             <div className="relative z-10">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="p-2 bg-white/20 backdrop-blur-sm rounded-lg">
-                  <Activity className="h-4 w-4 text-white" />
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                  <Activity className="h-3.5 w-3.5 text-white" />
                 </div>
-                <span className="text-xs font-medium text-emerald-100">Total Online</span>
+                <span className="text-[11px] font-medium text-emerald-100">Total Online</span>
               </div>
-              <div className="text-3xl font-bold text-white">{stat.totalOnline.toLocaleString()}</div>
+              <div className="text-2xl font-bold text-white">{stat.totalOnline.toLocaleString()}</div>
             </div>
           </div>
 
           <div 
-            className="relative overflow-hidden bg-gradient-to-br from-teal-500 via-teal-600 to-teal-700 rounded-xl p-4 shadow-lg cursor-pointer hover:shadow-xl hover:scale-[1.02] transition-all duration-300"
+            className="relative overflow-hidden bg-gradient-to-br from-teal-500 via-teal-600 to-teal-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
             onClick={() => handleCellClick("online-with-water-chlorine-optimal", stat.region, "Optimal Chlorine")}
             data-testid={`stat-card-optimal-${stat.region}`}
           >
-            <div className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full -mr-8 -mt-8"></div>
+            <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
             <div className="relative z-10">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="p-2 bg-white/20 backdrop-blur-sm rounded-lg">
-                  <CheckCircle2 className="h-4 w-4 text-white" />
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-white" />
                 </div>
-                <span className="text-xs font-medium text-teal-100">Optimal Chlorine</span>
+                <span className="text-[11px] font-medium text-teal-100">Optimal Chlorine</span>
               </div>
-              <div className="text-3xl font-bold text-white">{stat.onlineWithWaterChlorineOptimal.toLocaleString()}</div>
-              <div className="text-xs text-teal-200 mt-1">0.2 - 0.5 mg/l</div>
+              <div className="text-2xl font-bold text-white">{stat.onlineWithWaterChlorineOptimal.toLocaleString()}</div>
+              <div className="text-[10px] text-teal-200 mt-0.5">0.2 - 0.5 mg/l</div>
             </div>
           </div>
 
           <div 
-            className="relative overflow-hidden bg-gradient-to-br from-red-500 via-red-600 to-red-700 rounded-xl p-4 shadow-lg cursor-pointer hover:shadow-xl hover:scale-[1.02] transition-all duration-300"
+            className="relative overflow-hidden bg-gradient-to-br from-red-500 via-red-600 to-red-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
             onClick={() => handleCellClick("offline", stat.region, "Offline")}
             data-testid={`stat-card-offline-${stat.region}`}
           >
-            <div className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full -mr-8 -mt-8"></div>
+            <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
             <div className="relative z-10">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="p-2 bg-white/20 backdrop-blur-sm rounded-lg">
-                  <WifiOff className="h-4 w-4 text-white" />
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                  <WifiOff className="h-3.5 w-3.5 text-white" />
                 </div>
-                <span className="text-xs font-medium text-red-100">Offline</span>
+                <span className="text-[11px] font-medium text-red-100">Offline</span>
               </div>
-              <div className="text-3xl font-bold text-white">{stat.totalOffline.toLocaleString()}</div>
+              <div className="text-2xl font-bold text-white">{stat.totalOffline.toLocaleString()}</div>
             </div>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 p-5 shadow-md">
-          <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4 flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-blue-600" />
+        <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-3 shadow-sm">
+          <h3 className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
+            <BarChart3 className="h-3.5 w-3.5 text-blue-600" />
             Detailed Breakdown - {stat.region}
           </h3>
-          <div className="w-full" style={{ height: chartData.length * 38 + 30 }}>
+          <div className="w-full" style={{ height: chartData.length * 32 + 24 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={chartData}
@@ -696,19 +696,19 @@ const DetailedChlorinePage = () => {
         <div className="hidden lg:block">
           <Sidebar />
         </div>
-        <div className="flex-1 px-4 py-4 overflow-auto">
-          <div className="w-full max-w-[1800px] mx-auto space-y-5">
-            <div className="bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-800 rounded-2xl p-5 shadow-xl">
-              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="p-3 bg-white/20 backdrop-blur-sm rounded-xl">
-                    <Droplet className="h-8 w-8 text-white" />
+        <div className="flex-1 px-3 sm:px-4 md:px-6 py-3 sm:py-4 overflow-auto">
+          <div className="w-full max-w-6xl mx-auto space-y-4">
+            <div className="bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-800 rounded-xl p-4 shadow-lg">
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-white/20 backdrop-blur-sm rounded-lg">
+                    <Droplet className="h-6 w-6 text-white" />
                   </div>
                   <div>
-                    <h1 className="text-2xl font-bold text-white">
+                    <h1 className="text-xl font-bold text-white">
                       Chlorine Sensor Analytics
                     </h1>
-                    <p className="text-sm text-blue-100 mt-1">
+                    <p className="text-xs text-blue-100 mt-0.5">
                       Real-time monitoring and regional breakdown of chlorine sensor status
                     </p>
                   </div>
@@ -738,74 +738,74 @@ const DetailedChlorinePage = () => {
               }}
               data-testid="main-tabs"
             >
-              <TabsList className="w-full md:w-auto bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 p-1.5 rounded-xl shadow-md gap-2">
+              <TabsList className="w-full md:w-auto bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 p-1 rounded-lg shadow-sm gap-1">
                 <TabsTrigger 
                   value="regional" 
                   data-testid="main-tab-regional"
-                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-blue-700 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300 px-5 py-2.5 rounded-lg font-semibold text-sm"
+                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-blue-700 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 px-3 py-2 rounded-md font-medium text-xs"
                 >
-                  <BarChart3 className="h-4 w-4 mr-2" />
+                  <BarChart3 className="h-3.5 w-3.5 mr-1.5" />
                   Regional Statistics
                 </TabsTrigger>
                 <TabsTrigger 
                   value="daywise" 
                   data-testid="main-tab-daywise"
-                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-orange-500 data-[state=active]:to-orange-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300 px-5 py-2.5 rounded-lg font-semibold text-sm"
+                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-orange-500 data-[state=active]:to-orange-600 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 px-3 py-2 rounded-md font-medium text-xs"
                 >
-                  <Calendar className="h-4 w-4 mr-2" />
+                  <Calendar className="h-3.5 w-3.5 mr-1.5" />
                   Day-Wise Breakdown
                 </TabsTrigger>
                 <TabsTrigger
                   value="divisionwise"
                   data-testid="main-tab-divisionwise"
-                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-green-600 data-[state=active]:to-green-700 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300 px-5 py-2.5 rounded-lg font-semibold text-sm"
+                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-green-600 data-[state=active]:to-green-700 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 px-3 py-2 rounded-md font-medium text-xs"
                 >
-                  <Building2 className="h-4 w-4 mr-2" />
+                  <Building2 className="h-3.5 w-3.5 mr-1.5" />
                   Division Summary
                 </TabsTrigger>
               </TabsList>
 
-              <TabsContent value="regional" className="mt-5">
-                <Card data-testid="card-regional-stats" className="border-0 shadow-xl rounded-2xl overflow-hidden">
-                  <CardHeader className="bg-gradient-to-r from-slate-50 to-blue-50 dark:from-gray-900 dark:to-blue-950 border-b border-gray-200 dark:border-gray-700 py-4">
-                    <CardTitle className="flex items-center gap-3">
-                      <div className="p-2 bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl shadow-md">
-                        <BarChart3 className="h-5 w-5 text-white" />
+              <TabsContent value="regional" className="mt-4">
+                <Card data-testid="card-regional-stats" className="border-0 shadow-lg rounded-xl overflow-hidden">
+                  <CardHeader className="bg-gradient-to-r from-slate-50 to-blue-50 dark:from-gray-900 dark:to-blue-950 border-b border-gray-200 dark:border-gray-700 py-3">
+                    <CardTitle className="flex items-center gap-2">
+                      <div className="p-1.5 bg-gradient-to-br from-blue-500 to-blue-700 rounded-lg shadow-sm">
+                        <BarChart3 className="h-4 w-4 text-white" />
                       </div>
                       <div>
-                        <div className="text-lg font-bold text-gray-900 dark:text-white">
+                        <div className="text-base font-bold text-gray-900 dark:text-white">
                           Regional RCA Statistics
                         </div>
-                        <div className="text-xs font-normal text-gray-600 dark:text-gray-400 mt-0.5">
+                        <div className="text-[11px] font-normal text-gray-600 dark:text-gray-400">
                           Click on any stat card or chart bar to view detailed sensor list
                         </div>
                       </div>
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="p-5">
+                  <CardContent className="p-4">
                     {isLoading ? (
-                      <div className="space-y-4">
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                          <Skeleton className="h-28 w-full rounded-xl" />
-                          <Skeleton className="h-28 w-full rounded-xl" />
-                          <Skeleton className="h-28 w-full rounded-xl" />
-                          <Skeleton className="h-28 w-full rounded-xl" />
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                          <Skeleton className="h-20 w-full rounded-lg" />
+                          <Skeleton className="h-20 w-full rounded-lg" />
+                          <Skeleton className="h-20 w-full rounded-lg" />
+                          <Skeleton className="h-20 w-full rounded-lg" />
                         </div>
-                        <Skeleton className="h-96 w-full rounded-xl" />
+                        <Skeleton className="h-72 w-full rounded-lg" />
                       </div>
                     ) : (
                       <Tabs
                         value={selectedRegion}
                         onValueChange={setSelectedRegion}
                       >
-                        <TabsList className="mb-5 bg-gray-100 dark:bg-gray-800 p-1 rounded-xl flex flex-wrap h-auto gap-1">
+                        <TabsList className="mb-4 bg-gray-100 dark:bg-gray-800 p-1 rounded-lg flex flex-wrap h-auto gap-1">
                           <TabsTrigger
                             key="All Regions"
                             value="All Regions"
                             data-testid="tab-all-regions"
-                            className="data-[state=active]:bg-white data-[state=active]:shadow-md dark:data-[state=active]:bg-gray-700 rounded-lg px-4 py-2 text-sm font-medium transition-all"
+                            className="data-[state=active]:bg-white data-[state=active]:shadow-sm dark:data-[state=active]:bg-gray-700 rounded-md px-3 py-1.5 text-xs font-medium transition-all"
                           >
-                            <MapPin className="h-3.5 w-3.5 mr-1.5" />
+                            <MapPin className="h-3 w-3 mr-1" />
                             All Regions
                           </TabsTrigger>
                           {regionalStats.map((stat) => (
@@ -813,7 +813,7 @@ const DetailedChlorinePage = () => {
                               key={stat.region}
                               value={stat.region}
                               data-testid={`tab-${stat.region}`}
-                              className="data-[state=active]:bg-white data-[state=active]:shadow-md dark:data-[state=active]:bg-gray-700 rounded-lg px-4 py-2 text-sm font-medium transition-all"
+                              className="data-[state=active]:bg-white data-[state=active]:shadow-sm dark:data-[state=active]:bg-gray-700 rounded-md px-3 py-1.5 text-xs font-medium transition-all"
                             >
                               {stat.region}
                             </TabsTrigger>
@@ -833,93 +833,93 @@ const DetailedChlorinePage = () => {
                 </Card>
 
                 {clickedCell && (
-                  <Card className="mt-6 border-0 shadow-xl rounded-2xl overflow-hidden" data-testid="card-sensor-details">
-                    <CardHeader className="bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950 dark:to-purple-950 border-b border-gray-200 dark:border-gray-700 py-4">
-                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                        <CardTitle className="flex items-center gap-3">
-                          <div className="p-2 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl shadow-md">
-                            <Droplet className="h-5 w-5 text-white" />
+                  <Card className="mt-4 border-0 shadow-lg rounded-xl overflow-hidden" data-testid="card-sensor-details">
+                    <CardHeader className="bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950 dark:to-purple-950 border-b border-gray-200 dark:border-gray-700 py-2.5">
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                        <CardTitle className="flex items-center gap-2">
+                          <div className="p-1.5 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg shadow-sm">
+                            <Droplet className="h-4 w-4 text-white" />
                           </div>
                           <div>
-                            <div className="text-base font-bold text-gray-900 dark:text-white">
+                            <div className="text-sm font-bold text-gray-900 dark:text-white">
                               {clickedCell.label}
                             </div>
-                            <div className="flex items-center gap-2 mt-1">
-                              <Badge variant="secondary" className="bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300">
+                            <div className="flex items-center gap-1.5 mt-0.5">
+                              <Badge variant="secondary" className="bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300 text-[10px] px-1.5 py-0">
                                 {clickedCell.region || "All Regions"}
                               </Badge>
-                              <Badge className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300">
+                              <Badge className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300 text-[10px] px-1.5 py-0">
                                 {sensorDetails?.count || 0} sensors
                               </Badge>
                             </div>
                           </div>
                         </CardTitle>
-                        <div className="flex gap-2">
+                        <div className="flex gap-1.5">
                           <Button
                             onClick={handleDownloadExcel}
                             variant="outline"
                             size="sm"
-                            className="bg-green-50 border-green-200 text-green-700 hover:bg-green-100 dark:bg-green-950 dark:border-green-800 dark:text-green-400"
+                            className="h-7 text-xs bg-green-50 border-green-200 text-green-700 hover:bg-green-100 dark:bg-green-950 dark:border-green-800 dark:text-green-400"
                             data-testid="button-download-excel"
                           >
-                            <Download className="h-4 w-4 mr-2" />
+                            <Download className="h-3.5 w-3.5 mr-1" />
                             Export Excel
                           </Button>
                           <Button
                             onClick={() => setClickedCell(null)}
                             variant="ghost"
                             size="sm"
-                            className="hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                            className="h-7 w-7 p-0 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
                             data-testid="button-close-details"
                           >
-                            <X className="h-4 w-4" />
+                            <X className="h-3.5 w-3.5" />
                           </Button>
                         </div>
                       </div>
                     </CardHeader>
                     <CardContent className="p-0">
                       {isLoadingDetails ? (
-                        <div className="space-y-2 p-5">
-                          <Skeleton className="h-12 w-full" />
-                          <Skeleton className="h-12 w-full" />
-                          <Skeleton className="h-12 w-full" />
+                        <div className="space-y-2 p-4">
+                          <Skeleton className="h-10 w-full" />
+                          <Skeleton className="h-10 w-full" />
+                          <Skeleton className="h-10 w-full" />
                         </div>
                       ) : sensorDetails && sensorDetails.data.length > 0 ? (
-                        <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
+                        <div className="overflow-x-auto max-h-[400px] overflow-y-auto">
                           <Table>
                             <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
                               <TableRow>
-                                <TableHead className="font-bold text-xs uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-4 !py-3">
+                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
                                   Circle
                                 </TableHead>
-                                <TableHead className="font-bold text-xs uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-4 !py-3">
+                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
                                   Division
                                 </TableHead>
-                                <TableHead className="font-bold text-xs uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-4 !py-3">
+                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
                                   Sub Division
                                 </TableHead>
-                                <TableHead className="font-bold text-xs uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-4 !py-3">
+                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
                                   Scheme ID
                                 </TableHead>
-                                <TableHead className="font-bold text-xs uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-4 !py-3">
+                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
                                   Scheme Name
                                 </TableHead>
-                                <TableHead className="font-bold text-xs uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-4 !py-3">
+                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
                                   Village
                                 </TableHead>
-                                <TableHead className="font-bold text-xs uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-4 !py-3">
+                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
                                   ESR Name
                                 </TableHead>
-                                <TableHead className="font-bold text-xs uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-4 !py-3">
+                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
                                   Status
                                 </TableHead>
-                                <TableHead className="font-bold text-xs uppercase tracking-wide text-gray-600 dark:text-gray-300 text-center !px-4 !py-3">
+                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 text-center !px-2 !py-2">
                                   Water ({sensorDetails?.data?.[0]?.water_date_day7 ? formatDate(sensorDetails.data[0].water_date_day7) : "N/A"})
                                 </TableHead>
-                                <TableHead className="font-bold text-xs uppercase tracking-wide text-gray-600 dark:text-gray-300 text-center !px-4 !py-3">
+                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 text-center !px-2 !py-2">
                                   Chlorine ({sensorDetails?.data?.[0]?.chlorine_date_day_7 ? formatDate(sensorDetails.data[0].chlorine_date_day_7) : "N/A"})
                                 </TableHead>
-                                <TableHead className="font-bold text-xs uppercase tracking-wide text-gray-600 dark:text-gray-300 text-center !px-4 !py-3 sticky right-0 bg-gray-50 dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700">
+                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 text-center !px-2 !py-2 sticky right-0 bg-gray-50 dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700">
                                   Actions
                                 </TableHead>
                               </TableRow>
@@ -931,40 +931,40 @@ const DetailedChlorinePage = () => {
                                   className="hover:bg-blue-50/50 dark:hover:bg-blue-900/20 transition-colors"
                                   data-testid={`row-sensor-${idx}`}
                                 >
-                                  <TableCell className="!px-4 !py-3 text-sm">{sensor.circle}</TableCell>
-                                  <TableCell className="!px-4 !py-3 text-sm">{sensor.division}</TableCell>
-                                  <TableCell className="!px-4 !py-3 text-sm">{sensor.sub_division}</TableCell>
-                                  <TableCell className="!px-4 !py-3 text-sm font-mono text-blue-600 dark:text-blue-400">{sensor.scheme_id}</TableCell>
-                                  <TableCell className="!px-4 !py-3 text-sm font-medium">{sensor.scheme_name}</TableCell>
-                                  <TableCell className="!px-4 !py-3 text-sm">{sensor.village_name}</TableCell>
-                                  <TableCell className="!px-4 !py-3 text-sm">{sensor.esr_name}</TableCell>
-                                  <TableCell className="!px-4 !py-3">
+                                  <TableCell className="!px-2 !py-2 text-xs">{sensor.circle}</TableCell>
+                                  <TableCell className="!px-2 !py-2 text-xs">{sensor.division}</TableCell>
+                                  <TableCell className="!px-2 !py-2 text-xs">{sensor.sub_division}</TableCell>
+                                  <TableCell className="!px-2 !py-2 text-xs font-mono text-blue-600 dark:text-blue-400">{sensor.scheme_id}</TableCell>
+                                  <TableCell className="!px-2 !py-2 text-xs font-medium">{sensor.scheme_name}</TableCell>
+                                  <TableCell className="!px-2 !py-2 text-xs">{sensor.village_name}</TableCell>
+                                  <TableCell className="!px-2 !py-2 text-xs">{sensor.esr_name}</TableCell>
+                                  <TableCell className="!px-2 !py-2">
                                     <Badge
                                       variant={sensor.chlorine_status === "Online" ? "default" : "destructive"}
-                                      className={sensor.chlorine_status === "Online" ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-400" : ""}
+                                      className={`text-[10px] px-1.5 py-0 ${sensor.chlorine_status === "Online" ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-400" : ""}`}
                                     >
                                       {sensor.chlorine_status}
                                     </Badge>
                                   </TableCell>
-                                  <TableCell className="text-center !px-4 !py-3 tabular-nums text-sm">
+                                  <TableCell className="text-center !px-2 !py-2 tabular-nums text-xs">
                                     {sensor.water_value_day7 !== null && sensor.water_value_day7 !== undefined
                                       ? Number(sensor.water_value_day7).toFixed(2)
                                       : "N/A"}
                                   </TableCell>
-                                  <TableCell className="text-center !px-4 !py-3 tabular-nums text-sm">
+                                  <TableCell className="text-center !px-2 !py-2 tabular-nums text-xs">
                                     {sensor.chlorine_value_7 !== null && sensor.chlorine_value_7 !== undefined
                                       ? Number(sensor.chlorine_value_7).toFixed(2)
                                       : "N/A"}
                                   </TableCell>
-                                  <TableCell className="text-center !px-4 !py-3 sticky right-0 bg-white dark:bg-gray-900 border-l border-gray-100 dark:border-gray-800">
+                                  <TableCell className="text-center !px-2 !py-2 sticky right-0 bg-white dark:bg-gray-900 border-l border-gray-100 dark:border-gray-800">
                                     <Button
                                       variant="ghost"
                                       size="sm"
                                       onClick={() => setSelectedSensor(sensor)}
-                                      className="h-8 px-3 bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-400 dark:hover:bg-blue-900"
+                                      className="h-6 px-2 text-xs bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-400 dark:hover:bg-blue-900"
                                       data-testid={`button-view-details-${idx}`}
                                     >
-                                      <Eye className="h-3.5 w-3.5 mr-1.5" />
+                                      <Eye className="h-3 w-3 mr-1" />
                                       History
                                     </Button>
                                   </TableCell>
@@ -974,9 +974,9 @@ const DetailedChlorinePage = () => {
                           </Table>
                         </div>
                       ) : (
-                        <div className="text-center py-12">
-                          <AlertCircle className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                          <p className="text-gray-500 dark:text-gray-400">No sensors found for this category</p>
+                        <div className="text-center py-8">
+                          <AlertCircle className="h-10 w-10 text-gray-300 mx-auto mb-2" />
+                          <p className="text-sm text-gray-500 dark:text-gray-400">No sensors found for this category</p>
                         </div>
                       )}
                     </CardContent>
@@ -984,40 +984,40 @@ const DetailedChlorinePage = () => {
                 )}
               </TabsContent>
 
-              <TabsContent value="daywise" className="mt-5">
-                <div className="space-y-5">
-                  <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
-                    <CardHeader className="bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-950 dark:to-amber-950 border-b border-orange-200 dark:border-orange-800 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-gradient-to-br from-orange-500 to-amber-600 rounded-xl shadow-md">
-                          <Calendar className="h-5 w-5 text-white" />
+              <TabsContent value="daywise" className="mt-4">
+                <div className="space-y-4">
+                  <Card className="border-0 shadow-lg rounded-xl overflow-hidden">
+                    <CardHeader className="bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-950 dark:to-amber-950 border-b border-orange-200 dark:border-orange-800 py-3">
+                      <div className="flex items-center gap-2">
+                        <div className="p-1.5 bg-gradient-to-br from-orange-500 to-amber-600 rounded-lg shadow-sm">
+                          <Calendar className="h-4 w-4 text-white" />
                         </div>
                         <div className="flex-1">
-                          <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+                          <h2 className="text-base font-bold text-gray-900 dark:text-white">
                             Day-Wise Breakdown
                           </h2>
-                          <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
+                          <p className="text-[11px] text-gray-600 dark:text-gray-400">
                             Track sensors with consecutive days of issues (offline or chlorine outside optimal range)
                           </p>
                         </div>
                       </div>
                     </CardHeader>
-                    <CardContent className="p-5">
-                      <div className="flex flex-wrap gap-2 mb-5">
+                    <CardContent className="p-4">
+                      <div className="flex flex-wrap gap-1.5 mb-4">
                         <button
                           onClick={() => {
                             setDayWiseRegion("All Regions");
                             setClickedDayWiseCell(null);
                           }}
-                          className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
+                          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
                             dayWiseRegion === "All Regions"
-                              ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg"
+                              ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md"
                               : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-orange-300 hover:bg-orange-50 dark:hover:bg-orange-950"
                           }`}
                           data-testid="tab-daywise-all-regions"
                         >
-                          <span className="flex items-center gap-2">
-                            <MapPin className="h-3.5 w-3.5" />
+                          <span className="flex items-center gap-1.5">
+                            <MapPin className="h-3 w-3" />
                             All Regions
                           </span>
                         </button>
@@ -1028,15 +1028,15 @@ const DetailedChlorinePage = () => {
                               setDayWiseRegion(stat.region);
                               setClickedDayWiseCell(null);
                             }}
-                            className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
+                            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
                               dayWiseRegion === stat.region
-                                ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg"
+                                ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md"
                                 : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-orange-300 hover:bg-orange-50 dark:hover:bg-orange-950"
                             }`}
                             data-testid={`tab-daywise-${stat.region}`}
                           >
                             {stat.region}
-                            <span className="ml-2 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded-full text-xs">
+                            <span className="ml-1.5 bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded-full text-[10px]">
                               {stat.totalConnected}
                             </span>
                           </button>
@@ -1045,80 +1045,80 @@ const DetailedChlorinePage = () => {
 
                       {isLoadingDayWise ? (
                         <div className="space-y-3">
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                            <Skeleton className="h-20 rounded-xl" />
-                            <Skeleton className="h-20 rounded-xl" />
-                            <Skeleton className="h-20 rounded-xl" />
-                            <Skeleton className="h-20 rounded-xl" />
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                            <Skeleton className="h-16 rounded-lg" />
+                            <Skeleton className="h-16 rounded-lg" />
+                            <Skeleton className="h-16 rounded-lg" />
+                            <Skeleton className="h-16 rounded-lg" />
                           </div>
-                          <Skeleton className="h-64 w-full rounded-xl" />
+                          <Skeleton className="h-56 w-full rounded-lg" />
                         </div>
                       ) : dayWiseData && dayWiseData.data.length > 0 ? (
-                        <div className="space-y-5">
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                            <div className="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950/50 dark:to-red-900/30 border border-red-200 dark:border-red-800 rounded-xl p-4 shadow-sm">
-                              <div className="flex items-center gap-2 mb-2">
-                                <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></div>
-                                <span className="text-xs font-medium text-red-700 dark:text-red-400">Offline</span>
+                        <div className="space-y-4">
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                            <div className="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950/50 dark:to-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-3 shadow-sm">
+                              <div className="flex items-center gap-1.5 mb-1.5">
+                                <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></div>
+                                <span className="text-[11px] font-medium text-red-700 dark:text-red-400">Offline</span>
                               </div>
-                              <div className="text-2xl font-bold text-red-700 dark:text-red-400">
+                              <div className="text-xl font-bold text-red-700 dark:text-red-400">
                                 {dayWiseData.data.reduce((sum, row) => sum + row.offline, 0)}
                               </div>
                             </div>
 
-                            <div className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950/50 dark:to-orange-900/30 border border-orange-200 dark:border-orange-800 rounded-xl p-4 shadow-sm">
-                              <div className="flex items-center gap-2 mb-2">
-                                <AlertCircle className="h-3.5 w-3.5 text-orange-500" />
-                                <span className="text-xs font-medium text-orange-700 dark:text-orange-400">&lt;0.2 mg/l</span>
+                            <div className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950/50 dark:to-orange-900/30 border border-orange-200 dark:border-orange-800 rounded-lg p-3 shadow-sm">
+                              <div className="flex items-center gap-1.5 mb-1.5">
+                                <AlertCircle className="h-3 w-3 text-orange-500" />
+                                <span className="text-[11px] font-medium text-orange-700 dark:text-orange-400">&lt;0.2 mg/l</span>
                               </div>
-                              <div className="text-2xl font-bold text-orange-700 dark:text-orange-400">
+                              <div className="text-xl font-bold text-orange-700 dark:text-orange-400">
                                 {dayWiseData.data.reduce((sum, row) => sum + row.below_0_2, 0)}
                               </div>
                             </div>
 
-                            <div className="bg-gradient-to-br from-rose-50 to-rose-100 dark:from-rose-950/50 dark:to-rose-900/30 border border-rose-200 dark:border-rose-800 rounded-xl p-4 shadow-sm">
-                              <div className="flex items-center gap-2 mb-2">
-                                <TrendingUp className="h-3.5 w-3.5 text-rose-500" />
-                                <span className="text-xs font-medium text-rose-700 dark:text-rose-400">&gt;0.5 mg/l</span>
+                            <div className="bg-gradient-to-br from-rose-50 to-rose-100 dark:from-rose-950/50 dark:to-rose-900/30 border border-rose-200 dark:border-rose-800 rounded-lg p-3 shadow-sm">
+                              <div className="flex items-center gap-1.5 mb-1.5">
+                                <TrendingUp className="h-3 w-3 text-rose-500" />
+                                <span className="text-[11px] font-medium text-rose-700 dark:text-rose-400">&gt;0.5 mg/l</span>
                               </div>
-                              <div className="text-2xl font-bold text-rose-700 dark:text-rose-400">
+                              <div className="text-xl font-bold text-rose-700 dark:text-rose-400">
                                 {dayWiseData.data.reduce((sum, row) => sum + row.above_0_5, 0)}
                               </div>
                             </div>
 
-                            <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950/50 dark:to-emerald-900/30 border border-emerald-200 dark:border-emerald-800 rounded-xl p-4 shadow-sm">
-                              <div className="flex items-center gap-2 mb-2">
-                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                                <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">Optimal</span>
+                            <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950/50 dark:to-emerald-900/30 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3 shadow-sm">
+                              <div className="flex items-center gap-1.5 mb-1.5">
+                                <CheckCircle2 className="h-3 w-3 text-emerald-500" />
+                                <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">Optimal</span>
                               </div>
-                              <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+                              <div className="text-xl font-bold text-emerald-700 dark:text-emerald-400">
                                 {dayWiseData.data.reduce((sum, row) => sum + row.optimal_0_2_0_5, 0)}
                               </div>
                             </div>
                           </div>
 
-                          <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
-                            <div className="grid grid-cols-[120px_1fr_1fr_1fr_1fr] gap-4 px-5 py-3 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-                              <div className="text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">Days</div>
-                              <div className="text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-2">
-                                <div className="w-2 h-2 rounded-full bg-red-500"></div>
+                          <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
+                            <div className="grid grid-cols-[90px_1fr_1fr_1fr_1fr] gap-3 px-3 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+                              <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">Days</div>
+                              <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                <div className="w-1.5 h-1.5 rounded-full bg-red-500"></div>
                                 Offline
                               </div>
-                              <div className="text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-2">
+                              <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
                                 <span className="text-orange-500">⚠</span>
                                 &lt;0.2 mg/l
                               </div>
-                              <div className="text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-2">
+                              <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
                                 <span className="text-rose-500">▲</span>
                                 &gt;0.5 mg/l
                               </div>
-                              <div className="text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-2">
-                                <CheckCircle2 className="h-3 w-3 text-emerald-500" />
+                              <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                <CheckCircle2 className="h-2.5 w-2.5 text-emerald-500" />
                                 Optimal
                               </div>
                             </div>
 
-                            <div className="max-h-[400px] overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800">
+                            <div className="max-h-[320px] overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800">
                               {dayWiseData.data.map((row, index) => {
                                 const maxValue = Math.max(
                                   ...dayWiseData.data.flatMap((r) => [r.offline, r.below_0_2, r.above_0_5, r.optimal_0_2_0_5]),
@@ -1127,22 +1127,22 @@ const DetailedChlorinePage = () => {
                                 return (
                                   <div
                                     key={row.days}
-                                    className={`grid grid-cols-[120px_1fr_1fr_1fr_1fr] gap-4 px-5 py-3 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors ${
+                                    className={`grid grid-cols-[90px_1fr_1fr_1fr_1fr] gap-3 px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors ${
                                       index % 2 === 0 ? "bg-white dark:bg-gray-900" : "bg-gray-50/50 dark:bg-gray-800/20"
                                     }`}
                                     data-testid={`row-day-${row.days}`}
                                   >
-                                    <div className="flex items-center gap-3">
-                                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 flex items-center justify-center shadow-sm">
-                                        <span className="text-sm font-bold text-gray-700 dark:text-gray-300">{row.days}</span>
+                                    <div className="flex items-center gap-2">
+                                      <div className="w-6 h-6 rounded-full bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 flex items-center justify-center shadow-sm">
+                                        <span className="text-xs font-bold text-gray-700 dark:text-gray-300">{row.days}</span>
                                       </div>
-                                      <span className="text-xs text-gray-500">day{row.days > 1 ? 's' : ''}</span>
+                                      <span className="text-[10px] text-gray-500">day{row.days > 1 ? 's' : ''}</span>
                                     </div>
 
-                                    <div className="flex items-center gap-3">
-                                      <span className="text-sm font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">{row.offline}</span>
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">{row.offline}</span>
                                       <div
-                                        className="flex-1 h-5 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                        className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                         onClick={() => row.offline > 0 && setClickedDayWiseCell({ metric: "offline", days: row.days, label: `Offline for ${row.days} day${row.days > 1 ? "s" : ""}` })}
                                         data-testid={`badge-offline-${row.days}`}
                                       >
@@ -1153,10 +1153,10 @@ const DetailedChlorinePage = () => {
                                       </div>
                                     </div>
 
-                                    <div className="flex items-center gap-3">
-                                      <span className="text-sm font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">{row.below_0_2}</span>
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">{row.below_0_2}</span>
                                       <div
-                                        className="flex-1 h-5 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                        className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                         onClick={() => row.below_0_2 > 0 && setClickedDayWiseCell({ metric: "below_0_2", days: row.days, label: `Chlorine <0.2 for ${row.days} day${row.days > 1 ? "s" : ""}` })}
                                         data-testid={`badge-below-${row.days}`}
                                       >
@@ -1167,10 +1167,10 @@ const DetailedChlorinePage = () => {
                                       </div>
                                     </div>
 
-                                    <div className="flex items-center gap-3">
-                                      <span className="text-sm font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">{row.above_0_5}</span>
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">{row.above_0_5}</span>
                                       <div
-                                        className="flex-1 h-5 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                        className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                         onClick={() => row.above_0_5 > 0 && setClickedDayWiseCell({ metric: "above_0_5", days: row.days, label: `Chlorine >0.5 for ${row.days} day${row.days > 1 ? "s" : ""}` })}
                                         data-testid={`badge-above-${row.days}`}
                                       >
@@ -1181,10 +1181,10 @@ const DetailedChlorinePage = () => {
                                       </div>
                                     </div>
 
-                                    <div className="flex items-center gap-3">
-                                      <span className="text-sm font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">{row.optimal_0_2_0_5}</span>
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">{row.optimal_0_2_0_5}</span>
                                       <div
-                                        className="flex-1 h-5 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                        className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                         onClick={() => row.optimal_0_2_0_5 > 0 && setClickedDayWiseCell({ metric: "optimal_0_2_0_5", days: row.days, label: `Optimal chlorine for ${row.days} day${row.days > 1 ? "s" : ""}` })}
                                         data-testid={`badge-optimal-${row.days}`}
                                       >
@@ -1201,37 +1201,37 @@ const DetailedChlorinePage = () => {
                           </div>
                         </div>
                       ) : (
-                        <div className="text-center py-12">
-                          <Calendar className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                          <p className="text-gray-500">No day-wise data available</p>
+                        <div className="text-center py-8">
+                          <Calendar className="h-10 w-10 text-gray-300 mx-auto mb-2" />
+                          <p className="text-sm text-gray-500">No day-wise data available</p>
                         </div>
                       )}
                     </CardContent>
                   </Card>
 
                   {clickedDayWiseCell && (
-                    <Card className="border-0 shadow-xl rounded-2xl overflow-hidden">
-                      <CardHeader className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950 dark:to-orange-950 border-b border-amber-200 dark:border-amber-800 py-4">
+                    <Card className="border-0 shadow-lg rounded-xl overflow-hidden">
+                      <CardHeader className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950 dark:to-orange-950 border-b border-amber-200 dark:border-amber-800 py-2.5">
                         <div className="flex items-center justify-between">
-                          <CardTitle className="flex items-center gap-3">
-                            <div className="p-2 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl shadow-md">
-                              <Activity className="h-5 w-5 text-white" />
+                          <CardTitle className="flex items-center gap-2">
+                            <div className="p-1.5 bg-gradient-to-br from-amber-500 to-orange-600 rounded-lg shadow-sm">
+                              <Activity className="h-4 w-4 text-white" />
                             </div>
                             <div>
-                              <div className="text-base font-bold text-gray-900 dark:text-white">
+                              <div className="text-sm font-bold text-gray-900 dark:text-white">
                                 {clickedDayWiseCell.label}
                               </div>
-                              <div className="flex items-center gap-2 mt-1">
-                                <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-400">
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-400 text-[10px] px-1.5 py-0">
                                   {dayWiseRegion}
                                 </Badge>
-                                <Badge variant="secondary">
+                                <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
                                   {dayWiseSensors?.count || 0} sensors
                                 </Badge>
                               </div>
                             </div>
                           </CardTitle>
-                          <div className="flex gap-2">
+                          <div className="flex gap-1.5">
                             <button
                               onClick={() => {
                                 const region = dayWiseRegion === "All Regions" ? "" : dayWiseRegion;
@@ -1240,20 +1240,20 @@ const DetailedChlorinePage = () => {
                                   "_blank"
                                 );
                               }}
-                              className="flex items-center gap-2 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors text-sm font-medium shadow-sm"
+                              className="flex items-center gap-1.5 px-2 py-1 bg-green-600 hover:bg-green-700 text-white rounded-md transition-colors text-xs font-medium shadow-sm"
                               data-testid="button-export-daywise-excel"
                             >
-                              <FileDown className="h-3.5 w-3.5" />
+                              <FileDown className="h-3 w-3" />
                               Excel
                             </button>
                             <Button
                               variant="ghost"
                               size="sm"
                               onClick={() => setClickedDayWiseCell(null)}
-                              className="hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                              className="h-7 w-7 p-0 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
                               data-testid="button-close-daywise-details"
                             >
-                              <X className="h-4 w-4" />
+                              <X className="h-3.5 w-3.5" />
                             </Button>
                           </div>
                         </div>
