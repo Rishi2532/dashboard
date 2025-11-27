@@ -2227,53 +2227,58 @@ const DetailedChlorinePage = () => {
                           <Skeleton className="h-80 w-full" />
                         </div>
                       ) : overallComparisonData && overallComparisonData.data?.length > 0 ? (
-                        <div className="overflow-x-auto">
+                        <div className="overflow-x-auto bg-white dark:bg-gray-950">
                           <table className="w-full border-collapse">
                             <thead>
-                              <tr className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900">
-                                <th className="sticky left-0 bg-gradient-to-r from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 px-4 py-3 text-left text-xs font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wider border-r border-gray-300 dark:border-gray-600 z-10">
-                                  Category
+                              <tr className="bg-gradient-to-r from-slate-600 via-slate-700 to-slate-800 dark:from-slate-800 dark:via-slate-900 dark:to-slate-950">
+                                <th className="sticky left-0 bg-gradient-to-r from-slate-700 via-slate-800 to-slate-900 dark:from-slate-900 dark:via-slate-950 dark:to-black px-5 py-4 text-left text-xs font-bold text-white uppercase tracking-widest letter-spacing border-r border-slate-600 dark:border-slate-700 z-20 shadow-md">
+                                  Region / Category
                                 </th>
                                 {overallComparisonData.data.map((regionData) => (
-                                  <th key={regionData.region} className="px-3 py-3 text-center text-xs font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wider min-w-[100px]">
-                                    {regionData.region}
+                                  <th key={regionData.region} className="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-widest min-w-[120px] border-l border-slate-600 dark:border-slate-700">
+                                    <div className="flex flex-col items-center gap-1">
+                                      <MapPin className="h-4 w-4 text-blue-300" />
+                                      {regionData.region}
+                                    </div>
                                   </th>
                                 ))}
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                              <tr className="bg-red-50/50 dark:bg-red-950/20 hover:bg-red-100/50 dark:hover:bg-red-900/30 transition-colors">
-                                <td className="sticky left-0 bg-red-100 dark:bg-red-950/50 px-4 py-2.5 text-sm font-semibold text-red-800 dark:text-red-300 border-r border-gray-300 dark:border-gray-600 z-10">
-                                  <div className="flex items-center gap-2">
-                                    <WifiOff className="h-4 w-4" />
-                                    Offline
+                              <tr className="bg-white dark:bg-gray-900 hover:bg-red-50/40 dark:hover:bg-red-950/20 transition-colors duration-300 border-b-2 border-gray-100 dark:border-gray-800">
+                                <td className="sticky left-0 bg-gradient-to-r from-red-50 to-red-100/50 dark:from-red-950/40 dark:to-red-900/30 px-5 py-3.5 text-sm font-bold text-red-700 dark:text-red-300 border-r border-red-200 dark:border-red-800 z-10">
+                                  <div className="flex items-center gap-2.5">
+                                    <WifiOff className="h-4 w-4 text-red-600 dark:text-red-400" />
+                                    <span>Offline</span>
                                   </div>
                                 </td>
                                 {overallComparisonData.data.map((regionData) => (
-                                  <td key={`offline-${regionData.region}`} className="px-3 py-2.5 text-center">
+                                  <td key={`offline-${regionData.region}`} className="px-4 py-3.5 text-center border-l border-gray-100 dark:border-gray-800">
                                     <button
                                       onClick={() => regionData.offline > 0 && setClickedComparisonCell({ category: 'offline', region: regionData.region, label: `Offline ESRs - ${regionData.region}`, isLpcd: false })}
-                                      className={`inline-flex items-center justify-center min-w-[50px] px-2.5 py-1 rounded-full text-sm font-bold transition-all ${regionData.offline > 0 ? 'bg-red-500 text-white hover:bg-red-600 cursor-pointer shadow-sm hover:shadow-md' : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'}`}
+                                      className={`inline-flex items-center justify-center min-w-[60px] px-3 py-2 rounded-lg text-sm font-bold transition-all duration-200 ${regionData.offline > 0 ? 'bg-gradient-to-br from-red-500 to-red-600 text-white hover:from-red-600 hover:to-red-700 cursor-pointer shadow-md hover:shadow-lg hover:scale-105 transform' : 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-600 cursor-default'}`}
                                       data-testid={`btn-offline-${regionData.region}`}
+                                      disabled={regionData.offline === 0}
                                     >
                                       {regionData.offline}
                                     </button>
                                   </td>
                                 ))}
                               </tr>
-                              <tr className="bg-red-50/30 dark:bg-red-950/10 hover:bg-red-100/30 dark:hover:bg-red-900/20 transition-colors">
-                                <td className="sticky left-0 bg-red-50 dark:bg-red-950/30 px-4 py-2.5 text-sm font-semibold text-red-700 dark:text-red-400 border-r border-gray-300 dark:border-gray-600 z-10">
-                                  <div className="flex items-center gap-2">
-                                    <AlertCircle className="h-4 w-4" />
-                                    &lt;0.2 mg/l
+                              <tr className="bg-white dark:bg-gray-900 hover:bg-red-50/30 dark:hover:bg-red-950/15 transition-colors duration-300">
+                                <td className="sticky left-0 bg-gradient-to-r from-red-50 to-red-100/30 dark:from-red-950/30 dark:to-red-900/20 px-5 py-3.5 text-sm font-bold text-red-700 dark:text-red-300 border-r border-red-200 dark:border-red-800 z-10">
+                                  <div className="flex items-center gap-2.5">
+                                    <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
+                                    <span>&lt;0.2 mg/l</span>
                                   </div>
                                 </td>
                                 {overallComparisonData.data.map((regionData) => (
-                                  <td key={`below-${regionData.region}`} className="px-3 py-2.5 text-center">
+                                  <td key={`below-${regionData.region}`} className="px-4 py-3.5 text-center border-l border-gray-100 dark:border-gray-800">
                                     <button
                                       onClick={() => regionData.below_0_2 > 0 && setClickedComparisonCell({ category: 'below_0_2', region: regionData.region, label: `Chlorine <0.2 mg/l - ${regionData.region}`, isLpcd: false })}
-                                      className={`inline-flex items-center justify-center min-w-[50px] px-2.5 py-1 rounded-full text-sm font-bold transition-all ${regionData.below_0_2 > 0 ? 'bg-red-400 text-white hover:bg-red-500 cursor-pointer shadow-sm hover:shadow-md' : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'}`}
+                                      className={`inline-flex items-center justify-center min-w-[60px] px-3 py-2 rounded-lg text-sm font-bold transition-all duration-200 ${regionData.below_0_2 > 0 ? 'bg-gradient-to-br from-red-400 to-red-500 text-white hover:from-red-500 hover:to-red-600 cursor-pointer shadow-md hover:shadow-lg hover:scale-105 transform' : 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-600 cursor-default'}`}
                                       data-testid={`btn-below-${regionData.region}`}
+                                      disabled={regionData.below_0_2 === 0}
                                     >
                                       {regionData.below_0_2}
                                     </button>
