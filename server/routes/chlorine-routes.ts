@@ -1093,9 +1093,16 @@ router.get("/export/:statisticType", async (req, res) => {
 });
 
 // Get single chlorine record by composite key
-router.get("/:schemeId/:villageName/:esrName", async (req, res) => {
+// NOTE: This route must come AFTER more specific routes like /overall-region-comparison/*
+router.get("/:schemeId/:villageName/:esrName", async (req, res, next) => {
   try {
     const { schemeId, villageName, esrName } = req.params;
+    
+    // Skip this route if it matches the overall-region-comparison pattern
+    // Let Express continue to more specific routes
+    if (schemeId === 'overall-region-comparison') {
+      return next();
+    }
     
     // URL decode parameters since they might contain spaces or special characters
     const decodedVillageName = decodeURIComponent(villageName);
