@@ -52,6 +52,7 @@ import categoryDataRoutes from "./routes/category-data-routes";
 import nlpChatbotRoutes from "./routes/nlp-chatbot-routes";
 import smartReportsRoutes from "./routes/smart-reports-routes";
 import chatbotHelpdeskRoutes from "./routes/chatbot/helpdesk-routes";
+import combinedEsrDownloadRoutes from "./routes/combined-esr-download-routes";
 import { mqttService } from "./mqtt-service";
 
 const exec = promisify(cp.exec);
@@ -156,6 +157,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Mount Smart Reports routes
   app.use("/api/smart-reports", smartReportsRoutes);
+
+  // Mount Combined ESR Download routes
+  app.use("/api/combined-esr-download", combinedEsrDownloadRoutes);
 
   // Vendor API endpoints - get vendors by region
   app.get("/api/vendors", async (req, res) => {

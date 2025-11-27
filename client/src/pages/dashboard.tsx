@@ -12,6 +12,7 @@ import FlipPopulationCards from "@/components/dashboard/flip-population-cards";
 import SchemeTable from "@/components/dashboard/scheme-table";
 import SchemeDetailsModal from "@/components/dashboard/scheme-details-modal";
 import ComponentTypeFilter from "@/components/dashboard/ComponentTypeFilter";
+import HistoricalDownloadModal from "@/components/dashboard/HistoricalDownloadModal";
 
 // import ZoomableSunburst from "@/components/dashboard/zoomable-sunburst";
 
@@ -1698,6 +1699,7 @@ export default function Dashboard() {
             </p>
           </div>
           <div className="mt-4 flex sm:mt-0 sm:ml-4 space-x-3">
+            <HistoricalDownloadModal selectedRegion={selectedRegion} />
             <Button
               variant="outline"
               size="sm"
