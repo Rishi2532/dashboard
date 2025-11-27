@@ -2834,7 +2834,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: false,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-medium transition-all rounded ${regionData.offline > 0 ? "text-red-600 dark:text-red-600 hover:bg-red-100 dark:hover:bg-red-100 cursor-pointer" : "text-gray-400"}`}
+                                        className={`w-full text-[12px] font-bold transition-all rounded ${regionData.offline > 0 ? "text-red-600 dark:text-red-600 hover:bg-red-100 dark:hover:bg-red-100 cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-offline-${regionData.region}`}
                                       >
                                         {regionData.offline}
@@ -2863,7 +2863,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: false,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-medium transition-all rounded ${regionData.below_0_2 > 0 ? "text-red-600 dark:text-red-600 hover:bg-red-100 dark:hover:bg-red-100 cursor-pointer" : "text-gray-400"}`}
+                                        className={`w-full text-[12px] font-bold transition-all rounded ${regionData.below_0_2 > 0 ? "text-red-600 dark:text-red-600 hover:bg-red-100 dark:hover:bg-red-100 cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-below-${regionData.region}`}
                                       >
                                         {regionData.below_0_2}
@@ -2892,7 +2892,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: false,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-bold transition-all rounded ${regionData.optimal_0_2_0_5 > 0 ? "text-green-600 dark:text-green-600 hover:bg-green-100 dark:hover:bg-green-100 cursor-pointer" : "text-gray-400"}`}
+                                        className={`w-full text-[12px] font-bold transition-all rounded ${regionData.optimal_0_2_0_5 > 0 ? "text-green-600 dark:text-green-600 hover:bg-green-100 dark:hover:bg-green-100 cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-optimal-${regionData.region}`}
                                       >
                                         {regionData.optimal_0_2_0_5}
@@ -2921,7 +2921,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: false,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-medium transition-all rounded ${regionData.above_0_5 > 0 ? "text-gray-700 dark:text-gray-700 hover:bg-gray-200 dark:hover:bg-gray-200 cursor-pointer" : "text-gray-400"}`}
+                                        className={`w-full text-[12px] font-medium transition-all rounded ${regionData.above_0_5 > 0 ? "text-gray-700 dark:text-gray-700 hover:bg-gray-200 dark:hover:bg-gray-200 cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-above-${regionData.region}`}
                                       >
                                         {regionData.above_0_5}
@@ -2960,7 +2960,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: false,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-medium transition-all rounded ${regionData.consistent_below_0_2 > 0 ? "text-red-600 dark:text-red-600 hover:bg-red-100 dark:hover:bg-red-100 cursor-pointer" : "text-gray-400"}`}
+                                        className={`w-full text-[12px] font-bold transition-all rounded ${regionData.consistent_below_0_2 > 0 ? "text-red-600 dark:text-red-600 hover:bg-red-100 dark:hover:bg-red-100 cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-cons-below-${regionData.region}`}
                                       >
                                         {regionData.consistent_below_0_2}
@@ -2989,7 +2989,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: false,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-bold transition-all rounded ${regionData.consistent_optimal > 0 ? "text-green-600 dark:text-green-600 hover:bg-green-100 dark:hover:bg-green-100 cursor-pointer" : "text-gray-400"}`}
+                                        className={`w-full text-[12px] font-bold transition-all rounded ${regionData.consistent_optimal > 0 ? "text-green-600 dark:text-green-600 hover:bg-green-100 dark:hover:bg-green-100 cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-cons-optimal-${regionData.region}`}
                                       >
                                         {regionData.consistent_optimal}
@@ -3018,7 +3018,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: false,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-medium transition-all rounded ${regionData.consistent_above_0_5 > 0 ? "text-gray-700 dark:text-gray-700 hover:bg-gray-200 dark:hover:bg-gray-200 cursor-pointer" : "text-gray-400"}`}
+                                        className={`w-full text-[12px] font-medium transition-all rounded ${regionData.consistent_above_0_5 > 0 ? "text-gray-700 dark:text-gray-700 hover:bg-gray-200 dark:hover:bg-gray-200 cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-cons-above-${regionData.region}`}
                                       >
                                         {regionData.consistent_above_0_5}
@@ -3057,7 +3057,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: true,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-bold transition-all rounded ${regionData.above_55 > 0 ? "text-green-600 dark:text-green-600 hover:bg-green-100 dark:hover:bg-green-100 cursor-pointer" : "text-gray-400"}`}
+                                        className={`w-full text-[12px] font-bold transition-all rounded ${regionData.above_55 > 0 ? "text-green-600 dark:text-green-600 hover:bg-green-100 dark:hover:bg-green-100 cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-above55-${regionData.region}`}
                                       >
                                         {regionData.above_55}
@@ -3086,7 +3086,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: true,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-medium transition-all rounded ${regionData.below_55 > 0 ? "text-red-600 dark:text-red-600 hover:bg-red-100 dark:hover:bg-red-100 cursor-pointer" : "text-gray-400"}`}
+                                        className={`w-full text-[12px] font-bold transition-all rounded ${regionData.below_55 > 0 ? "text-red-600 dark:text-red-600 hover:bg-red-100 dark:hover:bg-red-100 cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-below55-${regionData.region}`}
                                       >
                                         {regionData.below_55}
@@ -3125,7 +3125,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: true,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-bold transition-all rounded ${regionData.consistent_above_55 > 0 ? "text-green-600 dark:text-green-600 hover:bg-green-100 dark:hover:bg-green-100 cursor-pointer" : "text-gray-400"}`}
+                                        className={`w-full text-[12px] font-bold transition-all rounded ${regionData.consistent_above_55 > 0 ? "text-green-600 dark:text-green-600 hover:bg-green-100 dark:hover:bg-green-100 cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-cons-above55-${regionData.region}`}
                                       >
                                         {regionData.consistent_above_55}
@@ -3154,7 +3154,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: true,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-medium transition-all rounded ${regionData.consistent_below_55 > 0 ? "text-red-600 dark:text-red-600 hover:bg-red-100 dark:hover:bg-red-100 cursor-pointer" : "text-gray-400"}`}
+                                        className={`w-full text-[12px] font-bold transition-all rounded ${regionData.consistent_below_55 > 0 ? "text-red-600 dark:text-red-600 hover:bg-red-100 dark:hover:bg-red-100 cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-cons-below55-${regionData.region}`}
                                       >
                                         {regionData.consistent_below_55}
