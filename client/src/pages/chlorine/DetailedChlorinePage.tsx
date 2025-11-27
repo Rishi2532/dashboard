@@ -2388,11 +2388,6 @@ const DetailedChlorinePage = () => {
                           <p className="text-gray-500">No comparison data available</p>
                         </div>
                       )}
-                        <div className="text-center py-12">
-                          <TrendingUp className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                          <p className="text-gray-500">No comparison data available</p>
-                        </div>
-                      )}
                     </CardContent>
                   </Card>
 
