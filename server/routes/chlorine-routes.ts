@@ -1473,4 +1473,675 @@ router.get('/esrs/filtered', async (req, res) => {
   }
 });
 
+// Get Overall Region Comparison data for all categories
+router.get("/overall-region-comparison", async (req, res) => {
+  try {
+    console.log("Fetching overall region comparison data");
+    
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      // Get all distinct regions
+      const regionsQuery = `SELECT DISTINCT region FROM communication_status WHERE region IS NOT NULL ORDER BY region`;
+      const regionsResult = await client.query(regionsQuery);
+      const regions = regionsResult.rows.map(r => r.region);
+
+      const comparisonData: any[] = [];
+
+      for (const region of regions) {
+        // Offline sensors from communication_status
+        const offlineQuery = `
+          SELECT COUNT(*) as count 
+          FROM communication_status 
+          WHERE region = $1 
+          AND (chlorine_status = 'Offline' OR chlorine_status = 'offline')
+          AND chlorine_connected = 'Connected'
+        `;
+        const offlineResult = await client.query(offlineQuery, [region]);
+        const offline = parseInt(offlineResult.rows[0]?.count || '0');
+
+        // Chlorine ranges from chlorine_data (Day 7)
+        const chlorineQuery = `
+          SELECT 
+            SUM(CASE WHEN chlorine_value_7 IS NOT NULL AND chlorine_value_7 < 0.2 THEN 1 ELSE 0 END) as below_0_2,
+            SUM(CASE WHEN chlorine_value_7 IS NOT NULL AND chlorine_value_7 >= 0.2 AND chlorine_value_7 <= 0.5 THEN 1 ELSE 0 END) as optimal_0_2_0_5,
+            SUM(CASE WHEN chlorine_value_7 IS NOT NULL AND chlorine_value_7 > 0.5 THEN 1 ELSE 0 END) as above_0_5
+          FROM chlorine_data
+          WHERE region = $1
+        `;
+        const chlorineResult = await client.query(chlorineQuery, [region]);
+        const chlorineRow = chlorineResult.rows[0] || {};
+
+        // Consistent chlorine ranges (all 7 days fall in range)
+        const consistentChlorineQuery = `
+          SELECT 
+            SUM(CASE WHEN 
+              chlorine_value_1 IS NOT NULL AND chlorine_value_1 < 0.2 AND
+              chlorine_value_2 IS NOT NULL AND chlorine_value_2 < 0.2 AND
+              chlorine_value_3 IS NOT NULL AND chlorine_value_3 < 0.2 AND
+              chlorine_value_4 IS NOT NULL AND chlorine_value_4 < 0.2 AND
+              chlorine_value_5 IS NOT NULL AND chlorine_value_5 < 0.2 AND
+              chlorine_value_6 IS NOT NULL AND chlorine_value_6 < 0.2 AND
+              chlorine_value_7 IS NOT NULL AND chlorine_value_7 < 0.2
+            THEN 1 ELSE 0 END) as consistent_below_0_2,
+            SUM(CASE WHEN 
+              chlorine_value_1 IS NOT NULL AND chlorine_value_1 >= 0.2 AND chlorine_value_1 <= 0.5 AND
+              chlorine_value_2 IS NOT NULL AND chlorine_value_2 >= 0.2 AND chlorine_value_2 <= 0.5 AND
+              chlorine_value_3 IS NOT NULL AND chlorine_value_3 >= 0.2 AND chlorine_value_3 <= 0.5 AND
+              chlorine_value_4 IS NOT NULL AND chlorine_value_4 >= 0.2 AND chlorine_value_4 <= 0.5 AND
+              chlorine_value_5 IS NOT NULL AND chlorine_value_5 >= 0.2 AND chlorine_value_5 <= 0.5 AND
+              chlorine_value_6 IS NOT NULL AND chlorine_value_6 >= 0.2 AND chlorine_value_6 <= 0.5 AND
+              chlorine_value_7 IS NOT NULL AND chlorine_value_7 >= 0.2 AND chlorine_value_7 <= 0.5
+            THEN 1 ELSE 0 END) as consistent_optimal,
+            SUM(CASE WHEN 
+              chlorine_value_1 IS NOT NULL AND chlorine_value_1 > 0.5 AND
+              chlorine_value_2 IS NOT NULL AND chlorine_value_2 > 0.5 AND
+              chlorine_value_3 IS NOT NULL AND chlorine_value_3 > 0.5 AND
+              chlorine_value_4 IS NOT NULL AND chlorine_value_4 > 0.5 AND
+              chlorine_value_5 IS NOT NULL AND chlorine_value_5 > 0.5 AND
+              chlorine_value_6 IS NOT NULL AND chlorine_value_6 > 0.5 AND
+              chlorine_value_7 IS NOT NULL AND chlorine_value_7 > 0.5
+            THEN 1 ELSE 0 END) as consistent_above_0_5
+          FROM chlorine_data
+          WHERE region = $1
+        `;
+        const consistentChlorineResult = await client.query(consistentChlorineQuery, [region]);
+        const consistentChlorineRow = consistentChlorineResult.rows[0] || {};
+
+        // LPCD ranges from water_scheme_data (Day 7)
+        const lpcdQuery = `
+          SELECT 
+            SUM(CASE WHEN lpcd_value_day7 IS NOT NULL AND lpcd_value_day7 >= 55 THEN 1 ELSE 0 END) as above_55,
+            SUM(CASE WHEN lpcd_value_day7 IS NOT NULL AND lpcd_value_day7 < 55 THEN 1 ELSE 0 END) as below_55
+          FROM water_scheme_data
+          WHERE region = $1
+        `;
+        const lpcdResult = await client.query(lpcdQuery, [region]);
+        const lpcdRow = lpcdResult.rows[0] || {};
+
+        // Consistent LPCD ranges (all 7 days fall in range)
+        const consistentLpcdQuery = `
+          SELECT 
+            SUM(CASE WHEN 
+              lpcd_value_day1 IS NOT NULL AND lpcd_value_day1 >= 55 AND
+              lpcd_value_day2 IS NOT NULL AND lpcd_value_day2 >= 55 AND
+              lpcd_value_day3 IS NOT NULL AND lpcd_value_day3 >= 55 AND
+              lpcd_value_day4 IS NOT NULL AND lpcd_value_day4 >= 55 AND
+              lpcd_value_day5 IS NOT NULL AND lpcd_value_day5 >= 55 AND
+              lpcd_value_day6 IS NOT NULL AND lpcd_value_day6 >= 55 AND
+              lpcd_value_day7 IS NOT NULL AND lpcd_value_day7 >= 55
+            THEN 1 ELSE 0 END) as consistent_above_55,
+            SUM(CASE WHEN 
+              lpcd_value_day1 IS NOT NULL AND lpcd_value_day1 < 55 AND
+              lpcd_value_day2 IS NOT NULL AND lpcd_value_day2 < 55 AND
+              lpcd_value_day3 IS NOT NULL AND lpcd_value_day3 < 55 AND
+              lpcd_value_day4 IS NOT NULL AND lpcd_value_day4 < 55 AND
+              lpcd_value_day5 IS NOT NULL AND lpcd_value_day5 < 55 AND
+              lpcd_value_day6 IS NOT NULL AND lpcd_value_day6 < 55 AND
+              lpcd_value_day7 IS NOT NULL AND lpcd_value_day7 < 55
+            THEN 1 ELSE 0 END) as consistent_below_55
+          FROM water_scheme_data
+          WHERE region = $1
+        `;
+        const consistentLpcdResult = await client.query(consistentLpcdQuery, [region]);
+        const consistentLpcdRow = consistentLpcdResult.rows[0] || {};
+
+        comparisonData.push({
+          region,
+          offline: offline,
+          below_0_2: parseInt(chlorineRow.below_0_2 || '0'),
+          optimal_0_2_0_5: parseInt(chlorineRow.optimal_0_2_0_5 || '0'),
+          above_0_5: parseInt(chlorineRow.above_0_5 || '0'),
+          consistent_below_0_2: parseInt(consistentChlorineRow.consistent_below_0_2 || '0'),
+          consistent_optimal: parseInt(consistentChlorineRow.consistent_optimal || '0'),
+          consistent_above_0_5: parseInt(consistentChlorineRow.consistent_above_0_5 || '0'),
+          above_55: parseInt(lpcdRow.above_55 || '0'),
+          below_55: parseInt(lpcdRow.below_55 || '0'),
+          consistent_above_55: parseInt(consistentLpcdRow.consistent_above_55 || '0'),
+          consistent_below_55: parseInt(consistentLpcdRow.consistent_below_55 || '0'),
+        });
+      }
+
+      res.json({
+        success: true,
+        data: comparisonData
+      });
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error fetching overall region comparison:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch overall region comparison",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Get detailed list for overall region comparison category
+router.get("/overall-region-comparison/details/:category", async (req, res) => {
+  try {
+    const { category } = req.params;
+    const { region } = req.query;
+    
+    console.log(`Fetching details for category: ${category}, region: ${region}`);
+    
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      let query = '';
+      let params: any[] = [];
+
+      switch (category) {
+        case 'offline':
+          query = `
+            SELECT 
+              cs.region, cs.circle, cs.division, cs.sub_division, cs.block,
+              cs.scheme_id, cs.scheme_name, cs.village_name, cs.esr_name,
+              cs.chlorine_status, cs.last_seen
+            FROM communication_status cs
+            WHERE cs.chlorine_connected = 'Connected'
+            AND (cs.chlorine_status = 'Offline' OR cs.chlorine_status = 'offline')
+            ${region ? 'AND cs.region = $1' : ''}
+            ORDER BY cs.region, cs.division, cs.village_name
+          `;
+          if (region) params.push(region);
+          break;
+
+        case 'below_0_2':
+          query = `
+            SELECT 
+              cd.region, cd.circle, cd.division, cd.sub_division, cd.block,
+              cd.scheme_id, cd.scheme_name, cd.village_name, cd.esr_name,
+              cd.chlorine_value_7 as chlorine_value, cd.chlorine_date_day_7 as chlorine_date
+            FROM chlorine_data cd
+            WHERE cd.chlorine_value_7 IS NOT NULL AND cd.chlorine_value_7 < 0.2
+            ${region ? 'AND cd.region = $1' : ''}
+            ORDER BY cd.region, cd.division, cd.village_name
+          `;
+          if (region) params.push(region);
+          break;
+
+        case 'optimal_0_2_0_5':
+          query = `
+            SELECT 
+              cd.region, cd.circle, cd.division, cd.sub_division, cd.block,
+              cd.scheme_id, cd.scheme_name, cd.village_name, cd.esr_name,
+              cd.chlorine_value_7 as chlorine_value, cd.chlorine_date_day_7 as chlorine_date
+            FROM chlorine_data cd
+            WHERE cd.chlorine_value_7 IS NOT NULL AND cd.chlorine_value_7 >= 0.2 AND cd.chlorine_value_7 <= 0.5
+            ${region ? 'AND cd.region = $1' : ''}
+            ORDER BY cd.region, cd.division, cd.village_name
+          `;
+          if (region) params.push(region);
+          break;
+
+        case 'above_0_5':
+          query = `
+            SELECT 
+              cd.region, cd.circle, cd.division, cd.sub_division, cd.block,
+              cd.scheme_id, cd.scheme_name, cd.village_name, cd.esr_name,
+              cd.chlorine_value_7 as chlorine_value, cd.chlorine_date_day_7 as chlorine_date
+            FROM chlorine_data cd
+            WHERE cd.chlorine_value_7 IS NOT NULL AND cd.chlorine_value_7 > 0.5
+            ${region ? 'AND cd.region = $1' : ''}
+            ORDER BY cd.region, cd.division, cd.village_name
+          `;
+          if (region) params.push(region);
+          break;
+
+        case 'consistent_below_0_2':
+          query = `
+            SELECT 
+              cd.region, cd.circle, cd.division, cd.sub_division, cd.block,
+              cd.scheme_id, cd.scheme_name, cd.village_name, cd.esr_name,
+              cd.chlorine_value_7 as chlorine_value, cd.chlorine_date_day_7 as chlorine_date
+            FROM chlorine_data cd
+            WHERE cd.chlorine_value_1 IS NOT NULL AND cd.chlorine_value_1 < 0.2
+              AND cd.chlorine_value_2 IS NOT NULL AND cd.chlorine_value_2 < 0.2
+              AND cd.chlorine_value_3 IS NOT NULL AND cd.chlorine_value_3 < 0.2
+              AND cd.chlorine_value_4 IS NOT NULL AND cd.chlorine_value_4 < 0.2
+              AND cd.chlorine_value_5 IS NOT NULL AND cd.chlorine_value_5 < 0.2
+              AND cd.chlorine_value_6 IS NOT NULL AND cd.chlorine_value_6 < 0.2
+              AND cd.chlorine_value_7 IS NOT NULL AND cd.chlorine_value_7 < 0.2
+            ${region ? 'AND cd.region = $1' : ''}
+            ORDER BY cd.region, cd.division, cd.village_name
+          `;
+          if (region) params.push(region);
+          break;
+
+        case 'consistent_optimal':
+          query = `
+            SELECT 
+              cd.region, cd.circle, cd.division, cd.sub_division, cd.block,
+              cd.scheme_id, cd.scheme_name, cd.village_name, cd.esr_name,
+              cd.chlorine_value_7 as chlorine_value, cd.chlorine_date_day_7 as chlorine_date
+            FROM chlorine_data cd
+            WHERE cd.chlorine_value_1 IS NOT NULL AND cd.chlorine_value_1 >= 0.2 AND cd.chlorine_value_1 <= 0.5
+              AND cd.chlorine_value_2 IS NOT NULL AND cd.chlorine_value_2 >= 0.2 AND cd.chlorine_value_2 <= 0.5
+              AND cd.chlorine_value_3 IS NOT NULL AND cd.chlorine_value_3 >= 0.2 AND cd.chlorine_value_3 <= 0.5
+              AND cd.chlorine_value_4 IS NOT NULL AND cd.chlorine_value_4 >= 0.2 AND cd.chlorine_value_4 <= 0.5
+              AND cd.chlorine_value_5 IS NOT NULL AND cd.chlorine_value_5 >= 0.2 AND cd.chlorine_value_5 <= 0.5
+              AND cd.chlorine_value_6 IS NOT NULL AND cd.chlorine_value_6 >= 0.2 AND cd.chlorine_value_6 <= 0.5
+              AND cd.chlorine_value_7 IS NOT NULL AND cd.chlorine_value_7 >= 0.2 AND cd.chlorine_value_7 <= 0.5
+            ${region ? 'AND cd.region = $1' : ''}
+            ORDER BY cd.region, cd.division, cd.village_name
+          `;
+          if (region) params.push(region);
+          break;
+
+        case 'consistent_above_0_5':
+          query = `
+            SELECT 
+              cd.region, cd.circle, cd.division, cd.sub_division, cd.block,
+              cd.scheme_id, cd.scheme_name, cd.village_name, cd.esr_name,
+              cd.chlorine_value_7 as chlorine_value, cd.chlorine_date_day_7 as chlorine_date
+            FROM chlorine_data cd
+            WHERE cd.chlorine_value_1 IS NOT NULL AND cd.chlorine_value_1 > 0.5
+              AND cd.chlorine_value_2 IS NOT NULL AND cd.chlorine_value_2 > 0.5
+              AND cd.chlorine_value_3 IS NOT NULL AND cd.chlorine_value_3 > 0.5
+              AND cd.chlorine_value_4 IS NOT NULL AND cd.chlorine_value_4 > 0.5
+              AND cd.chlorine_value_5 IS NOT NULL AND cd.chlorine_value_5 > 0.5
+              AND cd.chlorine_value_6 IS NOT NULL AND cd.chlorine_value_6 > 0.5
+              AND cd.chlorine_value_7 IS NOT NULL AND cd.chlorine_value_7 > 0.5
+            ${region ? 'AND cd.region = $1' : ''}
+            ORDER BY cd.region, cd.division, cd.village_name
+          `;
+          if (region) params.push(region);
+          break;
+
+        case 'above_55':
+          query = `
+            SELECT 
+              ws.region, ws.circle, ws.division, ws.sub_division, ws.block,
+              ws.scheme_id, ws.scheme_name, ws.village_name,
+              ws.population, ws.lpcd_value_day7 as lpcd_value, ws.lpcd_date_day7 as lpcd_date,
+              ws.water_value_day7, ws.water_date_day7
+            FROM water_scheme_data ws
+            WHERE ws.lpcd_value_day7 IS NOT NULL AND ws.lpcd_value_day7 >= 55
+            ${region ? 'AND ws.region = $1' : ''}
+            ORDER BY ws.region, ws.division, ws.village_name
+          `;
+          if (region) params.push(region);
+          break;
+
+        case 'below_55':
+          query = `
+            SELECT 
+              ws.region, ws.circle, ws.division, ws.sub_division, ws.block,
+              ws.scheme_id, ws.scheme_name, ws.village_name,
+              ws.population, ws.lpcd_value_day7 as lpcd_value, ws.lpcd_date_day7 as lpcd_date,
+              ws.water_value_day7, ws.water_date_day7
+            FROM water_scheme_data ws
+            WHERE ws.lpcd_value_day7 IS NOT NULL AND ws.lpcd_value_day7 < 55
+            ${region ? 'AND ws.region = $1' : ''}
+            ORDER BY ws.region, ws.division, ws.village_name
+          `;
+          if (region) params.push(region);
+          break;
+
+        case 'consistent_above_55':
+          query = `
+            SELECT 
+              ws.region, ws.circle, ws.division, ws.sub_division, ws.block,
+              ws.scheme_id, ws.scheme_name, ws.village_name,
+              ws.population, ws.lpcd_value_day7 as lpcd_value, ws.lpcd_date_day7 as lpcd_date,
+              ws.water_value_day7, ws.water_date_day7
+            FROM water_scheme_data ws
+            WHERE ws.lpcd_value_day1 IS NOT NULL AND ws.lpcd_value_day1 >= 55
+              AND ws.lpcd_value_day2 IS NOT NULL AND ws.lpcd_value_day2 >= 55
+              AND ws.lpcd_value_day3 IS NOT NULL AND ws.lpcd_value_day3 >= 55
+              AND ws.lpcd_value_day4 IS NOT NULL AND ws.lpcd_value_day4 >= 55
+              AND ws.lpcd_value_day5 IS NOT NULL AND ws.lpcd_value_day5 >= 55
+              AND ws.lpcd_value_day6 IS NOT NULL AND ws.lpcd_value_day6 >= 55
+              AND ws.lpcd_value_day7 IS NOT NULL AND ws.lpcd_value_day7 >= 55
+            ${region ? 'AND ws.region = $1' : ''}
+            ORDER BY ws.region, ws.division, ws.village_name
+          `;
+          if (region) params.push(region);
+          break;
+
+        case 'consistent_below_55':
+          query = `
+            SELECT 
+              ws.region, ws.circle, ws.division, ws.sub_division, ws.block,
+              ws.scheme_id, ws.scheme_name, ws.village_name,
+              ws.population, ws.lpcd_value_day7 as lpcd_value, ws.lpcd_date_day7 as lpcd_date,
+              ws.water_value_day7, ws.water_date_day7
+            FROM water_scheme_data ws
+            WHERE ws.lpcd_value_day1 IS NOT NULL AND ws.lpcd_value_day1 < 55
+              AND ws.lpcd_value_day2 IS NOT NULL AND ws.lpcd_value_day2 < 55
+              AND ws.lpcd_value_day3 IS NOT NULL AND ws.lpcd_value_day3 < 55
+              AND ws.lpcd_value_day4 IS NOT NULL AND ws.lpcd_value_day4 < 55
+              AND ws.lpcd_value_day5 IS NOT NULL AND ws.lpcd_value_day5 < 55
+              AND ws.lpcd_value_day6 IS NOT NULL AND ws.lpcd_value_day6 < 55
+              AND ws.lpcd_value_day7 IS NOT NULL AND ws.lpcd_value_day7 < 55
+            ${region ? 'AND ws.region = $1' : ''}
+            ORDER BY ws.region, ws.division, ws.village_name
+          `;
+          if (region) params.push(region);
+          break;
+
+        default:
+          return res.status(400).json({ error: 'Invalid category' });
+      }
+
+      const result = await client.query(query, params);
+
+      res.json({
+        success: true,
+        data: result.rows,
+        count: result.rows.length,
+        category,
+        region: region || 'all'
+      });
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error fetching category details:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch category details",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Export overall region comparison details to Excel
+router.get("/overall-region-comparison/export/:category", async (req, res) => {
+  try {
+    const { category } = req.params;
+    const { region } = req.query;
+    
+    console.log(`Exporting details for category: ${category}, region: ${region}`);
+    
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      let query = '';
+      let params: any[] = [];
+      let isLpcdCategory = ['above_55', 'below_55', 'consistent_above_55', 'consistent_below_55'].includes(category);
+
+      switch (category) {
+        case 'offline':
+          query = `
+            SELECT 
+              cs.region, cs.circle, cs.division, cs.sub_division, cs.block,
+              cs.scheme_id, cs.scheme_name, cs.village_name, cs.esr_name,
+              cs.chlorine_status, cs.last_seen
+            FROM communication_status cs
+            WHERE cs.chlorine_connected = 'Connected'
+            AND (cs.chlorine_status = 'Offline' OR cs.chlorine_status = 'offline')
+            ${region ? 'AND cs.region = $1' : ''}
+            ORDER BY cs.region, cs.division, cs.village_name
+          `;
+          if (region) params.push(region);
+          break;
+
+        case 'below_0_2':
+        case 'optimal_0_2_0_5':
+        case 'above_0_5':
+        case 'consistent_below_0_2':
+        case 'consistent_optimal':
+        case 'consistent_above_0_5':
+          const chlorineCondition = getChlorineCondition(category);
+          query = `
+            SELECT 
+              cd.region, cd.circle, cd.division, cd.sub_division, cd.block,
+              cd.scheme_id, cd.scheme_name, cd.village_name, cd.esr_name,
+              cd.chlorine_value_7 as chlorine_value, cd.chlorine_date_day_7 as chlorine_date
+            FROM chlorine_data cd
+            WHERE ${chlorineCondition}
+            ${region ? 'AND cd.region = $1' : ''}
+            ORDER BY cd.region, cd.division, cd.village_name
+          `;
+          if (region) params.push(region);
+          break;
+
+        case 'above_55':
+        case 'below_55':
+        case 'consistent_above_55':
+        case 'consistent_below_55':
+          const lpcdCondition = getLpcdCondition(category);
+          query = `
+            SELECT 
+              ws.region, ws.circle, ws.division, ws.sub_division, ws.block,
+              ws.scheme_id, ws.scheme_name, ws.village_name,
+              ws.population, ws.lpcd_value_day7 as lpcd_value, ws.lpcd_date_day7 as lpcd_date,
+              ws.water_value_day7, ws.water_date_day7
+            FROM water_scheme_data ws
+            WHERE ${lpcdCondition}
+            ${region ? 'AND ws.region = $1' : ''}
+            ORDER BY ws.region, ws.division, ws.village_name
+          `;
+          if (region) params.push(region);
+          break;
+
+        default:
+          return res.status(400).json({ error: 'Invalid category' });
+      }
+
+      const result = await client.query(query, params);
+
+      // Create Excel workbook
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet('Region Comparison Details');
+
+      // Define category label
+      const categoryLabels: { [key: string]: string } = {
+        'offline': 'Offline Sensors',
+        'below_0_2': 'Chlorine <0.2 mg/l',
+        'optimal_0_2_0_5': 'Chlorine 0.2-0.5 mg/l (Optimal)',
+        'above_0_5': 'Chlorine >0.5 mg/l',
+        'consistent_below_0_2': 'Consistent <0.2 mg/l (7 days)',
+        'consistent_optimal': 'Consistent 0.2-0.5 mg/l (7 days)',
+        'consistent_above_0_5': 'Consistent >0.5 mg/l (7 days)',
+        'above_55': 'Villages >55 LPCD',
+        'below_55': 'Villages <55 LPCD',
+        'consistent_above_55': 'Consistent >55 LPCD (7 days)',
+        'consistent_below_55': 'Consistent <55 LPCD (7 days)'
+      };
+
+      // Set columns based on category type
+      if (isLpcdCategory) {
+        worksheet.columns = [
+          { header: 'Region', key: 'region', width: 20 },
+          { header: 'Circle', key: 'circle', width: 20 },
+          { header: 'Division', key: 'division', width: 20 },
+          { header: 'Sub Division', key: 'sub_division', width: 20 },
+          { header: 'Block', key: 'block', width: 20 },
+          { header: 'Scheme ID', key: 'scheme_id', width: 20 },
+          { header: 'Scheme Name', key: 'scheme_name', width: 30 },
+          { header: 'Village', key: 'village_name', width: 25 },
+          { header: 'Population', key: 'population', width: 15 },
+          { header: 'LPCD Value', key: 'lpcd_value', width: 15 },
+          { header: 'LPCD Date', key: 'lpcd_date', width: 18 },
+        ];
+      } else if (category === 'offline') {
+        worksheet.columns = [
+          { header: 'Region', key: 'region', width: 20 },
+          { header: 'Circle', key: 'circle', width: 20 },
+          { header: 'Division', key: 'division', width: 20 },
+          { header: 'Sub Division', key: 'sub_division', width: 20 },
+          { header: 'Block', key: 'block', width: 20 },
+          { header: 'Scheme ID', key: 'scheme_id', width: 20 },
+          { header: 'Scheme Name', key: 'scheme_name', width: 30 },
+          { header: 'Village', key: 'village_name', width: 25 },
+          { header: 'ESR Name', key: 'esr_name', width: 25 },
+          { header: 'Status', key: 'chlorine_status', width: 15 },
+          { header: 'Last Seen', key: 'last_seen', width: 22 },
+        ];
+      } else {
+        worksheet.columns = [
+          { header: 'Region', key: 'region', width: 20 },
+          { header: 'Circle', key: 'circle', width: 20 },
+          { header: 'Division', key: 'division', width: 20 },
+          { header: 'Sub Division', key: 'sub_division', width: 20 },
+          { header: 'Block', key: 'block', width: 20 },
+          { header: 'Scheme ID', key: 'scheme_id', width: 20 },
+          { header: 'Scheme Name', key: 'scheme_name', width: 30 },
+          { header: 'Village', key: 'village_name', width: 25 },
+          { header: 'ESR Name', key: 'esr_name', width: 25 },
+          { header: 'Chlorine (mg/l)', key: 'chlorine_value', width: 18 },
+          { header: 'Chlorine Date', key: 'chlorine_date', width: 18 },
+        ];
+      }
+
+      // Style header row
+      worksheet.getRow(1).font = { bold: true };
+      worksheet.getRow(1).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FF4472C4' }
+      };
+      worksheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+
+      // Add data rows
+      result.rows.forEach((row) => {
+        if (isLpcdCategory) {
+          worksheet.addRow({
+            region: row.region,
+            circle: row.circle,
+            division: row.division,
+            sub_division: row.sub_division,
+            block: row.block,
+            scheme_id: row.scheme_id,
+            scheme_name: row.scheme_name,
+            village_name: row.village_name,
+            population: row.population,
+            lpcd_value: row.lpcd_value !== null ? Number(row.lpcd_value).toFixed(2) : 'N/A',
+            lpcd_date: row.lpcd_date || 'N/A',
+          });
+        } else if (category === 'offline') {
+          worksheet.addRow({
+            region: row.region,
+            circle: row.circle,
+            division: row.division,
+            sub_division: row.sub_division,
+            block: row.block,
+            scheme_id: row.scheme_id,
+            scheme_name: row.scheme_name,
+            village_name: row.village_name,
+            esr_name: row.esr_name,
+            chlorine_status: row.chlorine_status,
+            last_seen: row.last_seen || 'N/A',
+          });
+        } else {
+          worksheet.addRow({
+            region: row.region,
+            circle: row.circle,
+            division: row.division,
+            sub_division: row.sub_division,
+            block: row.block,
+            scheme_id: row.scheme_id,
+            scheme_name: row.scheme_name,
+            village_name: row.village_name,
+            esr_name: row.esr_name,
+            chlorine_value: row.chlorine_value !== null ? Number(row.chlorine_value).toFixed(2) : 'N/A',
+            chlorine_date: row.chlorine_date || 'N/A',
+          });
+        }
+      });
+
+      // Set response headers
+      const fileName = `${categoryLabels[category] || category}_${region || 'All'}_${new Date().toISOString().split('T')[0]}.xlsx`;
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+
+      // Write to response
+      await workbook.xlsx.write(res);
+      res.end();
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error exporting category details:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to export category details",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Helper function to get chlorine condition based on category
+function getChlorineCondition(category: string): string {
+  switch (category) {
+    case 'below_0_2':
+      return `cd.chlorine_value_7 IS NOT NULL AND cd.chlorine_value_7 < 0.2`;
+    case 'optimal_0_2_0_5':
+      return `cd.chlorine_value_7 IS NOT NULL AND cd.chlorine_value_7 >= 0.2 AND cd.chlorine_value_7 <= 0.5`;
+    case 'above_0_5':
+      return `cd.chlorine_value_7 IS NOT NULL AND cd.chlorine_value_7 > 0.5`;
+    case 'consistent_below_0_2':
+      return `cd.chlorine_value_1 IS NOT NULL AND cd.chlorine_value_1 < 0.2
+        AND cd.chlorine_value_2 IS NOT NULL AND cd.chlorine_value_2 < 0.2
+        AND cd.chlorine_value_3 IS NOT NULL AND cd.chlorine_value_3 < 0.2
+        AND cd.chlorine_value_4 IS NOT NULL AND cd.chlorine_value_4 < 0.2
+        AND cd.chlorine_value_5 IS NOT NULL AND cd.chlorine_value_5 < 0.2
+        AND cd.chlorine_value_6 IS NOT NULL AND cd.chlorine_value_6 < 0.2
+        AND cd.chlorine_value_7 IS NOT NULL AND cd.chlorine_value_7 < 0.2`;
+    case 'consistent_optimal':
+      return `cd.chlorine_value_1 IS NOT NULL AND cd.chlorine_value_1 >= 0.2 AND cd.chlorine_value_1 <= 0.5
+        AND cd.chlorine_value_2 IS NOT NULL AND cd.chlorine_value_2 >= 0.2 AND cd.chlorine_value_2 <= 0.5
+        AND cd.chlorine_value_3 IS NOT NULL AND cd.chlorine_value_3 >= 0.2 AND cd.chlorine_value_3 <= 0.5
+        AND cd.chlorine_value_4 IS NOT NULL AND cd.chlorine_value_4 >= 0.2 AND cd.chlorine_value_4 <= 0.5
+        AND cd.chlorine_value_5 IS NOT NULL AND cd.chlorine_value_5 >= 0.2 AND cd.chlorine_value_5 <= 0.5
+        AND cd.chlorine_value_6 IS NOT NULL AND cd.chlorine_value_6 >= 0.2 AND cd.chlorine_value_6 <= 0.5
+        AND cd.chlorine_value_7 IS NOT NULL AND cd.chlorine_value_7 >= 0.2 AND cd.chlorine_value_7 <= 0.5`;
+    case 'consistent_above_0_5':
+      return `cd.chlorine_value_1 IS NOT NULL AND cd.chlorine_value_1 > 0.5
+        AND cd.chlorine_value_2 IS NOT NULL AND cd.chlorine_value_2 > 0.5
+        AND cd.chlorine_value_3 IS NOT NULL AND cd.chlorine_value_3 > 0.5
+        AND cd.chlorine_value_4 IS NOT NULL AND cd.chlorine_value_4 > 0.5
+        AND cd.chlorine_value_5 IS NOT NULL AND cd.chlorine_value_5 > 0.5
+        AND cd.chlorine_value_6 IS NOT NULL AND cd.chlorine_value_6 > 0.5
+        AND cd.chlorine_value_7 IS NOT NULL AND cd.chlorine_value_7 > 0.5`;
+    default:
+      return '1=1';
+  }
+}
+
+// Helper function to get LPCD condition based on category
+function getLpcdCondition(category: string): string {
+  switch (category) {
+    case 'above_55':
+      return `ws.lpcd_value_day7 IS NOT NULL AND ws.lpcd_value_day7 >= 55`;
+    case 'below_55':
+      return `ws.lpcd_value_day7 IS NOT NULL AND ws.lpcd_value_day7 < 55`;
+    case 'consistent_above_55':
+      return `ws.lpcd_value_day1 IS NOT NULL AND ws.lpcd_value_day1 >= 55
+        AND ws.lpcd_value_day2 IS NOT NULL AND ws.lpcd_value_day2 >= 55
+        AND ws.lpcd_value_day3 IS NOT NULL AND ws.lpcd_value_day3 >= 55
+        AND ws.lpcd_value_day4 IS NOT NULL AND ws.lpcd_value_day4 >= 55
+        AND ws.lpcd_value_day5 IS NOT NULL AND ws.lpcd_value_day5 >= 55
+        AND ws.lpcd_value_day6 IS NOT NULL AND ws.lpcd_value_day6 >= 55
+        AND ws.lpcd_value_day7 IS NOT NULL AND ws.lpcd_value_day7 >= 55`;
+    case 'consistent_below_55':
+      return `ws.lpcd_value_day1 IS NOT NULL AND ws.lpcd_value_day1 < 55
+        AND ws.lpcd_value_day2 IS NOT NULL AND ws.lpcd_value_day2 < 55
+        AND ws.lpcd_value_day3 IS NOT NULL AND ws.lpcd_value_day3 < 55
+        AND ws.lpcd_value_day4 IS NOT NULL AND ws.lpcd_value_day4 < 55
+        AND ws.lpcd_value_day5 IS NOT NULL AND ws.lpcd_value_day5 < 55
+        AND ws.lpcd_value_day6 IS NOT NULL AND ws.lpcd_value_day6 < 55
+        AND ws.lpcd_value_day7 IS NOT NULL AND ws.lpcd_value_day7 < 55`;
+    default:
+      return '1=1';
+  }
+}
+
 export default router;
