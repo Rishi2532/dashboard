@@ -840,7 +840,7 @@ const DetailedChlorinePage = () => {
                   data={chartData}
                   layout="vertical"
                   margin={{ top: 10, right: 60, left: 10, bottom: 20 }}
-                  barCategoryGap={0}
+                  barCategoryGap={2}
                 >
                   <CartesianGrid
                     strokeDasharray="3 3"
@@ -888,7 +888,7 @@ const DetailedChlorinePage = () => {
                     dataKey="value"
                     radius={[0, 4, 4, 0]}
                     cursor="pointer"
-                    barSize={40}
+                    barSize={32}
                   >
                     {chartData.map((entry, index) => (
                       <Cell
@@ -2779,33 +2779,31 @@ const DetailedChlorinePage = () => {
                     data-testid="card-overall-comparison"
                     className="border border-gray-200 dark:border-gray-700 shadow-sm rounded-lg overflow-hidden bg-white dark:bg-gray-900"
                   >
-                    <CardHeader className="bg-white dark:bg-white py-1.5 px-3 border-b border-gray-300 dark:border-gray-300">
-                      <CardTitle className="text-xs font-semibold text-gray-700 dark:text-gray-700">
-                        Region Comparison
+                    <CardHeader className="bg-gray-50 dark:bg-gray-800 py-2 px-4 border-b border-gray-200 dark:border-gray-700">
+                      <CardTitle className="flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-200">
+                        <TrendingUp className="h-4 w-4" />
+                        Overall Region Comparison
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="p-0">
                       {isLoadingOverallComparison ? (
-                        <div className="p-2">
-                          <Skeleton className="h-32 w-full" />
+                        <div className="p-4">
+                          <Skeleton className="h-48 w-full" />
                         </div>
                       ) : overallComparisonData &&
                         overallComparisonData.data?.length > 0 ? (
                         <div className="overflow-x-auto">
-                          <table
-                            className="w-full text-[10px] border-collapse"
-                            style={{ borderSpacing: 0 }}
-                          >
+                          <table className="w-full text-xs">
                             <thead>
-                              <tr className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-50 dark:to-indigo-50">
-                                <th className="sticky left-0 z-10 px-1.5 py-0.5 text-left font-semibold text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50 w-[80px]">
+                              <tr className="bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+                                <th className="sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-left font-semibold text-gray-700 dark:text-gray-200 border-r border-gray-200 dark:border-gray-700 w-[140px]">
                                   Metric
                                 </th>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <th
                                       key={regionData.region}
-                                      className="px-1 py-0.5 text-center font-semibold text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 min-w-[50px]"
+                                      className="px-3 py-2 text-center font-semibold text-gray-700 dark:text-gray-200 min-w-[75px]"
                                     >
                                       {regionData.region}
                                     </th>
@@ -2814,15 +2812,15 @@ const DetailedChlorinePage = () => {
                               </tr>
                             </thead>
                             <tbody>
-                              <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
+                              <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700">
                                   Offline
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`offline-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-3 py-2 text-center"
                                     >
                                       <button
                                         onClick={() =>
@@ -2834,7 +2832,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: false,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-medium transition-all rounded ${regionData.offline > 0 ? "text-red-600 dark:text-red-600 hover:bg-red-100 dark:hover:bg-red-100 cursor-pointer" : "text-gray-400"}`}
+                                        className={`text-xs font-medium transition-colors ${regionData.offline > 0 ? "text-red-600 dark:text-red-400 hover:underline cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-offline-${regionData.region}`}
                                       >
                                         {regionData.offline}
@@ -2843,15 +2841,15 @@ const DetailedChlorinePage = () => {
                                   ),
                                 )}
                               </tr>
-                              <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
+                              <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700">
                                   &lt;0.2 mg/l
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`below-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-3 py-2 text-center"
                                     >
                                       <button
                                         onClick={() =>
@@ -2863,7 +2861,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: false,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-medium transition-all rounded ${regionData.below_0_2 > 0 ? "text-red-600 dark:text-red-600 hover:bg-red-100 dark:hover:bg-red-100 cursor-pointer" : "text-gray-400"}`}
+                                        className={`text-xs font-medium transition-colors ${regionData.below_0_2 > 0 ? "text-red-600 dark:text-red-400 hover:underline cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-below-${regionData.region}`}
                                       >
                                         {regionData.below_0_2}
@@ -2872,15 +2870,15 @@ const DetailedChlorinePage = () => {
                                   ),
                                 )}
                               </tr>
-                              <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
-                                  0.2-0.5 mg/l
+                              <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700">
+                                  0.2-0.5 mg/l (Optimal)
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`optimal-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-3 py-2 text-center"
                                     >
                                       <button
                                         onClick={() =>
@@ -2892,7 +2890,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: false,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-bold transition-all rounded ${regionData.optimal_0_2_0_5 > 0 ? "text-green-600 dark:text-green-600 hover:bg-green-100 dark:hover:bg-green-100 cursor-pointer" : "text-gray-400"}`}
+                                        className={`text-xs font-bold transition-colors ${regionData.optimal_0_2_0_5 > 0 ? "text-green-700 dark:text-green-400 hover:underline cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-optimal-${regionData.region}`}
                                       >
                                         {regionData.optimal_0_2_0_5}
@@ -2901,15 +2899,15 @@ const DetailedChlorinePage = () => {
                                   ),
                                 )}
                               </tr>
-                              <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
+                              <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700">
                                   &gt;0.5 mg/l
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`above-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-3 py-2 text-center"
                                     >
                                       <button
                                         onClick={() =>
@@ -2921,7 +2919,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: false,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-medium transition-all rounded ${regionData.above_0_5 > 0 ? "text-gray-700 dark:text-gray-700 hover:bg-gray-200 dark:hover:bg-gray-200 cursor-pointer" : "text-gray-400"}`}
+                                        className={`text-xs font-medium transition-colors ${regionData.above_0_5 > 0 ? "text-gray-700 dark:text-gray-300 hover:underline cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-above-${regionData.region}`}
                                       >
                                         {regionData.above_0_5}
@@ -2930,25 +2928,25 @@ const DetailedChlorinePage = () => {
                                   ),
                                 )}
                               </tr>
-                              <tr className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-50 dark:to-orange-50">
+                              <tr className="bg-gray-100 dark:bg-gray-800">
                                 <td
                                   colSpan={
                                     overallComparisonData.data.length + 1
                                   }
-                                  className="px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 dark:text-amber-700 border-b border-gray-200 dark:border-gray-200"
+                                  className="px-3 py-1.5 text-[10px] font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide"
                                 >
-                                  7-Day Consistent
+                                  7-Day Consistent - Chlorine
                                 </td>
                               </tr>
-                              <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-600 dark:text-gray-600 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
+                              <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 pl-5">
                                   &lt;0.2 mg/l
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`cons-below-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-3 py-2 text-center"
                                     >
                                       <button
                                         onClick={() =>
@@ -2960,7 +2958,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: false,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-medium transition-all rounded ${regionData.consistent_below_0_2 > 0 ? "text-red-600 dark:text-red-600 hover:bg-red-100 dark:hover:bg-red-100 cursor-pointer" : "text-gray-400"}`}
+                                        className={`text-xs font-medium transition-colors ${regionData.consistent_below_0_2 > 0 ? "text-red-600 dark:text-red-400 hover:underline cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-cons-below-${regionData.region}`}
                                       >
                                         {regionData.consistent_below_0_2}
@@ -2969,15 +2967,15 @@ const DetailedChlorinePage = () => {
                                   ),
                                 )}
                               </tr>
-                              <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-600 dark:text-gray-600 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
+                              <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 pl-5">
                                   0.2-0.5 mg/l
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`cons-optimal-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-3 py-2 text-center"
                                     >
                                       <button
                                         onClick={() =>
@@ -2989,7 +2987,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: false,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-bold transition-all rounded ${regionData.consistent_optimal > 0 ? "text-green-600 dark:text-green-600 hover:bg-green-100 dark:hover:bg-green-100 cursor-pointer" : "text-gray-400"}`}
+                                        className={`text-xs font-bold transition-colors ${regionData.consistent_optimal > 0 ? "text-green-700 dark:text-green-400 hover:underline cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-cons-optimal-${regionData.region}`}
                                       >
                                         {regionData.consistent_optimal}
@@ -2998,15 +2996,15 @@ const DetailedChlorinePage = () => {
                                   ),
                                 )}
                               </tr>
-                              <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-600 dark:text-gray-600 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
+                              <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 pl-5">
                                   &gt;0.5 mg/l
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`cons-above-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-3 py-2 text-center"
                                     >
                                       <button
                                         onClick={() =>
@@ -3018,7 +3016,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: false,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-medium transition-all rounded ${regionData.consistent_above_0_5 > 0 ? "text-gray-700 dark:text-gray-700 hover:bg-gray-200 dark:hover:bg-gray-200 cursor-pointer" : "text-gray-400"}`}
+                                        className={`text-xs font-medium transition-colors ${regionData.consistent_above_0_5 > 0 ? "text-gray-700 dark:text-gray-300 hover:underline cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-cons-above-${regionData.region}`}
                                       >
                                         {regionData.consistent_above_0_5}
@@ -3027,25 +3025,25 @@ const DetailedChlorinePage = () => {
                                   ),
                                 )}
                               </tr>
-                              <tr className="bg-gradient-to-r from-cyan-50 to-blue-50 dark:from-cyan-50 dark:to-blue-50">
+                              <tr className="bg-gray-100 dark:bg-gray-800">
                                 <td
                                   colSpan={
                                     overallComparisonData.data.length + 1
                                   }
-                                  className="px-1.5 py-0.5 text-[9px] font-semibold text-cyan-700 dark:text-cyan-700 border-b border-gray-200 dark:border-gray-200"
+                                  className="px-3 py-1.5 text-[10px] font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide"
                                 >
                                   LPCD (Villages)
                                 </td>
                               </tr>
-                              <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
-                                  &gt;55 LPCD
+                              <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700">
+                                  &gt;55 LPCD (Good)
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`above55-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-3 py-2 text-center"
                                     >
                                       <button
                                         onClick={() =>
@@ -3057,7 +3055,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: true,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-bold transition-all rounded ${regionData.above_55 > 0 ? "text-green-600 dark:text-green-600 hover:bg-green-100 dark:hover:bg-green-100 cursor-pointer" : "text-gray-400"}`}
+                                        className={`text-xs font-bold transition-colors ${regionData.above_55 > 0 ? "text-green-700 dark:text-green-400 hover:underline cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-above55-${regionData.region}`}
                                       >
                                         {regionData.above_55}
@@ -3066,15 +3064,15 @@ const DetailedChlorinePage = () => {
                                   ),
                                 )}
                               </tr>
-                              <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
+                              <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700">
                                   &lt;55 LPCD
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`below55-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-3 py-2 text-center"
                                     >
                                       <button
                                         onClick={() =>
@@ -3086,7 +3084,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: true,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-medium transition-all rounded ${regionData.below_55 > 0 ? "text-red-600 dark:text-red-600 hover:bg-red-100 dark:hover:bg-red-100 cursor-pointer" : "text-gray-400"}`}
+                                        className={`text-xs font-medium transition-colors ${regionData.below_55 > 0 ? "text-red-600 dark:text-red-400 hover:underline cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-below55-${regionData.region}`}
                                       >
                                         {regionData.below_55}
@@ -3095,25 +3093,25 @@ const DetailedChlorinePage = () => {
                                   ),
                                 )}
                               </tr>
-                              <tr className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-50 dark:to-orange-50">
+                              <tr className="bg-gray-100 dark:bg-gray-800">
                                 <td
                                   colSpan={
                                     overallComparisonData.data.length + 1
                                   }
-                                  className="px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 dark:text-amber-700 border-b border-gray-200 dark:border-gray-200"
+                                  className="px-3 py-1.5 text-[10px] font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide"
                                 >
-                                  7-Day Consistent
+                                  7-Day Consistent - LPCD
                                 </td>
                               </tr>
-                              <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-600 dark:text-gray-600 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
+                              <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 pl-5">
                                   &gt;55 LPCD
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`cons-above55-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-3 py-2 text-center"
                                     >
                                       <button
                                         onClick={() =>
@@ -3125,7 +3123,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: true,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-bold transition-all rounded ${regionData.consistent_above_55 > 0 ? "text-green-600 dark:text-green-600 hover:bg-green-100 dark:hover:bg-green-100 cursor-pointer" : "text-gray-400"}`}
+                                        className={`text-xs font-bold transition-colors ${regionData.consistent_above_55 > 0 ? "text-green-700 dark:text-green-400 hover:underline cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-cons-above55-${regionData.region}`}
                                       >
                                         {regionData.consistent_above_55}
@@ -3134,15 +3132,15 @@ const DetailedChlorinePage = () => {
                                   ),
                                 )}
                               </tr>
-                              <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-600 dark:text-gray-600 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
+                              <tr className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 pl-5">
                                   &lt;55 LPCD
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`cons-below55-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-3 py-2 text-center"
                                     >
                                       <button
                                         onClick={() =>
@@ -3154,7 +3152,7 @@ const DetailedChlorinePage = () => {
                                             isLpcd: true,
                                           })
                                         }
-                                        className={`w-full text-[10px] font-medium transition-all rounded ${regionData.consistent_below_55 > 0 ? "text-red-600 dark:text-red-600 hover:bg-red-100 dark:hover:bg-red-100 cursor-pointer" : "text-gray-400"}`}
+                                        className={`text-xs font-medium transition-colors ${regionData.consistent_below_55 > 0 ? "text-red-600 dark:text-red-400 hover:underline cursor-pointer" : "text-gray-400"}`}
                                         data-testid={`btn-cons-below55-${regionData.region}`}
                                       >
                                         {regionData.consistent_below_55}
@@ -3167,9 +3165,9 @@ const DetailedChlorinePage = () => {
                           </table>
                         </div>
                       ) : (
-                        <div className="text-center py-4">
-                          <TrendingUp className="h-6 w-6 text-gray-300 mx-auto mb-1" />
-                          <p className="text-gray-500 text-xs">
+                        <div className="text-center py-8">
+                          <TrendingUp className="h-8 w-8 text-gray-300 mx-auto mb-2" />
+                          <p className="text-gray-500 text-sm">
                             No comparison data available
                           </p>
                         </div>
