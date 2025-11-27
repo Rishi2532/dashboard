@@ -8049,68 +8049,141 @@ export class PostgresStorage implements IStorage {
     let inserted = 0;
     let updated = 0;
 
+    // Helper function to get value or preserve existing (for scheme_status table only)
+    // This ensures blank Excel cells don't overwrite existing data
+    const getValueOrExisting = <T>(newValue: T | undefined, existingValue: T | null | undefined, defaultValue: T): T => {
+      if (newValue !== undefined && newValue !== null) {
+        return newValue;
+      }
+      if (existingValue !== undefined && existingValue !== null) {
+        return existingValue;
+      }
+      return defaultValue;
+    };
+
+    // Helper for string fields that should preserve existing values
+    const getStringOrExisting = (newValue: string | undefined | null, existingValue: string | null | undefined): string | null => {
+      if (newValue !== undefined && newValue !== null && newValue !== '') {
+        return newValue;
+      }
+      if (existingValue !== undefined && existingValue !== null) {
+        return existingValue;
+      }
+      return null;
+    };
+
     try {
       // Process schemes in batches for better performance
       const batchSize = 100;
       for (let i = 0; i < schemesToUpsert.length; i += batchSize) {
         const batch = schemesToUpsert.slice(i, i + batchSize);
 
+        // Pre-fetch existing records for this batch to enable merging
+        const existingRecordsMap = new Map<string, SchemeStatus>();
         for (const scheme of batch) {
+          const key = `${scheme.scheme_id}:${scheme.block || ''}`;
+          try {
+            const existing = await db
+              .select()
+              .from(schemeStatuses)
+              .where(
+                and(
+                  eq(schemeStatuses.scheme_id, scheme.scheme_id),
+                  scheme.block 
+                    ? eq(schemeStatuses.block, scheme.block)
+                    : sql`${schemeStatuses.block} IS NULL`
+                )
+              )
+              .limit(1);
+            if (existing.length > 0) {
+              existingRecordsMap.set(key, existing[0]);
+            }
+          } catch (err) {
+            // Continue if we can't fetch existing record
+          }
+        }
+
+        for (const scheme of batch) {
+          const key = `${scheme.scheme_id}:${scheme.block || ''}`;
+          const existingRecord = existingRecordsMap.get(key);
+          const isUpdate = !!existingRecord;
+
           // Generate dashboard URL
           const dashboardUrl = this.generateDashboardUrl(scheme);
-          const schemeWithUrl = {
-            ...scheme,
-            dashboard_url: dashboardUrl,
+          
+          // Merge new values with existing values, preserving existing when new is undefined
+          const mergedScheme = {
+            scheme_id: scheme.scheme_id,
+            scheme_name: scheme.scheme_name || existingRecord?.scheme_name || `Scheme ${scheme.scheme_id}`,
+            region: scheme.region || existingRecord?.region || '',
+            sr_no: getValueOrExisting(scheme.sr_no, existingRecord?.sr_no, null),
+            circle: getStringOrExisting(scheme.circle, existingRecord?.circle),
+            division: getStringOrExisting(scheme.division, existingRecord?.division),
+            sub_division: getStringOrExisting(scheme.sub_division, existingRecord?.sub_division),
+            block: getStringOrExisting(scheme.block, existingRecord?.block),
+            agency: getStringOrExisting(scheme.agency, existingRecord?.agency),
+            number_of_village: getValueOrExisting(scheme.number_of_village, existingRecord?.number_of_village, 0),
+            total_villages_integrated: getValueOrExisting(scheme.total_villages_integrated, existingRecord?.total_villages_integrated, 0),
+            no_of_functional_village: getValueOrExisting(scheme.no_of_functional_village, existingRecord?.no_of_functional_village, 0),
+            no_of_partial_village: getValueOrExisting(scheme.no_of_partial_village, existingRecord?.no_of_partial_village, 0),
+            no_of_non_functional_village: getValueOrExisting(scheme.no_of_non_functional_village, existingRecord?.no_of_non_functional_village, 0),
+            fully_completed_villages: getValueOrExisting(scheme.fully_completed_villages, existingRecord?.fully_completed_villages, 0),
+            total_number_of_esr: getValueOrExisting(scheme.total_number_of_esr, existingRecord?.total_number_of_esr, 0),
+            scheme_functional_status: getStringOrExisting(scheme.scheme_functional_status, existingRecord?.scheme_functional_status) || 'Functional',
+            total_esr_integrated: getValueOrExisting(scheme.total_esr_integrated, existingRecord?.total_esr_integrated, 0),
+            no_fully_completed_esr: getValueOrExisting(scheme.no_fully_completed_esr, existingRecord?.no_fully_completed_esr, 0),
+            balance_to_complete_esr: getValueOrExisting(scheme.balance_to_complete_esr, existingRecord?.balance_to_complete_esr, 0),
+            flow_meters_connected: getValueOrExisting(scheme.flow_meters_connected, existingRecord?.flow_meters_connected, 0),
+            pressure_transmitter_connected: getValueOrExisting(scheme.pressure_transmitter_connected, existingRecord?.pressure_transmitter_connected, 0),
+            residual_chlorine_analyzer_connected: getValueOrExisting(scheme.residual_chlorine_analyzer_connected, existingRecord?.residual_chlorine_analyzer_connected, 0),
+            fully_completion_scheme_status: getStringOrExisting(scheme.fully_completion_scheme_status, existingRecord?.fully_completion_scheme_status) || 'In Progress',
+            mjp_commissioned: getStringOrExisting(scheme.mjp_commissioned, existingRecord?.mjp_commissioned) || '',
+            mjp_fully_completed: getStringOrExisting(scheme.mjp_fully_completed, existingRecord?.mjp_fully_completed) || '',
+            dashboard_url: dashboardUrl || existingRecord?.dashboard_url || null,
           };
 
           try {
             // Use PostgreSQL's INSERT ... ON CONFLICT for efficient upsert
             const result = await db
               .insert(schemeStatuses)
-              .values(schemeWithUrl)
+              .values(mergedScheme)
               .onConflictDoUpdate({
                 target: [schemeStatuses.scheme_id, schemeStatuses.block],
                 set: {
-                  scheme_name: schemeWithUrl.scheme_name,
-                  region: schemeWithUrl.region,
-                  circle: schemeWithUrl.circle,
-                  division: schemeWithUrl.division,
-                  sub_division: schemeWithUrl.sub_division,
-                  agency: schemeWithUrl.agency,
-                  number_of_village: schemeWithUrl.number_of_village,
-                  total_villages_integrated:
-                    schemeWithUrl.total_villages_integrated,
-                  no_of_functional_village:
-                    schemeWithUrl.no_of_functional_village,
-                  no_of_partial_village: schemeWithUrl.no_of_partial_village,
-                  no_of_non_functional_village:
-                    schemeWithUrl.no_of_non_functional_village,
-                  fully_completed_villages:
-                    schemeWithUrl.fully_completed_villages,
-                  total_number_of_esr: schemeWithUrl.total_number_of_esr,
-                  total_esr_integrated: schemeWithUrl.total_esr_integrated,
-                  no_fully_completed_esr: schemeWithUrl.no_fully_completed_esr,
-                  balance_to_complete_esr:
-                    schemeWithUrl.balance_to_complete_esr,
-                  flow_meters_connected: schemeWithUrl.flow_meters_connected,
-                  pressure_transmitter_connected:
-                    schemeWithUrl.pressure_transmitter_connected,
-                  residual_chlorine_analyzer_connected:
-                    schemeWithUrl.residual_chlorine_analyzer_connected,
-                  scheme_functional_status:
-                    schemeWithUrl.scheme_functional_status,
-                  fully_completion_scheme_status:
-                    schemeWithUrl.fully_completion_scheme_status,
-                  mjp_commissioned: schemeWithUrl.mjp_commissioned,
-                  mjp_fully_completed: schemeWithUrl.mjp_fully_completed,
-                  dashboard_url: schemeWithUrl.dashboard_url,
+                  scheme_name: mergedScheme.scheme_name,
+                  region: mergedScheme.region,
+                  circle: mergedScheme.circle,
+                  division: mergedScheme.division,
+                  sub_division: mergedScheme.sub_division,
+                  agency: mergedScheme.agency,
+                  number_of_village: mergedScheme.number_of_village,
+                  total_villages_integrated: mergedScheme.total_villages_integrated,
+                  no_of_functional_village: mergedScheme.no_of_functional_village,
+                  no_of_partial_village: mergedScheme.no_of_partial_village,
+                  no_of_non_functional_village: mergedScheme.no_of_non_functional_village,
+                  fully_completed_villages: mergedScheme.fully_completed_villages,
+                  total_number_of_esr: mergedScheme.total_number_of_esr,
+                  total_esr_integrated: mergedScheme.total_esr_integrated,
+                  no_fully_completed_esr: mergedScheme.no_fully_completed_esr,
+                  balance_to_complete_esr: mergedScheme.balance_to_complete_esr,
+                  flow_meters_connected: mergedScheme.flow_meters_connected,
+                  pressure_transmitter_connected: mergedScheme.pressure_transmitter_connected,
+                  residual_chlorine_analyzer_connected: mergedScheme.residual_chlorine_analyzer_connected,
+                  scheme_functional_status: mergedScheme.scheme_functional_status,
+                  fully_completion_scheme_status: mergedScheme.fully_completion_scheme_status,
+                  mjp_commissioned: mergedScheme.mjp_commissioned,
+                  mjp_fully_completed: mergedScheme.mjp_fully_completed,
+                  dashboard_url: mergedScheme.dashboard_url,
                 },
               })
               .returning({ scheme_id: schemeStatuses.scheme_id });
 
             if (result.length > 0) {
-              // Check if this was an insert or update (simplified logic)
-              updated++;
+              if (isUpdate) {
+                updated++;
+              } else {
+                inserted++;
+              }
             }
           } catch (error) {
             console.error(`Error upserting scheme ${scheme.scheme_id}:`, error);

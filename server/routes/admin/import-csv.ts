@@ -328,75 +328,77 @@ async function updateDatabaseRecords(
         }
 
         // Prepare scheme data for batch upsert
+        // IMPORTANT: For scheme_status table, we use undefined for blank fields
+        // so that existing values are preserved during upsert (not overwritten with defaults)
         const schemeData: InsertSchemeStatus = {
           scheme_id: String(item.scheme_id),
           scheme_name: item.scheme_name || `Scheme ${item.scheme_id}`,
           region: item.region || item.region_name,
-          sr_no: typeof item.sr_no === "number" ? item.sr_no : null,
-          circle: item.circle || null,
-          division: item.division || null,
-          sub_division: item.sub_division || null,
-          block: item.block || null,
-          agency: item.agency || null,
+          sr_no: typeof item.sr_no === "number" ? item.sr_no : undefined,
+          circle: item.circle || undefined,
+          division: item.division || undefined,
+          sub_division: item.sub_division || undefined,
+          block: item.block || undefined,
+          agency: item.agency || undefined,
           number_of_village:
             typeof item.number_of_village === "number"
               ? item.number_of_village
-              : 0,
+              : undefined,
           total_villages_integrated:
             typeof item.total_villages_integrated === "number"
               ? item.total_villages_integrated
-              : 0,
+              : undefined,
           no_of_functional_village:
             typeof item.no_of_functional_village === "number"
               ? item.no_of_functional_village
-              : 0,
+              : undefined,
           no_of_partial_village:
             typeof item.no_of_partial_village === "number"
               ? item.no_of_partial_village
-              : 0,
+              : undefined,
           no_of_non_functional_village:
             typeof item.no_of_non_functional_village === "number"
               ? item.no_of_non_functional_village
-              : 0,
+              : undefined,
           fully_completed_villages:
             typeof item.fully_completed_villages === "number"
               ? item.fully_completed_villages
-              : 0,
+              : undefined,
           total_number_of_esr:
             typeof item.total_number_of_esr === "number"
               ? item.total_number_of_esr
-              : 0,
+              : undefined,
           scheme_functional_status:
-            item.scheme_functional_status || "Functional",
+            item.scheme_functional_status || undefined,
           total_esr_integrated:
             typeof item.total_esr_integrated === "number"
               ? item.total_esr_integrated
-              : 0,
+              : undefined,
           no_fully_completed_esr:
             typeof item.no_fully_completed_esr === "number"
               ? item.no_fully_completed_esr
-              : 0,
+              : undefined,
           balance_to_complete_esr:
             typeof item.balance_to_complete_esr === "number"
               ? item.balance_to_complete_esr
-              : 0,
+              : undefined,
           flow_meters_connected:
             typeof item.flow_meters_connected === "number"
               ? item.flow_meters_connected
-              : 0,
+              : undefined,
           pressure_transmitter_connected:
             typeof item.pressure_transmitter_connected === "number"
               ? item.pressure_transmitter_connected
-              : 0,
+              : undefined,
           residual_chlorine_analyzer_connected:
             typeof item.residual_chlorine_analyzer_connected === "number"
               ? item.residual_chlorine_analyzer_connected
-              : 0,
+              : undefined,
           fully_completion_scheme_status:
-            item.fully_completion_scheme_status || "In Progress",
-          mjp_commissioned: item.mjp_commissioned || "",
-          mjp_fully_completed: item.mjp_fully_completed || "",
-          dashboard_url: item.dashboard_url || null,
+            item.fully_completion_scheme_status || undefined,
+          mjp_commissioned: item.mjp_commissioned || undefined,
+          mjp_fully_completed: item.mjp_fully_completed || undefined,
+          dashboard_url: item.dashboard_url || undefined,
         };
 
         schemesToUpsert.push(schemeData);
