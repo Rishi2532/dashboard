@@ -167,6 +167,49 @@ interface ClickedDivisionCell {
   label: string;
 }
 
+interface RegionComparisonData {
+  region: string;
+  offline: number;
+  below_0_2: number;
+  optimal_0_2_0_5: number;
+  above_0_5: number;
+  consistent_below_0_2: number;
+  consistent_optimal: number;
+  consistent_above_0_5: number;
+  above_55: number;
+  below_55: number;
+  consistent_above_55: number;
+  consistent_below_55: number;
+}
+
+interface ClickedComparisonCell {
+  category: string;
+  region: string;
+  label: string;
+  isLpcd: boolean;
+}
+
+interface ComparisonDetailItem {
+  region: string;
+  circle: string;
+  division: string;
+  sub_division: string;
+  block: string;
+  scheme_id: string;
+  scheme_name: string;
+  village_name: string;
+  esr_name?: string;
+  chlorine_value?: number;
+  chlorine_date?: string;
+  chlorine_status?: string;
+  last_seen?: string;
+  population?: number;
+  lpcd_value?: number;
+  lpcd_date?: string;
+  water_value_day7?: number;
+  water_date_day7?: string;
+}
+
 const DetailedChlorinePage = () => {
   const { toast } = useToast();
   const [mainTab, setMainTab] = useState<string>("regional");
@@ -182,6 +225,8 @@ const DetailedChlorinePage = () => {
     useState<string>("All Regions");
   const [clickedDivisionCell, setClickedDivisionCell] =
     useState<ClickedDivisionCell | null>(null);
+  const [clickedComparisonCell, setClickedComparisonCell] =
+    useState<ClickedComparisonCell | null>(null);
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return "N/A";
@@ -396,6 +441,46 @@ const DetailedChlorinePage = () => {
         );
 
         if (!response.ok) throw new Error("Failed to fetch division villages");
+        return response.json();
+      },
+    });
+
+  const { data: overallComparisonData, isLoading: isLoadingOverallComparison } =
+    useQuery<{
+      success: boolean;
+      data: RegionComparisonData[];
+    }>({
+      queryKey: ["/api/chlorine/overall-region-comparison"],
+      queryFn: async () => {
+        const response = await fetch("/api/chlorine/overall-region-comparison");
+        if (!response.ok) throw new Error("Failed to fetch overall region comparison");
+        return response.json();
+      },
+    });
+
+  const { data: comparisonDetails, isLoading: isLoadingComparisonDetails } =
+    useQuery<{
+      success: boolean;
+      data: ComparisonDetailItem[];
+      count: number;
+    }>({
+      queryKey: [
+        "/api/chlorine/overall-region-comparison/details",
+        clickedComparisonCell?.category,
+        clickedComparisonCell?.region,
+      ],
+      enabled: !!clickedComparisonCell,
+      queryFn: async () => {
+        const params = new URLSearchParams();
+        if (clickedComparisonCell?.region) {
+          params.append("region", clickedComparisonCell.region);
+        }
+
+        const response = await fetch(
+          `/api/chlorine/overall-region-comparison/details/${clickedComparisonCell?.category}?${params.toString()}`,
+        );
+
+        if (!response.ok) throw new Error("Failed to fetch comparison details");
         return response.json();
       },
     });
@@ -823,6 +908,14 @@ const DetailedChlorinePage = () => {
                 >
                   <Building2 className="h-3.5 w-3.5 mr-1.5" />
                   Division Summary
+                </TabsTrigger>
+                <TabsTrigger
+                  value="overall-comparison"
+                  data-testid="main-tab-overall-comparison"
+                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-purple-700 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 px-3 py-2 rounded-md font-medium text-xs"
+                >
+                  <TrendingUp className="h-3.5 w-3.5 mr-1.5" />
+                  Overall Region Comparison
                 </TabsTrigger>
               </TabsList>
 
@@ -2085,6 +2178,424 @@ const DetailedChlorinePage = () => {
                           <div className="text-center py-12">
                             <Home className="h-12 w-12 text-gray-300 mx-auto mb-3" />
                             <p className="text-gray-500">No villages found for this category</p>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="overall-comparison" className="mt-4">
+                <div className="space-y-4">
+                  <Card data-testid="card-overall-comparison" className="border-0 shadow-lg rounded-xl overflow-hidden">
+                    <CardHeader className="bg-gradient-to-r from-purple-50 to-violet-50 dark:from-purple-950 dark:to-violet-950 border-b border-purple-200 dark:border-purple-800 py-3">
+                      <CardTitle className="flex items-center justify-between flex-wrap gap-2">
+                        <div className="flex items-center gap-2">
+                          <div className="p-1.5 bg-gradient-to-br from-purple-500 to-violet-600 rounded-lg shadow-sm">
+                            <TrendingUp className="h-4 w-4 text-white" />
+                          </div>
+                          <div>
+                            <div className="text-base font-bold text-gray-900 dark:text-white">
+                              Overall Region Comparison
+                            </div>
+                            <div className="text-[11px] font-normal text-gray-600 dark:text-gray-400">
+                              Click on any number to view detailed list - Downloadable to Excel
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 flex-wrap">
+                          <div className="flex items-center gap-1.5 px-2 py-1 bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 rounded-lg">
+                            <Droplet className="h-3 w-3 text-blue-600 dark:text-blue-400" />
+                            <span className="text-[10px] font-medium text-blue-700 dark:text-blue-300">
+                              Chlorine numbers = <span className="font-bold">ESRs</span>
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 px-2 py-1 bg-green-50 dark:bg-green-950/50 border border-green-200 dark:border-green-800 rounded-lg">
+                            <Home className="h-3 w-3 text-green-600 dark:text-green-400" />
+                            <span className="text-[10px] font-medium text-green-700 dark:text-green-300">
+                              LPCD numbers = <span className="font-bold">Villages</span>
+                            </span>
+                          </div>
+                        </div>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                      {isLoadingOverallComparison ? (
+                        <div className="p-6 space-y-3">
+                          <Skeleton className="h-16 w-full" />
+                          <Skeleton className="h-80 w-full" />
+                        </div>
+                      ) : overallComparisonData && overallComparisonData.data?.length > 0 ? (
+                        <div className="overflow-x-auto">
+                          <table className="w-full border-collapse">
+                            <thead>
+                              <tr className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900">
+                                <th className="sticky left-0 bg-gradient-to-r from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 px-4 py-3 text-left text-xs font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wider border-r border-gray-300 dark:border-gray-600 z-10">
+                                  Category
+                                </th>
+                                {overallComparisonData.data.map((regionData) => (
+                                  <th key={regionData.region} className="px-3 py-3 text-center text-xs font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wider min-w-[100px]">
+                                    {regionData.region}
+                                  </th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                              <tr className="bg-red-50/50 dark:bg-red-950/20 hover:bg-red-100/50 dark:hover:bg-red-900/30 transition-colors">
+                                <td className="sticky left-0 bg-red-100 dark:bg-red-950/50 px-4 py-2.5 text-sm font-semibold text-red-800 dark:text-red-300 border-r border-gray-300 dark:border-gray-600 z-10">
+                                  <div className="flex items-center gap-2">
+                                    <WifiOff className="h-4 w-4" />
+                                    Offline
+                                  </div>
+                                </td>
+                                {overallComparisonData.data.map((regionData) => (
+                                  <td key={`offline-${regionData.region}`} className="px-3 py-2.5 text-center">
+                                    <button
+                                      onClick={() => regionData.offline > 0 && setClickedComparisonCell({ category: 'offline', region: regionData.region, label: `Offline ESRs - ${regionData.region}`, isLpcd: false })}
+                                      className={`inline-flex items-center justify-center min-w-[50px] px-2.5 py-1 rounded-full text-sm font-bold transition-all ${regionData.offline > 0 ? 'bg-red-500 text-white hover:bg-red-600 cursor-pointer shadow-sm hover:shadow-md' : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'}`}
+                                      data-testid={`btn-offline-${regionData.region}`}
+                                    >
+                                      {regionData.offline}
+                                    </button>
+                                  </td>
+                                ))}
+                              </tr>
+                              <tr className="bg-red-50/30 dark:bg-red-950/10 hover:bg-red-100/30 dark:hover:bg-red-900/20 transition-colors">
+                                <td className="sticky left-0 bg-red-50 dark:bg-red-950/30 px-4 py-2.5 text-sm font-semibold text-red-700 dark:text-red-400 border-r border-gray-300 dark:border-gray-600 z-10">
+                                  <div className="flex items-center gap-2">
+                                    <AlertCircle className="h-4 w-4" />
+                                    &lt;0.2 mg/l
+                                  </div>
+                                </td>
+                                {overallComparisonData.data.map((regionData) => (
+                                  <td key={`below-${regionData.region}`} className="px-3 py-2.5 text-center">
+                                    <button
+                                      onClick={() => regionData.below_0_2 > 0 && setClickedComparisonCell({ category: 'below_0_2', region: regionData.region, label: `Chlorine <0.2 mg/l - ${regionData.region}`, isLpcd: false })}
+                                      className={`inline-flex items-center justify-center min-w-[50px] px-2.5 py-1 rounded-full text-sm font-bold transition-all ${regionData.below_0_2 > 0 ? 'bg-red-400 text-white hover:bg-red-500 cursor-pointer shadow-sm hover:shadow-md' : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'}`}
+                                      data-testid={`btn-below-${regionData.region}`}
+                                    >
+                                      {regionData.below_0_2}
+                                    </button>
+                                  </td>
+                                ))}
+                              </tr>
+                              <tr className="bg-emerald-50/50 dark:bg-emerald-950/20 hover:bg-emerald-100/50 dark:hover:bg-emerald-900/30 transition-colors">
+                                <td className="sticky left-0 bg-emerald-100 dark:bg-emerald-950/50 px-4 py-2.5 text-sm font-semibold text-emerald-800 dark:text-emerald-300 border-r border-gray-300 dark:border-gray-600 z-10">
+                                  <div className="flex items-center gap-2">
+                                    <CheckCircle2 className="h-4 w-4" />
+                                    0.2-0.5 mg/l (Optimal)
+                                  </div>
+                                </td>
+                                {overallComparisonData.data.map((regionData) => (
+                                  <td key={`optimal-${regionData.region}`} className="px-3 py-2.5 text-center">
+                                    <button
+                                      onClick={() => regionData.optimal_0_2_0_5 > 0 && setClickedComparisonCell({ category: 'optimal_0_2_0_5', region: regionData.region, label: `Chlorine 0.2-0.5 mg/l - ${regionData.region}`, isLpcd: false })}
+                                      className={`inline-flex items-center justify-center min-w-[50px] px-2.5 py-1 rounded-full text-sm font-bold transition-all ${regionData.optimal_0_2_0_5 > 0 ? 'bg-emerald-500 text-white hover:bg-emerald-600 cursor-pointer shadow-sm hover:shadow-md' : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'}`}
+                                      data-testid={`btn-optimal-${regionData.region}`}
+                                    >
+                                      {regionData.optimal_0_2_0_5}
+                                    </button>
+                                  </td>
+                                ))}
+                              </tr>
+                              <tr className="bg-red-50/30 dark:bg-red-950/10 hover:bg-red-100/30 dark:hover:bg-red-900/20 transition-colors">
+                                <td className="sticky left-0 bg-red-50 dark:bg-red-950/30 px-4 py-2.5 text-sm font-semibold text-red-700 dark:text-red-400 border-r border-gray-300 dark:border-gray-600 z-10">
+                                  <div className="flex items-center gap-2">
+                                    <AlertCircle className="h-4 w-4" />
+                                    &gt;0.5 mg/l
+                                  </div>
+                                </td>
+                                {overallComparisonData.data.map((regionData) => (
+                                  <td key={`above-${regionData.region}`} className="px-3 py-2.5 text-center">
+                                    <button
+                                      onClick={() => regionData.above_0_5 > 0 && setClickedComparisonCell({ category: 'above_0_5', region: regionData.region, label: `Chlorine >0.5 mg/l - ${regionData.region}`, isLpcd: false })}
+                                      className={`inline-flex items-center justify-center min-w-[50px] px-2.5 py-1 rounded-full text-sm font-bold transition-all ${regionData.above_0_5 > 0 ? 'bg-red-400 text-white hover:bg-red-500 cursor-pointer shadow-sm hover:shadow-md' : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'}`}
+                                      data-testid={`btn-above-${regionData.region}`}
+                                    >
+                                      {regionData.above_0_5}
+                                    </button>
+                                  </td>
+                                ))}
+                              </tr>
+                              <tr className="bg-gray-100 dark:bg-gray-800/50">
+                                <td colSpan={overallComparisonData.data.length + 1} className="px-4 py-1.5 text-[10px] font-bold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                                  Consistent (7 Days) - Chlorine
+                                </td>
+                              </tr>
+                              <tr className="bg-red-50/20 dark:bg-red-950/5 hover:bg-red-100/20 dark:hover:bg-red-900/10 transition-colors">
+                                <td className="sticky left-0 bg-red-50/50 dark:bg-red-950/20 px-4 py-2.5 text-sm font-medium text-red-600 dark:text-red-400 border-r border-gray-300 dark:border-gray-600 z-10 pl-8">
+                                  Consistent &lt;0.2 mg/l
+                                </td>
+                                {overallComparisonData.data.map((regionData) => (
+                                  <td key={`cons-below-${regionData.region}`} className="px-3 py-2.5 text-center">
+                                    <button
+                                      onClick={() => regionData.consistent_below_0_2 > 0 && setClickedComparisonCell({ category: 'consistent_below_0_2', region: regionData.region, label: `Consistent <0.2 mg/l (7 days) - ${regionData.region}`, isLpcd: false })}
+                                      className={`inline-flex items-center justify-center min-w-[50px] px-2.5 py-1 rounded-full text-sm font-bold transition-all ${regionData.consistent_below_0_2 > 0 ? 'bg-red-300 text-red-900 hover:bg-red-400 cursor-pointer shadow-sm hover:shadow-md' : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'}`}
+                                      data-testid={`btn-cons-below-${regionData.region}`}
+                                    >
+                                      {regionData.consistent_below_0_2}
+                                    </button>
+                                  </td>
+                                ))}
+                              </tr>
+                              <tr className="bg-emerald-50/30 dark:bg-emerald-950/10 hover:bg-emerald-100/30 dark:hover:bg-emerald-900/20 transition-colors">
+                                <td className="sticky left-0 bg-emerald-50/50 dark:bg-emerald-950/20 px-4 py-2.5 text-sm font-medium text-emerald-600 dark:text-emerald-400 border-r border-gray-300 dark:border-gray-600 z-10 pl-8">
+                                  Consistent 0.2-0.5 mg/l
+                                </td>
+                                {overallComparisonData.data.map((regionData) => (
+                                  <td key={`cons-optimal-${regionData.region}`} className="px-3 py-2.5 text-center">
+                                    <button
+                                      onClick={() => regionData.consistent_optimal > 0 && setClickedComparisonCell({ category: 'consistent_optimal', region: regionData.region, label: `Consistent 0.2-0.5 mg/l (7 days) - ${regionData.region}`, isLpcd: false })}
+                                      className={`inline-flex items-center justify-center min-w-[50px] px-2.5 py-1 rounded-full text-sm font-bold transition-all ${regionData.consistent_optimal > 0 ? 'bg-emerald-400 text-white hover:bg-emerald-500 cursor-pointer shadow-sm hover:shadow-md' : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'}`}
+                                      data-testid={`btn-cons-optimal-${regionData.region}`}
+                                    >
+                                      {regionData.consistent_optimal}
+                                    </button>
+                                  </td>
+                                ))}
+                              </tr>
+                              <tr className="bg-red-50/20 dark:bg-red-950/5 hover:bg-red-100/20 dark:hover:bg-red-900/10 transition-colors">
+                                <td className="sticky left-0 bg-red-50/50 dark:bg-red-950/20 px-4 py-2.5 text-sm font-medium text-red-600 dark:text-red-400 border-r border-gray-300 dark:border-gray-600 z-10 pl-8">
+                                  Consistent &gt;0.5 mg/l
+                                </td>
+                                {overallComparisonData.data.map((regionData) => (
+                                  <td key={`cons-above-${regionData.region}`} className="px-3 py-2.5 text-center">
+                                    <button
+                                      onClick={() => regionData.consistent_above_0_5 > 0 && setClickedComparisonCell({ category: 'consistent_above_0_5', region: regionData.region, label: `Consistent >0.5 mg/l (7 days) - ${regionData.region}`, isLpcd: false })}
+                                      className={`inline-flex items-center justify-center min-w-[50px] px-2.5 py-1 rounded-full text-sm font-bold transition-all ${regionData.consistent_above_0_5 > 0 ? 'bg-red-300 text-red-900 hover:bg-red-400 cursor-pointer shadow-sm hover:shadow-md' : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'}`}
+                                      data-testid={`btn-cons-above-${regionData.region}`}
+                                    >
+                                      {regionData.consistent_above_0_5}
+                                    </button>
+                                  </td>
+                                ))}
+                              </tr>
+                              <tr className="bg-gray-100 dark:bg-gray-800/50">
+                                <td colSpan={overallComparisonData.data.length + 1} className="px-4 py-1.5 text-[10px] font-bold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                                  LPCD (Villages)
+                                </td>
+                              </tr>
+                              <tr className="bg-blue-50/50 dark:bg-blue-950/20 hover:bg-blue-100/50 dark:hover:bg-blue-900/30 transition-colors">
+                                <td className="sticky left-0 bg-blue-100 dark:bg-blue-950/50 px-4 py-2.5 text-sm font-semibold text-blue-800 dark:text-blue-300 border-r border-gray-300 dark:border-gray-600 z-10">
+                                  <div className="flex items-center gap-2">
+                                    <CheckCircle2 className="h-4 w-4" />
+                                    &gt;55 LPCD
+                                  </div>
+                                </td>
+                                {overallComparisonData.data.map((regionData) => (
+                                  <td key={`above55-${regionData.region}`} className="px-3 py-2.5 text-center">
+                                    <button
+                                      onClick={() => regionData.above_55 > 0 && setClickedComparisonCell({ category: 'above_55', region: regionData.region, label: `Villages >55 LPCD - ${regionData.region}`, isLpcd: true })}
+                                      className={`inline-flex items-center justify-center min-w-[50px] px-2.5 py-1 rounded-full text-sm font-bold transition-all ${regionData.above_55 > 0 ? 'bg-blue-500 text-white hover:bg-blue-600 cursor-pointer shadow-sm hover:shadow-md' : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'}`}
+                                      data-testid={`btn-above55-${regionData.region}`}
+                                    >
+                                      {regionData.above_55}
+                                    </button>
+                                  </td>
+                                ))}
+                              </tr>
+                              <tr className="bg-orange-50/50 dark:bg-orange-950/20 hover:bg-orange-100/50 dark:hover:bg-orange-900/30 transition-colors">
+                                <td className="sticky left-0 bg-orange-100 dark:bg-orange-950/50 px-4 py-2.5 text-sm font-semibold text-orange-800 dark:text-orange-300 border-r border-gray-300 dark:border-gray-600 z-10">
+                                  <div className="flex items-center gap-2">
+                                    <AlertCircle className="h-4 w-4" />
+                                    &lt;55 LPCD
+                                  </div>
+                                </td>
+                                {overallComparisonData.data.map((regionData) => (
+                                  <td key={`below55-${regionData.region}`} className="px-3 py-2.5 text-center">
+                                    <button
+                                      onClick={() => regionData.below_55 > 0 && setClickedComparisonCell({ category: 'below_55', region: regionData.region, label: `Villages <55 LPCD - ${regionData.region}`, isLpcd: true })}
+                                      className={`inline-flex items-center justify-center min-w-[50px] px-2.5 py-1 rounded-full text-sm font-bold transition-all ${regionData.below_55 > 0 ? 'bg-orange-500 text-white hover:bg-orange-600 cursor-pointer shadow-sm hover:shadow-md' : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'}`}
+                                      data-testid={`btn-below55-${regionData.region}`}
+                                    >
+                                      {regionData.below_55}
+                                    </button>
+                                  </td>
+                                ))}
+                              </tr>
+                              <tr className="bg-gray-100 dark:bg-gray-800/50">
+                                <td colSpan={overallComparisonData.data.length + 1} className="px-4 py-1.5 text-[10px] font-bold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                                  Consistent (7 Days) - LPCD
+                                </td>
+                              </tr>
+                              <tr className="bg-blue-50/30 dark:bg-blue-950/10 hover:bg-blue-100/30 dark:hover:bg-blue-900/20 transition-colors">
+                                <td className="sticky left-0 bg-blue-50/50 dark:bg-blue-950/20 px-4 py-2.5 text-sm font-medium text-blue-600 dark:text-blue-400 border-r border-gray-300 dark:border-gray-600 z-10 pl-8">
+                                  Consistent &gt;55 LPCD
+                                </td>
+                                {overallComparisonData.data.map((regionData) => (
+                                  <td key={`cons-above55-${regionData.region}`} className="px-3 py-2.5 text-center">
+                                    <button
+                                      onClick={() => regionData.consistent_above_55 > 0 && setClickedComparisonCell({ category: 'consistent_above_55', region: regionData.region, label: `Consistent >55 LPCD (7 days) - ${regionData.region}`, isLpcd: true })}
+                                      className={`inline-flex items-center justify-center min-w-[50px] px-2.5 py-1 rounded-full text-sm font-bold transition-all ${regionData.consistent_above_55 > 0 ? 'bg-blue-400 text-white hover:bg-blue-500 cursor-pointer shadow-sm hover:shadow-md' : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'}`}
+                                      data-testid={`btn-cons-above55-${regionData.region}`}
+                                    >
+                                      {regionData.consistent_above_55}
+                                    </button>
+                                  </td>
+                                ))}
+                              </tr>
+                              <tr className="bg-orange-50/30 dark:bg-orange-950/10 hover:bg-orange-100/30 dark:hover:bg-orange-900/20 transition-colors">
+                                <td className="sticky left-0 bg-orange-50/50 dark:bg-orange-950/20 px-4 py-2.5 text-sm font-medium text-orange-600 dark:text-orange-400 border-r border-gray-300 dark:border-gray-600 z-10 pl-8">
+                                  Consistent &lt;55 LPCD
+                                </td>
+                                {overallComparisonData.data.map((regionData) => (
+                                  <td key={`cons-below55-${regionData.region}`} className="px-3 py-2.5 text-center">
+                                    <button
+                                      onClick={() => regionData.consistent_below_55 > 0 && setClickedComparisonCell({ category: 'consistent_below_55', region: regionData.region, label: `Consistent <55 LPCD (7 days) - ${regionData.region}`, isLpcd: true })}
+                                      className={`inline-flex items-center justify-center min-w-[50px] px-2.5 py-1 rounded-full text-sm font-bold transition-all ${regionData.consistent_below_55 > 0 ? 'bg-orange-400 text-white hover:bg-orange-500 cursor-pointer shadow-sm hover:shadow-md' : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'}`}
+                                      data-testid={`btn-cons-below55-${regionData.region}`}
+                                    >
+                                      {regionData.consistent_below_55}
+                                    </button>
+                                  </td>
+                                ))}
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : (
+                        <div className="text-center py-12">
+                          <TrendingUp className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+                          <p className="text-gray-500">No comparison data available</p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  {clickedComparisonCell && (
+                    <Card className="border-0 shadow-lg rounded-xl overflow-hidden">
+                      <CardHeader className="bg-gradient-to-r from-purple-50 to-violet-50 dark:from-purple-950 dark:to-violet-950 border-b border-purple-200 dark:border-purple-800 py-2.5">
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="flex items-center gap-2">
+                            <div className="p-1.5 bg-gradient-to-br from-purple-500 to-violet-600 rounded-lg shadow-sm">
+                              {clickedComparisonCell.isLpcd ? <Home className="h-4 w-4 text-white" /> : <Droplet className="h-4 w-4 text-white" />}
+                            </div>
+                            <div>
+                              <div className="text-sm font-bold text-gray-900 dark:text-white">
+                                {clickedComparisonCell.label}
+                              </div>
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <Badge className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-400 text-[10px] px-1.5 py-0">
+                                  {clickedComparisonCell.region}
+                                </Badge>
+                                <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                                  {comparisonDetails?.count || 0} {clickedComparisonCell.isLpcd ? 'villages' : 'ESRs'}
+                                </Badge>
+                              </div>
+                            </div>
+                          </CardTitle>
+                          <div className="flex gap-1.5">
+                            {comparisonDetails && comparisonDetails.data.length > 0 && (
+                              <button
+                                onClick={() => {
+                                  window.open(
+                                    `/api/chlorine/overall-region-comparison/export/${clickedComparisonCell.category}?region=${clickedComparisonCell.region}`,
+                                    "_blank"
+                                  );
+                                }}
+                                className="flex items-center gap-1.5 px-2 py-1 bg-green-600 hover:bg-green-700 text-white rounded-md transition-colors text-xs font-medium shadow-sm"
+                                data-testid="button-export-comparison-excel"
+                              >
+                                <FileDown className="h-3 w-3" />
+                                Excel
+                              </button>
+                            )}
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setClickedComparisonCell(null)}
+                              className="h-7 w-7 p-0 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                              data-testid="button-close-comparison-details"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="p-0">
+                        {isLoadingComparisonDetails ? (
+                          <div className="space-y-2 p-5">
+                            <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-10 w-full" />
+                          </div>
+                        ) : comparisonDetails && comparisonDetails.data.length > 0 ? (
+                          <div className="overflow-x-auto max-h-[400px]">
+                            <Table>
+                              <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
+                                <TableRow>
+                                  <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">Village Name</TableHead>
+                                  {!clickedComparisonCell.isLpcd && <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">ESR Name</TableHead>}
+                                  <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">Scheme Name</TableHead>
+                                  <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">Division</TableHead>
+                                  <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">Block</TableHead>
+                                  {clickedComparisonCell.isLpcd ? (
+                                    <>
+                                      <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center">Population</TableHead>
+                                      <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center">LPCD</TableHead>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center">
+                                        {clickedComparisonCell.category === 'offline' ? 'Status' : 'Chlorine (mg/l)'}
+                                      </TableHead>
+                                    </>
+                                  )}
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {comparisonDetails.data.map((item, idx) => (
+                                  <TableRow key={`${item.scheme_id}-${item.village_name}-${idx}`} className="hover:bg-purple-50/50 dark:hover:bg-purple-900/10" data-testid={`row-comparison-${idx}`}>
+                                    <TableCell className="!px-4 !py-3 font-medium text-sm">{item.village_name}</TableCell>
+                                    {!clickedComparisonCell.isLpcd && <TableCell className="!px-4 !py-3 text-sm">{item.esr_name || 'N/A'}</TableCell>}
+                                    <TableCell className="!px-4 !py-3 text-sm">{item.scheme_name}</TableCell>
+                                    <TableCell className="!px-4 !py-3 text-sm">{item.division}</TableCell>
+                                    <TableCell className="!px-4 !py-3 text-sm">{item.block}</TableCell>
+                                    {clickedComparisonCell.isLpcd ? (
+                                      <>
+                                        <TableCell className="!px-4 !py-3 text-center tabular-nums text-sm">{item.population?.toLocaleString() || "N/A"}</TableCell>
+                                        <TableCell className="!px-4 !py-3 text-center">
+                                          <Badge
+                                            variant={item.lpcd_value !== undefined && item.lpcd_value >= 55 ? "default" : "secondary"}
+                                            className={item.lpcd_value !== undefined && item.lpcd_value >= 55 ? "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-400" : "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-400"}
+                                          >
+                                            {item.lpcd_value !== undefined ? Number(item.lpcd_value).toFixed(1) : "N/A"}
+                                          </Badge>
+                                        </TableCell>
+                                      </>
+                                    ) : (
+                                      <TableCell className="!px-4 !py-3 text-center">
+                                        {clickedComparisonCell.category === 'offline' ? (
+                                          <Badge variant="destructive">{item.chlorine_status}</Badge>
+                                        ) : (
+                                          <Badge
+                                            className={
+                                              item.chlorine_value !== undefined && item.chlorine_value >= 0.2 && item.chlorine_value <= 0.5
+                                                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-400"
+                                                : item.chlorine_value !== undefined && item.chlorine_value < 0.2
+                                                ? "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-400"
+                                                : "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-400"
+                                            }
+                                          >
+                                            {item.chlorine_value !== undefined ? Number(item.chlorine_value).toFixed(2) : "N/A"}
+                                          </Badge>
+                                        )}
+                                      </TableCell>
+                                    )}
+                                  </TableRow>
+                                ))}
+                              </TableBody>
+                            </Table>
+                          </div>
+                        ) : (
+                          <div className="text-center py-12">
+                            {clickedComparisonCell.isLpcd ? (
+                              <Home className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+                            ) : (
+                              <Droplet className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+                            )}
+                            <p className="text-gray-500">No {clickedComparisonCell.isLpcd ? 'villages' : 'ESRs'} found for this category</p>
                           </div>
                         )}
                       </CardContent>
