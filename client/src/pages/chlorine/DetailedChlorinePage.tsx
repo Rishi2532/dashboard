@@ -763,72 +763,83 @@ const DetailedChlorinePage = () => {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-3 shadow-sm">
-          <h3 className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
-            <BarChart3 className="h-3.5 w-3.5 text-blue-600" />
-            Detailed Breakdown - {stat.region}
-          </h3>
-          <div className="w-full" style={{ height: chartData.length * 26 + 16 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={chartData}
-                layout="vertical"
-                margin={{ top: 4, right: 40, left: 0, bottom: 4 }}
-                barCategoryGap="8%"
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 12 }} />
-                <YAxis
-                  type="category"
-                  dataKey="label"
-                  width={160}
-                  tick={{ fill: "#374151", fontSize: 12, fontWeight: 500 }}
-                />
-                <Tooltip
-                  cursor={{ fill: "rgba(0, 0, 0, 0.05)" }}
-                  content={({ active, payload }) => {
-                    if (active && payload && payload.length) {
-                      return (
-                        <div className="bg-white dark:bg-gray-800 px-4 py-3 border border-gray-200 dark:border-gray-600 rounded-xl shadow-xl">
-                          <p className="font-semibold text-sm text-gray-900 dark:text-white">
-                            {payload[0].payload.label}
-                          </p>
-                          <p className="text-lg font-bold text-blue-600 dark:text-blue-400 mt-1">
-                            {payload[0].value?.toLocaleString()}
-                          </p>
-                          <p className="text-xs text-gray-500 mt-2 flex items-center gap-1">
-                            <Eye className="h-3 w-3" />
-                            Click to view details
-                          </p>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-                <Bar dataKey="value" radius={[0, 4, 4, 0]} cursor="pointer" barSize={18}>
-                  {chartData.map((entry, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={entry.color}
-                      onClick={() =>
-                        handleCellClick(
-                          entry.statisticType,
-                          stat.region,
-                          entry.label,
-                        )
-                      }
-                    />
-                  ))}
-                  <LabelList
-                    dataKey="value"
-                    position="right"
-                    formatter={(value: number) => value.toLocaleString()}
-                    style={{ fill: "#374151", fontSize: 11, fontWeight: 600 }}
+        <div className="bg-white dark:bg-gray-900 rounded-lg border-2 border-gray-300 dark:border-gray-600 shadow-md overflow-hidden">
+          <div className="bg-gray-50 dark:bg-gray-800 px-4 py-2.5 border-b border-gray-200 dark:border-gray-700">
+            <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-2">
+              <BarChart3 className="h-4 w-4 text-blue-600" />
+              Detailed Breakdown - {stat.region}
+            </h3>
+          </div>
+          <div className="p-4">
+            <div className="w-full" style={{ height: Math.max(chartData.length * 36 + 40, 380) }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={chartData}
+                  layout="vertical"
+                  margin={{ top: 10, right: 60, left: 10, bottom: 20 }}
+                  barCategoryGap={4}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={true} horizontal={false} />
+                  <XAxis 
+                    type="number" 
+                    tick={{ fontSize: 12, fill: "#6b7280", fontWeight: 500 }}
+                    axisLine={{ stroke: "#d1d5db" }}
+                    tickLine={{ stroke: "#d1d5db" }}
                   />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+                  <YAxis
+                    type="category"
+                    dataKey="label"
+                    width={180}
+                    tick={{ fill: "#374151", fontSize: 12, fontWeight: 500 }}
+                    axisLine={{ stroke: "#d1d5db" }}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    cursor={{ fill: "rgba(0, 0, 0, 0.05)" }}
+                    content={({ active, payload }) => {
+                      if (active && payload && payload.length) {
+                        return (
+                          <div className="bg-white dark:bg-gray-800 px-4 py-3 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg">
+                            <p className="font-semibold text-sm text-gray-900 dark:text-white">
+                              {payload[0].payload.label}
+                            </p>
+                            <p className="text-lg font-bold text-blue-600 dark:text-blue-400 mt-1">
+                              {payload[0].value?.toLocaleString()}
+                            </p>
+                            <p className="text-xs text-gray-500 mt-2 flex items-center gap-1">
+                              <Eye className="h-3 w-3" />
+                              Click to view details
+                            </p>
+                          </div>
+                        );
+                      }
+                      return null;
+                    }}
+                  />
+                  <Bar dataKey="value" radius={[0, 4, 4, 0]} cursor="pointer" barSize={28}>
+                    {chartData.map((entry, index) => (
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={entry.color}
+                        onClick={() =>
+                          handleCellClick(
+                            entry.statisticType,
+                            stat.region,
+                            entry.label,
+                          )
+                        }
+                      />
+                    ))}
+                    <LabelList
+                      dataKey="value"
+                      position="right"
+                      formatter={(value: number) => value.toLocaleString()}
+                      style={{ fill: "#374151", fontSize: 12, fontWeight: 700 }}
+                    />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
         </div>
       </div>
@@ -2187,20 +2198,14 @@ const DetailedChlorinePage = () => {
 
               <TabsContent value="overall-comparison" className="mt-4">
                 <div className="space-y-4">
-                  <Card data-testid="card-overall-comparison" className="border-0 shadow-lg rounded-xl overflow-hidden">
-                    <CardHeader className="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 py-2.5 px-4">
-                      <CardTitle className="flex items-center justify-between flex-wrap gap-2">
-                        <div className="flex items-center gap-2">
-                          <TrendingUp className="h-4 w-4 text-white" />
-                          <span className="text-sm font-bold text-white">Region Comparison</span>
-                        </div>
-                        <div className="flex items-center gap-3 text-[10px] text-white/90">
-                          <span className="flex items-center gap-1"><Droplet className="h-3 w-3" /> ESRs</span>
-                          <span className="flex items-center gap-1"><Home className="h-3 w-3" /> Villages</span>
-                        </div>
+                  <Card data-testid="card-overall-comparison" className="border border-gray-200 dark:border-gray-700 shadow-sm rounded-lg overflow-hidden bg-white dark:bg-gray-900">
+                    <CardHeader className="bg-gray-50 dark:bg-gray-800 py-2 px-4 border-b border-gray-200 dark:border-gray-700">
+                      <CardTitle className="flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-200">
+                        <TrendingUp className="h-4 w-4" />
+                        Overall Region Comparison
                       </CardTitle>
                     </CardHeader>
-                    <CardContent className="p-0 bg-white dark:bg-gray-900">
+                    <CardContent className="p-0">
                       {isLoadingOverallComparison ? (
                         <div className="p-4">
                           <Skeleton className="h-48 w-full" />
@@ -2209,27 +2214,27 @@ const DetailedChlorinePage = () => {
                         <div className="overflow-x-auto">
                           <table className="w-full text-xs">
                             <thead>
-                              <tr className="bg-gray-50 dark:bg-gray-800">
-                                <th className="sticky left-0 z-10 bg-gray-100 dark:bg-gray-800 px-3 py-2 text-left font-bold text-gray-700 dark:text-gray-200 border-r border-gray-200 dark:border-gray-700 w-[130px]">
+                              <tr className="bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+                                <th className="sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-left font-semibold text-gray-700 dark:text-gray-200 border-r border-gray-200 dark:border-gray-700 w-[140px]">
                                   Metric
                                 </th>
                                 {overallComparisonData.data.map((regionData) => (
-                                  <th key={regionData.region} className="px-2 py-2 text-center font-bold text-gray-700 dark:text-gray-200 min-w-[70px]">
+                                  <th key={regionData.region} className="px-3 py-2 text-center font-semibold text-gray-700 dark:text-gray-200 min-w-[75px]">
                                     {regionData.region}
                                   </th>
                                 ))}
                               </tr>
                             </thead>
                             <tbody>
-                              <tr className="border-b border-gray-100 dark:border-gray-800">
-                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-1.5 font-medium text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700">
-                                  <span className="flex items-center gap-1.5"><WifiOff className="h-3 w-3 text-red-500" /> Offline</span>
+                              <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700">
+                                  Offline
                                 </td>
                                 {overallComparisonData.data.map((regionData) => (
-                                  <td key={`offline-${regionData.region}`} className="px-2 py-1.5 text-center">
+                                  <td key={`offline-${regionData.region}`} className="px-3 py-2 text-center">
                                     <button
                                       onClick={() => regionData.offline > 0 && setClickedComparisonCell({ category: 'offline', region: regionData.region, label: `Offline ESRs - ${regionData.region}`, isLpcd: false })}
-                                      className={`inline-flex items-center justify-center min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${regionData.offline > 0 ? 'bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/50 dark:text-red-300 cursor-pointer' : 'bg-gray-100 text-gray-400 dark:bg-gray-800'}`}
+                                      className={`text-xs font-medium transition-colors ${regionData.offline > 0 ? 'text-red-600 dark:text-red-400 hover:underline cursor-pointer' : 'text-gray-400'}`}
                                       data-testid={`btn-offline-${regionData.region}`}
                                     >
                                       {regionData.offline}
@@ -2237,15 +2242,15 @@ const DetailedChlorinePage = () => {
                                   </td>
                                 ))}
                               </tr>
-                              <tr className="border-b border-gray-100 dark:border-gray-800">
-                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-1.5 font-medium text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700">
-                                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-orange-500"></span> &lt;0.2 mg/l</span>
+                              <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700">
+                                  &lt;0.2 mg/l
                                 </td>
                                 {overallComparisonData.data.map((regionData) => (
-                                  <td key={`below-${regionData.region}`} className="px-2 py-1.5 text-center">
+                                  <td key={`below-${regionData.region}`} className="px-3 py-2 text-center">
                                     <button
                                       onClick={() => regionData.below_0_2 > 0 && setClickedComparisonCell({ category: 'below_0_2', region: regionData.region, label: `Chlorine <0.2 mg/l - ${regionData.region}`, isLpcd: false })}
-                                      className={`inline-flex items-center justify-center min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${regionData.below_0_2 > 0 ? 'bg-orange-100 text-orange-700 hover:bg-orange-200 dark:bg-orange-900/50 dark:text-orange-300 cursor-pointer' : 'bg-gray-100 text-gray-400 dark:bg-gray-800'}`}
+                                      className={`text-xs font-medium transition-colors ${regionData.below_0_2 > 0 ? 'text-red-600 dark:text-red-400 hover:underline cursor-pointer' : 'text-gray-400'}`}
                                       data-testid={`btn-below-${regionData.region}`}
                                     >
                                       {regionData.below_0_2}
@@ -2253,15 +2258,15 @@ const DetailedChlorinePage = () => {
                                   </td>
                                 ))}
                               </tr>
-                              <tr className="border-b border-gray-100 dark:border-gray-800 bg-emerald-50/30 dark:bg-emerald-950/10">
-                                <td className="sticky left-0 z-10 bg-emerald-50/50 dark:bg-emerald-950/20 px-3 py-1.5 font-medium text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700">
-                                  <span className="flex items-center gap-1.5"><CheckCircle2 className="h-3 w-3 text-emerald-500" /> 0.2-0.5 mg/l</span>
+                              <tr className="border-b border-gray-100 dark:border-gray-800 bg-green-50/50 dark:bg-green-950/20 hover:bg-green-50 dark:hover:bg-green-950/30">
+                                <td className="sticky left-0 z-10 bg-green-50/50 dark:bg-green-950/20 px-3 py-2 text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700 font-medium">
+                                  0.2-0.5 mg/l (Optimal)
                                 </td>
                                 {overallComparisonData.data.map((regionData) => (
-                                  <td key={`optimal-${regionData.region}`} className="px-2 py-1.5 text-center">
+                                  <td key={`optimal-${regionData.region}`} className="px-3 py-2 text-center">
                                     <button
                                       onClick={() => regionData.optimal_0_2_0_5 > 0 && setClickedComparisonCell({ category: 'optimal_0_2_0_5', region: regionData.region, label: `Chlorine 0.2-0.5 mg/l - ${regionData.region}`, isLpcd: false })}
-                                      className={`inline-flex items-center justify-center min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${regionData.optimal_0_2_0_5 > 0 ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-300 cursor-pointer' : 'bg-gray-100 text-gray-400 dark:bg-gray-800'}`}
+                                      className={`text-xs font-bold transition-colors ${regionData.optimal_0_2_0_5 > 0 ? 'text-green-700 dark:text-green-400 hover:underline cursor-pointer' : 'text-gray-400'}`}
                                       data-testid={`btn-optimal-${regionData.region}`}
                                     >
                                       {regionData.optimal_0_2_0_5}
@@ -2269,15 +2274,15 @@ const DetailedChlorinePage = () => {
                                   </td>
                                 ))}
                               </tr>
-                              <tr className="border-b border-gray-100 dark:border-gray-800">
-                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-1.5 font-medium text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700">
-                                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-500"></span> &gt;0.5 mg/l</span>
+                              <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700">
+                                  &gt;0.5 mg/l
                                 </td>
                                 {overallComparisonData.data.map((regionData) => (
-                                  <td key={`above-${regionData.region}`} className="px-2 py-1.5 text-center">
+                                  <td key={`above-${regionData.region}`} className="px-3 py-2 text-center">
                                     <button
                                       onClick={() => regionData.above_0_5 > 0 && setClickedComparisonCell({ category: 'above_0_5', region: regionData.region, label: `Chlorine >0.5 mg/l - ${regionData.region}`, isLpcd: false })}
-                                      className={`inline-flex items-center justify-center min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${regionData.above_0_5 > 0 ? 'bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-900/50 dark:text-amber-300 cursor-pointer' : 'bg-gray-100 text-gray-400 dark:bg-gray-800'}`}
+                                      className={`text-xs font-medium transition-colors ${regionData.above_0_5 > 0 ? 'text-gray-700 dark:text-gray-300 hover:underline cursor-pointer' : 'text-gray-400'}`}
                                       data-testid={`btn-above-${regionData.region}`}
                                     >
                                       {regionData.above_0_5}
@@ -2285,20 +2290,20 @@ const DetailedChlorinePage = () => {
                                   </td>
                                 ))}
                               </tr>
-                              <tr className="bg-gradient-to-r from-purple-100 to-violet-100 dark:from-purple-950/40 dark:to-violet-950/40">
-                                <td colSpan={overallComparisonData.data.length + 1} className="px-3 py-1 text-[10px] font-bold text-purple-700 dark:text-purple-300 tracking-wide">
-                                  7-Day Consistent Chlorine
+                              <tr className="bg-gray-100 dark:bg-gray-800">
+                                <td colSpan={overallComparisonData.data.length + 1} className="px-3 py-1.5 text-[10px] font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                                  7-Day Consistent - Chlorine
                                 </td>
                               </tr>
-                              <tr className="border-b border-gray-100 dark:border-gray-800">
-                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-1.5 text-gray-500 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 pl-5">
+                              <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 pl-5">
                                   &lt;0.2 mg/l
                                 </td>
                                 {overallComparisonData.data.map((regionData) => (
-                                  <td key={`cons-below-${regionData.region}`} className="px-2 py-1.5 text-center">
+                                  <td key={`cons-below-${regionData.region}`} className="px-3 py-2 text-center">
                                     <button
                                       onClick={() => regionData.consistent_below_0_2 > 0 && setClickedComparisonCell({ category: 'consistent_below_0_2', region: regionData.region, label: `Consistent <0.2 mg/l (7 days) - ${regionData.region}`, isLpcd: false })}
-                                      className={`inline-flex items-center justify-center min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${regionData.consistent_below_0_2 > 0 ? 'bg-rose-100 text-rose-600 hover:bg-rose-200 dark:bg-rose-900/50 dark:text-rose-300 cursor-pointer' : 'bg-gray-100 text-gray-400 dark:bg-gray-800'}`}
+                                      className={`text-xs font-medium transition-colors ${regionData.consistent_below_0_2 > 0 ? 'text-red-600 dark:text-red-400 hover:underline cursor-pointer' : 'text-gray-400'}`}
                                       data-testid={`btn-cons-below-${regionData.region}`}
                                     >
                                       {regionData.consistent_below_0_2}
@@ -2306,15 +2311,15 @@ const DetailedChlorinePage = () => {
                                   </td>
                                 ))}
                               </tr>
-                              <tr className="border-b border-gray-100 dark:border-gray-800">
-                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-1.5 text-gray-500 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 pl-5">
+                              <tr className="border-b border-gray-100 dark:border-gray-800 bg-green-50/50 dark:bg-green-950/20 hover:bg-green-50 dark:hover:bg-green-950/30">
+                                <td className="sticky left-0 z-10 bg-green-50/50 dark:bg-green-950/20 px-3 py-2 text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 pl-5 font-medium">
                                   0.2-0.5 mg/l
                                 </td>
                                 {overallComparisonData.data.map((regionData) => (
-                                  <td key={`cons-optimal-${regionData.region}`} className="px-2 py-1.5 text-center">
+                                  <td key={`cons-optimal-${regionData.region}`} className="px-3 py-2 text-center">
                                     <button
                                       onClick={() => regionData.consistent_optimal > 0 && setClickedComparisonCell({ category: 'consistent_optimal', region: regionData.region, label: `Consistent 0.2-0.5 mg/l (7 days) - ${regionData.region}`, isLpcd: false })}
-                                      className={`inline-flex items-center justify-center min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${regionData.consistent_optimal > 0 ? 'bg-teal-100 text-teal-600 hover:bg-teal-200 dark:bg-teal-900/50 dark:text-teal-300 cursor-pointer' : 'bg-gray-100 text-gray-400 dark:bg-gray-800'}`}
+                                      className={`text-xs font-bold transition-colors ${regionData.consistent_optimal > 0 ? 'text-green-700 dark:text-green-400 hover:underline cursor-pointer' : 'text-gray-400'}`}
                                       data-testid={`btn-cons-optimal-${regionData.region}`}
                                     >
                                       {regionData.consistent_optimal}
@@ -2322,15 +2327,15 @@ const DetailedChlorinePage = () => {
                                   </td>
                                 ))}
                               </tr>
-                              <tr className="border-b border-gray-100 dark:border-gray-800">
-                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-1.5 text-gray-500 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 pl-5">
+                              <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 pl-5">
                                   &gt;0.5 mg/l
                                 </td>
                                 {overallComparisonData.data.map((regionData) => (
-                                  <td key={`cons-above-${regionData.region}`} className="px-2 py-1.5 text-center">
+                                  <td key={`cons-above-${regionData.region}`} className="px-3 py-2 text-center">
                                     <button
                                       onClick={() => regionData.consistent_above_0_5 > 0 && setClickedComparisonCell({ category: 'consistent_above_0_5', region: regionData.region, label: `Consistent >0.5 mg/l (7 days) - ${regionData.region}`, isLpcd: false })}
-                                      className={`inline-flex items-center justify-center min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${regionData.consistent_above_0_5 > 0 ? 'bg-yellow-100 text-yellow-700 hover:bg-yellow-200 dark:bg-yellow-900/50 dark:text-yellow-300 cursor-pointer' : 'bg-gray-100 text-gray-400 dark:bg-gray-800'}`}
+                                      className={`text-xs font-medium transition-colors ${regionData.consistent_above_0_5 > 0 ? 'text-gray-700 dark:text-gray-300 hover:underline cursor-pointer' : 'text-gray-400'}`}
                                       data-testid={`btn-cons-above-${regionData.region}`}
                                     >
                                       {regionData.consistent_above_0_5}
@@ -2338,20 +2343,20 @@ const DetailedChlorinePage = () => {
                                   </td>
                                 ))}
                               </tr>
-                              <tr className="bg-gradient-to-r from-blue-100 to-cyan-100 dark:from-blue-950/40 dark:to-cyan-950/40">
-                                <td colSpan={overallComparisonData.data.length + 1} className="px-3 py-1 text-[10px] font-bold text-blue-700 dark:text-blue-300 tracking-wide">
+                              <tr className="bg-gray-100 dark:bg-gray-800">
+                                <td colSpan={overallComparisonData.data.length + 1} className="px-3 py-1.5 text-[10px] font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide">
                                   LPCD (Villages)
                                 </td>
                               </tr>
-                              <tr className="border-b border-gray-100 dark:border-gray-800 bg-blue-50/30 dark:bg-blue-950/10">
-                                <td className="sticky left-0 z-10 bg-blue-50/50 dark:bg-blue-950/20 px-3 py-1.5 font-medium text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700">
-                                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500"></span> &gt;55 LPCD</span>
+                              <tr className="border-b border-gray-100 dark:border-gray-800 bg-green-50/50 dark:bg-green-950/20 hover:bg-green-50 dark:hover:bg-green-950/30">
+                                <td className="sticky left-0 z-10 bg-green-50/50 dark:bg-green-950/20 px-3 py-2 text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700 font-medium">
+                                  &gt;55 LPCD (Good)
                                 </td>
                                 {overallComparisonData.data.map((regionData) => (
-                                  <td key={`above55-${regionData.region}`} className="px-2 py-1.5 text-center">
+                                  <td key={`above55-${regionData.region}`} className="px-3 py-2 text-center">
                                     <button
                                       onClick={() => regionData.above_55 > 0 && setClickedComparisonCell({ category: 'above_55', region: regionData.region, label: `Villages >55 LPCD - ${regionData.region}`, isLpcd: true })}
-                                      className={`inline-flex items-center justify-center min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${regionData.above_55 > 0 ? 'bg-blue-100 text-blue-700 hover:bg-blue-200 dark:bg-blue-900/50 dark:text-blue-300 cursor-pointer' : 'bg-gray-100 text-gray-400 dark:bg-gray-800'}`}
+                                      className={`text-xs font-bold transition-colors ${regionData.above_55 > 0 ? 'text-green-700 dark:text-green-400 hover:underline cursor-pointer' : 'text-gray-400'}`}
                                       data-testid={`btn-above55-${regionData.region}`}
                                     >
                                       {regionData.above_55}
@@ -2359,15 +2364,15 @@ const DetailedChlorinePage = () => {
                                   </td>
                                 ))}
                               </tr>
-                              <tr className="border-b border-gray-100 dark:border-gray-800">
-                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-1.5 font-medium text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700">
-                                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-orange-500"></span> &lt;55 LPCD</span>
+                              <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700">
+                                  &lt;55 LPCD
                                 </td>
                                 {overallComparisonData.data.map((regionData) => (
-                                  <td key={`below55-${regionData.region}`} className="px-2 py-1.5 text-center">
+                                  <td key={`below55-${regionData.region}`} className="px-3 py-2 text-center">
                                     <button
                                       onClick={() => regionData.below_55 > 0 && setClickedComparisonCell({ category: 'below_55', region: regionData.region, label: `Villages <55 LPCD - ${regionData.region}`, isLpcd: true })}
-                                      className={`inline-flex items-center justify-center min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${regionData.below_55 > 0 ? 'bg-orange-100 text-orange-700 hover:bg-orange-200 dark:bg-orange-900/50 dark:text-orange-300 cursor-pointer' : 'bg-gray-100 text-gray-400 dark:bg-gray-800'}`}
+                                      className={`text-xs font-medium transition-colors ${regionData.below_55 > 0 ? 'text-red-600 dark:text-red-400 hover:underline cursor-pointer' : 'text-gray-400'}`}
                                       data-testid={`btn-below55-${regionData.region}`}
                                     >
                                       {regionData.below_55}
@@ -2375,20 +2380,20 @@ const DetailedChlorinePage = () => {
                                   </td>
                                 ))}
                               </tr>
-                              <tr className="bg-gradient-to-r from-cyan-100 to-teal-100 dark:from-cyan-950/40 dark:to-teal-950/40">
-                                <td colSpan={overallComparisonData.data.length + 1} className="px-3 py-1 text-[10px] font-bold text-cyan-700 dark:text-cyan-300 tracking-wide">
-                                  7-Day Consistent LPCD
+                              <tr className="bg-gray-100 dark:bg-gray-800">
+                                <td colSpan={overallComparisonData.data.length + 1} className="px-3 py-1.5 text-[10px] font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                                  7-Day Consistent - LPCD
                                 </td>
                               </tr>
-                              <tr className="border-b border-gray-100 dark:border-gray-800">
-                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-1.5 text-gray-500 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 pl-5">
+                              <tr className="border-b border-gray-100 dark:border-gray-800 bg-green-50/50 dark:bg-green-950/20 hover:bg-green-50 dark:hover:bg-green-950/30">
+                                <td className="sticky left-0 z-10 bg-green-50/50 dark:bg-green-950/20 px-3 py-2 text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 pl-5 font-medium">
                                   &gt;55 LPCD
                                 </td>
                                 {overallComparisonData.data.map((regionData) => (
-                                  <td key={`cons-above55-${regionData.region}`} className="px-2 py-1.5 text-center">
+                                  <td key={`cons-above55-${regionData.region}`} className="px-3 py-2 text-center">
                                     <button
                                       onClick={() => regionData.consistent_above_55 > 0 && setClickedComparisonCell({ category: 'consistent_above_55', region: regionData.region, label: `Consistent >55 LPCD (7 days) - ${regionData.region}`, isLpcd: true })}
-                                      className={`inline-flex items-center justify-center min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${regionData.consistent_above_55 > 0 ? 'bg-sky-100 text-sky-600 hover:bg-sky-200 dark:bg-sky-900/50 dark:text-sky-300 cursor-pointer' : 'bg-gray-100 text-gray-400 dark:bg-gray-800'}`}
+                                      className={`text-xs font-bold transition-colors ${regionData.consistent_above_55 > 0 ? 'text-green-700 dark:text-green-400 hover:underline cursor-pointer' : 'text-gray-400'}`}
                                       data-testid={`btn-cons-above55-${regionData.region}`}
                                     >
                                       {regionData.consistent_above_55}
@@ -2396,15 +2401,15 @@ const DetailedChlorinePage = () => {
                                   </td>
                                 ))}
                               </tr>
-                              <tr>
-                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-1.5 text-gray-500 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 pl-5">
+                              <tr className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 pl-5">
                                   &lt;55 LPCD
                                 </td>
                                 {overallComparisonData.data.map((regionData) => (
-                                  <td key={`cons-below55-${regionData.region}`} className="px-2 py-1.5 text-center">
+                                  <td key={`cons-below55-${regionData.region}`} className="px-3 py-2 text-center">
                                     <button
                                       onClick={() => regionData.consistent_below_55 > 0 && setClickedComparisonCell({ category: 'consistent_below_55', region: regionData.region, label: `Consistent <55 LPCD (7 days) - ${regionData.region}`, isLpcd: true })}
-                                      className={`inline-flex items-center justify-center min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${regionData.consistent_below_55 > 0 ? 'bg-amber-100 text-amber-600 hover:bg-amber-200 dark:bg-amber-900/50 dark:text-amber-300 cursor-pointer' : 'bg-gray-100 text-gray-400 dark:bg-gray-800'}`}
+                                      className={`text-xs font-medium transition-colors ${regionData.consistent_below_55 > 0 ? 'text-red-600 dark:text-red-400 hover:underline cursor-pointer' : 'text-gray-400'}`}
                                       data-testid={`btn-cons-below55-${regionData.region}`}
                                     >
                                       {regionData.consistent_below_55}
