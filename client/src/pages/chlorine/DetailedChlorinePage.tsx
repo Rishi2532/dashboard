@@ -771,13 +771,13 @@ const DetailedChlorinePage = () => {
             </h3>
           </div>
           <div className="p-4">
-            <div className="w-full" style={{ height: Math.max(chartData.length * 36 + 40, 380) }}>
+            <div className="w-full" style={{ height: Math.max(chartData.length * 42 + 60, 450) }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={chartData}
                   layout="vertical"
                   margin={{ top: 10, right: 60, left: 10, bottom: 20 }}
-                  barCategoryGap={4}
+                  barCategoryGap={2}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={true} horizontal={false} />
                   <XAxis 
@@ -790,7 +790,7 @@ const DetailedChlorinePage = () => {
                     type="category"
                     dataKey="label"
                     width={180}
-                    tick={{ fill: "#374151", fontSize: 12, fontWeight: 500 }}
+                    tick={{ fill: "#374151", fontSize: 13, fontWeight: 500 }}
                     axisLine={{ stroke: "#d1d5db" }}
                     tickLine={false}
                   />
@@ -816,7 +816,7 @@ const DetailedChlorinePage = () => {
                       return null;
                     }}
                   />
-                  <Bar dataKey="value" radius={[0, 4, 4, 0]} cursor="pointer" barSize={28}>
+                  <Bar dataKey="value" radius={[0, 4, 4, 0]} cursor="pointer" barSize={32}>
                     {chartData.map((entry, index) => (
                       <Cell
                         key={`cell-${index}`}
@@ -834,7 +834,7 @@ const DetailedChlorinePage = () => {
                       dataKey="value"
                       position="right"
                       formatter={(value: number) => value.toLocaleString()}
-                      style={{ fill: "#374151", fontSize: 12, fontWeight: 700 }}
+                      style={{ fill: "#374151", fontSize: 13, fontWeight: 700 }}
                     />
                   </Bar>
                 </BarChart>
@@ -2258,8 +2258,8 @@ const DetailedChlorinePage = () => {
                                   </td>
                                 ))}
                               </tr>
-                              <tr className="border-b border-gray-100 dark:border-gray-800 bg-green-50/50 dark:bg-green-950/20 hover:bg-green-50 dark:hover:bg-green-950/30">
-                                <td className="sticky left-0 z-10 bg-green-50/50 dark:bg-green-950/20 px-3 py-2 text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700 font-medium">
+                              <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700">
                                   0.2-0.5 mg/l (Optimal)
                                 </td>
                                 {overallComparisonData.data.map((regionData) => (
@@ -2311,8 +2311,8 @@ const DetailedChlorinePage = () => {
                                   </td>
                                 ))}
                               </tr>
-                              <tr className="border-b border-gray-100 dark:border-gray-800 bg-green-50/50 dark:bg-green-950/20 hover:bg-green-50 dark:hover:bg-green-950/30">
-                                <td className="sticky left-0 z-10 bg-green-50/50 dark:bg-green-950/20 px-3 py-2 text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 pl-5 font-medium">
+                              <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 pl-5">
                                   0.2-0.5 mg/l
                                 </td>
                                 {overallComparisonData.data.map((regionData) => (
@@ -2348,8 +2348,8 @@ const DetailedChlorinePage = () => {
                                   LPCD (Villages)
                                 </td>
                               </tr>
-                              <tr className="border-b border-gray-100 dark:border-gray-800 bg-green-50/50 dark:bg-green-950/20 hover:bg-green-50 dark:hover:bg-green-950/30">
-                                <td className="sticky left-0 z-10 bg-green-50/50 dark:bg-green-950/20 px-3 py-2 text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700 font-medium">
+                              <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700">
                                   &gt;55 LPCD (Good)
                                 </td>
                                 {overallComparisonData.data.map((regionData) => (
@@ -2385,8 +2385,8 @@ const DetailedChlorinePage = () => {
                                   7-Day Consistent - LPCD
                                 </td>
                               </tr>
-                              <tr className="border-b border-gray-100 dark:border-gray-800 bg-green-50/50 dark:bg-green-950/20 hover:bg-green-50 dark:hover:bg-green-950/30">
-                                <td className="sticky left-0 z-10 bg-green-50/50 dark:bg-green-950/20 px-3 py-2 text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 pl-5 font-medium">
+                              <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <td className="sticky left-0 z-10 bg-white dark:bg-gray-900 px-3 py-2 text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 pl-5">
                                   &gt;55 LPCD
                                 </td>
                                 {overallComparisonData.data.map((regionData) => (
