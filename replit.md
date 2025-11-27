@@ -32,6 +32,7 @@ Preferred communication style: Simple, everyday language.
 - **Water Quality**: Tracking of chlorine levels and water quality.
 - **Interactive Dashboards**: Comprehensive dashboards for regional overviews, scheme monitoring, LPCD analysis, and geospatial visualization.
 - **Data Export**: Export capabilities for various data formats, including historical water consumption and LPCD data.
+- **Combined ESR Download**: Dashboard feature for downloading combined ESR-level data (water consumption, chlorine, pressure) with two modes: latest data (day7 values) and historical data with date range selection. Supports region filtering and exports to Excel format.
 - **Communication Status**: Monitoring of communication status for ESR locations, including real-time sensor connectivity.
 - **Helpdesk System**: Enhanced helpdesk with status cards, region tracking, email notifications, admin resolution, ticket reopening, and a dashboard URL field for context.
 - **Chatbot Capabilities**: Supports equipment count queries (chlorine analyzers, pressure transmitters, flow meters, ESRs) across regions, schemes, and villages. Includes a conversational AI fallback for unhandled queries, providing domain-specific guidance and multilingual support. Also handles PDF report generation requests.
