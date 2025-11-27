@@ -2798,14 +2798,14 @@ const DetailedChlorinePage = () => {
                           >
                             <thead>
                               <tr className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-50 dark:to-indigo-50">
-                                <th className="sticky left-0 z-10 px-1.5 py-0.5 text-left font-semibold text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50 w-[80px]">
+                                <th className="sticky left-0 z-10 px-1 py-0.25 text-left font-semibold text-[9px] text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50 w-[70px]">
                                   Metric
                                 </th>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <th
                                       key={regionData.region}
-                                      className="px-1 py-0.5 text-center font-semibold text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 min-w-[50px]"
+                                      className="px-0.5 py-0.25 text-center font-semibold text-[9px] text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 min-w-[42px]"
                                     >
                                       {regionData.region}
                                     </th>
@@ -2815,14 +2815,14 @@ const DetailedChlorinePage = () => {
                             </thead>
                             <tbody>
                               <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
+                                <td className="sticky left-0 z-10 px-1 py-0.25 text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium text-[9px]">
                                   Offline
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`offline-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-0.25 py-0.25 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
                                     >
                                       <button
                                         onClick={() =>
@@ -2844,14 +2844,14 @@ const DetailedChlorinePage = () => {
                                 )}
                               </tr>
                               <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
+                                <td className="sticky left-0 z-10 px-1 py-0.25 text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium text-[9px]">
                                   &lt;0.2 mg/l
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`below-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-0.25 py-0.25 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
                                     >
                                       <button
                                         onClick={() =>
@@ -2873,14 +2873,14 @@ const DetailedChlorinePage = () => {
                                 )}
                               </tr>
                               <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
+                                <td className="sticky left-0 z-10 px-1 py-0.25 text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium text-[9px]">
                                   0.2-0.5 mg/l
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`optimal-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-0.25 py-0.25 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
                                     >
                                       <button
                                         onClick={() =>
@@ -2902,14 +2902,14 @@ const DetailedChlorinePage = () => {
                                 )}
                               </tr>
                               <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
+                                <td className="sticky left-0 z-10 px-1 py-0.25 text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium text-[9px]">
                                   &gt;0.5 mg/l
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`above-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-0.25 py-0.25 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
                                     >
                                       <button
                                         onClick={() =>
@@ -2941,14 +2941,14 @@ const DetailedChlorinePage = () => {
                                 </td>
                               </tr>
                               <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-600 dark:text-gray-600 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
+                                <td className="sticky left-0 z-10 px-1 py-0.25 text-gray-600 dark:text-gray-600 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium text-[9px]">
                                   &lt;0.2 mg/l
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`cons-below-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-0.25 py-0.25 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
                                     >
                                       <button
                                         onClick={() =>
@@ -2970,14 +2970,14 @@ const DetailedChlorinePage = () => {
                                 )}
                               </tr>
                               <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-600 dark:text-gray-600 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
+                                <td className="sticky left-0 z-10 px-1 py-0.25 text-gray-600 dark:text-gray-600 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium text-[9px]">
                                   0.2-0.5 mg/l
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`cons-optimal-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-0.25 py-0.25 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
                                     >
                                       <button
                                         onClick={() =>
@@ -2999,14 +2999,14 @@ const DetailedChlorinePage = () => {
                                 )}
                               </tr>
                               <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-600 dark:text-gray-600 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
+                                <td className="sticky left-0 z-10 px-1 py-0.25 text-gray-600 dark:text-gray-600 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium text-[9px]">
                                   &gt;0.5 mg/l
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`cons-above-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-0.25 py-0.25 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
                                     >
                                       <button
                                         onClick={() =>
@@ -3038,14 +3038,14 @@ const DetailedChlorinePage = () => {
                                 </td>
                               </tr>
                               <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
+                                <td className="sticky left-0 z-10 px-1 py-0.25 text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium text-[9px]">
                                   &gt;55 LPCD
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`above55-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-0.25 py-0.25 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
                                     >
                                       <button
                                         onClick={() =>
@@ -3067,14 +3067,14 @@ const DetailedChlorinePage = () => {
                                 )}
                               </tr>
                               <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
+                                <td className="sticky left-0 z-10 px-1 py-0.25 text-gray-700 dark:text-gray-700 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium text-[9px]">
                                   &lt;55 LPCD
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`below55-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-0.25 py-0.25 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
                                     >
                                       <button
                                         onClick={() =>
@@ -3106,14 +3106,14 @@ const DetailedChlorinePage = () => {
                                 </td>
                               </tr>
                               <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-600 dark:text-gray-600 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
+                                <td className="sticky left-0 z-10 px-1 py-0.25 text-gray-600 dark:text-gray-600 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium text-[9px]">
                                   &gt;55 LPCD
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`cons-above55-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-0.25 py-0.25 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
                                     >
                                       <button
                                         onClick={() =>
@@ -3135,14 +3135,14 @@ const DetailedChlorinePage = () => {
                                 )}
                               </tr>
                               <tr className="hover:bg-gray-50 dark:hover:bg-gray-50">
-                                <td className="sticky left-0 z-10 px-1.5 py-0.5 text-gray-600 dark:text-gray-600 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium">
+                                <td className="sticky left-0 z-10 px-1 py-0.25 text-gray-600 dark:text-gray-600 border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white font-medium text-[9px]">
                                   &lt;55 LPCD
                                 </td>
                                 {overallComparisonData.data.map(
                                   (regionData) => (
                                     <td
                                       key={`cons-below55-${regionData.region}`}
-                                      className="px-0.5 py-0.5 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
+                                      className="px-0.25 py-0.25 text-center border-b border-r border-gray-200 dark:border-gray-200 bg-white dark:bg-white"
                                     >
                                       <button
                                         onClick={() =>
