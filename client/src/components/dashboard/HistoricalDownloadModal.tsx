@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { useMutation } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -19,13 +18,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
-import { Download, CalendarIcon, FileSpreadsheet, Loader2 } from "lucide-react";
+import { Download, CalendarIcon, FileSpreadsheet, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +35,8 @@ export default function HistoricalDownloadModal({
   const [startDate, setStartDate] = useState<Date | undefined>();
   const [endDate, setEndDate] = useState<Date | undefined>();
   const [isDownloading, setIsDownloading] = useState(false);
+  const [showStartCalendar, setShowStartCalendar] = useState(false);
+  const [showEndCalendar, setShowEndCalendar] = useState(false);
   const { toast } = useToast();
 
   const regions = [
@@ -58,6 +54,16 @@ export default function HistoricalDownloadModal({
   useEffect(() => {
     setRegion(selectedRegion || "all");
   }, [selectedRegion]);
+
+  const handleStartDateSelect = (date: Date | undefined) => {
+    setStartDate(date);
+    setShowStartCalendar(false);
+  };
+
+  const handleEndDateSelect = (date: Date | undefined) => {
+    setEndDate(date);
+    setShowEndCalendar(false);
+  };
 
   const handleDownload = async () => {
     try {
@@ -157,7 +163,7 @@ export default function HistoricalDownloadModal({
           ESR Data
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileSpreadsheet className="h-5 w-5 text-blue-600" />
@@ -168,7 +174,7 @@ export default function HistoricalDownloadModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-6 py-4">
+        <div className="grid gap-4 py-4">
           <div className="space-y-3">
             <Label className="text-sm font-medium">Data Type</Label>
             <RadioGroup
@@ -216,58 +222,78 @@ export default function HistoricalDownloadModal({
           {downloadType === "historical" && (
             <div className="space-y-4">
               <Label className="text-sm font-medium">Date Range</Label>
-              <div className="grid grid-cols-2 gap-4">
+              
+              <div className="space-y-3">
                 <div className="space-y-2">
                   <Label className="text-xs text-gray-500">Start Date</Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className={cn(
-                          "w-full justify-start text-left font-normal",
-                          !startDate && "text-muted-foreground"
-                        )}
-                        data-testid="btn-start-date"
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {startDate ? format(startDate, "dd MMM yyyy") : "Pick date"}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0 z-[10010]" align="start">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setShowStartCalendar(!showStartCalendar);
+                      setShowEndCalendar(false);
+                    }}
+                    className={cn(
+                      "w-full justify-between text-left font-normal",
+                      !startDate && "text-muted-foreground"
+                    )}
+                    data-testid="btn-start-date"
+                  >
+                    <span className="flex items-center">
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {startDate ? format(startDate, "dd MMM yyyy") : "Pick start date"}
+                    </span>
+                    {showStartCalendar ? (
+                      <ChevronUp className="h-4 w-4" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4" />
+                    )}
+                  </Button>
+                  {showStartCalendar && (
+                    <div className="border rounded-lg p-2 bg-white shadow-sm">
                       <Calendar
                         mode="single"
                         selected={startDate}
-                        onSelect={setStartDate}
-                        initialFocus
+                        onSelect={handleStartDateSelect}
+                        className="rounded-md"
                       />
-                    </PopoverContent>
-                  </Popover>
+                    </div>
+                  )}
                 </div>
+
                 <div className="space-y-2">
                   <Label className="text-xs text-gray-500">End Date</Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className={cn(
-                          "w-full justify-start text-left font-normal",
-                          !endDate && "text-muted-foreground"
-                        )}
-                        data-testid="btn-end-date"
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {endDate ? format(endDate, "dd MMM yyyy") : "Pick date"}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0 z-[10010]" align="start">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setShowEndCalendar(!showEndCalendar);
+                      setShowStartCalendar(false);
+                    }}
+                    className={cn(
+                      "w-full justify-between text-left font-normal",
+                      !endDate && "text-muted-foreground"
+                    )}
+                    data-testid="btn-end-date"
+                  >
+                    <span className="flex items-center">
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {endDate ? format(endDate, "dd MMM yyyy") : "Pick end date"}
+                    </span>
+                    {showEndCalendar ? (
+                      <ChevronUp className="h-4 w-4" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4" />
+                    )}
+                  </Button>
+                  {showEndCalendar && (
+                    <div className="border rounded-lg p-2 bg-white shadow-sm">
                       <Calendar
                         mode="single"
                         selected={endDate}
-                        onSelect={setEndDate}
-                        initialFocus
+                        onSelect={handleEndDateSelect}
+                        className="rounded-md"
                       />
-                    </PopoverContent>
-                  </Popover>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
