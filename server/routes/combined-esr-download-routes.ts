@@ -101,9 +101,9 @@ router.get("/latest", async (req, res) => {
     const headers = [
       'Region', 'Circle', 'Division', 'Sub Division', 'Block',
       'Scheme ID', 'Scheme Name', 'Village Name', 'ESR Name',
-      'Water Value (Day7)', 'Water Date',
-      'Chlorine Value (Day7)', 'Chlorine Date',
-      'Pressure Value (Day7)', 'Pressure Date'
+      'Water Consumption', 'Water Date',
+      'Chlorine', 'Chlorine Date',
+      'Pressure', 'Pressure Date'
     ];
 
     worksheet.addRow(headers);
@@ -357,9 +357,9 @@ router.get("/historical", async (req, res) => {
     ];
     
     sortedDates.forEach(date => {
-      headers.push(`Water (${date})`);
-      headers.push(`Chlorine (${date})`);
-      headers.push(`Pressure (${date})`);
+      headers.push(`Water Consumption ${date}`);
+      headers.push(`Chlorine ${date}`);
+      headers.push(`Pressure ${date}`);
     });
 
     worksheet.addRow(headers);

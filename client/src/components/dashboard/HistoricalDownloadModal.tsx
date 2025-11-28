@@ -233,7 +233,7 @@ export default function HistoricalDownloadModal({
                         {startDate ? format(startDate, "dd MMM yyyy") : "Pick date"}
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
+                    <PopoverContent className="w-auto p-0 z-[9999]" align="start">
                       <Calendar
                         mode="single"
                         selected={startDate}
@@ -259,7 +259,7 @@ export default function HistoricalDownloadModal({
                         {endDate ? format(endDate, "dd MMM yyyy") : "Pick date"}
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
+                    <PopoverContent className="w-auto p-0 z-[9999]" align="start">
                       <Calendar
                         mode="single"
                         selected={endDate}
