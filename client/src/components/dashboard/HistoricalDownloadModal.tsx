@@ -17,11 +17,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Calendar } from "@/components/ui/calendar";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { Download, CalendarIcon, FileSpreadsheet, Loader2, ChevronDown, ChevronUp } from "lucide-react";
+import { Download, Calendar, FileSpreadsheet, Loader2 } from "lucide-react";
 import { format } from "date-fns";
-import { cn } from "@/lib/utils";
 
 interface HistoricalDownloadModalProps {
   selectedRegion: string;
@@ -32,11 +31,13 @@ export default function HistoricalDownloadModal({
 }: HistoricalDownloadModalProps) {
   const [open, setOpen] = useState(false);
   const [downloadType, setDownloadType] = useState<"latest" | "historical">("latest");
-  const [startDate, setStartDate] = useState<Date | undefined>();
-  const [endDate, setEndDate] = useState<Date | undefined>();
+  const [startDate, setStartDate] = useState<string>(
+    new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+  );
+  const [endDate, setEndDate] = useState<string>(
+    new Date().toISOString().split('T')[0]
+  );
   const [isDownloading, setIsDownloading] = useState(false);
-  const [showStartCalendar, setShowStartCalendar] = useState(false);
-  const [showEndCalendar, setShowEndCalendar] = useState(false);
   const { toast } = useToast();
 
   const regions = [
@@ -55,16 +56,6 @@ export default function HistoricalDownloadModal({
     setRegion(selectedRegion || "all");
   }, [selectedRegion]);
 
-  const handleStartDateSelect = (date: Date | undefined) => {
-    setStartDate(date);
-    setShowStartCalendar(false);
-  };
-
-  const handleEndDateSelect = (date: Date | undefined) => {
-    setEndDate(date);
-    setShowEndCalendar(false);
-  };
-
   const handleDownload = async () => {
     try {
       setIsDownloading(true);
@@ -80,7 +71,7 @@ export default function HistoricalDownloadModal({
           return;
         }
 
-        if (startDate > endDate) {
+        if (new Date(startDate) > new Date(endDate)) {
           toast({
             title: "Invalid Date Range",
             description: "Start date cannot be after end date.",
@@ -100,9 +91,7 @@ export default function HistoricalDownloadModal({
       if (downloadType === "latest") {
         url = `/api/combined-esr-download/latest?region=${region}`;
       } else {
-        const formattedStartDate = format(startDate!, "yyyy-MM-dd");
-        const formattedEndDate = format(endDate!, "yyyy-MM-dd");
-        url = `/api/combined-esr-download/historical?startDate=${formattedStartDate}&endDate=${formattedEndDate}&region=${region}`;
+        url = `/api/combined-esr-download/historical?startDate=${startDate}&endDate=${endDate}&region=${region}`;
       }
 
       const response = await fetch(url);
@@ -115,7 +104,7 @@ export default function HistoricalDownloadModal({
       const contentDisposition = response.headers.get("Content-Disposition");
       let filename = downloadType === "latest" 
         ? `esr_combined_latest_${region}_${format(new Date(), "yyyy-MM-dd")}.xlsx`
-        : `esr_combined_historical_${region}_${format(startDate!, "yyyy-MM-dd")}_to_${format(endDate!, "yyyy-MM-dd")}.xlsx`;
+        : `esr_combined_historical_${region}_${startDate}_to_${endDate}.xlsx`;
       
       if (contentDisposition) {
         const match = contentDisposition.match(/filename="(.+)"/);
@@ -163,7 +152,7 @@ export default function HistoricalDownloadModal({
           ESR Data
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileSpreadsheet className="h-5 w-5 text-blue-600" />
@@ -220,93 +209,48 @@ export default function HistoricalDownloadModal({
           </div>
 
           {downloadType === "historical" && (
-            <div className="space-y-4">
-              <Label className="text-sm font-medium">Date Range</Label>
+            <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+              <div className="flex items-center gap-2 mb-3">
+                <Calendar className="h-4 w-4 text-blue-600" />
+                <span className="text-sm font-medium text-blue-700">
+                  Select Date Range
+                </span>
+              </div>
               
-              <div className="space-y-3">
-                <div className="space-y-2">
-                  <Label className="text-xs text-gray-500">Start Date</Label>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setShowStartCalendar(!showStartCalendar);
-                      setShowEndCalendar(false);
-                    }}
-                    className={cn(
-                      "w-full justify-between text-left font-normal",
-                      !startDate && "text-muted-foreground"
-                    )}
-                    data-testid="btn-start-date"
-                  >
-                    <span className="flex items-center">
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {startDate ? format(startDate, "dd MMM yyyy") : "Pick start date"}
-                    </span>
-                    {showStartCalendar ? (
-                      <ChevronUp className="h-4 w-4" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4" />
-                    )}
-                  </Button>
-                  {showStartCalendar && (
-                    <div className="border rounded-lg p-2 bg-white shadow-sm">
-                      <Calendar
-                        mode="single"
-                        selected={startDate}
-                        onSelect={handleStartDateSelect}
-                        className="rounded-md"
-                      />
-                    </div>
-                  )}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs text-gray-600">Start Date</label>
+                  <Input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="w-full bg-white"
+                    data-testid="input-start-date"
+                  />
                 </div>
-
-                <div className="space-y-2">
-                  <Label className="text-xs text-gray-500">End Date</Label>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setShowEndCalendar(!showEndCalendar);
-                      setShowStartCalendar(false);
-                    }}
-                    className={cn(
-                      "w-full justify-between text-left font-normal",
-                      !endDate && "text-muted-foreground"
-                    )}
-                    data-testid="btn-end-date"
-                  >
-                    <span className="flex items-center">
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {endDate ? format(endDate, "dd MMM yyyy") : "Pick end date"}
-                    </span>
-                    {showEndCalendar ? (
-                      <ChevronUp className="h-4 w-4" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4" />
-                    )}
-                  </Button>
-                  {showEndCalendar && (
-                    <div className="border rounded-lg p-2 bg-white shadow-sm">
-                      <Calendar
-                        mode="single"
-                        selected={endDate}
-                        onSelect={handleEndDateSelect}
-                        className="rounded-md"
-                      />
-                    </div>
-                  )}
+                
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs text-gray-600">End Date</label>
+                  <Input
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="w-full bg-white"
+                    data-testid="input-end-date"
+                  />
                 </div>
               </div>
             </div>
           )}
 
-          <div className="bg-blue-50 p-3 rounded-lg text-xs text-blue-700">
+          <div className="bg-gray-50 p-3 rounded-lg text-xs text-gray-700">
             <div className="font-medium mb-1">Data Included:</div>
             <ul className="list-disc list-inside space-y-0.5">
               <li>Water Consumption (water_value_day7 / historical water_value)</li>
               <li>Chlorine Level (chlorine_value_7 / historical chlorine_value)</li>
               <li>Pressure Reading (pressure_value_7 / historical pressure_value)</li>
             </ul>
-            <div className="mt-2 text-gray-600">
+            <div className="mt-2 text-gray-500">
               Data is matched by ESR hierarchy: Region → Circle → Division → Sub Division → Block → Scheme → Village → ESR
             </div>
           </div>
