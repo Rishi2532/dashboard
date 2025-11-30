@@ -111,7 +111,8 @@ import {
   fetchDataForParsing,
   type ParsedQuery,
 } from "@/services/nlp-service";
-import { detectLanguageFromText, t, getResponseTemplate, Language } from "@/lib/translations";
+import { detectLanguageFromText, t, getResponseTemplate, Language, translateRegionName } from "@/lib/translations";
+import { translateMessageWithOpenAI } from "@/services/openai-service";
 // Import Helpdesk integration
 import {
   detectHelpdeskIntent,
@@ -497,6 +498,114 @@ const CustomChatbot = ({
         ],
       };
     }
+  };
+
+  // Helper function to generate translated message text for different languages
+  const getTranslatedMessage = async (
+    messageKey: string,
+    language: Language,
+    params?: Record<string, string | number>
+  ): Promise<string> => {
+    const messages: Record<string, Record<Language, string>> = {
+      'showingComprehensiveData': {
+        en: `📊 **Showing comprehensive water infrastructure data{scopeText}:**\n\nHere's a detailed view of all metrics - Village Status, LPCD, Chlorine, Pressure, and Water Consumption analysis.`,
+        hi: `📊 **व्यापक जल अवसंरचना डेटा दिखा रहे हैं{scopeText}:**\n\nयहां सभी मेट्रिक्स का विस्तृत दृश्य है - गांव स्थिति, LPCD, क्लोरीन, दबाव और जल खपत विश्लेषण।`,
+        mr: `📊 **सर्वसमावेशक जल पायाभूत सुविधा डेटा दाखवत आहे{scopeText}:**\n\nसर्व मेट्रिक्सचे तपशीलवार दृश्य - गाव स्थिती, LPCD, क्लोरीन, दाब आणि पाणी वापर विश्लेषण.`
+      },
+      'showingVillageWaterStatus': {
+        en: `📊 Showing village water status{scopeText}:`,
+        hi: `📊 गांव की पानी स्थिति दिखा रहे हैं{scopeText}:`,
+        mr: `📊 गावांची पाणी स्थिती दाखवत आहे{scopeText}:`
+      },
+      'showingChlorineAnalysis': {
+        en: `🧪 Showing chlorine analysis for {regions}`,
+        hi: `🧪 {regions} के लिए क्लोरीन विश्लेषण दिखा रहे हैं`,
+        mr: `🧪 {regions} साठी क्लोरीन विश्लेषण दाखवत आहे`
+      },
+      'showingPressureAnalysis': {
+        en: `⚡ Showing pressure analysis for {regions}`,
+        hi: `⚡ {regions} के लिए दबाव विश्लेषण दिखा रहे हैं`,
+        mr: `⚡ {regions} साठी दाब विश्लेषण दाखवत आहे`
+      },
+      'showingLpcdAnalysis': {
+        en: `💧 Showing LPCD analysis for {regions}`,
+        hi: `💧 {regions} के लिए LPCD विश्लेषण दिखा रहे हैं`,
+        mr: `💧 {regions} साठी LPCD विश्लेषण दाखवत आहे`
+      },
+      'showingVillageStatus': {
+        en: `🏘️ Showing village water status for {regions}`,
+        hi: `🏘️ {regions} के लिए गांव की पानी स्थिति दिखा रहे हैं`,
+        mr: `🏘️ {regions} साठी गावांची पाणी स्थिती दाखवत आहे`
+      },
+      'showingChlorineAndPressure': {
+        en: `📊 Showing chlorine and pressure analysis{scopeText}:`,
+        hi: `📊 क्लोरीन और दबाव विश्लेषण दिखा रहे हैं{scopeText}:`,
+        mr: `📊 क्लोरीन आणि दाब विश्लेषण दाखवत आहे{scopeText}:`
+      },
+      'showingComprehensiveAnalysis': {
+        en: `📊 Showing comprehensive analysis: Pressure, Chlorine & Water Consumption{scopeText}:`,
+        hi: `📊 व्यापक विश्लेषण दिखा रहे हैं: दबाव, क्लोरीन और जल खपत{scopeText}:`,
+        mr: `📊 सर्वसमावेशक विश्लेषण दाखवत आहे: दाब, क्लोरीन आणि पाणी वापर{scopeText}:`
+      },
+      'analyzingChlorineSensors': {
+        en: `🔍 Analyzing chlorine sensors that are {metricLabel} for {days} consecutive day{plural} in {regionLabel}...`,
+        hi: `🔍 {regionLabel} में {days} लगातार दिनों{plural} के लिए {metricLabel} क्लोरीन सेंसरों का विश्लेषण कर रहे हैं...`,
+        mr: `🔍 {regionLabel} मध्ये {days} सलग दिवस{plural} साठी {metricLabel} क्लोरीन सेंसरचे विश्लेषण करत आहे...`
+      },
+      'showingWaterConsumptionAndLpcd': {
+        en: `📊 Showing water consumption and LPCD analysis{scopeText}:`,
+        hi: `📊 जल खपत और LPCD विश्लेषण दिखा रहे हैं{scopeText}:`,
+        mr: `📊 पाणी वापर आणि LPCD विश्लेषण दाखवत आहे{scopeText}:`
+      },
+      'showingChlorineAndWaterConsumption': {
+        en: `📊 Showing chlorine and water consumption analysis{scopeText}:`,
+        hi: `📊 क्लोरीन और जल खपत विश्लेषण दिखा रहे हैं{scopeText}:`,
+        mr: `📊 क्लोरीन आणि पाणी वापर विश्लेषण दाखवत आहे{scopeText}:`
+      },
+      'showingPressureAndLpcd': {
+        en: `📊 Showing pressure and LPCD analysis{scopeText}:`,
+        hi: `📊 दबाव और LPCD विश्लेषण दिखा रहे हैं{scopeText}:`,
+        mr: `📊 दाब आणि LPCD विश्लेषण दाखवत आहे{scopeText}:`
+      },
+      'showingPressureAndWaterConsumption': {
+        en: `📊 Showing pressure and water consumption analysis{scopeText}:`,
+        hi: `📊 दबाव और जल खपत विश्लेषण दिखा रहे हैं{scopeText}:`,
+        mr: `📊 दाब आणि पाणी वापर विश्लेषण दाखवत आहे{scopeText}:`
+      },
+      'showingChlorineAndLpcd': {
+        en: `📊 Showing chlorine and LPCD analysis{scopeText}:`,
+        hi: `📊 क्लोरीन और LPCD विश्लेषण दिखा रहे हैं{scopeText}:`,
+        mr: `📊 क्लोरीन आणि LPCD विश्लेषण दाखवत आहे{scopeText}:`
+      },
+      'inRegion': {
+        en: ` for {region} region`,
+        hi: ` {region} क्षेत्र के लिए`,
+        mr: ` {region} प्रदेशासाठी`
+      },
+      'acrossAllRegions': {
+        en: ' across all regions',
+        hi: ' सभी क्षेत्रों में',
+        mr: ' सर्व प्रदेशांमध्ये'
+      }
+    };
+    
+    let text = messages[messageKey]?.[language] || messages[messageKey]?.['en'] || messageKey;
+    
+    if (params) {
+      Object.entries(params).forEach(([key, value]) => {
+        text = text.replace(new RegExp(`\\{${key}\\}`, 'g'), String(value));
+      });
+    }
+    
+    return text;
+  };
+
+  // Helper to translate region names for display in messages
+  const getTranslatedRegionList = (regions: string[], language: Language): string => {
+    return regions.map(r => {
+      const capitalizedRegion = r.charAt(0).toUpperCase() + r.slice(1);
+      return translateRegionName(capitalizedRegion, language);
+    }).join(', ');
   };
 
   // Handle external input from suggestions
@@ -2872,12 +2981,15 @@ const CustomChatbot = ({
 
           if (isChlorineRequest) {
             console.log("🧪 Multi-region chlorine query");
+            const detectedLang = detectLanguageFromText(text);
+            const translatedRegions = getTranslatedRegionList(detectedRegions, detectedLang);
+            const messageText = await getTranslatedMessage('showingChlorineAnalysis', detectedLang, { regions: translatedRegions });
 
             setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
-                text: `🧪 Showing chlorine analysis for ${detectedRegions.length} regions: ${detectedRegions.map((r) => r.charAt(0).toUpperCase() + r.slice(1)).join(", ")}`,
+                text: messageText,
                 autoSpeak: fromVoice,
               },
             ]);
@@ -2943,12 +3055,15 @@ const CustomChatbot = ({
 
           if (isPressureRequest) {
             console.log("⚡ Multi-region pressure query");
+            const detectedLang = detectLanguageFromText(text);
+            const translatedRegions = getTranslatedRegionList(detectedRegions, detectedLang);
+            const messageText = await getTranslatedMessage('showingPressureAnalysis', detectedLang, { regions: translatedRegions });
 
             setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
-                text: `⚡ Showing pressure analysis for ${detectedRegions.length} regions: ${detectedRegions.map((r) => r.charAt(0).toUpperCase() + r.slice(1)).join(", ")}`,
+                text: messageText,
                 autoSpeak: fromVoice,
               },
             ]);
@@ -3015,11 +3130,15 @@ const CustomChatbot = ({
           if (isLpcdRequest) {
             console.log("💧 Multi-region LPCD query");
 
+            const detectedLang = detectLanguageFromText(text);
+            const translatedRegions = getTranslatedRegionList(detectedRegions, detectedLang);
+            const messageText = await getTranslatedMessage('showingLpcdAnalysis', detectedLang, { regions: translatedRegions });
+
             setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
-                text: `💧 Showing LPCD analysis for ${detectedRegions.length} regions: ${detectedRegions.map((r) => r.charAt(0).toUpperCase() + r.slice(1)).join(", ")}`,
+                text: messageText,
                 autoSpeak: fromVoice,
               },
             ]);
@@ -3051,11 +3170,15 @@ const CustomChatbot = ({
           if (isVillageRequest) {
             console.log("🏘️ Multi-region village query");
 
+            const detectedLang = detectLanguageFromText(text);
+            const translatedRegions = getTranslatedRegionList(detectedRegions, detectedLang);
+            const messageText = await getTranslatedMessage('showingVillageStatus', detectedLang, { regions: translatedRegions });
+
             setChatMessages((prev) => [
               ...prev,
               {
                 type: "bot",
-                text: `🏘️ Showing village water status for ${detectedRegions.length} regions: ${detectedRegions.map((r) => r.charAt(0).toUpperCase() + r.slice(1)).join(", ")}`,
+                text: messageText,
                 autoSpeak: fromVoice,
               },
             ]);

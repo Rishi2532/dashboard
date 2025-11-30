@@ -4,6 +4,9 @@
  * Hybrid approach: Pre-written templates + AI enhancement for complex queries
  */
 
+import { translateRegionName, type Language } from "@/lib/translations";
+import { translateMessageWithOpenAI, getOpenAICompletion } from "@/services/openai-service";
+
 interface WidgetContextParams {
   widgetType: string;
   region?: string;
@@ -975,6 +978,26 @@ function getWidgetHeaderTranslations(widgetType: string, language: 'en' | 'hi' |
       hi: '55 LPCD से नीचे वाले गांव',
       mr: '55 LPCD च्या खाली असलेली गावे'
     },
+    'ConsistentAbove55LpcdWidget': {
+      en: 'Villages consistently above 55 LPCD',
+      hi: 'लगातार 55 LPCD से ऊपर वाले गांव',
+      mr: 'सातत्याने 55 LPCD च्या वर असलेली गावे'
+    },
+    'ConsistentBelow55LpcdWidget': {
+      en: 'Villages consistently below 55 LPCD',
+      hi: 'लगातार 55 LPCD से नीचे वाले गांव',
+      mr: 'सातत्याने 55 LPCD च्या खाली असलेली गावे'
+    },
+    'AverageAbove55LpcdWidget': {
+      en: 'Villages with average LPCD > 55',
+      hi: 'औसत 55 LPCD से ऊपर वाले गांव',
+      mr: 'सरासरी 55 LPCD च्या वर असलेली गावे'
+    },
+    'AverageBelow55LpcdWidget': {
+      en: 'Villages with average LPCD < 55',
+      hi: 'औसत 55 LPCD से नीचे वाले गांव',
+      mr: 'सरासरी 55 LPCD च्या खाली असलेली गावे'
+    },
     'VillagesWithWaterWidget': {
       en: 'Villages with Water Supply',
       hi: 'पानी उपलब्ध गांव',
@@ -985,10 +1008,160 @@ function getWidgetHeaderTranslations(widgetType: string, language: 'en' | 'hi' |
       hi: 'बिना पानी के गांव',
       mr: 'पाणी पुरवठा नसलेली गावे'
     },
+    'ConsistentWaterWidget': {
+      en: 'Villages with consistent water supply',
+      hi: 'नियमित पानी आपूर्ति वाले गांव',
+      mr: 'नियमित पाणी पुरवठा असलेली गावे'
+    },
+    'ConsistentZeroWidget': {
+      en: 'Villages with no water for 7 days',
+      hi: '7 दिनों से बिना पानी के गांव',
+      mr: '7 दिवस पाणी नसलेली गावे'
+    },
     'OptimalChlorineWidget': {
-      en: 'ESRs with Optimal Chlorine',
-      hi: 'इष्टतम क्लोरीन वाले ESR',
-      mr: 'इष्टतम क्लोरीन असलेले ESR'
+      en: 'ESRs with Optimal Chlorine (0.2-0.5 mg/L)',
+      hi: 'इष्टतम क्लोरीन वाले ESR (0.2-0.5 mg/L)',
+      mr: 'इष्टतम क्लोरीन असलेले ESR (0.2-0.5 mg/L)'
+    },
+    'BelowChlorineWidget': {
+      en: 'ESRs with Low Chlorine (< 0.2 mg/L)',
+      hi: 'कम क्लोरीन वाले ESR (< 0.2 mg/L)',
+      mr: 'कमी क्लोरीन असलेले ESR (< 0.2 mg/L)'
+    },
+    'AboveChlorineWidget': {
+      en: 'ESRs with High Chlorine (> 0.5 mg/L)',
+      hi: 'अधिक क्लोरीन वाले ESR (> 0.5 mg/L)',
+      mr: 'जास्त क्लोरीन असलेले ESR (> 0.5 mg/L)'
+    },
+    'ConsistentOptimalChlorineWidget': {
+      en: 'ESRs with consistent optimal chlorine',
+      hi: 'लगातार इष्टतम क्लोरीन वाले ESR',
+      mr: 'सातत्याने इष्टतम क्लोरीन असलेले ESR'
+    },
+    'ConsistentBelowChlorineWidget': {
+      en: 'ESRs with persistent low chlorine',
+      hi: 'लगातार कम क्लोरीन वाले ESR',
+      mr: 'सातत्याने कमी क्लोरीन असलेले ESR'
+    },
+    'ConsistentAboveChlorineWidget': {
+      en: 'ESRs with persistent high chlorine',
+      hi: 'लगातार अधिक क्लोरीन वाले ESR',
+      mr: 'सातत्याने जास्त क्लोरीन असलेले ESR'
+    },
+    'OptimalPressureWidget': {
+      en: 'ESRs with Optimal Pressure (0.2-0.7 bar)',
+      hi: 'इष्टतम दबाव वाले ESR (0.2-0.7 bar)',
+      mr: 'इष्टतम दाब असलेले ESR (0.2-0.7 bar)'
+    },
+    'BelowPressureWidget': {
+      en: 'ESRs with Low Pressure (< 0.2 bar)',
+      hi: 'कम दबाव वाले ESR (< 0.2 bar)',
+      mr: 'कमी दाब असलेले ESR (< 0.2 bar)'
+    },
+    'AbovePressureWidget': {
+      en: 'ESRs with High Pressure (> 0.7 bar)',
+      hi: 'अधिक दबाव वाले ESR (> 0.7 bar)',
+      mr: 'जास्त दाब असलेले ESR (> 0.7 bar)'
+    },
+    'ConsistentOptimalPressureWidget': {
+      en: 'ESRs with consistent optimal pressure',
+      hi: 'लगातार इष्टतम दबाव वाले ESR',
+      mr: 'सातत्याने इष्टतम दाब असलेले ESR'
+    },
+    'ConsistentBelowPressureWidget': {
+      en: 'ESRs with persistent low pressure',
+      hi: 'लगातार कम दबाव वाले ESR',
+      mr: 'सातत्याने कमी दाब असलेले ESR'
+    },
+    'ConsistentAbovePressureWidget': {
+      en: 'ESRs with persistent high pressure',
+      hi: 'लगातार अधिक दबाव वाले ESR',
+      mr: 'सातत्याने जास्त दाब असलेले ESR'
+    },
+    'CombinedLpcdStatusWidget': {
+      en: 'Combined LPCD Status',
+      hi: 'समग्र LPCD स्थिति',
+      mr: 'एकत्रित LPCD स्थिती'
+    },
+    'CombinedChlorineStatusWidget': {
+      en: 'Combined Chlorine Status',
+      hi: 'समग्र क्लोरीन स्थिति',
+      mr: 'एकत्रित क्लोरीन स्थिती'
+    },
+    'CombinedPressureStatusWidget': {
+      en: 'Combined Pressure Status',
+      hi: 'समग्र दबाव स्थिति',
+      mr: 'एकत्रित दाब स्थिती'
+    },
+    'CombinedWaterStatusWidget': {
+      en: 'Combined Water Status',
+      hi: 'समग्र पानी स्थिति',
+      mr: 'एकत्रित पाणी स्थिती'
+    },
+    'ESRWaterConsumptionWidget': {
+      en: 'ESR Water Consumption',
+      hi: 'ESR जल खपत',
+      mr: 'ESR पाणी वापर'
+    },
+    'AbruptWaterConsumptionWidget': {
+      en: 'Abnormal Water Consumption',
+      hi: 'असामान्य जल खपत',
+      mr: 'असामान्य पाणी वापर'
+    },
+    'ReliableWaterConsumptionWidget': {
+      en: 'Reliable Water Consumption',
+      hi: 'विश्वसनीय जल खपत',
+      mr: 'विश्वसनीय पाणी वापर'
+    },
+    'WaterConsumptionChartWidget': {
+      en: 'Water Consumption Chart',
+      hi: 'जल खपत चार्ट',
+      mr: 'पाणी वापर आलेख'
+    },
+    'LPCDChartWidget': {
+      en: 'LPCD Trend Chart',
+      hi: 'LPCD रुझान चार्ट',
+      mr: 'LPCD कल आलेख'
+    },
+    'ChlorineAnalysisChartWidget': {
+      en: 'Chlorine Analysis Chart',
+      hi: 'क्लोरीन विश्लेषण चार्ट',
+      mr: 'क्लोरीन विश्लेषण आलेख'
+    },
+    'PressureAnalysisChartWidget': {
+      en: 'Pressure Analysis Chart',
+      hi: 'दबाव विश्लेषण चार्ट',
+      mr: 'दाब विश्लेषण आलेख'
+    },
+    'FullyCompletedSchemesWidget': {
+      en: 'Fully Completed Schemes',
+      hi: 'पूर्ण रूप से पूर्ण योजनाएं',
+      mr: 'पूर्णपणे पूर्ण झालेल्या योजना'
+    },
+    'PartialSchemesWidget': {
+      en: 'Partial Schemes',
+      hi: 'आंशिक योजनाएं',
+      mr: 'अंशतः पूर्ण योजना'
+    },
+    'FullyCompletedVillagesWidget': {
+      en: 'Fully Completed Villages',
+      hi: 'पूर्ण रूप से पूर्ण गांव',
+      mr: 'पूर्णपणे पूर्ण झालेली गावे'
+    },
+    'RegionStatisticsWidget': {
+      en: 'Region Statistics',
+      hi: 'क्षेत्र सांख्यिकी',
+      mr: 'प्रदेश सांख्यिकी'
+    },
+    'AreaCoverageWidget': {
+      en: 'Area Coverage',
+      hi: 'क्षेत्र कवरेज',
+      mr: 'क्षेत्र व्याप्ती'
+    },
+    'MapWidget': {
+      en: 'Map View',
+      hi: 'नक्शा दृश्य',
+      mr: 'नकाशा दृश्य'
     }
   };
   
@@ -1002,15 +1175,19 @@ export async function getEnhancedWidgetMessage(params: WidgetContextParams): Pro
   const contextMessage = getWidgetContextMessage(params);
   const language = params.language || 'en';
   
-  // For non-English languages, generate a simpler translated response
+  // For non-English languages, generate a translated response
   if (language !== 'en') {
+    const translatedRegion = params.region && params.region !== 'all' 
+      ? translateRegionName(params.region, language) 
+      : '';
+    
     const scopeText = getTranslatedScopeText(
       params.village && params.village !== 'all' 
         ? `in ${params.village} village`
         : params.scheme && params.scheme !== 'all'
           ? `for scheme ${params.scheme}`
           : params.region && params.region !== 'all'
-            ? `in ${params.region} region`
+            ? `in ${translatedRegion} region`
             : 'across all regions',
       language
     );
@@ -1018,14 +1195,24 @@ export async function getEnhancedWidgetMessage(params: WidgetContextParams): Pro
     const headers = getWidgetHeaderTranslations(params.widgetType, language);
     const count = params.count || 0;
     
-    // Generate translated response
+    // Generate translated response with translated region name
     const countText = language === 'hi' 
       ? `${count} परिणाम मिले`
       : `${count} परिणाम सापडले`;
     
-    const foundText = language === 'hi'
-      ? `📊 **${headers.title} ${scopeText}:**\n\n${countText}`
-      : `📊 **${headers.title} ${scopeText}:**\n\n${countText}`;
+    const foundText = `📊 **${headers.title} ${scopeText}:**\n\n${countText}`;
+    
+    // If user wants a more detailed message, use AI to enhance
+    if (params.userQuery && contextMessage.shouldEnhanceWithAI) {
+      try {
+        const aiMessage = await generateAILocalizedMessage(params, language);
+        if (aiMessage) {
+          return aiMessage;
+        }
+      } catch (error) {
+        console.error('AI message generation failed, using template:', error);
+      }
+    }
     
     return foundText;
   }
@@ -1041,4 +1228,54 @@ export async function getEnhancedWidgetMessage(params: WidgetContextParams): Pro
   }
   
   return contextMessage.text;
+}
+
+/**
+ * Generate a fully localized message using OpenAI
+ */
+async function generateAILocalizedMessage(params: WidgetContextParams, language: 'hi' | 'mr'): Promise<string | null> {
+  const { widgetType, region, scheme, village, count, userQuery } = params;
+  
+  const translatedRegion = region && region !== 'all' ? translateRegionName(region, language) : '';
+  const languageName = language === 'hi' ? 'Hindi' : 'Marathi';
+  
+  const scopeDescription = village && village !== 'all' 
+    ? `for ${village} village`
+    : scheme && scheme !== 'all'
+      ? `for scheme ${scheme}`
+      : region && region !== 'all'
+        ? `for ${translatedRegion} region`
+        : 'across all regions';
+  
+  const prompt = `Generate a brief, informative response in ${languageName} for a Maharashtra water infrastructure dashboard.
+
+Widget: ${widgetType}
+Scope: ${scopeDescription}
+Count: ${count || 0} results found
+User Query: "${userQuery || 'data request'}"
+
+Requirements:
+- Write 2-3 sentences in natural ${languageName}
+- Keep technical terms like LPCD, ESR, mg/L, bar in English
+- Include appropriate emojis (📊, 💧, ✅, ⚠️, etc.)
+- Be informative and helpful
+- Mention the count of results
+- Use the translated region name: ${translatedRegion || 'all regions'}`;
+
+  try {
+    const response = await getOpenAICompletion({
+      prompt,
+      maxTokens: 300,
+      temperature: 0.5,
+      language,
+    });
+    
+    if (!response.isError && response.text) {
+      return response.text.trim();
+    }
+    return null;
+  } catch (error) {
+    console.error('AI localized message error:', error);
+    return null;
+  }
 }
