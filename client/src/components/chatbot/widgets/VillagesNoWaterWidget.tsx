@@ -1,58 +1,55 @@
-import React from "react";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ExcelJS from "exceljs";
+import { t, Language } from "@/lib/translations";
 
 interface VillagesNoWaterWidgetProps {
   villages: any[];
   selectedRegion?: string;
   selectedScheme?: string;
+  language?: Language;
 }
 
 const VillagesNoWaterWidget: React.FC<VillagesNoWaterWidgetProps> = ({ 
   villages, 
   selectedRegion = "all",
-  selectedScheme = "all"
+  selectedScheme = "all",
+  language = "en"
 }) => {
   const villagesToDisplay = villages.slice(0, 5);
   const hasMoreVillages = villages.length > 5;
 
   const handleExportToExcel = async () => {
     try {
-      // Prepare export data
       const exportData = villages.map((village: any) => ({
-        "Scheme ID": village.scheme_id || "",
-        "Scheme Name": village.scheme_name || "",
-        "Region": village.region || "",
-        "Village Name": village.village_name || "",
-        "ESR Name": village.esr_name || "",
-        "Water Value Day 1": village.water_value_day1 || 0,
-        "Water Value Day 2": village.water_value_day2 || 0,
-        "Water Value Day 3": village.water_value_day3 || 0,
-        "Water Value Day 4": village.water_value_day4 || 0,
-        "Water Value Day 5": village.water_value_day5 || 0,
-        "Water Value Day 6": village.water_value_day6 || 0,
-        "Water Value Day 7": village.water_value_day7 || 0,
-        "ESR Capacity (LL)": village.esr_capacity || 0,
-        "Flow Meter Connected": village.flow_meter_connected || "No",
-        "Status": "No Water Supply",
-        "Last Updated": new Date().toLocaleDateString("en-IN"),
+        [t("scheme.id", language)]: village.scheme_id || "",
+        [t("scheme.name", language)]: village.scheme_name || "",
+        [t("common.region", language)]: village.region || "",
+        [t("village.name", language)]: village.village_name || "",
+        [t("esr.name", language)]: village.esr_name || "",
+        "Water Day 1": village.water_value_day1 || 0,
+        "Water Day 2": village.water_value_day2 || 0,
+        "Water Day 3": village.water_value_day3 || 0,
+        "Water Day 4": village.water_value_day4 || 0,
+        "Water Day 5": village.water_value_day5 || 0,
+        "Water Day 6": village.water_value_day6 || 0,
+        "Water Day 7": village.water_value_day7 || 0,
+        [t("esr.capacityInLL", language)]: village.esr_capacity || 0,
+        [t("equipment.flowMeterConnected", language)]: village.flow_meter_connected || "No",
+        [t("common.status", language)]: t("water.noWater", language),
+        [t("common.lastUpdated", language)]: new Date().toLocaleDateString("en-IN"),
       }));
 
-      // Create workbook and worksheet
       const workbook = new ExcelJS.Workbook();
-      const worksheet = workbook.addWorksheet("Villages with No Water");
+      const worksheet = workbook.addWorksheet(t("water.villagesNoWater", language));
 
-      // Add header row
       const headerKeys = exportData.length > 0 ? Object.keys(exportData[0]) : [];
       worksheet.addRow(headerKeys);
 
-      // Add data rows
       exportData.forEach((row) => {
         worksheet.addRow(headerKeys.map((key) => row[key as keyof typeof row]));
       });
 
-      // Style header row (red theme for no water)
       const headerRow = worksheet.getRow(1);
       headerRow.eachCell((cell) => {
         cell.fill = {
@@ -70,13 +67,11 @@ const VillagesNoWaterWidget: React.FC<VillagesNoWaterWidgetProps> = ({
         };
       });
 
-      // Auto-fit columns
       headerKeys.forEach((_, index) => {
         const column = worksheet.getColumn(index + 1);
         column.width = 15;
       });
 
-      // Generate filename
       let scopeText = "";
       if (selectedScheme && selectedScheme !== "all") {
         scopeText = `_${selectedScheme.replace(/[^a-zA-Z0-9]/g, "_")}`;
@@ -85,7 +80,6 @@ const VillagesNoWaterWidget: React.FC<VillagesNoWaterWidgetProps> = ({
       }
       const filename = `Villages_No_Water${scopeText}_${new Date().toLocaleDateString("en-IN").replace(/\//g, "-")}.xlsx`;
 
-      // Save and download
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       
@@ -106,11 +100,11 @@ const VillagesNoWaterWidget: React.FC<VillagesNoWaterWidgetProps> = ({
 
   const getScopeTitle = () => {
     if (selectedScheme && selectedScheme !== "all") {
-      return `${selectedScheme} - Villages with No Water`;
+      return t("water.villagesNoWaterForScheme", language, { scheme: selectedScheme });
     } else if (selectedRegion && selectedRegion !== "all") {
-      return `${selectedRegion} Region - Villages with No Water`;
+      return t("water.villagesNoWaterForRegion", language, { region: selectedRegion });
     }
-    return "Villages with No Water";
+    return t("water.villagesNoWater", language);
   };
 
   return (
@@ -128,7 +122,7 @@ const VillagesNoWaterWidget: React.FC<VillagesNoWaterWidgetProps> = ({
               data-testid="button-export-excel"
             >
               <Download className="w-3 h-3 mr-1" />
-              Excel
+              {t("common.excel", language)}
             </Button>
           </div>
         </div>
@@ -154,23 +148,23 @@ const VillagesNoWaterWidget: React.FC<VillagesNoWaterWidgetProps> = ({
                     className="text-xs px-2 py-1 rounded-full font-medium bg-red-100 text-red-800"
                     data-testid={`status-village-${index}`}
                   >
-                    No Water
+                    {t("water.noWater", language)}
                   </span>
                 </div>
               </div>
 
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <div className="text-xs" data-testid={`text-region-${index}`}>
-                  <span className="text-gray-500">Region:</span> {village.region}
+                  <span className="text-gray-500">{t("common.region", language)}:</span> {village.region}
                 </div>
                 <div className="text-xs" data-testid={`text-capacity-${index}`}>
-                  <span className="text-gray-500">ESR Capacity:</span> {village.esr_capacity || 0} LL
+                  <span className="text-gray-500">{t("esr.capacity", language)}:</span> {village.esr_capacity || 0} LL
                 </div>
                 <div className="text-xs" data-testid={`text-zero-days-${index}`}>
-                  <span className="text-gray-500">Zero Days:</span> 7/7 (All week)
+                  <span className="text-gray-500">{t("water.zeroDays", language)}:</span> 7/7 ({t("water.allWeek", language)})
                 </div>
                 <div className="text-xs" data-testid={`text-flow-meter-${index}`}>
-                  <span className="text-gray-500">Flow Meter:</span> {village.flow_meter_connected || 'No'}
+                  <span className="text-gray-500">{t("equipment.flowMeter", language)}:</span> {village.flow_meter_connected || 'No'}
                 </div>
               </div>
             </div>
@@ -180,7 +174,7 @@ const VillagesNoWaterWidget: React.FC<VillagesNoWaterWidgetProps> = ({
         {hasMoreVillages && (
           <div className="px-4 py-3 bg-gray-50 border-t border-gray-200">
             <p className="text-xs text-gray-500 text-center" data-testid="text-more-villages">
-              {villages.length - 5} more villages not shown. Use the Excel export button above for the complete list.
+              {villages.length - 5} {t("common.moreNotShown", language)}
             </p>
           </div>
         )}

@@ -1,25 +1,26 @@
-import React from "react";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ExcelJS from "exceljs";
+import { t, Language } from "@/lib/translations";
 
 interface Above55LpcdWidgetProps {
   villages: any[];
   selectedRegion?: string;
   selectedScheme?: string;
+  language?: Language;
 }
 
 const Above55LpcdWidget: React.FC<Above55LpcdWidgetProps> = ({ 
   villages, 
   selectedRegion = "all",
-  selectedScheme = "all"
+  selectedScheme = "all",
+  language = "en"
 }) => {
   const villagesToDisplay = villages.slice(0, 5);
   const hasMoreVillages = villages.length > 5;
 
   const handleExportToExcel = async () => {
     try {
-      // Helper function to get LPCD date headers
       const getLpcdDateHeaders = (village: any) => {
         const headers: any = {};
         for (let i = 1; i <= 7; i++) {
@@ -31,38 +32,33 @@ const Above55LpcdWidget: React.FC<Above55LpcdWidgetProps> = ({
         return headers;
       };
 
-      // Prepare export data with dynamic date headers
       const exportData = villages.map((village: any) => ({
-        "Scheme ID": village.scheme_id || "",
-        "Scheme Name": village.scheme_name || "",
-        "Region": village.region || "",
-        "Village Name": village.village_name || "",
-        "ESR Name": village.esr_name || "",
+        [t("scheme.id", language)]: village.scheme_id || "",
+        [t("scheme.name", language)]: village.scheme_name || "",
+        [t("common.region", language)]: village.region || "",
+        [t("village.name", language)]: village.village_name || "",
+        [t("esr.name", language)]: village.esr_name || "",
         ...getLpcdDateHeaders(village),
-        "Average LPCD": ((Number(village.lpcd_value_day1 || 0) + Number(village.lpcd_value_day2 || 0) + 
+        [t("lpcd.averageLpcd", language)]: ((Number(village.lpcd_value_day1 || 0) + Number(village.lpcd_value_day2 || 0) + 
                         Number(village.lpcd_value_day3 || 0) + Number(village.lpcd_value_day4 || 0) + 
                         Number(village.lpcd_value_day5 || 0) + Number(village.lpcd_value_day6 || 0) + 
                         Number(village.lpcd_value_day7 || 0)) / 7).toFixed(2),
-        "Population": village.population || 0,
-        "ESR Capacity (LL)": village.has_esr_data && village.esr_capacity ? village.esr_capacity : "N/A",
-        "Status": "Above 55 LPCD",
-        "Last Updated": new Date().toLocaleDateString("en-IN"),
+        [t("common.population", language)]: village.population || 0,
+        [t("esr.capacityInLL", language)]: village.has_esr_data && village.esr_capacity ? village.esr_capacity : "N/A",
+        [t("common.status", language)]: t("lpcd.above55", language),
+        [t("common.lastUpdated", language)]: new Date().toLocaleDateString("en-IN"),
       }));
 
-      // Create workbook and worksheet
       const workbook = new ExcelJS.Workbook();
-      const worksheet = workbook.addWorksheet("Villages Above 55 LPCD");
+      const worksheet = workbook.addWorksheet(t("lpcd.villagesAbove55", language));
 
-      // Add header row
       const headerKeys = exportData.length > 0 ? Object.keys(exportData[0]) : [];
       worksheet.addRow(headerKeys);
 
-      // Add data rows
       exportData.forEach((row) => {
         worksheet.addRow(headerKeys.map((key) => row[key as keyof typeof row]));
       });
 
-      // Style header row (green theme for good LPCD)
       const headerRow = worksheet.getRow(1);
       headerRow.eachCell((cell) => {
         cell.fill = {
@@ -80,13 +76,11 @@ const Above55LpcdWidget: React.FC<Above55LpcdWidgetProps> = ({
         };
       });
 
-      // Auto-fit columns
       headerKeys.forEach((_, index) => {
         const column = worksheet.getColumn(index + 1);
         column.width = 15;
       });
 
-      // Generate filename
       let scopeText = "";
       if (selectedScheme && selectedScheme !== "all") {
         scopeText = `_${selectedScheme.replace(/[^a-zA-Z0-9]/g, "_")}`;
@@ -95,7 +89,6 @@ const Above55LpcdWidget: React.FC<Above55LpcdWidgetProps> = ({
       }
       const filename = `Villages_Above_55_LPCD${scopeText}_${new Date().toLocaleDateString("en-IN").replace(/\//g, "-")}.xlsx`;
 
-      // Save and download
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       
@@ -116,11 +109,11 @@ const Above55LpcdWidget: React.FC<Above55LpcdWidgetProps> = ({
 
   const getScopeTitle = () => {
     if (selectedScheme && selectedScheme !== "all") {
-      return `${selectedScheme} - Villages Above 55 LPCD`;
+      return t("lpcd.villagesAbove55ForScheme", language, { scheme: selectedScheme });
     } else if (selectedRegion && selectedRegion !== "all") {
-      return `${selectedRegion} Region - Villages Above 55 LPCD`;
+      return t("lpcd.villagesAbove55ForRegion", language, { region: selectedRegion });
     }
-    return "Villages Above 55 LPCD";
+    return t("lpcd.villagesAbove55", language);
   };
 
   return (
@@ -138,7 +131,7 @@ const Above55LpcdWidget: React.FC<Above55LpcdWidgetProps> = ({
               data-testid="button-export-excel"
             >
               <Download className="w-3 h-3 mr-1" />
-              Excel
+              {t("common.excel", language)}
             </Button>
           </div>
         </div>
@@ -164,23 +157,23 @@ const Above55LpcdWidget: React.FC<Above55LpcdWidgetProps> = ({
                     className="text-xs px-2 py-1 rounded-full font-medium bg-green-100 text-green-800"
                     data-testid={`status-village-${index}`}
                   >
-                    Above 55 LPCD
+                    {t("lpcd.above55", language)}
                   </span>
                 </div>
               </div>
 
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <div className="text-xs" data-testid={`text-region-${index}`}>
-                  <span className="text-gray-500">Region:</span> {village.region}
+                  <span className="text-gray-500">{t("common.region", language)}:</span> {village.region}
                 </div>
                 <div className="text-xs" data-testid={`text-population-${index}`}>
-                  <span className="text-gray-500">Population:</span> {village.population || 0}
+                  <span className="text-gray-500">{t("common.population", language)}:</span> {village.population || 0}
                 </div>
                 <div className="text-xs" data-testid={`text-latest-lpcd-${index}`}>
-                  <span className="text-gray-500">Latest LPCD:</span> {village.lpcd_value_day7 || 0} L
+                  <span className="text-gray-500">{t("lpcd.latestLpcd", language)}:</span> {village.lpcd_value_day7 || 0} L
                 </div>
                 <div className="text-xs" data-testid={`text-capacity-${index}`}>
-                  <span className="text-gray-500">ESR Capacity:</span> {village.esr_capacity || 0} LL
+                  <span className="text-gray-500">{t("esr.capacity", language)}:</span> {village.esr_capacity || 0} LL
                 </div>
               </div>
             </div>
@@ -190,7 +183,7 @@ const Above55LpcdWidget: React.FC<Above55LpcdWidgetProps> = ({
         {hasMoreVillages && (
           <div className="px-4 py-3 bg-gray-50 border-t border-gray-200">
             <p className="text-xs text-gray-500 text-center" data-testid="text-more-villages">
-              {villages.length - 5} more villages not shown. Use the Excel export button above for the complete list.
+              {villages.length - 5} {t("common.moreNotShown", language)}
             </p>
           </div>
         )}

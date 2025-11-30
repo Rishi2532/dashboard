@@ -1,25 +1,26 @@
-import React from "react";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ExcelJS from "exceljs";
+import { t, Language } from "@/lib/translations";
 
 interface OptimalChlorineWidgetProps {
   esrs: any[];
   selectedRegion?: string;
   selectedScheme?: string;
+  language?: Language;
 }
 
 const OptimalChlorineWidget: React.FC<OptimalChlorineWidgetProps> = ({ 
   esrs, 
   selectedRegion = "all",
-  selectedScheme = "all"
+  selectedScheme = "all",
+  language = "en"
 }) => {
   const esrsToDisplay = esrs.slice(0, 5);
   const hasMoreEsrs = esrs.length > 5;
 
   const handleExportToExcel = async () => {
     try {
-      // Helper function to get chlorine date headers
       const getChlorineDateHeaders = (esr: any) => {
         const headers: any = {};
         for (let i = 1; i <= 7; i++) {
@@ -31,38 +32,33 @@ const OptimalChlorineWidget: React.FC<OptimalChlorineWidgetProps> = ({
         return headers;
       };
 
-      // Prepare export data with dynamic date headers
       const exportData = esrs.map((esr: any) => ({
-        "Scheme ID": esr.scheme_id || "",
-        "Scheme Name": esr.scheme_name || "",
-        "Region": esr.region || "",
-        "Village Name": esr.village_name || "",
-        "ESR Name": esr.esr_name || "",
+        [t("scheme.id", language)]: esr.scheme_id || "",
+        [t("scheme.name", language)]: esr.scheme_name || "",
+        [t("common.region", language)]: esr.region || "",
+        [t("village.name", language)]: esr.village_name || "",
+        [t("esr.name", language)]: esr.esr_name || "",
         ...getChlorineDateHeaders(esr),
-        "Average Chlorine (mg/L)": ((Number(esr.chlorine_value_1 || 0) + Number(esr.chlorine_value_2 || 0) + 
+        [t("chlorine.averageChlorine", language) + " (mg/L)"]: ((Number(esr.chlorine_value_1 || 0) + Number(esr.chlorine_value_2 || 0) + 
                                     Number(esr.chlorine_value_3 || 0) + Number(esr.chlorine_value_4 || 0) + 
                                     Number(esr.chlorine_value_5 || 0) + Number(esr.chlorine_value_6 || 0) + 
                                     Number(esr.chlorine_value_7 || 0)) / 7).toFixed(3),
-        "Chlorine Status": "Optimal (0.2-0.5 mg/L)",
-        "Sensor ID": esr.sensor_id || "",
-        "Connection Status": esr.chlorine_connected || "Unknown",
-        "Last Updated": new Date().toLocaleDateString("en-IN"),
+        [t("chlorine.chlorineStatus", language)]: t("chlorine.optimalStatus", language),
+        [t("chlorine.sensorId", language)]: esr.sensor_id || "",
+        [t("chlorine.connectionStatus", language)]: esr.chlorine_connected || t("chlorine.unknown", language),
+        [t("common.lastUpdated", language)]: new Date().toLocaleDateString("en-IN"),
       }));
 
-      // Create workbook and worksheet
       const workbook = new ExcelJS.Workbook();
-      const worksheet = workbook.addWorksheet("ESRs with Optimal Chlorine");
+      const worksheet = workbook.addWorksheet(t("chlorine.esrsOptimal", language));
 
-      // Add header row
       const headerKeys = exportData.length > 0 ? Object.keys(exportData[0]) : [];
       worksheet.addRow(headerKeys);
 
-      // Add data rows
       exportData.forEach((row) => {
         worksheet.addRow(headerKeys.map((key) => row[key as keyof typeof row]));
       });
 
-      // Style header row (green theme for optimal chlorine)
       const headerRow = worksheet.getRow(1);
       headerRow.eachCell((cell) => {
         cell.fill = {
@@ -80,13 +76,11 @@ const OptimalChlorineWidget: React.FC<OptimalChlorineWidgetProps> = ({
         };
       });
 
-      // Auto-fit columns
       headerKeys.forEach((_, index) => {
         const column = worksheet.getColumn(index + 1);
         column.width = 15;
       });
 
-      // Generate filename
       let scopeText = "";
       if (selectedScheme && selectedScheme !== "all") {
         scopeText = `_${selectedScheme.replace(/[^a-zA-Z0-9]/g, "_")}`;
@@ -95,7 +89,6 @@ const OptimalChlorineWidget: React.FC<OptimalChlorineWidgetProps> = ({
       }
       const filename = `ESRs_Optimal_Chlorine${scopeText}_${new Date().toLocaleDateString("en-IN").replace(/\//g, "-")}.xlsx`;
 
-      // Save and download
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       
@@ -116,11 +109,11 @@ const OptimalChlorineWidget: React.FC<OptimalChlorineWidgetProps> = ({
 
   const getScopeTitle = () => {
     if (selectedScheme && selectedScheme !== "all") {
-      return `${selectedScheme} - ESRs with Optimal Chlorine`;
+      return t("chlorine.esrsOptimalForScheme", language, { scheme: selectedScheme });
     } else if (selectedRegion && selectedRegion !== "all") {
-      return `${selectedRegion} Region - ESRs with Optimal Chlorine`;
+      return t("chlorine.esrsOptimalForRegion", language, { region: selectedRegion });
     }
-    return "ESRs with Optimal Chlorine";
+    return t("chlorine.esrsOptimal", language);
   };
 
   return (
@@ -138,7 +131,7 @@ const OptimalChlorineWidget: React.FC<OptimalChlorineWidgetProps> = ({
               data-testid="button-export-excel"
             >
               <Download className="w-3 h-3 mr-1" />
-              Excel
+              {t("common.excel", language)}
             </Button>
           </div>
         </div>
@@ -164,23 +157,23 @@ const OptimalChlorineWidget: React.FC<OptimalChlorineWidgetProps> = ({
                     className="text-xs px-2 py-1 rounded-full font-medium bg-green-100 text-green-800"
                     data-testid={`status-esr-${index}`}
                   >
-                    Optimal (0.2-0.5 mg/L)
+                    {t("chlorine.optimalStatus", language)}
                   </span>
                 </div>
               </div>
 
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <div className="text-xs" data-testid={`text-region-${index}`}>
-                  <span className="text-gray-500">Region:</span> {esr.region}
+                  <span className="text-gray-500">{t("common.region", language)}:</span> {esr.region}
                 </div>
                 <div className="text-xs" data-testid={`text-latest-chlorine-${index}`}>
-                  <span className="text-gray-500">Latest Chlorine:</span> {Number(esr.chlorine_value_7 || 0).toFixed(2)} mg/L
+                  <span className="text-gray-500">{t("chlorine.latestChlorine", language)}:</span> {Number(esr.chlorine_value_7 || 0).toFixed(2)} mg/L
                 </div>
                 <div className="text-xs" data-testid={`text-sensor-id-${index}`}>
-                  <span className="text-gray-500">Sensor ID:</span> {esr.sensor_id || 'Not available'}
+                  <span className="text-gray-500">{t("chlorine.sensorId", language)}:</span> {esr.sensor_id || t("chlorine.notAvailable", language)}
                 </div>
                 <div className="text-xs" data-testid={`text-connection-${index}`}>
-                  <span className="text-gray-500">Connection:</span> {esr.chlorine_connected || 'Unknown'}
+                  <span className="text-gray-500">{t("chlorine.connection", language)}:</span> {esr.chlorine_connected || t("chlorine.unknown", language)}
                 </div>
               </div>
             </div>
@@ -190,7 +183,7 @@ const OptimalChlorineWidget: React.FC<OptimalChlorineWidgetProps> = ({
         {hasMoreEsrs && (
           <div className="px-4 py-3 bg-gray-50 border-t border-gray-200">
             <p className="text-xs text-gray-500 text-center" data-testid="text-more-esrs">
-              {esrs.length - 5} more ESRs not shown. Use the Excel export button above for the complete list.
+              {esrs.length - 5} {t("common.moreEsrsNotShown", language)}
             </p>
           </div>
         )}
