@@ -111,6 +111,7 @@ import {
   fetchDataForParsing,
   type ParsedQuery,
 } from "@/services/nlp-service";
+import { detectLanguageFromText, t, getResponseTemplate, Language } from "@/lib/translations";
 // Import Helpdesk integration
 import {
   detectHelpdeskIntent,
@@ -4137,32 +4138,54 @@ const CustomChatbot = ({
                   );
                   if (regionResponse.ok) {
                     const data = await regionResponse.json();
+                    const detectedLang = detectLanguageFromText(text);
+                    
+                    // Generate translated response
+                    const esrTitleText = t("esr.titleForRegion", detectedLang, { region: data.identifier });
+                    const locationText = t("common.location", detectedLang);
+                    const totalIntegratedText = t("esr.totalIntegrated", detectedLang);
+                    
                     const responseText =
-                      `📊 **ESR Summary for ${data.identifier} Region:**\n\n` +
-                      `📍 **Location:** ${data.location.region}\n` +
-                      `🏗️ **Total ESRs Integrated:** ${data.esr_count || 0}`;
+                      `📊 **${esrTitleText}:**\n\n` +
+                      `📍 **${locationText}:** ${data.location.region}\n` +
+                      `🏗️ **${totalIntegratedText}:** ${data.esr_count || 0}`;
 
                     await addStreamedBotMessage(
                       {
                         text: responseText,
                         autoSpeak: fromVoice,
+                        language: detectedLang,
                       },
                       50,
                     );
                   } else {
+                    const detectedLang = detectLanguageFromText(text);
+                    const errorMessages: Record<Language, string> = {
+                      en: `Sorry, I couldn't find ESR data for the "${enhancedInterpretation.entities.regionName}" region. Please check the region name and try again.`,
+                      hi: `क्षमा करें, मुझे "${enhancedInterpretation.entities.regionName}" क्षेत्र के लिए ESR डेटा नहीं मिला। कृपया क्षेत्र का नाम जांचें और पुनः प्रयास करें।`,
+                      mr: `माफ करा, मला "${enhancedInterpretation.entities.regionName}" प्रदेशासाठी ESR डेटा सापडला नाही. कृपया प्रदेशाचे नाव तपासा आणि पुन्हा प्रयत्न करा.`,
+                    };
                     await addStreamedBotMessage(
                       {
-                        text: `❌ Sorry, I couldn't find ESR data for the "${enhancedInterpretation.entities.regionName}" region. Please check the region name and try again.`,
+                        text: `❌ ${errorMessages[detectedLang]}`,
                         autoSpeak: fromVoice,
+                        language: detectedLang,
                       },
                       50,
                     );
                   }
                 } else {
+                  const detectedLang = detectLanguageFromText(text);
+                  const specifyRegionMessages: Record<Language, string> = {
+                    en: "Please specify a region name to get ESR summary information.",
+                    hi: "ESR सारांश जानकारी प्राप्त करने के लिए कृपया एक क्षेत्र का नाम निर्दिष्ट करें।",
+                    mr: "ESR सारांश माहिती मिळविण्यासाठी कृपया प्रदेशाचे नाव निर्दिष्ट करा.",
+                  };
                   await addStreamedBotMessage(
                     {
-                      text: "❌ Please specify a region name to get ESR summary information.",
+                      text: `❌ ${specifyRegionMessages[detectedLang]}`,
                       autoSpeak: fromVoice,
+                      language: detectedLang,
                     },
                     50,
                   );
@@ -4723,6 +4746,7 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
+                  const detectedLang = detectLanguageFromText(text);
 
                   // Get enhanced contextual message for this widget (hybrid: template + optional AI)
                   const contextMessage = await getEnhancedWidgetMessage({
@@ -4732,6 +4756,7 @@ const CustomChatbot = ({
                     village: selectedVillage,
                     count: villages.length,
                     userQuery: text,
+                    language: detectedLang,
                   });
 
                   // Stream the message with widget
@@ -4743,6 +4768,7 @@ const CustomChatbot = ({
                       selectedRegion: selectedRegion,
                       selectedScheme: selectedScheme,
                       autoSpeak: fromVoice,
+                      language: detectedLang,
                     },
                     30,
                   );
@@ -4765,6 +4791,7 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
+                  const detectedLang = detectLanguageFromText(text);
 
                   // Get enhanced contextual message for this widget (hybrid: template + optional AI)
                   const contextMessage = await getEnhancedWidgetMessage({
@@ -4774,6 +4801,7 @@ const CustomChatbot = ({
                     village: selectedVillage,
                     count: villages.length,
                     userQuery: text,
+                    language: detectedLang,
                   });
 
                   // Stream the message with widget
@@ -4785,6 +4813,7 @@ const CustomChatbot = ({
                       selectedRegion: selectedRegion,
                       selectedScheme: selectedScheme,
                       autoSpeak: fromVoice,
+                      language: detectedLang,
                     },
                     30,
                   );
@@ -4871,6 +4900,7 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
+                  const detectedLang = detectLanguageFromText(text);
 
                   // Get enhanced contextual message for this widget (hybrid: template + optional AI)
                   const contextMessage = await getEnhancedWidgetMessage({
@@ -4880,6 +4910,7 @@ const CustomChatbot = ({
                     village: selectedVillage,
                     count: villages.length,
                     userQuery: text,
+                    language: detectedLang,
                   });
 
                   setChatMessages((prev) => [
@@ -4892,6 +4923,7 @@ const CustomChatbot = ({
                       selectedRegion: selectedRegion,
                       selectedScheme: selectedScheme,
                       autoSpeak: fromVoice,
+                      language: detectedLang,
                     },
                   ]);
                 } else {
@@ -4913,6 +4945,7 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
+                  const detectedLang = detectLanguageFromText(text);
 
                   // Get enhanced contextual message for this widget (hybrid: template + optional AI)
                   const contextMessage = await getEnhancedWidgetMessage({
@@ -4922,6 +4955,7 @@ const CustomChatbot = ({
                     village: selectedVillage,
                     count: villages.length,
                     userQuery: text,
+                    language: detectedLang,
                   });
 
                   setChatMessages((prev) => [
@@ -4934,6 +4968,7 @@ const CustomChatbot = ({
                       selectedRegion: selectedRegion,
                       selectedScheme: selectedScheme,
                       autoSpeak: fromVoice,
+                      language: detectedLang,
                     },
                   ]);
                 } else {
@@ -4955,6 +4990,7 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
+                  const detectedLang = detectLanguageFromText(text);
 
                   // Get enhanced contextual message for this widget (hybrid: template + optional AI)
                   const contextMessage = await getEnhancedWidgetMessage({
@@ -4964,6 +5000,7 @@ const CustomChatbot = ({
                     village: selectedVillage,
                     count: villages.length,
                     userQuery: text,
+                    language: detectedLang,
                   });
 
                   setChatMessages((prev) => [
@@ -4976,6 +5013,7 @@ const CustomChatbot = ({
                       selectedRegion: selectedRegion,
                       selectedScheme: selectedScheme,
                       autoSpeak: fromVoice,
+                      language: detectedLang,
                     },
                   ]);
                 } else {
@@ -4999,6 +5037,7 @@ const CustomChatbot = ({
                 );
                 if (response.ok) {
                   const villages = await response.json();
+                  const detectedLang = detectLanguageFromText(text);
 
                   // Get enhanced contextual message for this widget (hybrid: template + optional AI)
                   const contextMessage = await getEnhancedWidgetMessage({
@@ -5008,6 +5047,7 @@ const CustomChatbot = ({
                     village: selectedVillage,
                     count: villages.length,
                     userQuery: text,
+                    language: detectedLang,
                   });
 
                   setChatMessages((prev) => [
@@ -5020,6 +5060,7 @@ const CustomChatbot = ({
                       selectedRegion: selectedRegion,
                       selectedScheme: selectedScheme,
                       autoSpeak: fromVoice,
+                      language: detectedLang,
                     },
                   ]);
                 } else {
@@ -5044,16 +5085,23 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const villages = result.data || result;
+                  const detectedLang = detectLanguageFromText(text);
+                  const messageText = detectedLang === 'hi' 
+                    ? `📊 55 LPCD से ऊपर औसत वाले ${villages.length} गांव मिले ${filterDescription}:`
+                    : detectedLang === 'mr'
+                      ? `📊 55 LPCD च्या वर सरासरी असलेले ${villages.length} गावे सापडली ${filterDescription}:`
+                      : `📊 Found ${villages.length} villages with average LPCD above 55 ${filterDescription}:`;
                   setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
-                      text: `📊 Found ${villages.length} villages with average LPCD above 55 ${filterDescription}:`,
+                      text: messageText,
                       widget: "averageAbove55Lpcd",
                       villages: villages,
                       selectedRegion: selectedRegion,
                       selectedScheme: selectedScheme,
                       autoSpeak: fromVoice,
+                      language: detectedLang,
                     },
                   ]);
                 } else {
@@ -5076,16 +5124,23 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const villages = result.data || result;
+                  const detectedLang = detectLanguageFromText(text);
+                  const messageText = detectedLang === 'hi'
+                    ? `📊 55 LPCD से नीचे औसत वाले ${villages.length} गांव मिले ${filterDescription}:`
+                    : detectedLang === 'mr'
+                      ? `📊 55 LPCD च्या खाली सरासरी असलेले ${villages.length} गावे सापडली ${filterDescription}:`
+                      : `📊 Found ${villages.length} villages with average LPCD below 55 ${filterDescription}:`;
                   setChatMessages((prev) => [
                     ...prev,
                     {
                       type: "bot",
-                      text: `📊 Found ${villages.length} villages with average LPCD below 55 ${filterDescription}:`,
+                      text: messageText,
                       widget: "averageBelow55Lpcd",
                       villages: villages,
                       selectedRegion: selectedRegion,
                       selectedScheme: selectedScheme,
                       autoSpeak: fromVoice,
+                      language: detectedLang,
                     },
                   ]);
                 } else {
@@ -5108,6 +5163,7 @@ const CustomChatbot = ({
                 if (response.ok) {
                   const result = await response.json();
                   const esrs = result.data || result;
+                  const detectedLang = detectLanguageFromText(text);
 
                   // Get enhanced contextual message for this widget (hybrid: template + optional AI)
                   const contextMessage = await getEnhancedWidgetMessage({
@@ -5117,6 +5173,7 @@ const CustomChatbot = ({
                     village: selectedVillage,
                     count: esrs.length,
                     userQuery: text,
+                    language: detectedLang,
                   });
 
                   // Stream the message with widget
@@ -5128,6 +5185,7 @@ const CustomChatbot = ({
                       selectedRegion: selectedRegion,
                       selectedScheme: selectedScheme,
                       autoSpeak: fromVoice,
+                      language: detectedLang,
                     },
                     30,
                   );
@@ -17568,6 +17626,7 @@ const CustomChatbot = ({
                       villages={msg.villages}
                       selectedRegion={msg.selectedRegion || "all"}
                       selectedScheme={msg.selectedScheme || "all"}
+                      language={msg.language || "en"}
                     />
                   </div>
                 )}
@@ -17578,6 +17637,7 @@ const CustomChatbot = ({
                       villages={msg.villages}
                       selectedRegion={msg.selectedRegion || "all"}
                       selectedScheme={msg.selectedScheme || "all"}
+                      language={msg.language || "en"}
                     />
                   </div>
                 )}
@@ -17609,6 +17669,7 @@ const CustomChatbot = ({
                       villages={msg.villages}
                       selectedRegion={msg.selectedRegion || "all"}
                       selectedScheme={msg.selectedScheme || "all"}
+                      language={msg.language || "en"}
                     />
                   </div>
                 )}
@@ -17619,6 +17680,7 @@ const CustomChatbot = ({
                       villages={msg.villages}
                       selectedRegion={msg.selectedRegion || "all"}
                       selectedScheme={msg.selectedScheme || "all"}
+                      language={msg.language || "en"}
                     />
                   </div>
                 )}

@@ -903,10 +903,132 @@ Enhance this message to be more personalized and conversational while keeping al
 }
 
 /**
+ * Simple translation function for widget messages based on language
+ */
+function getTranslatedScopeText(scopeText: string, language: 'en' | 'hi' | 'mr'): string {
+  if (language === 'en') return scopeText;
+  
+  const scopeTranslations: Record<string, Record<'hi' | 'mr', string>> = {
+    'across all regions': {
+      hi: 'सभी क्षेत्रों में',
+      mr: 'सर्व प्रदेशांमध्ये'
+    },
+    'in ': {
+      hi: '',
+      mr: ''
+    },
+    ' region': {
+      hi: ' क्षेत्र में',
+      mr: ' प्रदेशात'
+    },
+    ' village': {
+      hi: ' गांव में',
+      mr: ' गावात'
+    },
+    'for scheme ': {
+      hi: 'योजना के लिए ',
+      mr: 'योजनेसाठी '
+    }
+  };
+  
+  let translated = scopeText;
+  if (scopeText === 'across all regions') {
+    return scopeTranslations['across all regions'][language];
+  }
+  
+  if (scopeText.startsWith('in ') && scopeText.endsWith(' region')) {
+    const regionName = scopeText.replace('in ', '').replace(' region', '');
+    return language === 'hi' 
+      ? `${regionName} क्षेत्र में`
+      : `${regionName} प्रदेशात`;
+  }
+  
+  if (scopeText.startsWith('in ') && scopeText.endsWith(' village')) {
+    const villageName = scopeText.replace('in ', '').replace(' village', '');
+    return language === 'hi'
+      ? `${villageName} गांव में`
+      : `${villageName} गावात`;
+  }
+  
+  if (scopeText.startsWith('for scheme ')) {
+    const schemeName = scopeText.replace('for scheme ', '');
+    return language === 'hi'
+      ? `${schemeName} योजना के लिए`
+      : `${schemeName} योजनेसाठी`;
+  }
+  
+  return translated;
+}
+
+/**
+ * Get short widget header translations
+ */
+function getWidgetHeaderTranslations(widgetType: string, language: 'en' | 'hi' | 'mr'): Record<string, string> {
+  const headers: Record<string, Record<'en' | 'hi' | 'mr', string>> = {
+    'Above55LpcdWidget': {
+      en: 'Villages with LPCD > 55',
+      hi: '55 LPCD से ऊपर वाले गांव',
+      mr: '55 LPCD च्या वर असलेली गावे'
+    },
+    'Below55LpcdWidget': {
+      en: 'Villages with LPCD < 55',
+      hi: '55 LPCD से नीचे वाले गांव',
+      mr: '55 LPCD च्या खाली असलेली गावे'
+    },
+    'VillagesWithWaterWidget': {
+      en: 'Villages with Water Supply',
+      hi: 'पानी उपलब्ध गांव',
+      mr: 'पाणी पुरवठा असलेली गावे'
+    },
+    'VillagesNoWaterWidget': {
+      en: 'Villages without Water Supply',
+      hi: 'बिना पानी के गांव',
+      mr: 'पाणी पुरवठा नसलेली गावे'
+    },
+    'OptimalChlorineWidget': {
+      en: 'ESRs with Optimal Chlorine',
+      hi: 'इष्टतम क्लोरीन वाले ESR',
+      mr: 'इष्टतम क्लोरीन असलेले ESR'
+    }
+  };
+  
+  return { title: headers[widgetType]?.[language] || headers[widgetType]?.['en'] || widgetType };
+}
+
+/**
  * Main function to get widget context message with optional AI enhancement
  */
 export async function getEnhancedWidgetMessage(params: WidgetContextParams): Promise<string> {
   const contextMessage = getWidgetContextMessage(params);
+  const language = params.language || 'en';
+  
+  // For non-English languages, generate a simpler translated response
+  if (language !== 'en') {
+    const scopeText = getTranslatedScopeText(
+      params.village && params.village !== 'all' 
+        ? `in ${params.village} village`
+        : params.scheme && params.scheme !== 'all'
+          ? `for scheme ${params.scheme}`
+          : params.region && params.region !== 'all'
+            ? `in ${params.region} region`
+            : 'across all regions',
+      language
+    );
+    
+    const headers = getWidgetHeaderTranslations(params.widgetType, language);
+    const count = params.count || 0;
+    
+    // Generate translated response
+    const countText = language === 'hi' 
+      ? `${count} परिणाम मिले`
+      : `${count} परिणाम सापडले`;
+    
+    const foundText = language === 'hi'
+      ? `📊 **${headers.title} ${scopeText}:**\n\n${countText}`
+      : `📊 **${headers.title} ${scopeText}:**\n\n${countText}`;
+    
+    return foundText;
+  }
   
   // For complex queries or when AI enhancement is beneficial, enhance the message
   if (contextMessage.shouldEnhanceWithAI && params.userQuery) {
