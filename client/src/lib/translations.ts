@@ -4,6 +4,52 @@ export interface TranslationStrings {
   [key: string]: string;
 }
 
+export const regionNames: Record<Language, Record<string, string>> = {
+  en: {
+    "Amravati": "Amravati",
+    "Nagpur": "Nagpur",
+    "Nashik": "Nashik",
+    "Pune": "Pune",
+    "Konkan": "Konkan",
+    "Chhatrapati Sambhajinagar": "Chhatrapati Sambhajinagar",
+    "Mumbai": "Mumbai",
+    "all": "all regions",
+  },
+  hi: {
+    "Amravati": "अमरावती",
+    "Nagpur": "नागपूर",
+    "Nashik": "नासिक",
+    "Pune": "पुणे",
+    "Konkan": "कोंकण",
+    "Chhatrapati Sambhajinagar": "छत्रपति संभाजीनगर",
+    "Mumbai": "मुंबई",
+    "all": "सभी क्षेत्रों",
+  },
+  mr: {
+    "Amravati": "अमरावती",
+    "Nagpur": "नागपूर",
+    "Nashik": "नाशिक",
+    "Pune": "पुणे",
+    "Konkan": "कोकण",
+    "Chhatrapati Sambhajinagar": "छत्रपती संभाजीनगर",
+    "Mumbai": "मुंबई",
+    "all": "सर्व प्रदेश",
+  }
+};
+
+export function translateRegionName(regionName: string, lang: Language): string {
+  if (!regionName || regionName === "all") {
+    return regionNames[lang]?.["all"] || regionNames.en["all"];
+  }
+  const normalizedRegion = regionName.charAt(0).toUpperCase() + regionName.slice(1).toLowerCase();
+  for (const [key, value] of Object.entries(regionNames.en)) {
+    if (key.toLowerCase() === regionName.toLowerCase()) {
+      return regionNames[lang]?.[key] || regionNames.en[key] || regionName;
+    }
+  }
+  return regionName;
+}
+
 export const translations: Record<Language, TranslationStrings> = {
   en: {
     "common.region": "Region",

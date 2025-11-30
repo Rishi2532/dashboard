@@ -114,3 +114,106 @@ export const LANGUAGE_NAMES = {
   'hi': 'Hindi', 
   'mr': 'Marathi'
 };
+
+/**
+ * Cache for translated messages to avoid repeated API calls
+ */
+const translationCache: Map<string, string> = new Map();
+
+/**
+ * Translate a message to the target language using OpenAI
+ * This is used for dynamically translating bot messages that are not pre-translated
+ */
+export async function translateMessageWithOpenAI(
+  message: string, 
+  targetLanguage: 'en' | 'hi' | 'mr',
+  context?: string
+): Promise<string> {
+  if (targetLanguage === 'en') {
+    return message;
+  }
+  
+  const cacheKey = `${targetLanguage}:${message.substring(0, 100)}`;
+  if (translationCache.has(cacheKey)) {
+    return translationCache.get(cacheKey)!;
+  }
+  
+  try {
+    const languageName = targetLanguage === 'hi' ? 'Hindi' : 'Marathi';
+    const contextInfo = context ? `Context: This is a message about ${context} from a water infrastructure dashboard. ` : '';
+    
+    const response = await getOpenAICompletion({
+      prompt: `${contextInfo}Translate the following message to ${languageName}. Keep emojis as-is. Keep technical terms like LPCD, ESR, mg/L, bar intact. Keep numbers and units unchanged. Only translate the text parts:\n\n"${message}"`,
+      maxTokens: 500,
+      temperature: 0.3,
+      language: targetLanguage,
+    });
+    
+    if (!response.isError && response.text) {
+      const translated = response.text.replace(/^["']|["']$/g, '').trim();
+      translationCache.set(cacheKey, translated);
+      return translated;
+    }
+    
+    return message;
+  } catch (error) {
+    console.error('Translation error:', error);
+    return message;
+  }
+}
+
+/**
+ * Generate a language-aware response for widget messages
+ */
+export async function generateLocalizedWidgetMessage(params: {
+  widgetType: string;
+  region?: string;
+  scheme?: string;
+  village?: string;
+  count?: number;
+  language: 'en' | 'hi' | 'mr';
+  additionalContext?: string;
+}): Promise<string> {
+  const { widgetType, region, scheme, village, count, language, additionalContext } = params;
+  
+  if (language === 'en') {
+    return '';
+  }
+  
+  try {
+    const languageName = language === 'hi' ? 'Hindi' : 'Marathi';
+    const regionText = region && region !== 'all' ? `for ${region} region` : 'across all regions';
+    const schemeText = scheme && scheme !== 'all' ? `for scheme ${scheme}` : '';
+    const villageText = village && village !== 'all' ? `for ${village} village` : '';
+    const countText = count ? `Found ${count} records.` : '';
+    const contextText = additionalContext || '';
+    
+    const prompt = `Generate a brief, informative message in ${languageName} for a water infrastructure dashboard widget.
+Widget type: ${widgetType}
+Scope: ${villageText || schemeText || regionText}
+${countText}
+${contextText}
+
+Requirements:
+- Write 2-3 sentences in natural ${languageName}
+- Keep technical terms like LPCD, ESR, mg/L, bar in English
+- Include relevant emojis
+- Be concise and informative`;
+
+    const response = await getOpenAICompletion({
+      prompt,
+      maxTokens: 200,
+      temperature: 0.5,
+      language,
+    });
+    
+    if (!response.isError && response.text) {
+      return response.text.trim();
+    }
+    
+    return '';
+  } catch (error) {
+    console.error('Localized message generation error:', error);
+    return '';
+  }
+}
