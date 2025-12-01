@@ -2053,9 +2053,9 @@ const CustomChatbot = ({
           fromVoice,
         );
         if (helpdeskResult.handled) {
-          // Stream all helpdesk messages one by one
+          // Stream all helpdesk messages one by one with translation
           for (const message of helpdeskResult.newMessages) {
-            await addStreamedBotMessage(message, 50);
+            await translateAndStreamMessage(message, text, 'helpdesk message', 50);
           }
           setLoading(false);
           return; // Early exit - don't process other handlers
