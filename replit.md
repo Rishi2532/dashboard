@@ -36,6 +36,7 @@ Preferred communication style: Simple, everyday language.
 - **Communication Status**: Monitoring of communication status for ESR locations, including real-time sensor connectivity.
 - **Helpdesk System**: Enhanced helpdesk with status cards, region tracking, email notifications, admin resolution, ticket reopening, and a dashboard URL field for context.
 - **Chatbot Capabilities**: Supports equipment count queries (chlorine analyzers, pressure transmitters, flow meters, ESRs) across regions, schemes, and villages. Includes a conversational AI fallback for unhandled queries, providing domain-specific guidance and multilingual support. Also handles PDF report generation requests.
+- **Dynamic Multilingual Translation**: Full chatbot translation support using OpenAI API for Hindi and Marathi queries. The `translateBotResponse` function in `client/src/services/openai-service.ts` detects query language and translates responses dynamically while preserving emojis, technical terms (LPCD, ESR, mg/L, bar), and numerical values. Translation is cached to avoid redundant API calls. Widget messages and error messages are automatically translated based on the user's query language.
 - **Reliable Water Consumption Widget**: Identifies villages with reliable water management based on specific consumption criteria, with ESR-level data and Excel export.
 
 ## External Dependencies

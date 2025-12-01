@@ -2642,35 +2642,43 @@ const CustomChatbot = ({
               ? ` for ${regionFilter} region`
               : " across all regions";
 
-          setChatMessages((prev) => [
-            ...prev,
+          // Use streaming with translation based on query language
+          await translateAndStreamMessage(
             {
-              type: "bot",
               text: `📊 Showing water consumption and LPCD analysis${scopeText}:`,
               autoSpeak: fromVoice,
             },
-          ]);
+            text,
+            'water consumption and LPCD analysis',
+            30,
+          );
 
-          setTimeout(() => {
-            setChatMessages((prev) => [
-              ...prev,
+          setTimeout(async () => {
+            await translateAndStreamMessage(
               {
-                type: "bot",
                 text: `🏘️ **Village Water Status${scopeText}:**`,
                 widget: "combinedWaterStatus",
                 selectedRegion: regionFilter,
                 selectedScheme: "all",
                 autoSpeak: false,
               },
+              text,
+              'village water status',
+              30,
+            );
+
+            await translateAndStreamMessage(
               {
-                type: "bot",
                 text: `💧 **LPCD (Water Supply) Analysis${scopeText}:**`,
                 widget: "combinedLpcdStatus",
                 selectedRegion: regionFilter,
                 selectedScheme: "all",
                 autoSpeak: false,
               },
-            ]);
+              text,
+              'LPCD analysis',
+              30,
+            );
           }, 300);
 
           setLoading(false);
@@ -2704,14 +2712,16 @@ const CustomChatbot = ({
               ? ` for ${regionFilter} region`
               : " across all regions";
 
-          setChatMessages((prev) => [
-            ...prev,
+          // Use streaming with translation based on query language
+          await translateAndStreamMessage(
             {
-              type: "bot",
               text: `📊 Showing chlorine and water consumption analysis${scopeText}:`,
               autoSpeak: fromVoice,
             },
-          ]);
+            text,
+            'chlorine and water consumption analysis',
+            30,
+          );
 
           // Fetch chlorine data
           try {
@@ -2723,11 +2733,9 @@ const CustomChatbot = ({
             const chlorineResponse = await fetch(chlorineApiUrl);
             const chlorineData = await chlorineResponse.json();
 
-            setTimeout(() => {
-              setChatMessages((prev) => [
-                ...prev,
+            setTimeout(async () => {
+              await translateAndStreamMessage(
                 {
-                  type: "bot",
                   text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
                   widget: "combine-chlorine-status",
                   combinedChlorineData: chlorineData.data || [],
@@ -2741,29 +2749,38 @@ const CustomChatbot = ({
                   selectedScheme: "all",
                   autoSpeak: false,
                 },
+                text,
+                'chlorine analysis',
+                30,
+              );
+
+              await translateAndStreamMessage(
                 {
-                  type: "bot",
                   text: `🏘️ **Village Water Status${scopeText}:**`,
                   widget: "combinedWaterStatus",
                   selectedRegion: regionFilter,
                   selectedScheme: "all",
                   autoSpeak: false,
                 },
-              ]);
+                text,
+                'village water status',
+                30,
+              );
             }, 300);
           } catch (error) {
             console.error(
               "Error fetching chlorine and water consumption data:",
               error,
             );
-            setChatMessages((prev) => [
-              ...prev,
+            await translateAndStreamMessage(
               {
-                type: "bot",
                 text: `⚠️ I encountered an error fetching the data. Please try again.`,
                 autoSpeak: fromVoice,
               },
-            ]);
+              text,
+              'error message',
+              30,
+            );
           }
 
           setLoading(false);
@@ -2795,14 +2812,16 @@ const CustomChatbot = ({
               ? ` for ${regionFilter} region`
               : " across all regions";
 
-          setChatMessages((prev) => [
-            ...prev,
+          // Use streaming with translation based on query language
+          await translateAndStreamMessage(
             {
-              type: "bot",
               text: `📊 Showing pressure and LPCD analysis${scopeText}:`,
               autoSpeak: fromVoice,
             },
-          ]);
+            text,
+            'pressure and LPCD analysis',
+            30,
+          );
 
           // Fetch pressure data
           try {
@@ -2814,11 +2833,9 @@ const CustomChatbot = ({
             const pressureResponse = await fetch(pressureApiUrl);
             const pressureData = await pressureResponse.json();
 
-            setTimeout(() => {
-              setChatMessages((prev) => [
-                ...prev,
+            setTimeout(async () => {
+              await translateAndStreamMessage(
                 {
-                  type: "bot",
                   text: `⚡ **Pressure Analysis${scopeText}:**`,
                   widget: "combine-pressure-status",
                   combinedPressureData: pressureData.data || [],
@@ -2832,26 +2849,35 @@ const CustomChatbot = ({
                   selectedScheme: "all",
                   autoSpeak: false,
                 },
+                text,
+                'pressure analysis',
+                30,
+              );
+
+              await translateAndStreamMessage(
                 {
-                  type: "bot",
                   text: `💧 **LPCD (Water Supply) Analysis${scopeText}:**`,
                   widget: "combinedLpcdStatus",
                   selectedRegion: regionFilter,
                   selectedScheme: "all",
                   autoSpeak: false,
                 },
-              ]);
+                text,
+                'LPCD analysis',
+                30,
+              );
             }, 300);
           } catch (error) {
             console.error("Error fetching pressure and LPCD data:", error);
-            setChatMessages((prev) => [
-              ...prev,
+            await translateAndStreamMessage(
               {
-                type: "bot",
                 text: `⚠️ I encountered an error fetching the data. Please try again.`,
                 autoSpeak: fromVoice,
               },
-            ]);
+              text,
+              'error message',
+              30,
+            );
           }
 
           setLoading(false);
@@ -2886,14 +2912,16 @@ const CustomChatbot = ({
               ? ` for ${regionFilter} region`
               : " across all regions";
 
-          setChatMessages((prev) => [
-            ...prev,
+          // Use streaming with translation based on query language
+          await translateAndStreamMessage(
             {
-              type: "bot",
               text: `📊 Showing pressure and water consumption analysis${scopeText}:`,
               autoSpeak: fromVoice,
             },
-          ]);
+            text,
+            'pressure and water consumption analysis',
+            30,
+          );
 
           // Fetch pressure data
           try {
@@ -2905,11 +2933,9 @@ const CustomChatbot = ({
             const pressureResponse = await fetch(pressureApiUrl);
             const pressureData = await pressureResponse.json();
 
-            setTimeout(() => {
-              setChatMessages((prev) => [
-                ...prev,
+            setTimeout(async () => {
+              await translateAndStreamMessage(
                 {
-                  type: "bot",
                   text: `⚡ **Pressure Analysis${scopeText}:**`,
                   widget: "combine-pressure-status",
                   combinedPressureData: pressureData.data || [],
@@ -2923,29 +2949,38 @@ const CustomChatbot = ({
                   selectedScheme: "all",
                   autoSpeak: false,
                 },
+                text,
+                'pressure analysis',
+                30,
+              );
+
+              await translateAndStreamMessage(
                 {
-                  type: "bot",
                   text: `🏘️ **Village Water Status${scopeText}:**`,
                   widget: "combinedWaterStatus",
                   selectedRegion: regionFilter,
                   selectedScheme: "all",
                   autoSpeak: false,
                 },
-              ]);
+                text,
+                'village water status',
+                30,
+              );
             }, 300);
           } catch (error) {
             console.error(
               "Error fetching pressure and water consumption data:",
               error,
             );
-            setChatMessages((prev) => [
-              ...prev,
+            await translateAndStreamMessage(
               {
-                type: "bot",
                 text: `⚠️ I encountered an error fetching the data. Please try again.`,
                 autoSpeak: fromVoice,
               },
-            ]);
+              text,
+              'error message',
+              30,
+            );
           }
 
           setLoading(false);
@@ -2977,14 +3012,16 @@ const CustomChatbot = ({
               ? ` for ${regionFilter} region`
               : " across all regions";
 
-          setChatMessages((prev) => [
-            ...prev,
+          // Use streaming with translation based on query language
+          await translateAndStreamMessage(
             {
-              type: "bot",
               text: `📊 Showing chlorine and LPCD analysis${scopeText}:`,
               autoSpeak: fromVoice,
             },
-          ]);
+            text,
+            'chlorine and LPCD analysis',
+            30,
+          );
 
           // Fetch chlorine data
           try {
@@ -2996,11 +3033,9 @@ const CustomChatbot = ({
             const chlorineResponse = await fetch(chlorineApiUrl);
             const chlorineData = await chlorineResponse.json();
 
-            setTimeout(() => {
-              setChatMessages((prev) => [
-                ...prev,
+            setTimeout(async () => {
+              await translateAndStreamMessage(
                 {
-                  type: "bot",
                   text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
                   widget: "combine-chlorine-status",
                   combinedChlorineData: chlorineData.data || [],
@@ -3014,26 +3049,35 @@ const CustomChatbot = ({
                   selectedScheme: "all",
                   autoSpeak: false,
                 },
+                text,
+                'chlorine analysis',
+                30,
+              );
+
+              await translateAndStreamMessage(
                 {
-                  type: "bot",
                   text: `💧 **LPCD (Water Supply) Analysis${scopeText}:**`,
                   widget: "combinedLpcdStatus",
                   selectedRegion: regionFilter,
                   selectedScheme: "all",
                   autoSpeak: false,
                 },
-              ]);
+                text,
+                'LPCD analysis',
+                30,
+              );
             }, 300);
           } catch (error) {
             console.error("Error fetching chlorine and LPCD data:", error);
-            setChatMessages((prev) => [
-              ...prev,
+            await translateAndStreamMessage(
               {
-                type: "bot",
                 text: `⚠️ I encountered an error fetching the data. Please try again.`,
                 autoSpeak: fromVoice,
               },
-            ]);
+              text,
+              'error message',
+              30,
+            );
           }
 
           setLoading(false);
@@ -3064,14 +3108,14 @@ const CustomChatbot = ({
             const translatedRegions = getTranslatedRegionList(detectedRegions, detectedLang);
             const messageText = await getTranslatedMessage('showingChlorineAnalysis', detectedLang, { regions: translatedRegions });
 
-            setChatMessages((prev) => [
-              ...prev,
+            // Use streaming for intro message
+            await addStreamedBotMessage(
               {
-                type: "bot",
                 text: messageText,
                 autoSpeak: fromVoice,
               },
-            ]);
+              30,
+            );
 
             // Fetch chlorine data for each region
             try {
@@ -3099,33 +3143,39 @@ const CustomChatbot = ({
 
               const allRegionData = await Promise.all(fetchPromises);
 
-              setTimeout(() => {
-                const widgets = allRegionData.map((regionData) => ({
-                  type: "bot" as const,
-                  text: `🧪 **Chlorine Analysis - ${regionData.region} Region:**`,
-                  widget: "combine-chlorine-status",
-                  combinedChlorineData: regionData.data,
-                  combinedChlorineCounts: regionData.counts,
-                  selectedRegion: regionData.region,
-                  selectedScheme: "all",
-                  autoSpeak: false,
-                }));
-
-                setChatMessages((prev) => [...prev, ...widgets]);
+              // Stream each widget with translation
+              setTimeout(async () => {
+                for (const regionData of allRegionData) {
+                  await translateAndStreamMessage(
+                    {
+                      text: `🧪 **Chlorine Analysis - ${regionData.region} Region:**`,
+                      widget: "combine-chlorine-status",
+                      combinedChlorineData: regionData.data,
+                      combinedChlorineCounts: regionData.counts,
+                      selectedRegion: regionData.region,
+                      selectedScheme: "all",
+                      autoSpeak: false,
+                    },
+                    text,
+                    'chlorine analysis',
+                    30,
+                  );
+                }
               }, 300);
             } catch (error) {
               console.error(
                 "Error fetching multi-region chlorine data:",
                 error,
               );
-              setChatMessages((prev) => [
-                ...prev,
+              await translateAndStreamMessage(
                 {
-                  type: "bot",
                   text: `⚠️ I encountered an error fetching chlorine data for multiple regions. Please try again.`,
                   autoSpeak: fromVoice,
                 },
-              ]);
+                text,
+                'error message',
+                30,
+              );
             }
 
             setLoading(false);
@@ -3138,14 +3188,14 @@ const CustomChatbot = ({
             const translatedRegions = getTranslatedRegionList(detectedRegions, detectedLang);
             const messageText = await getTranslatedMessage('showingPressureAnalysis', detectedLang, { regions: translatedRegions });
 
-            setChatMessages((prev) => [
-              ...prev,
+            // Use streaming for intro message
+            await addStreamedBotMessage(
               {
-                type: "bot",
                 text: messageText,
                 autoSpeak: fromVoice,
               },
-            ]);
+              30,
+            );
 
             // Fetch pressure data for each region
             try {
@@ -3173,33 +3223,39 @@ const CustomChatbot = ({
 
               const allRegionData = await Promise.all(fetchPromises);
 
-              setTimeout(() => {
-                const widgets = allRegionData.map((regionData) => ({
-                  type: "bot" as const,
-                  text: `⚡ **Pressure Analysis - ${regionData.region} Region:**`,
-                  widget: "combine-pressure-status",
-                  combinedPressureData: regionData.data,
-                  combinedPressureCounts: regionData.counts,
-                  selectedRegion: regionData.region,
-                  selectedScheme: "all",
-                  autoSpeak: false,
-                }));
-
-                setChatMessages((prev) => [...prev, ...widgets]);
+              // Stream each widget with translation
+              setTimeout(async () => {
+                for (const regionData of allRegionData) {
+                  await translateAndStreamMessage(
+                    {
+                      text: `⚡ **Pressure Analysis - ${regionData.region} Region:**`,
+                      widget: "combine-pressure-status",
+                      combinedPressureData: regionData.data,
+                      combinedPressureCounts: regionData.counts,
+                      selectedRegion: regionData.region,
+                      selectedScheme: "all",
+                      autoSpeak: false,
+                    },
+                    text,
+                    'pressure analysis',
+                    30,
+                  );
+                }
               }, 300);
             } catch (error) {
               console.error(
                 "Error fetching multi-region pressure data:",
                 error,
               );
-              setChatMessages((prev) => [
-                ...prev,
+              await translateAndStreamMessage(
                 {
-                  type: "bot",
                   text: `⚠️ I encountered an error fetching pressure data for multiple regions. Please try again.`,
                   autoSpeak: fromVoice,
                 },
-              ]);
+                text,
+                'error message',
+                30,
+              );
             }
 
             setLoading(false);
@@ -3213,33 +3269,36 @@ const CustomChatbot = ({
             const translatedRegions = getTranslatedRegionList(detectedRegions, detectedLang);
             const messageText = await getTranslatedMessage('showingLpcdAnalysis', detectedLang, { regions: translatedRegions });
 
-            setChatMessages((prev) => [
-              ...prev,
+            // Use streaming for intro message
+            await addStreamedBotMessage(
               {
-                type: "bot",
                 text: messageText,
                 autoSpeak: fromVoice,
               },
-            ]);
+              30,
+            );
 
-            setTimeout(() => {
-              const widgets = detectedRegions.map((region) => {
+            // Stream each widget with translation
+            setTimeout(async () => {
+              for (const region of detectedRegions) {
                 const regionName =
                   region === "aurangabad"
                     ? "Aurangabad"
                     : region.charAt(0).toUpperCase() + region.slice(1);
 
-                return {
-                  type: "bot" as const,
-                  text: `💧 **LPCD Analysis - ${regionName} Region:**`,
-                  widget: "combinedLpcdStatus",
-                  selectedRegion: regionName,
-                  selectedScheme: "all",
-                  autoSpeak: false,
-                };
-              });
-
-              setChatMessages((prev) => [...prev, ...widgets]);
+                await translateAndStreamMessage(
+                  {
+                    text: `💧 **LPCD Analysis - ${regionName} Region:**`,
+                    widget: "combinedLpcdStatus",
+                    selectedRegion: regionName,
+                    selectedScheme: "all",
+                    autoSpeak: false,
+                  },
+                  text,
+                  'LPCD analysis',
+                  30,
+                );
+              }
             }, 300);
 
             setLoading(false);
@@ -3253,33 +3312,36 @@ const CustomChatbot = ({
             const translatedRegions = getTranslatedRegionList(detectedRegions, detectedLang);
             const messageText = await getTranslatedMessage('showingVillageStatus', detectedLang, { regions: translatedRegions });
 
-            setChatMessages((prev) => [
-              ...prev,
+            // Use streaming for intro message
+            await addStreamedBotMessage(
               {
-                type: "bot",
                 text: messageText,
                 autoSpeak: fromVoice,
               },
-            ]);
+              30,
+            );
 
-            setTimeout(() => {
-              const widgets = detectedRegions.map((region) => {
+            // Stream each widget with translation
+            setTimeout(async () => {
+              for (const region of detectedRegions) {
                 const regionName =
                   region === "aurangabad"
                     ? "Aurangabad"
                     : region.charAt(0).toUpperCase() + region.slice(1);
 
-                return {
-                  type: "bot" as const,
-                  text: `🏘️ **Village Water Status - ${regionName} Region:**`,
-                  widget: "combinedWaterStatus",
-                  selectedRegion: regionName,
-                  selectedScheme: "all",
-                  autoSpeak: false,
-                };
-              });
-
-              setChatMessages((prev) => [...prev, ...widgets]);
+                await translateAndStreamMessage(
+                  {
+                    text: `🏘️ **Village Water Status - ${regionName} Region:**`,
+                    widget: "combinedWaterStatus",
+                    selectedRegion: regionName,
+                    selectedScheme: "all",
+                    autoSpeak: false,
+                  },
+                  text,
+                  'village water status',
+                  30,
+                );
+              }
             }, 300);
 
             setLoading(false);
