@@ -112,7 +112,7 @@ import {
   type ParsedQuery,
 } from "@/services/nlp-service";
 import { detectLanguageFromText, t, getResponseTemplate, Language, translateRegionName } from "@/lib/translations";
-import { translateMessageWithOpenAI } from "@/services/openai-service";
+import { translateMessageWithOpenAI, translateBotResponse } from "@/services/openai-service";
 // Import Helpdesk integration
 import {
   detectHelpdeskIntent,
@@ -606,6 +606,38 @@ const CustomChatbot = ({
       const capitalizedRegion = r.charAt(0).toUpperCase() + r.slice(1);
       return translateRegionName(capitalizedRegion, language);
     }).join(', ');
+  };
+
+  // Track the current user query language for translation
+  const currentQueryLanguageRef = React.useRef<Language>('en');
+
+  // Universal translation wrapper for bot messages
+  // Automatically translates messages to the user's query language using OpenAI
+  const translateAndStreamMessage = async (
+    messageData: Partial<ChatMessage>,
+    userQueryText?: string,
+    context?: string,
+    delayMs: number = 50
+  ): Promise<void> => {
+    const detectedLang = userQueryText 
+      ? detectLanguageFromText(userQueryText) 
+      : currentQueryLanguageRef.current;
+    
+    if (detectedLang !== 'en' && messageData.text) {
+      try {
+        const translatedText = await translateBotResponse(
+          messageData.text, 
+          detectedLang,
+          { context: context || 'water infrastructure analysis' }
+        );
+        return addStreamedBotMessage({ ...messageData, text: translatedText }, delayMs);
+      } catch (error) {
+        console.error('Translation error, using original text:', error);
+        return addStreamedBotMessage(messageData, delayMs);
+      }
+    }
+    
+    return addStreamedBotMessage(messageData, delayMs);
   };
 
   // Handle external input from suggestions
@@ -1999,6 +2031,11 @@ const CustomChatbot = ({
   const handleSendMessage = async (text: string = input) => {
     if (!text.trim()) return;
 
+    // Detect and store the language of the user's query for translation
+    const queryLanguage = detectLanguageFromText(text);
+    currentQueryLanguageRef.current = queryLanguage;
+    console.log(`🌐 Detected query language: ${queryLanguage}`);
+
     // Add user message
     // Track if this message came from voice input
     const fromVoice = text !== input; // If text doesn't match input, it came from voice
@@ -2079,12 +2116,14 @@ const CustomChatbot = ({
             ? ` for ${regionFilter} region`
             : " across all regions";
 
-          // Create introduction message
-          await addStreamedBotMessage(
+          // Create introduction message - translate based on query language
+          await translateAndStreamMessage(
             {
               text: `📊 **Showing comprehensive water infrastructure data${scopeText}:**\n\nHere's a detailed view of all metrics - Village Status, LPCD, Chlorine, Pressure, and Water Consumption analysis.`,
               autoSpeak: fromVoice,
             },
+            text,
+            'comprehensive data overview',
             30,
           );
 
@@ -2114,7 +2153,7 @@ const CustomChatbot = ({
             // Display all widgets with fetched data - stream each one sequentially
             setTimeout(async () => {
               // 1. Village Water Status (Village-level widget)
-              await addStreamedBotMessage(
+              await translateAndStreamMessage(
                 {
                   text: `🏘️ **Village Water Status${scopeText}:**`,
                   widget: "combinedWaterStatus",
@@ -2122,11 +2161,13 @@ const CustomChatbot = ({
                   selectedScheme: "all",
                   autoSpeak: false,
                 },
+                text,
+                'village water status',
                 30,
               );
 
               // 2. LPCD Analysis
-              await addStreamedBotMessage(
+              await translateAndStreamMessage(
                 {
                   text: `💧 **LPCD (Water Supply) Analysis${scopeText}:**`,
                   widget: "combinedLpcdStatus",
@@ -2134,11 +2175,13 @@ const CustomChatbot = ({
                   selectedScheme: "all",
                   autoSpeak: false,
                 },
+                text,
+                'LPCD water supply',
                 30,
               );
 
               // 3. Chlorine Analysis (with fetched data)
-              await addStreamedBotMessage(
+              await translateAndStreamMessage(
                 {
                   text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
                   widget: "combine-chlorine-status",
@@ -2153,11 +2196,13 @@ const CustomChatbot = ({
                   selectedScheme: "all",
                   autoSpeak: false,
                 },
+                text,
+                'chlorine analysis',
                 30,
               );
 
               // 4. Pressure Analysis (with fetched data)
-              await addStreamedBotMessage(
+              await translateAndStreamMessage(
                 {
                   text: `⚡ **Pressure Analysis${scopeText}:**`,
                   widget: "combine-pressure-status",
@@ -2172,11 +2217,13 @@ const CustomChatbot = ({
                   selectedScheme: "all",
                   autoSpeak: false,
                 },
+                text,
+                'pressure analysis',
                 30,
               );
 
               // 5. Water Consumption
-              await addStreamedBotMessage(
+              await translateAndStreamMessage(
                 {
                   text: `📈 **Water Consumption (ESR Capacity Usage)${scopeText}:**`,
                   widget: "esrWaterConsumption",
@@ -2184,22 +2231,26 @@ const CustomChatbot = ({
                   selectedScheme: "all",
                   autoSpeak: false,
                 },
+                text,
+                'water consumption',
                 30,
               );
             }, 300);
           } catch (error) {
             console.error("Error fetching all data widgets:", error);
-            await addStreamedBotMessage(
+            await translateAndStreamMessage(
               {
                 text: `⚠️ I encountered an error fetching some data${scopeText}. Showing available widgets...`,
                 autoSpeak: fromVoice,
               },
+              text,
+              'error message',
               30,
             );
 
             // Still show widgets that don't require fetched data - stream them sequentially
             setTimeout(async () => {
-              await addStreamedBotMessage(
+              await translateAndStreamMessage(
                 {
                   text: `🏘️ **Village Water Status${scopeText}:**`,
                   widget: "combinedWaterStatus",
@@ -2207,10 +2258,12 @@ const CustomChatbot = ({
                   selectedScheme: "all",
                   autoSpeak: false,
                 },
+                text,
+                'village water status',
                 30,
               );
 
-              await addStreamedBotMessage(
+              await translateAndStreamMessage(
                 {
                   text: `💧 **LPCD (Water Supply) Analysis${scopeText}:**`,
                   widget: "combinedLpcdStatus",
@@ -2218,10 +2271,12 @@ const CustomChatbot = ({
                   selectedScheme: "all",
                   autoSpeak: false,
                 },
+                text,
+                'LPCD analysis',
                 30,
               );
 
-              await addStreamedBotMessage(
+              await translateAndStreamMessage(
                 {
                   text: `📈 **Water Consumption (ESR Capacity Usage)${scopeText}:**`,
                   widget: "esrWaterConsumption",
@@ -2229,6 +2284,8 @@ const CustomChatbot = ({
                   selectedScheme: "all",
                   autoSpeak: false,
                 },
+                text,
+                'water consumption',
                 30,
               );
             }, 300);
@@ -2281,18 +2338,20 @@ const CustomChatbot = ({
               ? ` in ${regionFilter} region`
               : " across all regions";
 
-          // Use streaming for intro message
-          await addStreamedBotMessage(
+          // Use streaming for intro message - translate based on query language
+          await translateAndStreamMessage(
             {
               text: `📊 Showing village water status${scopeText}:`,
               autoSpeak: fromVoice,
             },
+            text,
+            'village water status',
             30,
           );
 
           setTimeout(async () => {
-            // Use streaming for widget message
-            await addStreamedBotMessage(
+            // Use streaming for widget message - translate based on query language
+            await translateAndStreamMessage(
               {
                 text: `🏘️ **Combined Village Water Status${scopeText}:**`,
                 widget: "combinedWaterStatus",
@@ -2300,6 +2359,8 @@ const CustomChatbot = ({
                 selectedScheme: "all",
                 autoSpeak: false,
               },
+              text,
+              'village water status',
               30,
             );
           }, 300);
@@ -2336,12 +2397,14 @@ const CustomChatbot = ({
               ? ` for ${regionFilter} region`
               : " across all regions";
 
-          // Use streaming for intro message
-          await addStreamedBotMessage(
+          // Use streaming for intro message - translate based on query language
+          await translateAndStreamMessage(
             {
               text: `📊 Showing comprehensive analysis: Pressure, Chlorine & Water Consumption${scopeText}:`,
               autoSpeak: fromVoice,
             },
+            text,
+            'comprehensive analysis',
             30,
           );
 
@@ -2366,7 +2429,7 @@ const CustomChatbot = ({
             const pressureData = await pressureResponse.json();
 
             setTimeout(async () => {
-              await addStreamedBotMessage(
+              await translateAndStreamMessage(
                 {
                   text: `⚡ **Pressure Analysis${scopeText}:**`,
                   widget: "combine-pressure-status",
@@ -2381,10 +2444,12 @@ const CustomChatbot = ({
                   selectedScheme: "all",
                   autoSpeak: false,
                 },
+                text,
+                'pressure analysis',
                 30,
               );
 
-              await addStreamedBotMessage(
+              await translateAndStreamMessage(
                 {
                   text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
                   widget: "combine-chlorine-status",
@@ -2399,10 +2464,12 @@ const CustomChatbot = ({
                   selectedScheme: "all",
                   autoSpeak: false,
                 },
+                text,
+                'chlorine analysis',
                 30,
               );
 
-              await addStreamedBotMessage(
+              await translateAndStreamMessage(
                 {
                   text: `🏘️ **Village Water Status${scopeText}:**`,
                   widget: "combinedWaterStatus",
@@ -2410,16 +2477,20 @@ const CustomChatbot = ({
                   selectedScheme: "all",
                   autoSpeak: false,
                 },
+                text,
+                'village water status',
                 30,
               );
             }, 300);
           } catch (error) {
             console.error("Error fetching 3-way combination data:", error);
-            await addStreamedBotMessage(
+            await translateAndStreamMessage(
               {
                 text: `⚠️ I encountered an error fetching the data. Please try again.`,
                 autoSpeak: fromVoice,
               },
+              text,
+              'error message',
               30,
             );
           }
@@ -2455,12 +2526,14 @@ const CustomChatbot = ({
               ? ` for ${regionFilter} region`
               : " across all regions";
 
-          // Use streaming for header message
-          await addStreamedBotMessage(
+          // Use streaming for header message - translate based on query language
+          await translateAndStreamMessage(
             {
               text: `📊 Showing chlorine and pressure analysis${scopeText}:`,
               autoSpeak: fromVoice,
             },
+            text,
+            'chlorine and pressure analysis',
             40,
           );
 
@@ -2484,8 +2557,8 @@ const CustomChatbot = ({
             const chlorineData = await chlorineResponse.json();
             const pressureData = await pressureResponse.json();
 
-            // Use streaming for chlorine analysis
-            await addStreamedBotMessage(
+            // Use streaming for chlorine analysis - translate based on query language
+            await translateAndStreamMessage(
               {
                 text: `🧪 **Chlorine Level Analysis${scopeText}:**`,
                 widget: "combine-chlorine-status",
@@ -2500,11 +2573,13 @@ const CustomChatbot = ({
                 selectedScheme: "all",
                 autoSpeak: false,
               },
+              text,
+              'chlorine analysis',
               30,
             );
 
-            // Use streaming for pressure analysis
-            await addStreamedBotMessage(
+            // Use streaming for pressure analysis - translate based on query language
+            await translateAndStreamMessage(
               {
                 text: `⚡ **Pressure Analysis${scopeText}:**`,
                 widget: "combine-pressure-status",
@@ -2519,16 +2594,20 @@ const CustomChatbot = ({
                 selectedScheme: "all",
                 autoSpeak: false,
               },
+              text,
+              'pressure analysis',
               30,
             );
           } catch (error) {
             console.error("Error fetching combination data:", error);
-            // Use streaming for error message
-            await addStreamedBotMessage(
+            // Use streaming for error message - translate based on query language
+            await translateAndStreamMessage(
               {
                 text: `⚠️ I encountered an error fetching the data. Please try again.`,
                 autoSpeak: fromVoice,
               },
+              text,
+              'error message',
               30,
             );
           }

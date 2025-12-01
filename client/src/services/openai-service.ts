@@ -163,6 +163,70 @@ export async function translateMessageWithOpenAI(
 }
 
 /**
+ * Comprehensive translation helper for ALL chatbot messages
+ * Uses OpenAI to translate any message to the target language
+ * with caching to avoid repeated API calls
+ */
+export async function translateBotResponse(
+  message: string,
+  targetLanguage: 'en' | 'hi' | 'mr',
+  options?: {
+    context?: string;
+    skipIfEnglish?: boolean;
+  }
+): Promise<string> {
+  if (targetLanguage === 'en' || (options?.skipIfEnglish && targetLanguage === 'en')) {
+    return message;
+  }
+  
+  const cacheKey = `bot_${targetLanguage}:${message.substring(0, 150)}`;
+  if (translationCache.has(cacheKey)) {
+    return translationCache.get(cacheKey)!;
+  }
+  
+  try {
+    const languageName = targetLanguage === 'hi' ? 'Hindi' : 'Marathi';
+    const contextInfo = options?.context 
+      ? `Context: This is a ${options.context} message from a Maharashtra Water Infrastructure Dashboard chatbot. ` 
+      : 'Context: This is a message from a Maharashtra Water Infrastructure Dashboard chatbot. ';
+    
+    const response = await getOpenAICompletion({
+      prompt: `${contextInfo}
+Translate the following message to ${languageName}. 
+
+CRITICAL RULES:
+1. Keep emojis exactly as-is (📊, 🧪, ⚡, 💧, 🏘️, ✅, ⚠️, etc.)
+2. Keep technical terms in English: LPCD, ESR, mg/L, bar, RCA, PT, sensor, widget
+3. Keep numbers, percentages, and units unchanged
+4. Keep markdown formatting (**bold**, etc.)
+5. Translate region names to ${languageName}: Amravati=अमरावती, Nagpur=नागपुर, Pune=पुणे, Nashik=नाशिक, Konkan=कोंकण, Aurangabad=औरंगाबाद, Chhatrapati Sambhajinagar=छत्रपती संभाजीनगर
+6. Translate naturally and fluently, not word-by-word
+7. Return ONLY the translated text, no explanations
+
+Message to translate:
+"${message}"`,
+      maxTokens: 800,
+      temperature: 0.2,
+      language: targetLanguage,
+    });
+    
+    if (!response.isError && response.text) {
+      let translated = response.text
+        .replace(/^["']|["']$/g, '')
+        .replace(/^(Translation|Translated|Here is the translation|The translated message):?\s*/i, '')
+        .trim();
+      translationCache.set(cacheKey, translated);
+      return translated;
+    }
+    
+    return message;
+  } catch (error) {
+    console.error('Bot response translation error:', error);
+    return message;
+  }
+}
+
+/**
  * Generate a language-aware response for widget messages
  */
 export async function generateLocalizedWidgetMessage(params: {
