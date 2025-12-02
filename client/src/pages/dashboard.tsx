@@ -127,12 +127,11 @@ const getStatusColor = (status: "good" | "warning" | "danger") => {
   }
 };
 
-// Mini Table Component
+// Mini Table Component - Compact Version
 function MiniTable({
   title,
   data,
   columns,
-  maxHeight = "300px",
 }: {
   title: string;
   data: any[];
@@ -141,87 +140,83 @@ function MiniTable({
     header: string;
     render?: (value: any, row: any) => React.ReactNode;
   }>;
-  maxHeight?: string;
 }) {
   return (
     <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
-      <div className="p-4 border-b border-gray-200">
-        <h3 className="text-lg font-semibold text-gray-800">{title}</h3>
+      <div className="px-3 py-2 border-b border-gray-200">
+        <h3 className="text-sm font-semibold text-gray-800">{title}</h3>
       </div>
-      <div className="overflow-x-auto" style={{ maxHeight }}>
-        <div
-          className="overflow-y-auto"
-          style={{ maxHeight, minWidth: "100%" }}
-        >
-          <table className="w-full table-fixed" style={{ minWidth: "100%" }}>
-            <thead style={{ backgroundColor: "#3b2e7d" }}>
-              <tr>
-                {columns.map((column, index) => (
-                  <th
-                    key={column.key}
-                    scope="col"
-                    style={{
-                      backgroundColor: "#3b2e7d",
-                      color: "white",
-                      textAlign: "left",
-                      padding: "6px 4px",
-                      border: "none",
-                      fontSize: "12px",
-                      fontFamily: "Poppins, sans-serif",
-                      fontWeight: "600",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.025em",
-                      borderRadius: "0",
-                      width:
-                        index === 0 ? "20%" : `${80 / (columns.length - 1)}%`,
-                    }}
-                  >
-                    {column.header}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {data.map((row, index) => {
-                const isTotal = row.region === "TOTAL";
-                return (
-                  <tr
-                    key={index}
-                    style={{
-                      backgroundColor: isTotal ? "#f8f9fa" : "white",
-                      fontWeight: isTotal ? "600" : "normal",
-                      borderTop: isTotal ? "2px solid #dee2e6" : "none",
-                    }}
-                  >
-                    {columns.map((column, colIndex) => (
-                      <td
-                        key={column.key}
-                        style={{
-                          textAlign: "left",
-                          padding: "6px 4px",
-                          borderBottom: "1px solid #e5e7eb",
-                          backgroundColor: isTotal ? "#f8f9fa" : "white",
-                          fontSize: "13px",
-                          width:
-                            colIndex === 0
-                              ? "20%"
-                              : `${80 / (columns.length - 1)}%`,
-                          fontFamily: "Poppins, sans-serif",
-                          borderRadius: "0",
-                          fontWeight: isTotal ? "600" : "normal",
-                        }}
-                      >
-                        {column.render
-                          ? column.render(row[column.key], row)
-                          : row[column.key] || "-"}
-                      </td>
-                    ))}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+      <div className="overflow-x-auto">
+        <table className="w-full table-fixed" style={{ minWidth: "100%" }}>
+          <thead style={{ backgroundColor: "#3b2e7d" }}>
+            <tr>
+              {columns.map((column, index) => (
+                <th
+                  key={column.key}
+                  scope="col"
+                  style={{
+                    backgroundColor: "#3b2e7d",
+                    color: "white",
+                    textAlign: "left",
+                    padding: "4px 4px",
+                    border: "none",
+                    fontSize: "10px",
+                    fontFamily: "Poppins, sans-serif",
+                    fontWeight: "600",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.025em",
+                    borderRadius: "0",
+                    width:
+                      index === 0 ? "18%" : `${82 / (columns.length - 1)}%`,
+                    lineHeight: "1.2",
+                  }}
+                >
+                  {column.header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((row, index) => {
+              const isTotal = row.region === "TOTAL";
+              return (
+                <tr
+                  key={index}
+                  style={{
+                    backgroundColor: isTotal ? "#f8f9fa" : "white",
+                    fontWeight: isTotal ? "600" : "normal",
+                    borderTop: isTotal ? "2px solid #dee2e6" : "none",
+                  }}
+                >
+                  {columns.map((column, colIndex) => (
+                    <td
+                      key={column.key}
+                      style={{
+                        textAlign: "left",
+                        padding: "3px 4px",
+                        borderBottom: "1px solid #e5e7eb",
+                        backgroundColor: isTotal ? "#f8f9fa" : "white",
+                        fontSize: "10px",
+                        width:
+                          colIndex === 0
+                            ? "18%"
+                            : `${82 / (columns.length - 1)}%`,
+                        fontFamily: "Poppins, sans-serif",
+                        borderRadius: "0",
+                        fontWeight: isTotal ? "600" : "normal",
+                        lineHeight: "1.2",
+                      }}
+                    >
+                      {column.render
+                        ? column.render(row[column.key], row)
+                        : row[column.key] || "-"}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
     </div>
   );
@@ -1143,20 +1138,17 @@ function MiniTablesSection({ selectedRegion }: { selectedRegion: string }) {
             title="LPCD & Water Supply Regional Statistics"
             data={lpcdStatsWithTotals}
             columns={lpcdColumns}
-            maxHeight="400px"
           />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <MiniTable
               title="Chlorine Regional Statistics (ESR Count with Water)"
               data={chlorineStatsWithTotals}
               columns={chlorineColumns}
-              maxHeight="350px"
             />
             <MiniTable
               title="Pressure Regional Statistics (ESR Count with Water)"
               data={pressureStatsWithTotals}
               columns={pressureColumns}
-              maxHeight="350px"
             />
           </div>
         </div>
