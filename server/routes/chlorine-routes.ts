@@ -2182,15 +2182,16 @@ router.get("/lpcd/day-wise-breakdown/all-regions", async (req, res) => {
                 PARTITION BY wh.scheme_id, wh.village_name 
                 ORDER BY 
                   CASE 
-                    WHEN wh.data_date ~ '^[0-9]+-[A-Za-z]+-?[0-9]*$' 
-                    THEN TO_DATE(wh.data_date, 'DD-Mon')
+                    WHEN wh.data_date ~ '^[0-9]+-[A-Za-z]+(-[0-9]*)?$' 
+                    THEN TO_DATE(wh.data_date, 'FMDD-Mon')
                     ELSE NULL 
-                  END DESC NULLS LAST
+                  END DESC NULLS LAST,
+                  wh.data_date DESC
               ) as rn,
               CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
               CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
-              CASE WHEN wh.water_value IS NOT NULL AND wh.water_value > 0 THEN 1 ELSE 0 END as has_water,
-              CASE WHEN wh.water_value IS NULL OR wh.water_value = 0 THEN 1 ELSE 0 END as no_water
+              CASE WHEN wh.water_value IS NOT NULL AND CAST(wh.water_value AS DECIMAL) > 0 THEN 1 ELSE 0 END as has_water,
+              CASE WHEN wh.water_value IS NULL OR CAST(wh.water_value AS DECIMAL) = 0 THEN 1 ELSE 0 END as no_water
             FROM water_scheme_data_history wh
             WHERE wh.data_date IS NOT NULL AND wh.region = $1
           ),
@@ -2347,15 +2348,16 @@ router.get("/lpcd/day-wise-breakdown", async (req, res) => {
               PARTITION BY wh.scheme_id, wh.village_name 
               ORDER BY 
                 CASE 
-                  WHEN wh.data_date ~ '^[0-9]+-[A-Za-z]+-?[0-9]*$' 
-                  THEN TO_DATE(wh.data_date, 'DD-Mon')
+                  WHEN wh.data_date ~ '^[0-9]+-[A-Za-z]+(-[0-9]*)?$' 
+                  THEN TO_DATE(wh.data_date, 'FMDD-Mon')
                   ELSE NULL 
-                END DESC NULLS LAST
+                END DESC NULLS LAST,
+                wh.data_date DESC
             ) as rn,
             CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
             CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
-            CASE WHEN wh.water_value IS NOT NULL AND wh.water_value > 0 THEN 1 ELSE 0 END as has_water,
-            CASE WHEN wh.water_value IS NULL OR wh.water_value = 0 THEN 1 ELSE 0 END as no_water
+            CASE WHEN wh.water_value IS NOT NULL AND CAST(wh.water_value AS DECIMAL) > 0 THEN 1 ELSE 0 END as has_water,
+            CASE WHEN wh.water_value IS NULL OR CAST(wh.water_value AS DECIMAL) = 0 THEN 1 ELSE 0 END as no_water
           FROM water_scheme_data_history wh
           WHERE wh.data_date IS NOT NULL
             ${regionFilter}
@@ -2533,15 +2535,16 @@ router.get("/lpcd/day-wise-villages/:metric/:days", async (req, res) => {
               PARTITION BY wh.scheme_id, wh.village_name 
               ORDER BY 
                 CASE 
-                  WHEN wh.data_date ~ '^[0-9]+-[A-Za-z]+-?[0-9]*$' 
-                  THEN TO_DATE(wh.data_date, 'DD-Mon')
+                  WHEN wh.data_date ~ '^[0-9]+-[A-Za-z]+(-[0-9]*)?$' 
+                  THEN TO_DATE(wh.data_date, 'FMDD-Mon')
                   ELSE NULL 
-                END DESC NULLS LAST
+                END DESC NULLS LAST,
+                wh.data_date DESC
             ) as rn,
             CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
             CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
-            CASE WHEN wh.water_value IS NOT NULL AND wh.water_value > 0 THEN 1 ELSE 0 END as has_water,
-            CASE WHEN wh.water_value IS NULL OR wh.water_value = 0 THEN 1 ELSE 0 END as no_water
+            CASE WHEN wh.water_value IS NOT NULL AND CAST(wh.water_value AS DECIMAL) > 0 THEN 1 ELSE 0 END as has_water,
+            CASE WHEN wh.water_value IS NULL OR CAST(wh.water_value AS DECIMAL) = 0 THEN 1 ELSE 0 END as no_water
           FROM water_scheme_data_history wh
           WHERE wh.data_date IS NOT NULL
             ${regionFilter}
@@ -2669,15 +2672,16 @@ router.get("/lpcd/day-wise-villages-export/:metric/:days", async (req, res) => {
               PARTITION BY wh.scheme_id, wh.village_name 
               ORDER BY 
                 CASE 
-                  WHEN wh.data_date ~ '^[0-9]+-[A-Za-z]+-?[0-9]*$' 
-                  THEN TO_DATE(wh.data_date, 'DD-Mon')
+                  WHEN wh.data_date ~ '^[0-9]+-[A-Za-z]+(-[0-9]*)?$' 
+                  THEN TO_DATE(wh.data_date, 'FMDD-Mon')
                   ELSE NULL 
-                END DESC NULLS LAST
+                END DESC NULLS LAST,
+                wh.data_date DESC
             ) as rn,
             CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
             CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
-            CASE WHEN wh.water_value IS NOT NULL AND wh.water_value > 0 THEN 1 ELSE 0 END as has_water,
-            CASE WHEN wh.water_value IS NULL OR wh.water_value = 0 THEN 1 ELSE 0 END as no_water
+            CASE WHEN wh.water_value IS NOT NULL AND CAST(wh.water_value AS DECIMAL) > 0 THEN 1 ELSE 0 END as has_water,
+            CASE WHEN wh.water_value IS NULL OR CAST(wh.water_value AS DECIMAL) = 0 THEN 1 ELSE 0 END as no_water
           FROM water_scheme_data_history wh
           WHERE wh.data_date IS NOT NULL
             ${regionFilter}
