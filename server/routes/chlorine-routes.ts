@@ -2151,4 +2151,653 @@ function getLpcdCondition(category: string): string {
   }
 }
 
+// Get LPCD day-wise breakdown for all regions (for region comparison) - MUST be defined before the general route
+router.get("/lpcd/day-wise-breakdown/all-regions", async (req, res) => {
+  try {
+    console.log("Fetching LPCD day-wise breakdown for all regions");
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      const regionsQuery = `SELECT DISTINCT region FROM water_scheme_data_history WHERE region IS NOT NULL ORDER BY region`;
+      const regionsResult = await client.query(regionsQuery);
+      const regions = regionsResult.rows.map((r: any) => r.region);
+
+      const allRegionData: { [region: string]: any[] } = {};
+
+      for (const regionName of regions) {
+        const query = `
+          WITH 
+          ranked_history AS (
+            SELECT 
+              wh.scheme_id,
+              wh.village_name,
+              wh.lpcd_value,
+              wh.water_value,
+              wh.data_date,
+              ROW_NUMBER() OVER (
+                PARTITION BY wh.scheme_id, wh.village_name 
+                ORDER BY 
+                  CASE 
+                    WHEN wh.data_date ~ '^[0-9]+-[A-Za-z]+-?[0-9]*$' 
+                    THEN TO_DATE(wh.data_date, 'DD-Mon')
+                    ELSE NULL 
+                  END DESC NULLS LAST
+              ) as rn,
+              CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
+              CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
+              CASE WHEN wh.water_value IS NOT NULL AND wh.water_value > 0 THEN 1 ELSE 0 END as has_water,
+              CASE WHEN wh.water_value IS NULL OR wh.water_value = 0 THEN 1 ELSE 0 END as no_water
+            FROM water_scheme_data_history wh
+            WHERE wh.data_date IS NOT NULL AND wh.region = $1
+          ),
+          consecutive_counts AS (
+            SELECT 
+              rh1.scheme_id,
+              rh1.village_name,
+              COALESCE((
+                SELECT COUNT(*)
+                FROM ranked_history rh2
+                WHERE rh2.scheme_id = rh1.scheme_id
+                  AND rh2.village_name = rh1.village_name
+                  AND rh2.rn <= (
+                    SELECT COALESCE(MIN(rh3.rn) - 1, 30)
+                    FROM ranked_history rh3
+                    WHERE rh3.scheme_id = rh1.scheme_id
+                      AND rh3.village_name = rh1.village_name
+                      AND rh3.is_below_55 = 0
+                      AND rh3.rn > 0
+                  )
+                  AND rh2.is_below_55 = 1
+              ), 0) as consecutive_below_55,
+              COALESCE((
+                SELECT COUNT(*)
+                FROM ranked_history rh2
+                WHERE rh2.scheme_id = rh1.scheme_id
+                  AND rh2.village_name = rh1.village_name
+                  AND rh2.rn <= (
+                    SELECT COALESCE(MIN(rh3.rn) - 1, 30)
+                    FROM ranked_history rh3
+                    WHERE rh3.scheme_id = rh1.scheme_id
+                      AND rh3.village_name = rh1.village_name
+                      AND rh3.is_above_55 = 0
+                      AND rh3.rn > 0
+                  )
+                  AND rh2.is_above_55 = 1
+              ), 0) as consecutive_above_55,
+              COALESCE((
+                SELECT COUNT(*)
+                FROM ranked_history rh2
+                WHERE rh2.scheme_id = rh1.scheme_id
+                  AND rh2.village_name = rh1.village_name
+                  AND rh2.rn <= (
+                    SELECT COALESCE(MIN(rh3.rn) - 1, 30)
+                    FROM ranked_history rh3
+                    WHERE rh3.scheme_id = rh1.scheme_id
+                      AND rh3.village_name = rh1.village_name
+                      AND rh3.has_water = 0
+                      AND rh3.rn > 0
+                  )
+                  AND rh2.has_water = 1
+              ), 0) as consecutive_with_water,
+              COALESCE((
+                SELECT COUNT(*)
+                FROM ranked_history rh2
+                WHERE rh2.scheme_id = rh1.scheme_id
+                  AND rh2.village_name = rh1.village_name
+                  AND rh2.rn <= (
+                    SELECT COALESCE(MIN(rh3.rn) - 1, 30)
+                    FROM ranked_history rh3
+                    WHERE rh3.scheme_id = rh1.scheme_id
+                      AND rh3.village_name = rh1.village_name
+                      AND rh3.no_water = 0
+                      AND rh3.rn > 0
+                  )
+                  AND rh2.no_water = 1
+              ), 0) as consecutive_no_water
+            FROM (SELECT DISTINCT scheme_id, village_name FROM ranked_history) rh1
+          ),
+          day_counts AS (
+            SELECT LEAST(consecutive_below_55, 30) as days_count, 'below_55' as metric_type
+            FROM consecutive_counts WHERE consecutive_below_55 > 0
+            UNION ALL
+            SELECT LEAST(consecutive_above_55, 30) as days_count, 'above_55' as metric_type
+            FROM consecutive_counts WHERE consecutive_above_55 > 0
+            UNION ALL
+            SELECT LEAST(consecutive_with_water, 30) as days_count, 'with_water' as metric_type
+            FROM consecutive_counts WHERE consecutive_with_water > 0
+            UNION ALL
+            SELECT LEAST(consecutive_no_water, 30) as days_count, 'no_water' as metric_type
+            FROM consecutive_counts WHERE consecutive_no_water > 0
+          )
+          SELECT 
+            gs as days,
+            COALESCE(SUM(CASE WHEN metric_type = 'below_55' THEN 1 ELSE 0 END), 0)::integer as below_55,
+            COALESCE(SUM(CASE WHEN metric_type = 'above_55' THEN 1 ELSE 0 END), 0)::integer as above_55,
+            COALESCE(SUM(CASE WHEN metric_type = 'with_water' THEN 1 ELSE 0 END), 0)::integer as with_water,
+            COALESCE(SUM(CASE WHEN metric_type = 'no_water' THEN 1 ELSE 0 END), 0)::integer as no_water
+          FROM generate_series(1, 30) gs
+          LEFT JOIN day_counts ON day_counts.days_count = gs
+          GROUP BY gs
+          ORDER BY gs DESC
+        `;
+
+        const result = await client.query(query, [regionName]);
+        allRegionData[regionName] = result.rows.map((row: any) => ({
+          days: parseInt(row.days),
+          below_55: parseInt(row.below_55) || 0,
+          above_55: parseInt(row.above_55) || 0,
+          with_water: parseInt(row.with_water) || 0,
+          no_water: parseInt(row.no_water) || 0,
+        }));
+      }
+
+      res.json({
+        success: true,
+        data: allRegionData
+      });
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error fetching LPCD day-wise breakdown for all regions:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch LPCD day-wise breakdown for all regions",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Get LPCD day-wise breakdown (1-30 days) using water_scheme_data_history
+router.get("/lpcd/day-wise-breakdown", async (req, res) => {
+  try {
+    const { region } = req.query;
+    console.log(`Fetching LPCD day-wise breakdown for region: ${region || 'all'}`);
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      const regionFilter = region ? `AND wh.region = $1` : '';
+      const params = region ? [region] : [];
+
+      const query = `
+        WITH 
+        ranked_history AS (
+          SELECT 
+            wh.scheme_id,
+            wh.village_name,
+            wh.region,
+            wh.circle,
+            wh.division,
+            wh.sub_division,
+            wh.block,
+            wh.scheme_name,
+            wh.lpcd_value,
+            wh.water_value,
+            wh.data_date,
+            ROW_NUMBER() OVER (
+              PARTITION BY wh.scheme_id, wh.village_name 
+              ORDER BY 
+                CASE 
+                  WHEN wh.data_date ~ '^[0-9]+-[A-Za-z]+-?[0-9]*$' 
+                  THEN TO_DATE(wh.data_date, 'DD-Mon')
+                  ELSE NULL 
+                END DESC NULLS LAST
+            ) as rn,
+            CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
+            CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
+            CASE WHEN wh.water_value IS NOT NULL AND wh.water_value > 0 THEN 1 ELSE 0 END as has_water,
+            CASE WHEN wh.water_value IS NULL OR wh.water_value = 0 THEN 1 ELSE 0 END as no_water
+          FROM water_scheme_data_history wh
+          WHERE wh.data_date IS NOT NULL
+            ${regionFilter}
+        ),
+        consecutive_counts AS (
+          SELECT 
+            rh1.scheme_id,
+            rh1.village_name,
+            COALESCE((
+              SELECT COUNT(*)
+              FROM ranked_history rh2
+              WHERE rh2.scheme_id = rh1.scheme_id
+                AND rh2.village_name = rh1.village_name
+                AND rh2.rn <= (
+                  SELECT COALESCE(MIN(rh3.rn) - 1, 30)
+                  FROM ranked_history rh3
+                  WHERE rh3.scheme_id = rh1.scheme_id
+                    AND rh3.village_name = rh1.village_name
+                    AND rh3.is_below_55 = 0
+                    AND rh3.rn > 0
+                )
+                AND rh2.is_below_55 = 1
+            ), 0) as consecutive_below_55,
+            COALESCE((
+              SELECT COUNT(*)
+              FROM ranked_history rh2
+              WHERE rh2.scheme_id = rh1.scheme_id
+                AND rh2.village_name = rh1.village_name
+                AND rh2.rn <= (
+                  SELECT COALESCE(MIN(rh3.rn) - 1, 30)
+                  FROM ranked_history rh3
+                  WHERE rh3.scheme_id = rh1.scheme_id
+                    AND rh3.village_name = rh1.village_name
+                    AND rh3.is_above_55 = 0
+                    AND rh3.rn > 0
+                )
+                AND rh2.is_above_55 = 1
+            ), 0) as consecutive_above_55,
+            COALESCE((
+              SELECT COUNT(*)
+              FROM ranked_history rh2
+              WHERE rh2.scheme_id = rh1.scheme_id
+                AND rh2.village_name = rh1.village_name
+                AND rh2.rn <= (
+                  SELECT COALESCE(MIN(rh3.rn) - 1, 30)
+                  FROM ranked_history rh3
+                  WHERE rh3.scheme_id = rh1.scheme_id
+                    AND rh3.village_name = rh1.village_name
+                    AND rh3.has_water = 0
+                    AND rh3.rn > 0
+                )
+                AND rh2.has_water = 1
+            ), 0) as consecutive_with_water,
+            COALESCE((
+              SELECT COUNT(*)
+              FROM ranked_history rh2
+              WHERE rh2.scheme_id = rh1.scheme_id
+                AND rh2.village_name = rh1.village_name
+                AND rh2.rn <= (
+                  SELECT COALESCE(MIN(rh3.rn) - 1, 30)
+                  FROM ranked_history rh3
+                  WHERE rh3.scheme_id = rh1.scheme_id
+                    AND rh3.village_name = rh1.village_name
+                    AND rh3.no_water = 0
+                    AND rh3.rn > 0
+                )
+                AND rh2.no_water = 1
+            ), 0) as consecutive_no_water
+          FROM (SELECT DISTINCT scheme_id, village_name FROM ranked_history) rh1
+        ),
+        day_counts AS (
+          SELECT LEAST(consecutive_below_55, 30) as days_count, 'below_55' as metric_type
+          FROM consecutive_counts WHERE consecutive_below_55 > 0
+          UNION ALL
+          SELECT LEAST(consecutive_above_55, 30) as days_count, 'above_55' as metric_type
+          FROM consecutive_counts WHERE consecutive_above_55 > 0
+          UNION ALL
+          SELECT LEAST(consecutive_with_water, 30) as days_count, 'with_water' as metric_type
+          FROM consecutive_counts WHERE consecutive_with_water > 0
+          UNION ALL
+          SELECT LEAST(consecutive_no_water, 30) as days_count, 'no_water' as metric_type
+          FROM consecutive_counts WHERE consecutive_no_water > 0
+        )
+        SELECT 
+          gs as days,
+          COALESCE(SUM(CASE WHEN metric_type = 'below_55' THEN 1 ELSE 0 END), 0)::integer as below_55,
+          COALESCE(SUM(CASE WHEN metric_type = 'above_55' THEN 1 ELSE 0 END), 0)::integer as above_55,
+          COALESCE(SUM(CASE WHEN metric_type = 'with_water' THEN 1 ELSE 0 END), 0)::integer as with_water,
+          COALESCE(SUM(CASE WHEN metric_type = 'no_water' THEN 1 ELSE 0 END), 0)::integer as no_water
+        FROM generate_series(1, 30) gs
+        LEFT JOIN day_counts ON day_counts.days_count = gs
+        GROUP BY gs
+        ORDER BY gs DESC
+      `;
+
+      const result = await client.query(query, params);
+
+      res.json({
+        success: true,
+        data: result.rows.map((row: any) => ({
+          days: parseInt(row.days),
+          below_55: parseInt(row.below_55) || 0,
+          above_55: parseInt(row.above_55) || 0,
+          with_water: parseInt(row.with_water) || 0,
+          no_water: parseInt(row.no_water) || 0,
+        })),
+        region: region || 'all'
+      });
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error fetching LPCD day-wise breakdown:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch LPCD day-wise breakdown",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Get villages by LPCD day-wise criteria
+router.get("/lpcd/day-wise-villages/:metric/:days", async (req, res) => {
+  try {
+    const { metric, days } = req.params;
+    const { region } = req.query;
+
+    console.log(`Fetching villages for LPCD metric: ${metric}, days: ${days}, region: ${region || 'all'}`);
+
+    if (!['below_55', 'above_55', 'with_water', 'no_water'].includes(metric)) {
+      return res.status(400).json({
+        error: "Invalid metric. Must be 'below_55', 'above_55', 'with_water', or 'no_water'"
+      });
+    }
+
+    const daysNum = parseInt(days);
+    if (isNaN(daysNum) || daysNum < 1 || daysNum > 30) {
+      return res.status(400).json({
+        error: "Invalid days. Must be a number between 1 and 30"
+      });
+    }
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      const regionFilter = region ? `AND wh.region = $2` : '';
+      const params: any[] = [daysNum];
+      if (region) params.push(region);
+
+      const conditionColumn = metric === 'below_55' ? 'is_below_55' :
+                               metric === 'above_55' ? 'is_above_55' :
+                               metric === 'with_water' ? 'has_water' : 'no_water';
+
+      const query = `
+        WITH 
+        ranked_history AS (
+          SELECT 
+            wh.scheme_id,
+            wh.village_name,
+            wh.region,
+            wh.circle,
+            wh.division,
+            wh.sub_division,
+            wh.block,
+            wh.scheme_name,
+            wh.population,
+            wh.lpcd_value,
+            wh.water_value,
+            wh.data_date,
+            ROW_NUMBER() OVER (
+              PARTITION BY wh.scheme_id, wh.village_name 
+              ORDER BY 
+                CASE 
+                  WHEN wh.data_date ~ '^[0-9]+-[A-Za-z]+-?[0-9]*$' 
+                  THEN TO_DATE(wh.data_date, 'DD-Mon')
+                  ELSE NULL 
+                END DESC NULLS LAST
+            ) as rn,
+            CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
+            CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
+            CASE WHEN wh.water_value IS NOT NULL AND wh.water_value > 0 THEN 1 ELSE 0 END as has_water,
+            CASE WHEN wh.water_value IS NULL OR wh.water_value = 0 THEN 1 ELSE 0 END as no_water
+          FROM water_scheme_data_history wh
+          WHERE wh.data_date IS NOT NULL
+            ${regionFilter}
+        ),
+        latest_data AS (
+          SELECT * FROM ranked_history WHERE rn = 1
+        ),
+        consecutive_counts AS (
+          SELECT 
+            rh1.scheme_id,
+            rh1.village_name,
+            COALESCE((
+              SELECT COUNT(*)
+              FROM ranked_history rh2
+              WHERE rh2.scheme_id = rh1.scheme_id
+                AND rh2.village_name = rh1.village_name
+                AND rh2.rn <= (
+                  SELECT COALESCE(MIN(rh3.rn) - 1, 30)
+                  FROM ranked_history rh3
+                  WHERE rh3.scheme_id = rh1.scheme_id
+                    AND rh3.village_name = rh1.village_name
+                    AND rh3.${conditionColumn} = 0
+                    AND rh3.rn > 0
+                )
+                AND rh2.${conditionColumn} = 1
+            ), 0) as consecutive_days
+          FROM (SELECT DISTINCT scheme_id, village_name FROM ranked_history) rh1
+        )
+        SELECT 
+          ld.region,
+          ld.circle,
+          ld.division,
+          ld.sub_division,
+          ld.block,
+          ld.scheme_id,
+          ld.scheme_name,
+          ld.village_name,
+          ld.population,
+          ld.lpcd_value as latest_lpcd_value,
+          ld.water_value as latest_water_value,
+          ld.data_date as latest_date,
+          cc.consecutive_days
+        FROM consecutive_counts cc
+        JOIN latest_data ld ON cc.scheme_id = ld.scheme_id AND cc.village_name = ld.village_name
+        WHERE cc.consecutive_days = $1
+        ORDER BY ld.region, ld.division, ld.village_name
+      `;
+
+      const result = await client.query(query, params);
+
+      res.json({
+        success: true,
+        data: result.rows,
+        count: result.rows.length,
+        metric,
+        days: daysNum,
+        region: region || 'all'
+      });
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error fetching villages by LPCD day-wise criteria:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch villages",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Export LPCD day-wise villages to Excel
+router.get("/lpcd/day-wise-villages-export/:metric/:days", async (req, res) => {
+  try {
+    const { metric, days } = req.params;
+    const { region } = req.query;
+
+    console.log(`Exporting LPCD villages for metric: ${metric}, days: ${days}, region: ${region || 'all'}`);
+
+    if (!['below_55', 'above_55', 'with_water', 'no_water'].includes(metric)) {
+      return res.status(400).json({
+        error: "Invalid metric. Must be 'below_55', 'above_55', 'with_water', or 'no_water'"
+      });
+    }
+
+    const daysNum = parseInt(days);
+    if (isNaN(daysNum) || daysNum < 1 || daysNum > 30) {
+      return res.status(400).json({
+        error: "Invalid days. Must be a number between 1 and 30"
+      });
+    }
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      const regionFilter = region ? `AND wh.region = $2` : '';
+      const params: any[] = [daysNum];
+      if (region) params.push(region);
+
+      const conditionColumn = metric === 'below_55' ? 'is_below_55' :
+                               metric === 'above_55' ? 'is_above_55' :
+                               metric === 'with_water' ? 'has_water' : 'no_water';
+
+      const query = `
+        WITH 
+        ranked_history AS (
+          SELECT 
+            wh.scheme_id,
+            wh.village_name,
+            wh.region,
+            wh.circle,
+            wh.division,
+            wh.sub_division,
+            wh.block,
+            wh.scheme_name,
+            wh.population,
+            wh.lpcd_value,
+            wh.water_value,
+            wh.data_date,
+            ROW_NUMBER() OVER (
+              PARTITION BY wh.scheme_id, wh.village_name 
+              ORDER BY 
+                CASE 
+                  WHEN wh.data_date ~ '^[0-9]+-[A-Za-z]+-?[0-9]*$' 
+                  THEN TO_DATE(wh.data_date, 'DD-Mon')
+                  ELSE NULL 
+                END DESC NULLS LAST
+            ) as rn,
+            CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
+            CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
+            CASE WHEN wh.water_value IS NOT NULL AND wh.water_value > 0 THEN 1 ELSE 0 END as has_water,
+            CASE WHEN wh.water_value IS NULL OR wh.water_value = 0 THEN 1 ELSE 0 END as no_water
+          FROM water_scheme_data_history wh
+          WHERE wh.data_date IS NOT NULL
+            ${regionFilter}
+        ),
+        latest_data AS (
+          SELECT * FROM ranked_history WHERE rn = 1
+        ),
+        consecutive_counts AS (
+          SELECT 
+            rh1.scheme_id,
+            rh1.village_name,
+            COALESCE((
+              SELECT COUNT(*)
+              FROM ranked_history rh2
+              WHERE rh2.scheme_id = rh1.scheme_id
+                AND rh2.village_name = rh1.village_name
+                AND rh2.rn <= (
+                  SELECT COALESCE(MIN(rh3.rn) - 1, 30)
+                  FROM ranked_history rh3
+                  WHERE rh3.scheme_id = rh1.scheme_id
+                    AND rh3.village_name = rh1.village_name
+                    AND rh3.${conditionColumn} = 0
+                    AND rh3.rn > 0
+                )
+                AND rh2.${conditionColumn} = 1
+            ), 0) as consecutive_days
+          FROM (SELECT DISTINCT scheme_id, village_name FROM ranked_history) rh1
+        )
+        SELECT 
+          ld.region,
+          ld.circle,
+          ld.division,
+          ld.sub_division,
+          ld.block,
+          ld.scheme_id,
+          ld.scheme_name,
+          ld.village_name,
+          ld.population,
+          ld.lpcd_value as latest_lpcd_value,
+          ld.water_value as latest_water_value,
+          ld.data_date as latest_date,
+          cc.consecutive_days
+        FROM consecutive_counts cc
+        JOIN latest_data ld ON cc.scheme_id = ld.scheme_id AND cc.village_name = ld.village_name
+        WHERE cc.consecutive_days = $1
+        ORDER BY ld.region, ld.division, ld.village_name
+      `;
+
+      const result = await client.query(query, params);
+
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet('LPCD Day-Wise Villages');
+
+      const metricLabels: { [key: string]: string } = {
+        'below_55': `Villages <55 LPCD for ${daysNum} consecutive days`,
+        'above_55': `Villages ≥55 LPCD for ${daysNum} consecutive days`,
+        'with_water': `Villages with water for ${daysNum} consecutive days`,
+        'no_water': `Villages without water for ${daysNum} consecutive days`
+      };
+
+      worksheet.columns = [
+        { header: 'Region', key: 'region', width: 20 },
+        { header: 'Circle', key: 'circle', width: 20 },
+        { header: 'Division', key: 'division', width: 20 },
+        { header: 'Sub Division', key: 'sub_division', width: 20 },
+        { header: 'Block', key: 'block', width: 20 },
+        { header: 'Scheme ID', key: 'scheme_id', width: 15 },
+        { header: 'Scheme Name', key: 'scheme_name', width: 30 },
+        { header: 'Village', key: 'village_name', width: 25 },
+        { header: 'Population', key: 'population', width: 12 },
+        { header: 'Latest LPCD', key: 'latest_lpcd_value', width: 12 },
+        { header: 'Latest Water (LL)', key: 'latest_water_value', width: 15 },
+        { header: 'Latest Date', key: 'latest_date', width: 15 },
+        { header: 'Consecutive Days', key: 'consecutive_days', width: 18 },
+      ];
+
+      worksheet.getRow(1).font = { bold: true };
+      worksheet.getRow(1).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FF8B5CF6' }
+      };
+      worksheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+
+      result.rows.forEach((row: any) => {
+        worksheet.addRow({
+          region: row.region,
+          circle: row.circle,
+          division: row.division,
+          sub_division: row.sub_division,
+          block: row.block,
+          scheme_id: row.scheme_id,
+          scheme_name: row.scheme_name,
+          village_name: row.village_name,
+          population: row.population || 'N/A',
+          latest_lpcd_value: row.latest_lpcd_value !== null ? Number(row.latest_lpcd_value).toFixed(1) : 'N/A',
+          latest_water_value: row.latest_water_value !== null ? Number(row.latest_water_value).toFixed(2) : 'N/A',
+          latest_date: row.latest_date || 'N/A',
+          consecutive_days: row.consecutive_days,
+        });
+      });
+
+      const fileName = `${metricLabels[metric].replace(/\s+/g, '_')}_${region || 'All'}_${new Date().toISOString().split('T')[0]}.xlsx`;
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+
+      await workbook.xlsx.write(res);
+      res.end();
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error exporting LPCD day-wise villages:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to export villages",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
 export default router;
