@@ -2958,7 +2958,7 @@ const DetailedChlorinePage = () => {
                                   {lpcdDayWiseRegion}
                                 </Badge>
                                 <Badge variant="secondary" className="text-[12px] px-1.5 py-0">
-                                  {lpcdDayWiseSensors?.count || 0} villages
+                                  {lpcdDayWiseVillages?.count || 0} villages
                                 </Badge>
                               </div>
                             </div>
@@ -2991,13 +2991,13 @@ const DetailedChlorinePage = () => {
                         </div>
                       </CardHeader>
                       <CardContent className="p-0">
-                        {isLoadingLpcdDayWiseSensors ? (
+                        {isLoadingLpcdDayWiseVillages ? (
                           <div className="space-y-2 p-5">
                             <Skeleton className="h-10 w-full" />
                             <Skeleton className="h-10 w-full" />
                             <Skeleton className="h-10 w-full" />
                           </div>
-                        ) : lpcdDayWiseSensors && lpcdDayWiseSensors.data.length > 0 ? (
+                        ) : lpcdDayWiseVillages && lpcdDayWiseVillages.data.length > 0 ? (
                           <div className="overflow-x-auto max-h-[400px]">
                             <Table>
                               <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
@@ -3007,13 +3007,12 @@ const DetailedChlorinePage = () => {
                                   <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">Scheme ID</TableHead>
                                   <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">Scheme Name</TableHead>
                                   <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">Village</TableHead>
-                                  <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">ESR Name</TableHead>
                                   <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center">LPCD</TableHead>
                                   <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center">Days</TableHead>
                                 </TableRow>
                               </TableHeader>
                               <TableBody>
-                                {lpcdDayWiseSensors.data.map((sensor, idx) => (
+                                {lpcdDayWiseVillages.data.map((sensor: LpcdDayWiseVillage, idx: number) => (
                                   <TableRow
                                     key={idx}
                                     className={`hover:bg-cyan-50/30 dark:hover:bg-cyan-900/10 ${idx % 2 === 0 ? "bg-white dark:bg-gray-900" : "bg-gray-50/50 dark:bg-gray-800/30"}`}
@@ -3024,9 +3023,8 @@ const DetailedChlorinePage = () => {
                                     <TableCell className="!px-4 !py-3 text-xs font-mono text-cyan-600">{sensor.scheme_id}</TableCell>
                                     <TableCell className="!px-4 !py-3 text-xs font-medium">{sensor.scheme_name}</TableCell>
                                     <TableCell className="!px-4 !py-3 text-xs">{sensor.village_name}</TableCell>
-                                    <TableCell className="!px-4 !py-3 text-xs">{sensor.esr_name}</TableCell>
                                     <TableCell className="!px-4 !py-3 text-center tabular-nums text-xs">
-                                      {sensor.latest_lpcd !== null ? Number(sensor.latest_lpcd).toFixed(2) : "N/A"}
+                                      {sensor.latest_lpcd_value !== null ? Number(sensor.latest_lpcd_value).toFixed(2) : "N/A"}
                                     </TableCell>
                                     <TableCell className="!px-4 !py-3 text-center">
                                       <Badge variant="secondary" className="bg-cyan-100 text-cyan-700 dark:bg-cyan-900 dark:text-cyan-400">
@@ -3066,7 +3064,7 @@ const DetailedChlorinePage = () => {
                                   {clickedLpcdRegionComparisonCell.region}
                                 </Badge>
                                 <Badge variant="secondary" className="text-[12px] px-1.5 py-0">
-                                  {lpcdRegionComparisonSensors?.count || 0} villages
+                                  {lpcdRegionComparisonVillages?.count || 0} villages
                                 </Badge>
                               </div>
                             </div>
@@ -3098,13 +3096,13 @@ const DetailedChlorinePage = () => {
                         </div>
                       </CardHeader>
                       <CardContent className="p-0">
-                        {isLoadingLpcdRegionComparisonSensors ? (
+                        {isLoadingLpcdRegionComparisonVillages ? (
                           <div className="space-y-2 p-5">
                             <Skeleton className="h-10 w-full" />
                             <Skeleton className="h-10 w-full" />
                             <Skeleton className="h-10 w-full" />
                           </div>
-                        ) : lpcdRegionComparisonSensors && lpcdRegionComparisonSensors.data.length > 0 ? (
+                        ) : lpcdRegionComparisonVillages && lpcdRegionComparisonVillages.data.length > 0 ? (
                           <div className="overflow-x-auto max-h-[400px]">
                             <Table>
                               <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
@@ -3114,13 +3112,12 @@ const DetailedChlorinePage = () => {
                                   <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">Scheme ID</TableHead>
                                   <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">Scheme Name</TableHead>
                                   <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">Village</TableHead>
-                                  <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">ESR Name</TableHead>
                                   <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center">LPCD</TableHead>
                                   <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center">Days</TableHead>
                                 </TableRow>
                               </TableHeader>
                               <TableBody>
-                                {lpcdRegionComparisonSensors.data.map((sensor, idx) => (
+                                {lpcdRegionComparisonVillages.data.map((sensor: LpcdDayWiseVillage, idx: number) => (
                                   <TableRow
                                     key={idx}
                                     className={`hover:bg-cyan-50/30 dark:hover:bg-cyan-900/10 ${idx % 2 === 0 ? "bg-white dark:bg-gray-900" : "bg-gray-50/50 dark:bg-gray-800/30"}`}
@@ -3131,9 +3128,8 @@ const DetailedChlorinePage = () => {
                                     <TableCell className="!px-4 !py-3 text-xs font-mono text-cyan-600">{sensor.scheme_id}</TableCell>
                                     <TableCell className="!px-4 !py-3 text-xs font-medium">{sensor.scheme_name}</TableCell>
                                     <TableCell className="!px-4 !py-3 text-xs">{sensor.village_name}</TableCell>
-                                    <TableCell className="!px-4 !py-3 text-xs">{sensor.esr_name}</TableCell>
                                     <TableCell className="!px-4 !py-3 text-center tabular-nums text-xs">
-                                      {sensor.latest_lpcd !== null ? Number(sensor.latest_lpcd).toFixed(2) : "N/A"}
+                                      {sensor.latest_lpcd_value !== null ? Number(sensor.latest_lpcd_value).toFixed(2) : "N/A"}
                                     </TableCell>
                                     <TableCell className="!px-4 !py-3 text-center">
                                       <Badge variant="secondary" className="bg-cyan-100 text-cyan-700 dark:bg-cyan-900 dark:text-cyan-400">
@@ -4381,14 +4377,13 @@ const DetailedChlorinePage = () => {
                                           d.rcasBelow02,
                                           d.rcasOptimal,
                                           d.rcasAbove05,
-                                          d.rcasOffline,
                                         ]),
                                       );
 
                                       return (
                                         <div
                                           key={`${division.region}-${division.division}-${index}`}
-                                          className={`grid grid-cols-[180px_1fr_1fr_1fr_1fr] gap-3 px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors ${
+                                          className={`grid grid-cols-[180px_1fr_1fr_1fr] gap-3 px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors ${
                                             index % 2 === 0
                                               ? "bg-white dark:bg-gray-900"
                                               : "bg-gray-50/50 dark:bg-gray-800/20"
@@ -4482,31 +4477,6 @@ const DetailedChlorinePage = () => {
                                             </div>
                                           </div>
 
-                                          <div className="flex items-center gap-2">
-                                            <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
-                                              {division.rcasOffline}
-                                            </span>
-                                            <div
-                                              className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
-                                              onClick={() =>
-                                                division.rcasOffline > 0 &&
-                                                setClickedChlorineDivisionCell({
-                                                  division: division.division,
-                                                  region: division.region,
-                                                  metric: "offline",
-                                                  label: `RCAs Offline - ${division.division}`,
-                                                })
-                                              }
-                                              data-testid={`button-chlorine-offline-${index}`}
-                                            >
-                                              <div
-                                                className="h-full bg-gradient-to-r from-gray-400 to-gray-600 rounded-full"
-                                                style={{
-                                                  width: `${maxValue > 0 ? (division.rcasOffline / maxValue) * 100 : 0}%`,
-                                                }}
-                                              ></div>
-                                            </div>
-                                          </div>
                                         </div>
                                       );
                                     },
