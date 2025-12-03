@@ -205,6 +205,139 @@ router.get("/regional-stats", async (req, res) => {
   }
 });
 
+// Get chlorine division-wise summary 
+router.get("/division-wise-summary", async (req, res) => {
+  try {
+    const { region } = req.query;
+    console.log(`Fetching chlorine division-wise summary for region: ${region || 'all'}`);
+    
+    const db = await getDB();
+    
+    // Build SQL query to aggregate chlorine data by division
+    const result = await db.execute(sql`
+      SELECT 
+        region,
+        division,
+        COUNT(DISTINCT scheme_id || '-' || village_name || '-' || esr_name) as total_rcas,
+        COUNT(DISTINCT CASE 
+          WHEN chlorine_value_7::numeric > 0 AND chlorine_value_7::numeric < 0.2 
+          THEN scheme_id || '-' || village_name || '-' || esr_name 
+        END) as below_0_2,
+        COUNT(DISTINCT CASE 
+          WHEN chlorine_value_7::numeric >= 0.2 AND chlorine_value_7::numeric <= 0.5 
+          THEN scheme_id || '-' || village_name || '-' || esr_name 
+        END) as optimal,
+        COUNT(DISTINCT CASE 
+          WHEN chlorine_value_7::numeric > 0.5 
+          THEN scheme_id || '-' || village_name || '-' || esr_name 
+        END) as above_0_5
+      FROM chlorine_data
+      WHERE chlorine_value_7 IS NOT NULL
+      ${region && region !== 'All Regions' ? sql`AND LOWER(region) = LOWER(${region})` : sql``}
+      GROUP BY region, division
+      ORDER BY region, division
+    `);
+    
+    // Transform the result
+    const divisionSummary = result.rows.map((row: any) => ({
+      region: row.region || "",
+      division: row.division || "Unknown",
+      totalRCAs: parseInt(row.total_rcas) || 0,
+      rcasBelow02: parseInt(row.below_0_2) || 0,
+      rcasOptimal: parseInt(row.optimal) || 0,
+      rcasAbove05: parseInt(row.above_0_5) || 0,
+    }));
+    
+    res.json({
+      success: true,
+      data: divisionSummary,
+      region: region || 'All Regions'
+    });
+  } catch (error) {
+    console.error("Error getting chlorine division-wise summary:", error);
+    res.status(500).json({ 
+      error: "Failed to get chlorine division-wise summary",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Get chlorine sensors by division and metric
+router.get("/division-sensors", async (req, res) => {
+  try {
+    const { region, division, metric } = req.query;
+    
+    if (!division) {
+      return res.status(400).json({
+        error: "Division parameter is required"
+      });
+    }
+    
+    console.log(`Fetching chlorine sensors for division: ${division}, metric: ${metric}, region: ${region || 'all'}`);
+    
+    const db = await getDB();
+    
+    // Build the WHERE clause based on metric
+    let metricCondition;
+    switch (metric) {
+      case 'below02':
+        metricCondition = sql`AND chlorine_value_7::numeric > 0 AND chlorine_value_7::numeric < 0.2`;
+        break;
+      case 'optimal':
+        metricCondition = sql`AND chlorine_value_7::numeric >= 0.2 AND chlorine_value_7::numeric <= 0.5`;
+        break;
+      case 'above05':
+        metricCondition = sql`AND chlorine_value_7::numeric > 0.5`;
+        break;
+      case 'offline':
+        metricCondition = sql`AND (chlorine_status = 'Offline' OR chlorine_status = 'OFFLINE')`;
+        break;
+      default:
+        metricCondition = sql``;
+    }
+    
+    const regionCondition = region && region !== 'All Regions' 
+      ? sql`AND LOWER(region) = LOWER(${region})` 
+      : sql``;
+    
+    const result = await db.execute(sql`
+      SELECT 
+        region,
+        circle,
+        division,
+        sub_division,
+        block,
+        scheme_id,
+        scheme_name,
+        village_name,
+        esr_name,
+        chlorine_value_7,
+        chlorine_date_day_7,
+        chlorine_status
+      FROM chlorine_data
+      WHERE LOWER(division) = LOWER(${division})
+      ${regionCondition}
+      ${metricCondition}
+      ORDER BY region, division, village_name
+    `);
+    
+    res.json({
+      success: true,
+      data: result.rows,
+      count: result.rows.length,
+      division,
+      metric,
+      region: region || 'All Regions'
+    });
+  } catch (error) {
+    console.error("Error getting chlorine sensors by division:", error);
+    res.status(500).json({ 
+      error: "Failed to get chlorine sensors",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
 // Get day-wise breakdown for chlorine sensors
 router.get("/day-wise-breakdown", async (req, res) => {
   try {
@@ -1098,9 +1231,9 @@ router.get("/:schemeId/:villageName/:esrName", async (req, res, next) => {
   try {
     const { schemeId, villageName, esrName } = req.params;
     
-    // Skip this route if it matches the overall-region-comparison pattern
+    // Skip this route if it matches patterns for other routes
     // Let Express continue to more specific routes
-    if (schemeId === 'overall-region-comparison') {
+    if (schemeId === 'overall-region-comparison' || schemeId === 'lpcd' || schemeId === 'day-wise-breakdown' || schemeId === 'day-wise-sensors' || schemeId === 'day-wise-sensors-export' || schemeId === 'regional-stats' || schemeId === 'details' || schemeId === 'dashboard-stats' || schemeId === 'with-water-sensors' || schemeId === 'no-water-sensors' || schemeId === 'division-wise-summary' || schemeId === 'division-sensors') {
       return next();
     }
     

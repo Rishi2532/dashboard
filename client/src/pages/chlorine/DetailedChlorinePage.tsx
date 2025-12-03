@@ -187,6 +187,37 @@ interface ClickedDivisionCell {
   label: string;
 }
 
+interface ChlorineDivisionSummary {
+  region: string;
+  division: string;
+  totalRCAs: number;
+  rcasBelow02: number;
+  rcasOptimal: number;
+  rcasAbove05: number;
+}
+
+interface ChlorineDivisionSensor {
+  region: string;
+  circle: string;
+  division: string;
+  sub_division: string;
+  block: string;
+  scheme_id: string;
+  scheme_name: string;
+  village_name: string;
+  esr_name: string;
+  chlorine_value_7: number | null;
+  chlorine_date_day_7: string | null;
+  chlorine_status: string;
+}
+
+interface ClickedChlorineDivisionCell {
+  division: string;
+  region: string;
+  metric: "below02" | "optimal" | "above05";
+  label: string;
+}
+
 interface RegionComparisonData {
   region: string;
   offline: number;
@@ -248,6 +279,9 @@ const DetailedChlorinePage = () => {
   const [clickedComparisonCell, setClickedComparisonCell] =
     useState<ClickedComparisonCell | null>(null);
   const [comparisonStatTab, setComparisonStatTab] = useState<"lpcd" | "chlorine">("lpcd");
+  const [divisionSummaryTab, setDivisionSummaryTab] = useState<"lpcd" | "chlorine">("lpcd");
+  const [clickedChlorineDivisionCell, setClickedChlorineDivisionCell] = 
+    useState<ClickedChlorineDivisionCell | null>(null);
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return "N/A";
@@ -589,6 +623,65 @@ const DetailedChlorinePage = () => {
       },
     });
 
+  const { data: chlorineDivisionSummaryData, isLoading: isLoadingChlorineDivisionSummary } =
+    useQuery<{
+      success: boolean;
+      data: ChlorineDivisionSummary[];
+      region: string;
+    }>({
+      queryKey: [
+        "/api/chlorine/division-wise-summary",
+        divisionWiseRegion,
+      ],
+      queryFn: async () => {
+        const params = new URLSearchParams();
+        if (divisionWiseRegion && divisionWiseRegion !== "All Regions") {
+          params.append("region", divisionWiseRegion);
+        }
+
+        const response = await fetch(
+          `/api/chlorine/division-wise-summary?${params.toString()}`,
+        );
+
+        if (!response.ok)
+          throw new Error("Failed to fetch chlorine division-wise summary");
+        return response.json();
+      },
+    });
+
+  const { data: chlorineDivisionSensors, isLoading: isLoadingChlorineDivisionSensors } =
+    useQuery<{
+      success: boolean;
+      data: ChlorineDivisionSensor[];
+      count: number;
+    }>({
+      queryKey: [
+        "/api/chlorine/division-sensors",
+        clickedChlorineDivisionCell?.division,
+        clickedChlorineDivisionCell?.region,
+        clickedChlorineDivisionCell?.metric,
+      ],
+      enabled: !!clickedChlorineDivisionCell,
+      queryFn: async () => {
+        const params = new URLSearchParams();
+        params.append("division", clickedChlorineDivisionCell!.division);
+        if (
+          clickedChlorineDivisionCell?.region &&
+          clickedChlorineDivisionCell.region !== "All Regions"
+        ) {
+          params.append("region", clickedChlorineDivisionCell.region);
+        }
+        params.append("metric", clickedChlorineDivisionCell!.metric);
+
+        const response = await fetch(
+          `/api/chlorine/division-sensors?${params.toString()}`,
+        );
+
+        if (!response.ok) throw new Error("Failed to fetch chlorine division sensors");
+        return response.json();
+      },
+    });
+
   const { data: overallComparisonData, isLoading: isLoadingOverallComparison } =
     useQuery<{
       success: boolean;
@@ -851,7 +944,7 @@ const DetailedChlorinePage = () => {
                 <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
                   <Wifi className="h-3.5 w-3.5 text-white" />
                 </div>
-                <span className="text-[11px] font-medium text-blue-100">
+                <span className="text-[12px] font-medium text-blue-100">
                   Total Connected
                 </span>
               </div>
@@ -872,7 +965,7 @@ const DetailedChlorinePage = () => {
                 <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
                   <Activity className="h-3.5 w-3.5 text-white" />
                 </div>
-                <span className="text-[11px] font-medium text-emerald-100">
+                <span className="text-[12px] font-medium text-emerald-100">
                   Total Online
                 </span>
               </div>
@@ -899,14 +992,14 @@ const DetailedChlorinePage = () => {
                 <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
                   <CheckCircle2 className="h-3.5 w-3.5 text-white" />
                 </div>
-                <span className="text-[11px] font-medium text-teal-100">
+                <span className="text-[12px] font-medium text-teal-100">
                   Optimal Chlorine
                 </span>
               </div>
               <div className="text-2xl font-bold text-white">
                 {stat.onlineWithWaterChlorineOptimal.toLocaleString()}
               </div>
-              <div className="text-[10px] text-teal-200 mt-0.5">
+              <div className="text-[12px] text-teal-200 mt-0.5">
                 0.2 - 0.5 mg/l
               </div>
             </div>
@@ -923,7 +1016,7 @@ const DetailedChlorinePage = () => {
                 <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
                   <WifiOff className="h-3.5 w-3.5 text-white" />
                 </div>
-                <span className="text-[11px] font-medium text-red-100">
+                <span className="text-[12px] font-medium text-red-100">
                   Offline
                 </span>
               </div>
@@ -1138,7 +1231,7 @@ const DetailedChlorinePage = () => {
                           <div className="text-base font-bold text-gray-900 dark:text-white">
                             Regional RCA Statistics
                           </div>
-                          <div className="text-[11px] font-normal text-gray-600 dark:text-gray-400">
+                          <div className="text-[12px] font-normal text-gray-600 dark:text-gray-400">
                             Click on any stat card or chart bar to view detailed
                             sensor list
                           </div>
@@ -1146,7 +1239,7 @@ const DetailedChlorinePage = () => {
                       </div>
                       <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 rounded-lg">
                         <Zap className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-                        <span className="text-[11px] font-medium text-blue-700 dark:text-blue-300">
+                        <span className="text-[12px] font-medium text-blue-700 dark:text-blue-300">
                           Numbers represent{" "}
                           <span className="font-bold">
                             Residual Chlorine Analyzers (RCAs)
@@ -1223,11 +1316,11 @@ const DetailedChlorinePage = () => {
                             <div className="flex items-center gap-1.5 mt-0.5">
                               <Badge
                                 variant="secondary"
-                                className="bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300 text-[10px] px-1.5 py-0"
+                                className="bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300 text-[12px] px-1.5 py-0"
                               >
                                 {clickedCell.region || "All Regions"}
                               </Badge>
-                              <Badge className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300 text-[10px] px-1.5 py-0">
+                              <Badge className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300 text-[12px] px-1.5 py-0">
                                 {sensorDetails?.count || 0} sensors
                               </Badge>
                             </div>
@@ -1268,31 +1361,31 @@ const DetailedChlorinePage = () => {
                           <Table>
                             <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
                               <TableRow>
-                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
+                                <TableHead className="font-semibold text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
                                   Circle
                                 </TableHead>
-                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
+                                <TableHead className="font-semibold text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
                                   Division
                                 </TableHead>
-                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
+                                <TableHead className="font-semibold text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
                                   Sub Division
                                 </TableHead>
-                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
+                                <TableHead className="font-semibold text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
                                   Scheme ID
                                 </TableHead>
-                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
+                                <TableHead className="font-semibold text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
                                   Scheme Name
                                 </TableHead>
-                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
+                                <TableHead className="font-semibold text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
                                   Village
                                 </TableHead>
-                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
+                                <TableHead className="font-semibold text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
                                   ESR Name
                                 </TableHead>
-                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
+                                <TableHead className="font-semibold text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
                                   Status
                                 </TableHead>
-                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 text-center !px-2 !py-2">
+                                <TableHead className="font-semibold text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 text-center !px-2 !py-2">
                                   Water (
                                   {sensorDetails?.data?.[0]?.water_date_day7
                                     ? formatDate(
@@ -1301,7 +1394,7 @@ const DetailedChlorinePage = () => {
                                     : "N/A"}
                                   )
                                 </TableHead>
-                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 text-center !px-2 !py-2">
+                                <TableHead className="font-semibold text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 text-center !px-2 !py-2">
                                   Chlorine (
                                   {sensorDetails?.data?.[0]?.chlorine_date_day_7
                                     ? formatDate(
@@ -1311,7 +1404,7 @@ const DetailedChlorinePage = () => {
                                     : "N/A"}
                                   )
                                 </TableHead>
-                                <TableHead className="font-semibold text-[10px] uppercase tracking-wide text-gray-600 dark:text-gray-300 text-center !px-2 !py-2 sticky right-0 bg-gray-50 dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700">
+                                <TableHead className="font-semibold text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 text-center !px-2 !py-2 sticky right-0 bg-gray-50 dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700">
                                   Actions
                                 </TableHead>
                               </TableRow>
@@ -1351,7 +1444,7 @@ const DetailedChlorinePage = () => {
                                           ? "default"
                                           : "destructive"
                                       }
-                                      className={`text-[10px] px-1.5 py-0 ${sensor.chlorine_status === "Online" ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-400" : ""}`}
+                                      className={`text-[12px] px-1.5 py-0 ${sensor.chlorine_status === "Online" ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-400" : ""}`}
                                     >
                                       {sensor.chlorine_status}
                                     </Badge>
@@ -1415,7 +1508,7 @@ const DetailedChlorinePage = () => {
                             <h2 className="text-base font-bold text-gray-900 dark:text-white">
                               Day-Wise Breakdown
                             </h2>
-                            <p className="text-[11px] text-gray-600 dark:text-gray-400">
+                            <p className="text-[12px] text-gray-600 dark:text-gray-400">
                               Track sensors with consecutive days of issues
                               (offline or chlorine outside optimal range)
                             </p>
@@ -1423,7 +1516,7 @@ const DetailedChlorinePage = () => {
                         </div>
                         <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800 rounded-lg">
                           <Activity className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
-                          <span className="text-[11px] font-medium text-orange-700 dark:text-orange-300">
+                          <span className="text-[12px] font-medium text-orange-700 dark:text-orange-300">
                             Numbers represent{" "}
                             <span className="font-bold">
                               Residual Chlorine Analyzers (RCAs)
@@ -1537,7 +1630,7 @@ const DetailedChlorinePage = () => {
                                 data-testid={`tab-daywise-${stat.region}`}
                               >
                                 {stat.region}
-                                <span className="ml-1.5 bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded-full text-[10px]">
+                                <span className="ml-1.5 bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded-full text-[12px]">
                                   {stat.totalConnected}
                                 </span>
                               </button>
@@ -1603,7 +1696,7 @@ const DetailedChlorinePage = () => {
                                 <div className="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950/50 dark:to-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-3 shadow-sm">
                                   <div className="flex items-center gap-1.5 mb-1.5">
                                     <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></div>
-                                    <span className="text-[11px] font-medium text-red-700 dark:text-red-400">
+                                    <span className="text-[12px] font-medium text-red-700 dark:text-red-400">
                                       Offline
                                     </span>
                                   </div>
@@ -1618,7 +1711,7 @@ const DetailedChlorinePage = () => {
                                 <div className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950/50 dark:to-orange-900/30 border border-orange-200 dark:border-orange-800 rounded-lg p-3 shadow-sm">
                                   <div className="flex items-center gap-1.5 mb-1.5">
                                     <AlertCircle className="h-3 w-3 text-orange-500" />
-                                    <span className="text-[11px] font-medium text-orange-700 dark:text-orange-400">
+                                    <span className="text-[12px] font-medium text-orange-700 dark:text-orange-400">
                                       &lt;0.2 mg/l
                                     </span>
                                   </div>
@@ -1633,7 +1726,7 @@ const DetailedChlorinePage = () => {
                                 <div className="bg-gradient-to-br from-rose-50 to-rose-100 dark:from-rose-950/50 dark:to-rose-900/30 border border-rose-200 dark:border-rose-800 rounded-lg p-3 shadow-sm">
                                   <div className="flex items-center gap-1.5 mb-1.5">
                                     <TrendingUp className="h-3 w-3 text-rose-500" />
-                                    <span className="text-[11px] font-medium text-rose-700 dark:text-rose-400">
+                                    <span className="text-[12px] font-medium text-rose-700 dark:text-rose-400">
                                       &gt;0.5 mg/l
                                     </span>
                                   </div>
@@ -1648,7 +1741,7 @@ const DetailedChlorinePage = () => {
                                 <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950/50 dark:to-emerald-900/30 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3 shadow-sm">
                                   <div className="flex items-center gap-1.5 mb-1.5">
                                     <CheckCircle2 className="h-3 w-3 text-emerald-500" />
-                                    <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                                    <span className="text-[12px] font-medium text-emerald-700 dark:text-emerald-400">
                                       Optimal
                                     </span>
                                   </div>
@@ -1663,22 +1756,22 @@ const DetailedChlorinePage = () => {
 
                               <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
                                 <div className="grid grid-cols-[90px_1fr_1fr_1fr_1fr] gap-3 px-3 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-                                  <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
+                                  <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
                                     Days
                                   </div>
-                                  <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                  <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
                                     <div className="w-1.5 h-1.5 rounded-full bg-red-500"></div>
                                     Offline
                                   </div>
-                                  <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                  <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
                                     <span className="text-orange-500">⚠</span>
                                     &lt;0.2 mg/l
                                   </div>
-                                  <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                  <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
                                     <span className="text-rose-500">▲</span>
                                     &gt;0.5 mg/l
                                   </div>
-                                  <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                  <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
                                     <CheckCircle2 className="h-2.5 w-2.5 text-emerald-500" />
                                     Optimal
                                   </div>
@@ -1711,7 +1804,7 @@ const DetailedChlorinePage = () => {
                                               {row.days}
                                             </span>
                                           </div>
-                                          <span className="text-[10px] text-gray-500">
+                                          <span className="text-[12px] text-gray-500">
                                             day{row.days > 1 ? "s" : ""}
                                           </span>
                                         </div>
@@ -1851,7 +1944,7 @@ const DetailedChlorinePage = () => {
                                 <div className="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950/50 dark:to-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-3 shadow-sm">
                                   <div className="flex items-center gap-1.5 mb-1.5">
                                     <AlertCircle className="h-3 w-3 text-red-500" />
-                                    <span className="text-[11px] font-medium text-red-700 dark:text-red-400">&lt;55 LPCD</span>
+                                    <span className="text-[12px] font-medium text-red-700 dark:text-red-400">&lt;55 LPCD</span>
                                   </div>
                                   <div className="text-xl font-bold text-red-700 dark:text-red-400">
                                     {lpcdDayWiseData.data.reduce((sum, row) => sum + row.below_55, 0)}
@@ -1861,7 +1954,7 @@ const DetailedChlorinePage = () => {
                                 <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950/50 dark:to-emerald-900/30 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3 shadow-sm">
                                   <div className="flex items-center gap-1.5 mb-1.5">
                                     <CheckCircle2 className="h-3 w-3 text-emerald-500" />
-                                    <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">≥55 LPCD</span>
+                                    <span className="text-[12px] font-medium text-emerald-700 dark:text-emerald-400">≥55 LPCD</span>
                                   </div>
                                   <div className="text-xl font-bold text-emerald-700 dark:text-emerald-400">
                                     {lpcdDayWiseData.data.reduce((sum, row) => sum + row.above_55, 0)}
@@ -1871,7 +1964,7 @@ const DetailedChlorinePage = () => {
                                 <div className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/50 dark:to-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-3 shadow-sm">
                                   <div className="flex items-center gap-1.5 mb-1.5">
                                     <Droplet className="h-3 w-3 text-blue-500" />
-                                    <span className="text-[11px] font-medium text-blue-700 dark:text-blue-400">With Water</span>
+                                    <span className="text-[12px] font-medium text-blue-700 dark:text-blue-400">With Water</span>
                                   </div>
                                   <div className="text-xl font-bold text-blue-700 dark:text-blue-400">
                                     {lpcdDayWiseData.data.reduce((sum, row) => sum + row.with_water, 0)}
@@ -1881,7 +1974,7 @@ const DetailedChlorinePage = () => {
                                 <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800/50 dark:to-gray-700/30 border border-gray-200 dark:border-gray-700 rounded-lg p-3 shadow-sm">
                                   <div className="flex items-center gap-1.5 mb-1.5">
                                     <WifiOff className="h-3 w-3 text-gray-500" />
-                                    <span className="text-[11px] font-medium text-gray-700 dark:text-gray-400">No Water</span>
+                                    <span className="text-[12px] font-medium text-gray-700 dark:text-gray-400">No Water</span>
                                   </div>
                                   <div className="text-xl font-bold text-gray-700 dark:text-gray-400">
                                     {lpcdDayWiseData.data.reduce((sum, row) => sum + row.no_water, 0)}
@@ -1891,20 +1984,20 @@ const DetailedChlorinePage = () => {
 
                               <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
                                 <div className="grid grid-cols-[90px_1fr_1fr_1fr_1fr] gap-3 px-3 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-                                  <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">Days</div>
-                                  <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                  <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">Days</div>
+                                  <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
                                     <AlertCircle className="h-2.5 w-2.5 text-red-500" />
                                     &lt;55 LPCD
                                   </div>
-                                  <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                  <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
                                     <CheckCircle2 className="h-2.5 w-2.5 text-emerald-500" />
                                     ≥55 LPCD
                                   </div>
-                                  <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                  <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
                                     <Droplet className="h-2.5 w-2.5 text-blue-500" />
                                     With Water
                                   </div>
-                                  <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                  <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
                                     <WifiOff className="h-2.5 w-2.5 text-gray-500" />
                                     No Water
                                   </div>
@@ -1928,7 +2021,7 @@ const DetailedChlorinePage = () => {
                                           <div className="w-6 h-6 rounded-full bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 flex items-center justify-center shadow-sm">
                                             <span className="text-xs font-bold text-gray-700 dark:text-gray-300">{row.days}</span>
                                           </div>
-                                          <span className="text-[10px] text-gray-500">day{row.days > 1 ? "s" : ""}</span>
+                                          <span className="text-[12px] text-gray-500">day{row.days > 1 ? "s" : ""}</span>
                                         </div>
 
                                         <div className="flex items-center gap-2">
@@ -2208,7 +2301,7 @@ const DetailedChlorinePage = () => {
                                   <TableRow className="bg-gradient-to-r from-violet-100 to-purple-100 dark:from-violet-900/50 dark:to-purple-900/50 font-bold border-t-2 border-violet-300 dark:border-violet-700">
                                     <TableCell className="!px-3 !py-3 text-center">
                                       <div className="w-8 h-8 mx-auto rounded-full bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shadow-md">
-                                        <span className="text-[10px] font-bold text-white">
+                                        <span className="text-[12px] font-bold text-white">
                                           Total
                                         </span>
                                       </div>
@@ -2451,7 +2544,7 @@ const DetailedChlorinePage = () => {
                                   <TableRow className="bg-gradient-to-r from-cyan-100 to-teal-100 dark:from-cyan-900/50 dark:to-teal-900/50 font-bold border-t-2 border-cyan-300 dark:border-cyan-700">
                                     <TableCell className="!px-3 !py-3 text-center">
                                       <div className="w-8 h-8 mx-auto rounded-full bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center shadow-md">
-                                        <span className="text-[10px] font-bold text-white">Total</span>
+                                        <span className="text-[12px] font-bold text-white">Total</span>
                                       </div>
                                     </TableCell>
                                     {Object.keys(lpcdRegionComparisonData.data).map((region) => {
@@ -2516,12 +2609,12 @@ const DetailedChlorinePage = () => {
                                 {clickedDayWiseCell.label}
                               </div>
                               <div className="flex items-center gap-1.5 mt-0.5">
-                                <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-400 text-[10px] px-1.5 py-0">
+                                <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-400 text-[12px] px-1.5 py-0">
                                   {dayWiseRegion}
                                 </Badge>
                                 <Badge
                                   variant="secondary"
-                                  className="text-[10px] px-1.5 py-0"
+                                  className="text-[12px] px-1.5 py-0"
                                 >
                                   {dayWiseSensors?.count || 0} sensors
                                 </Badge>
@@ -2686,12 +2779,12 @@ const DetailedChlorinePage = () => {
                                 {clickedRegionComparisonCell.label}
                               </div>
                               <div className="flex items-center gap-1.5 mt-0.5">
-                                <Badge className="bg-violet-100 text-violet-700 dark:bg-violet-900 dark:text-violet-400 text-[10px] px-1.5 py-0">
+                                <Badge className="bg-violet-100 text-violet-700 dark:bg-violet-900 dark:text-violet-400 text-[12px] px-1.5 py-0">
                                   {clickedRegionComparisonCell.region}
                                 </Badge>
                                 <Badge
                                   variant="secondary"
-                                  className="text-[10px] px-1.5 py-0"
+                                  className="text-[12px] px-1.5 py-0"
                                 >
                                   {regionComparisonSensors?.count || 0} sensors
                                 </Badge>
@@ -2861,10 +2954,10 @@ const DetailedChlorinePage = () => {
                                 {clickedLpcdDayWiseCell.label}
                               </div>
                               <div className="flex items-center gap-1.5 mt-0.5">
-                                <Badge className="bg-cyan-100 text-cyan-700 dark:bg-cyan-900 dark:text-cyan-400 text-[10px] px-1.5 py-0">
+                                <Badge className="bg-cyan-100 text-cyan-700 dark:bg-cyan-900 dark:text-cyan-400 text-[12px] px-1.5 py-0">
                                   {lpcdDayWiseRegion}
                                 </Badge>
-                                <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                                <Badge variant="secondary" className="text-[12px] px-1.5 py-0">
                                   {lpcdDayWiseSensors?.count || 0} villages
                                 </Badge>
                               </div>
@@ -2969,10 +3062,10 @@ const DetailedChlorinePage = () => {
                                 {clickedLpcdRegionComparisonCell.label}
                               </div>
                               <div className="flex items-center gap-1.5 mt-0.5">
-                                <Badge className="bg-cyan-100 text-cyan-700 dark:bg-cyan-900 dark:text-cyan-400 text-[10px] px-1.5 py-0">
+                                <Badge className="bg-cyan-100 text-cyan-700 dark:bg-cyan-900 dark:text-cyan-400 text-[12px] px-1.5 py-0">
                                   {clickedLpcdRegionComparisonCell.region}
                                 </Badge>
-                                <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                                <Badge variant="secondary" className="text-[12px] px-1.5 py-0">
                                   {lpcdRegionComparisonSensors?.count || 0} villages
                                 </Badge>
                               </div>
@@ -3077,14 +3170,14 @@ const DetailedChlorinePage = () => {
                             <h2 className="text-base font-bold text-gray-900 dark:text-white">
                               LPCD Day-Wise Breakdown
                             </h2>
-                            <p className="text-[11px] text-gray-600 dark:text-gray-400">
+                            <p className="text-[12px] text-gray-600 dark:text-gray-400">
                               Track villages by consecutive days meeting LPCD and water supply criteria
                             </p>
                           </div>
                         </div>
                         <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 rounded-lg">
                           <Home className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
-                          <span className="text-[11px] font-medium text-teal-700 dark:text-teal-300">
+                          <span className="text-[12px] font-medium text-teal-700 dark:text-teal-300">
                             Numbers represent <span className="font-bold">Villages</span> in each category
                           </span>
                         </div>
@@ -3174,7 +3267,7 @@ const DetailedChlorinePage = () => {
                                 <div className="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950/50 dark:to-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-3 shadow-sm">
                                   <div className="flex items-center gap-1.5 mb-1.5">
                                     <AlertCircle className="h-3 w-3 text-red-500" />
-                                    <span className="text-[11px] font-medium text-red-700 dark:text-red-400">&lt;55 LPCD</span>
+                                    <span className="text-[12px] font-medium text-red-700 dark:text-red-400">&lt;55 LPCD</span>
                                   </div>
                                   <div className="text-xl font-bold text-red-700 dark:text-red-400">
                                     {lpcdDayWiseData.data.reduce((sum, row) => sum + row.below_55, 0)}
@@ -3184,7 +3277,7 @@ const DetailedChlorinePage = () => {
                                 <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950/50 dark:to-emerald-900/30 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3 shadow-sm">
                                   <div className="flex items-center gap-1.5 mb-1.5">
                                     <CheckCircle2 className="h-3 w-3 text-emerald-500" />
-                                    <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">≥55 LPCD</span>
+                                    <span className="text-[12px] font-medium text-emerald-700 dark:text-emerald-400">≥55 LPCD</span>
                                   </div>
                                   <div className="text-xl font-bold text-emerald-700 dark:text-emerald-400">
                                     {lpcdDayWiseData.data.reduce((sum, row) => sum + row.above_55, 0)}
@@ -3194,7 +3287,7 @@ const DetailedChlorinePage = () => {
                                 <div className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/50 dark:to-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-3 shadow-sm">
                                   <div className="flex items-center gap-1.5 mb-1.5">
                                     <Droplet className="h-3 w-3 text-blue-500" />
-                                    <span className="text-[11px] font-medium text-blue-700 dark:text-blue-400">With Water</span>
+                                    <span className="text-[12px] font-medium text-blue-700 dark:text-blue-400">With Water</span>
                                   </div>
                                   <div className="text-xl font-bold text-blue-700 dark:text-blue-400">
                                     {lpcdDayWiseData.data.reduce((sum, row) => sum + row.with_water, 0)}
@@ -3204,7 +3297,7 @@ const DetailedChlorinePage = () => {
                                 <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800/50 dark:to-gray-700/30 border border-gray-200 dark:border-gray-700 rounded-lg p-3 shadow-sm">
                                   <div className="flex items-center gap-1.5 mb-1.5">
                                     <WifiOff className="h-3 w-3 text-gray-500" />
-                                    <span className="text-[11px] font-medium text-gray-700 dark:text-gray-400">No Water</span>
+                                    <span className="text-[12px] font-medium text-gray-700 dark:text-gray-400">No Water</span>
                                   </div>
                                   <div className="text-xl font-bold text-gray-700 dark:text-gray-400">
                                     {lpcdDayWiseData.data.reduce((sum, row) => sum + row.no_water, 0)}
@@ -3214,20 +3307,20 @@ const DetailedChlorinePage = () => {
 
                               <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
                                 <div className="grid grid-cols-[90px_1fr_1fr_1fr_1fr] gap-3 px-3 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-                                  <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">Days</div>
-                                  <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                  <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">Days</div>
+                                  <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
                                     <AlertCircle className="h-2.5 w-2.5 text-red-500" />
                                     &lt;55 LPCD
                                   </div>
-                                  <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                  <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
                                     <CheckCircle2 className="h-2.5 w-2.5 text-emerald-500" />
                                     ≥55 LPCD
                                   </div>
-                                  <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                  <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
                                     <Droplet className="h-2.5 w-2.5 text-blue-500" />
                                     With Water
                                   </div>
-                                  <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                  <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
                                     <WifiOff className="h-2.5 w-2.5 text-gray-500" />
                                     No Water
                                   </div>
@@ -3251,7 +3344,7 @@ const DetailedChlorinePage = () => {
                                           <div className="w-6 h-6 rounded-full bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 flex items-center justify-center shadow-sm">
                                             <span className="text-xs font-bold text-gray-700 dark:text-gray-300">{row.days}</span>
                                           </div>
-                                          <span className="text-[10px] text-gray-500">day{row.days > 1 ? "s" : ""}</span>
+                                          <span className="text-[12px] text-gray-500">day{row.days > 1 ? "s" : ""}</span>
                                         </div>
 
                                         <div className="flex items-center gap-2">
@@ -3482,7 +3575,7 @@ const DetailedChlorinePage = () => {
                             </div>
                             <div>
                               <div className="text-base font-bold text-gray-900 dark:text-white">{clickedLpcdDayWiseCell.label}</div>
-                              <div className="text-[11px] font-normal text-gray-600 dark:text-gray-400">
+                              <div className="text-[12px] font-normal text-gray-600 dark:text-gray-400">
                                 Villages for {lpcdDayWiseRegion !== "All Regions" ? lpcdDayWiseRegion : "All Regions"}
                               </div>
                             </div>
@@ -3579,7 +3672,7 @@ const DetailedChlorinePage = () => {
                             </div>
                             <div>
                               <div className="text-base font-bold text-gray-900 dark:text-white">{clickedLpcdRegionComparisonCell.label}</div>
-                              <div className="text-[11px] font-normal text-gray-600 dark:text-gray-400">Villages in {clickedLpcdRegionComparisonCell.region}</div>
+                              <div className="text-[12px] font-normal text-gray-600 dark:text-gray-400">Villages in {clickedLpcdRegionComparisonCell.region}</div>
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
@@ -3677,7 +3770,7 @@ const DetailedChlorinePage = () => {
                             <h2 className="text-base font-bold text-gray-900 dark:text-white">
                               Division-Wise Water Infrastructure
                             </h2>
-                            <p className="text-[11px] text-gray-600 dark:text-gray-400">
+                            <p className="text-[12px] text-gray-600 dark:text-gray-400">
                               Click any progress bar to see village-level
                               details
                             </p>
@@ -3685,7 +3778,7 @@ const DetailedChlorinePage = () => {
                         </div>
                         <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-lg">
                           <Home className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                          <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                          <span className="text-[12px] font-medium text-emerald-700 dark:text-emerald-300">
                             Numbers represent{" "}
                             <span className="font-bold">Villages</span> in each
                             category
@@ -3718,6 +3811,7 @@ const DetailedChlorinePage = () => {
                             onClick={() => {
                               setDivisionWiseRegion(stat.region);
                               setClickedDivisionCell(null);
+                              setClickedChlorineDivisionCell(null);
                             }}
                             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
                               divisionWiseRegion === stat.region
@@ -3731,7 +3825,43 @@ const DetailedChlorinePage = () => {
                         ))}
                       </div>
 
-                      {isLoadingDivisionSummary ? (
+                      <div className="flex gap-2 mb-4">
+                        <button
+                          onClick={() => {
+                            setDivisionSummaryTab("lpcd");
+                            setClickedDivisionCell(null);
+                            setClickedChlorineDivisionCell(null);
+                          }}
+                          className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all duration-200 flex items-center gap-2 ${
+                            divisionSummaryTab === "lpcd"
+                              ? "bg-gradient-to-r from-blue-500 to-cyan-500 text-white shadow-md"
+                              : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950"
+                          }`}
+                          data-testid="tab-division-lpcd"
+                        >
+                          <Droplet className="h-3.5 w-3.5" />
+                          LPCD Statistics
+                        </button>
+                        <button
+                          onClick={() => {
+                            setDivisionSummaryTab("chlorine");
+                            setClickedDivisionCell(null);
+                            setClickedChlorineDivisionCell(null);
+                          }}
+                          className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all duration-200 flex items-center gap-2 ${
+                            divisionSummaryTab === "chlorine"
+                              ? "bg-gradient-to-r from-teal-500 to-emerald-500 text-white shadow-md"
+                              : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950"
+                          }`}
+                          data-testid="tab-division-chlorine"
+                        >
+                          <Activity className="h-3.5 w-3.5" />
+                          Chlorine Statistics
+                        </button>
+                      </div>
+
+                      {divisionSummaryTab === "lpcd" && (
+                        isLoadingDivisionSummary ? (
                         <div className="space-y-3">
                           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                             <Skeleton className="h-20 rounded-xl" />
@@ -3748,7 +3878,7 @@ const DetailedChlorinePage = () => {
                             <div className="bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950/50 dark:to-slate-900/30 border border-slate-200 dark:border-slate-800 rounded-lg p-3 shadow-sm">
                               <div className="flex items-center gap-1.5 mb-1.5">
                                 <Building2 className="h-3.5 w-3.5 text-slate-500" />
-                                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                                <span className="text-[12px] font-medium text-slate-600 dark:text-slate-400">
                                   Total Divisions
                                 </span>
                               </div>
@@ -3760,7 +3890,7 @@ const DetailedChlorinePage = () => {
                             <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950/50 dark:to-emerald-900/30 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3 shadow-sm">
                               <div className="flex items-center gap-1.5 mb-1.5">
                                 <Droplet className="h-3.5 w-3.5 text-emerald-500" />
-                                <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                                <span className="text-[12px] font-medium text-emerald-600 dark:text-emerald-400">
                                   With Water
                                 </span>
                               </div>
@@ -3777,7 +3907,7 @@ const DetailedChlorinePage = () => {
                             <div className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/50 dark:to-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-3 shadow-sm">
                               <div className="flex items-center gap-1.5 mb-1.5">
                                 <TrendingUp className="h-3.5 w-3.5 text-blue-500" />
-                                <span className="text-[11px] font-medium text-blue-600 dark:text-blue-400">
+                                <span className="text-[12px] font-medium text-blue-600 dark:text-blue-400">
                                   &gt;55 LPCD
                                 </span>
                               </div>
@@ -3794,7 +3924,7 @@ const DetailedChlorinePage = () => {
                             <div className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950/50 dark:to-orange-900/30 border border-orange-200 dark:border-orange-800 rounded-lg p-3 shadow-sm">
                               <div className="flex items-center gap-1.5 mb-1.5">
                                 <AlertCircle className="h-3.5 w-3.5 text-orange-500" />
-                                <span className="text-[11px] font-medium text-orange-600 dark:text-orange-400">
+                                <span className="text-[12px] font-medium text-orange-600 dark:text-orange-400">
                                   &lt;55 LPCD
                                 </span>
                               </div>
@@ -3811,22 +3941,22 @@ const DetailedChlorinePage = () => {
 
                           <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
                             <div className="grid grid-cols-[180px_1fr_1fr_1fr_1fr] gap-3 px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-                              <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
+                              <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
                                 Division
                               </div>
-                              <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                              <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
                                 <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
                                 With Water
                               </div>
-                              <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                              <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
                                 <div className="w-1.5 h-1.5 rounded-full bg-red-500"></div>
                                 No Water
                               </div>
-                              <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                              <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
                                 <div className="w-1.5 h-1.5 rounded-full bg-blue-500"></div>
                                 &gt;55 LPCD
                               </div>
-                              <div className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                              <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
                                 <div className="w-1.5 h-1.5 rounded-full bg-orange-500"></div>
                                 &lt;55 LPCD
                               </div>
@@ -3858,7 +3988,7 @@ const DetailedChlorinePage = () => {
                                         <span className="font-medium text-xs text-gray-900 dark:text-white">
                                           {division.division}
                                         </span>
-                                        <span className="text-[10px] text-gray-500 bg-gray-100 dark:bg-gray-700 px-1 py-0.5 rounded">
+                                        <span className="text-[12px] text-gray-500 bg-gray-100 dark:bg-gray-700 px-1 py-0.5 rounded">
                                           {division.totalVillages}
                                         </span>
                                       </div>
@@ -3980,9 +4110,7 @@ const DetailedChlorinePage = () => {
                             No division data available for {divisionWiseRegion}
                           </p>
                         </div>
-                      )}
-                    </CardContent>
-                  </Card>
+                      ))}
 
                   {clickedDivisionCell && (
                     <Card className="border-0 shadow-lg rounded-xl overflow-hidden">
@@ -3997,12 +4125,12 @@ const DetailedChlorinePage = () => {
                                 {clickedDivisionCell.label}
                               </div>
                               <div className="flex items-center gap-1.5 mt-0.5">
-                                <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-400 text-[10px] px-1.5 py-0">
+                                <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-400 text-[12px] px-1.5 py-0">
                                   {clickedDivisionCell.region}
                                 </Badge>
                                 <Badge
                                   variant="secondary"
-                                  className="text-[10px] px-1.5 py-0"
+                                  className="text-[12px] px-1.5 py-0"
                                 >
                                   {divisionVillages?.count || 0} villages
                                 </Badge>
@@ -4153,6 +4281,401 @@ const DetailedChlorinePage = () => {
                           </div>
                         )}
                       </CardContent>
+                    </Card>
+                  )}
+
+                      {divisionSummaryTab === "chlorine" && (
+                          isLoadingChlorineDivisionSummary ? (
+                            <div className="space-y-3">
+                              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                <Skeleton className="h-20 rounded-xl" />
+                                <Skeleton className="h-20 rounded-xl" />
+                                <Skeleton className="h-20 rounded-xl" />
+                                <Skeleton className="h-20 rounded-xl" />
+                              </div>
+                              <Skeleton className="h-64 w-full rounded-xl" />
+                            </div>
+                          ) : chlorineDivisionSummaryData &&
+                            chlorineDivisionSummaryData.data.length > 0 ? (
+                            <div className="space-y-4">
+                              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                <div className="bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950/50 dark:to-slate-900/30 border border-slate-200 dark:border-slate-800 rounded-lg p-3 shadow-sm">
+                                  <div className="flex items-center gap-1.5 mb-1.5">
+                                    <Building2 className="h-3.5 w-3.5 text-slate-500" />
+                                    <span className="text-[12px] font-medium text-slate-600 dark:text-slate-400">
+                                      Total Divisions
+                                    </span>
+                                  </div>
+                                  <div className="text-xl font-bold text-slate-700 dark:text-slate-300">
+                                    {chlorineDivisionSummaryData.data.length}
+                                  </div>
+                                </div>
+
+                                <div className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950/50 dark:to-orange-900/30 border border-orange-200 dark:border-orange-800 rounded-lg p-3 shadow-sm">
+                                  <div className="flex items-center gap-1.5 mb-1.5">
+                                    <AlertCircle className="h-3.5 w-3.5 text-orange-500" />
+                                    <span className="text-[12px] font-medium text-orange-600 dark:text-orange-400">
+                                      Below 0.2 mg/l
+                                    </span>
+                                  </div>
+                                  <div className="text-xl font-bold text-orange-700 dark:text-orange-400">
+                                    {chlorineDivisionSummaryData.data
+                                      .reduce((sum, d) => sum + d.rcasBelow02, 0)
+                                      .toLocaleString()}
+                                  </div>
+                                </div>
+
+                                <div className="bg-gradient-to-br from-teal-50 to-teal-100 dark:from-teal-950/50 dark:to-teal-900/30 border border-teal-200 dark:border-teal-800 rounded-lg p-3 shadow-sm">
+                                  <div className="flex items-center gap-1.5 mb-1.5">
+                                    <CheckCircle2 className="h-3.5 w-3.5 text-teal-500" />
+                                    <span className="text-[12px] font-medium text-teal-600 dark:text-teal-400">
+                                      Optimal (0.2-0.5)
+                                    </span>
+                                  </div>
+                                  <div className="text-xl font-bold text-teal-700 dark:text-teal-400">
+                                    {chlorineDivisionSummaryData.data
+                                      .reduce((sum, d) => sum + d.rcasOptimal, 0)
+                                      .toLocaleString()}
+                                  </div>
+                                </div>
+
+                                <div className="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950/50 dark:to-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-3 shadow-sm">
+                                  <div className="flex items-center gap-1.5 mb-1.5">
+                                    <AlertCircle className="h-3.5 w-3.5 text-red-500" />
+                                    <span className="text-[12px] font-medium text-red-600 dark:text-red-400">
+                                      Above 0.5 mg/l
+                                    </span>
+                                  </div>
+                                  <div className="text-xl font-bold text-red-700 dark:text-red-400">
+                                    {chlorineDivisionSummaryData.data
+                                      .reduce((sum, d) => sum + d.rcasAbove05, 0)
+                                      .toLocaleString()}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
+                                <div className="grid grid-cols-[180px_1fr_1fr_1fr] gap-3 px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+                                  <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
+                                    Division
+                                  </div>
+                                  <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-orange-500"></div>
+                                    Below 0.2 mg/l
+                                  </div>
+                                  <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-teal-500"></div>
+                                    Optimal
+                                  </div>
+                                  <div className="text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-red-500"></div>
+                                    Above 0.5 mg/l
+                                  </div>
+                                </div>
+
+                                <div className="max-h-[400px] overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800">
+                                  {chlorineDivisionSummaryData.data.map(
+                                    (division, index) => {
+                                      const maxValue = Math.max(
+                                        ...chlorineDivisionSummaryData.data.flatMap((d) => [
+                                          d.rcasBelow02,
+                                          d.rcasOptimal,
+                                          d.rcasAbove05,
+                                          d.rcasOffline,
+                                        ]),
+                                      );
+
+                                      return (
+                                        <div
+                                          key={`${division.region}-${division.division}-${index}`}
+                                          className={`grid grid-cols-[180px_1fr_1fr_1fr_1fr] gap-3 px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors ${
+                                            index % 2 === 0
+                                              ? "bg-white dark:bg-gray-900"
+                                              : "bg-gray-50/50 dark:bg-gray-800/20"
+                                          }`}
+                                          data-testid={`row-chlorine-division-${index}`}
+                                        >
+                                          <div className="flex items-center gap-1.5">
+                                            <span className="font-medium text-xs text-gray-900 dark:text-white">
+                                              {division.division}
+                                            </span>
+                                            <span className="text-[12px] text-gray-500 bg-gray-100 dark:bg-gray-700 px-1 py-0.5 rounded">
+                                              {division.totalRCAs}
+                                            </span>
+                                          </div>
+
+                                          <div className="flex items-center gap-2">
+                                            <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                              {division.rcasBelow02}
+                                            </span>
+                                            <div
+                                              className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                              onClick={() =>
+                                                division.rcasBelow02 > 0 &&
+                                                setClickedChlorineDivisionCell({
+                                                  division: division.division,
+                                                  region: division.region,
+                                                  metric: "below02",
+                                                  label: `RCAs Below 0.2 mg/l - ${division.division}`,
+                                                })
+                                              }
+                                              data-testid={`button-chlorine-below02-${index}`}
+                                            >
+                                              <div
+                                                className="h-full bg-gradient-to-r from-orange-400 to-orange-600 rounded-full"
+                                                style={{
+                                                  width: `${maxValue > 0 ? (division.rcasBelow02 / maxValue) * 100 : 0}%`,
+                                                }}
+                                              ></div>
+                                            </div>
+                                          </div>
+
+                                          <div className="flex items-center gap-2">
+                                            <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                              {division.rcasOptimal}
+                                            </span>
+                                            <div
+                                              className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                              onClick={() =>
+                                                division.rcasOptimal > 0 &&
+                                                setClickedChlorineDivisionCell({
+                                                  division: division.division,
+                                                  region: division.region,
+                                                  metric: "optimal",
+                                                  label: `RCAs Optimal (0.2-0.5) - ${division.division}`,
+                                                })
+                                              }
+                                              data-testid={`button-chlorine-optimal-${index}`}
+                                            >
+                                              <div
+                                                className="h-full bg-gradient-to-r from-teal-400 to-teal-600 rounded-full"
+                                                style={{
+                                                  width: `${maxValue > 0 ? (division.rcasOptimal / maxValue) * 100 : 0}%`,
+                                                }}
+                                              ></div>
+                                            </div>
+                                          </div>
+
+                                          <div className="flex items-center gap-2">
+                                            <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                              {division.rcasAbove05}
+                                            </span>
+                                            <div
+                                              className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                              onClick={() =>
+                                                division.rcasAbove05 > 0 &&
+                                                setClickedChlorineDivisionCell({
+                                                  division: division.division,
+                                                  region: division.region,
+                                                  metric: "above05",
+                                                  label: `RCAs Above 0.5 mg/l - ${division.division}`,
+                                                })
+                                              }
+                                              data-testid={`button-chlorine-above05-${index}`}
+                                            >
+                                              <div
+                                                className="h-full bg-gradient-to-r from-red-400 to-red-600 rounded-full"
+                                                style={{
+                                                  width: `${maxValue > 0 ? (division.rcasAbove05 / maxValue) * 100 : 0}%`,
+                                                }}
+                                              ></div>
+                                            </div>
+                                          </div>
+
+                                          <div className="flex items-center gap-2">
+                                            <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                              {division.rcasOffline}
+                                            </span>
+                                            <div
+                                              className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                              onClick={() =>
+                                                division.rcasOffline > 0 &&
+                                                setClickedChlorineDivisionCell({
+                                                  division: division.division,
+                                                  region: division.region,
+                                                  metric: "offline",
+                                                  label: `RCAs Offline - ${division.division}`,
+                                                })
+                                              }
+                                              data-testid={`button-chlorine-offline-${index}`}
+                                            >
+                                              <div
+                                                className="h-full bg-gradient-to-r from-gray-400 to-gray-600 rounded-full"
+                                                style={{
+                                                  width: `${maxValue > 0 ? (division.rcasOffline / maxValue) * 100 : 0}%`,
+                                                }}
+                                              ></div>
+                                            </div>
+                                          </div>
+                                        </div>
+                                      );
+                                    },
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="text-center py-8">
+                              <Building2 className="h-10 w-10 text-gray-300 mx-auto mb-2" />
+                              <p className="text-sm text-gray-500">
+                                No chlorine division data available for {divisionWiseRegion}
+                              </p>
+                            </div>
+                          ))}
+                    </CardContent>
+                  </Card>
+
+                  {clickedChlorineDivisionCell && (
+                    <Card className="mt-4 border-0 shadow-lg rounded-xl overflow-hidden">
+                              <CardHeader className="bg-gradient-to-r from-teal-50 to-emerald-50 dark:from-teal-950 dark:to-emerald-950 border-b border-teal-200 dark:border-teal-800 py-2.5">
+                                <div className="flex items-center justify-between">
+                                  <CardTitle className="flex items-center gap-2">
+                                    <div className="p-1.5 bg-gradient-to-br from-teal-500 to-emerald-600 rounded-lg shadow-sm">
+                                      <Activity className="h-4 w-4 text-white" />
+                                    </div>
+                                    <div>
+                                      <div className="text-sm font-bold text-gray-900 dark:text-white">
+                                        {clickedChlorineDivisionCell.label}
+                                      </div>
+                                      <div className="flex items-center gap-1.5 mt-0.5">
+                                        <Badge className="bg-teal-100 text-teal-700 dark:bg-teal-900 dark:text-teal-400 text-[12px] px-1.5 py-0">
+                                          {clickedChlorineDivisionCell.region}
+                                        </Badge>
+                                        <Badge
+                                          variant="secondary"
+                                          className="text-[12px] px-1.5 py-0"
+                                        >
+                                          {chlorineDivisionSensors?.count || 0} RCAs
+                                        </Badge>
+                                      </div>
+                                    </div>
+                                  </CardTitle>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setClickedChlorineDivisionCell(null)}
+                                    className="h-7 w-7 p-0 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                                    data-testid="button-close-chlorine-division-details"
+                                  >
+                                    <X className="h-3.5 w-3.5" />
+                                  </Button>
+                                </div>
+                              </CardHeader>
+                              <CardContent className="p-0">
+                                {isLoadingChlorineDivisionSensors ? (
+                                  <div className="space-y-2 p-5">
+                                    <Skeleton className="h-10 w-full" />
+                                    <Skeleton className="h-10 w-full" />
+                                    <Skeleton className="h-10 w-full" />
+                                  </div>
+                                ) : chlorineDivisionSensors &&
+                                  chlorineDivisionSensors.data.length > 0 ? (
+                                  <div className="overflow-x-auto max-h-[400px]">
+                                    <Table>
+                                      <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
+                                        <TableRow>
+                                          <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">
+                                            Region
+                                          </TableHead>
+                                          <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">
+                                            Division
+                                          </TableHead>
+                                          <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">
+                                            Scheme ID
+                                          </TableHead>
+                                          <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">
+                                            Scheme Name
+                                          </TableHead>
+                                          <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">
+                                            Village
+                                          </TableHead>
+                                          <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3">
+                                            ESR Name
+                                          </TableHead>
+                                          <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center">
+                                            Chlorine (mg/l)
+                                          </TableHead>
+                                          <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center">
+                                            Status
+                                          </TableHead>
+                                        </TableRow>
+                                      </TableHeader>
+                                      <TableBody>
+                                        {chlorineDivisionSensors.data.map((sensor, idx) => (
+                                          <TableRow
+                                            key={`${sensor.scheme_id}-${sensor.village_name}-${sensor.esr_name}-${idx}`}
+                                            className="hover:bg-teal-50/50 dark:hover:bg-teal-900/10"
+                                            data-testid={`row-chlorine-division-sensor-${idx}`}
+                                          >
+                                            <TableCell className="!px-4 !py-3 text-xs">
+                                              {sensor.region}
+                                            </TableCell>
+                                            <TableCell className="!px-4 !py-3 text-xs">
+                                              {sensor.division}
+                                            </TableCell>
+                                            <TableCell className="!px-4 !py-3 text-xs font-mono text-cyan-600">
+                                              {sensor.scheme_id}
+                                            </TableCell>
+                                            <TableCell className="!px-4 !py-3 text-xs font-medium">
+                                              {sensor.scheme_name}
+                                            </TableCell>
+                                            <TableCell className="!px-4 !py-3 text-xs">
+                                              {sensor.village_name}
+                                            </TableCell>
+                                            <TableCell className="!px-4 !py-3 text-xs">
+                                              {sensor.esr_name}
+                                            </TableCell>
+                                            <TableCell className="!px-4 !py-3 text-center">
+                                              <Badge
+                                                className={
+                                                  sensor.chlorine_value_7 !== null &&
+                                                  sensor.chlorine_value_7 >= 0.2 &&
+                                                  sensor.chlorine_value_7 <= 0.5
+                                                    ? "bg-teal-100 text-teal-700 dark:bg-teal-900 dark:text-teal-400"
+                                                    : sensor.chlorine_value_7 !== null &&
+                                                      sensor.chlorine_value_7 < 0.2
+                                                    ? "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-400"
+                                                    : sensor.chlorine_value_7 !== null &&
+                                                      sensor.chlorine_value_7 > 0.5
+                                                    ? "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-400"
+                                                    : "bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-400"
+                                                }
+                                              >
+                                                {sensor.chlorine_value_7 !== null
+                                                  ? Number(sensor.chlorine_value_7).toFixed(2)
+                                                  : "N/A"}
+                                              </Badge>
+                                            </TableCell>
+                                            <TableCell className="!px-4 !py-3 text-center text-xs">
+                                              <Badge
+                                                variant={
+                                                  sensor.chlorine_status === "Online"
+                                                    ? "default"
+                                                    : "secondary"
+                                                }
+                                                className={
+                                                  sensor.chlorine_status === "Online"
+                                                    ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-400"
+                                                    : "bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-400"
+                                                }
+                                              >
+                                                {sensor.chlorine_status || "Unknown"}
+                                              </Badge>
+                                            </TableCell>
+                                          </TableRow>
+                                        ))}
+                                      </TableBody>
+                                    </Table>
+                                  </div>
+                                ) : (
+                                  <div className="text-center py-12">
+                                    <Activity className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+                                    <p className="text-gray-500">
+                                      No RCAs found for this category
+                                    </p>
+                                  </div>
+                                )}
+                              </CardContent>
                     </Card>
                   )}
                 </div>
@@ -4371,7 +4894,7 @@ const DetailedChlorinePage = () => {
 
                                 {/* 7-Day Consistent Section Header */}
                                 <div className="bg-violet-100 dark:bg-violet-900/50 px-4 py-1.5 border-b-2 border-violet-200 dark:border-violet-800">
-                                  <span className="text-[10px] font-bold text-violet-700 dark:text-violet-300 uppercase tracking-wider">
+                                  <span className="text-[12px] font-bold text-violet-700 dark:text-violet-300 uppercase tracking-wider">
                                     7-Day Consistent
                                   </span>
                                 </div>
@@ -4762,7 +5285,7 @@ const DetailedChlorinePage = () => {
 
                                 {/* 7-Day Consistent Section Header */}
                                 <div className="bg-cyan-100 dark:bg-cyan-900/50 px-4 py-1.5 border-b-2 border-cyan-200 dark:border-cyan-800">
-                                  <span className="text-[10px] font-bold text-cyan-700 dark:text-cyan-300 uppercase tracking-wider">
+                                  <span className="text-[12px] font-bold text-cyan-700 dark:text-cyan-300 uppercase tracking-wider">
                                     7-Day Consistent
                                   </span>
                                 </div>
@@ -4973,12 +5496,12 @@ const DetailedChlorinePage = () => {
                                 {clickedComparisonCell.label}
                               </div>
                               <div className="flex items-center gap-1.5 mt-0.5">
-                                <Badge className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-400 text-[10px] px-1.5 py-0">
+                                <Badge className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-400 text-[12px] px-1.5 py-0">
                                   {clickedComparisonCell.region}
                                 </Badge>
                                 <Badge
                                   variant="secondary"
-                                  className="text-[10px] px-1.5 py-0"
+                                  className="text-[12px] px-1.5 py-0"
                                 >
                                   {comparisonDetails?.count || 0}{" "}
                                   {clickedComparisonCell.isLpcd
