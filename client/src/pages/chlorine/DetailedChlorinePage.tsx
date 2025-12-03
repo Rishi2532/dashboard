@@ -1427,7 +1427,7 @@ const DetailedChlorinePage = () => {
                                   <TableCell className="!px-2 !py-2 text-[12px]">
                                     {sensor.esr_name}
                                   </TableCell>
-                                  <TableCell className="!px-2 !py-2">
+                                  <TableCell className="!px-2 !py-2 text-[12px]">
                                     <Badge
                                       variant={
                                         sensor.chlorine_status === "Online"
@@ -1455,7 +1455,7 @@ const DetailedChlorinePage = () => {
                                         )
                                       : "N/A"}
                                   </TableCell>
-                                  <TableCell className="text-center !px-2 !py-2 sticky right-0 bg-white dark:bg-gray-900 border-l border-gray-100 dark:border-gray-800">
+                                  <TableCell className="text-center !px-2 !py-2 text-[12px] sticky right-0 bg-white dark:bg-gray-900 border-l border-gray-100 dark:border-gray-800">
                                     <Button
                                       variant="ghost"
                                       size="sm"
@@ -2710,7 +2710,7 @@ const DetailedChlorinePage = () => {
                                     <TableCell className="!px-3 !py-2 text-[12px]">
                                       {sensor.esr_name}
                                     </TableCell>
-                                    <TableCell className="!px-4 !py-3">
+                                    <TableCell className="!px-4 !py-3 text-[12px]">
                                       <Badge
                                         variant={
                                           sensor.chlorine_status === "Online"
@@ -2731,7 +2731,7 @@ const DetailedChlorinePage = () => {
                                     <TableCell className="!px-4 !py-3 text-center text-[12px]">
                                       {formatDate(sensor.latest_chlorine_date)}
                                     </TableCell>
-                                    <TableCell className="!px-4 !py-3 text-center">
+                                    <TableCell className="!px-4 !py-3 text-center text-[12px]">
                                       <Badge
                                         variant="secondary"
                                         className="bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-400"
@@ -2880,7 +2880,7 @@ const DetailedChlorinePage = () => {
                                       <TableCell className="!px-3 !py-2 text-[12px]">
                                         {sensor.esr_name}
                                       </TableCell>
-                                      <TableCell className="!px-4 !py-3">
+                                      <TableCell className="!px-4 !py-3 text-[12px]">
                                         <Badge
                                           variant={
                                             sensor.chlorine_status === "Online"
@@ -2903,7 +2903,7 @@ const DetailedChlorinePage = () => {
                                           sensor.latest_chlorine_date,
                                         )}
                                       </TableCell>
-                                      <TableCell className="!px-4 !py-3 text-center">
+                                      <TableCell className="!px-4 !py-3 text-center text-[12px]">
                                         <Badge
                                           variant="secondary"
                                           className="bg-violet-100 text-violet-700 dark:bg-violet-900 dark:text-violet-400"
@@ -3016,7 +3016,7 @@ const DetailedChlorinePage = () => {
                                     <TableCell className="!px-3 !py-2 text-center tabular-nums text-[12px]">
                                       {sensor.latest_lpcd_value !== null ? Number(sensor.latest_lpcd_value).toFixed(2) : "N/A"}
                                     </TableCell>
-                                    <TableCell className="!px-3 !py-2 text-center">
+                                    <TableCell className="!px-3 !py-2 text-center text-[12px]">
                                       <Badge variant="secondary" className="text-[10px] bg-cyan-100 text-cyan-700 dark:bg-cyan-900 dark:text-cyan-400">
                                         {sensor.consecutive_days} day{sensor.consecutive_days > 1 ? "s" : ""}
                                       </Badge>
@@ -3121,7 +3121,7 @@ const DetailedChlorinePage = () => {
                                     <TableCell className="!px-3 !py-2 text-center tabular-nums text-[12px]">
                                       {sensor.latest_lpcd_value !== null ? Number(sensor.latest_lpcd_value).toFixed(2) : "N/A"}
                                     </TableCell>
-                                    <TableCell className="!px-3 !py-2 text-center">
+                                    <TableCell className="!px-3 !py-2 text-center text-[12px]">
                                       <Badge variant="secondary" className="text-[10px] bg-cyan-100 text-cyan-700 dark:bg-cyan-900 dark:text-cyan-400">
                                         {sensor.consecutive_days} day{sensor.consecutive_days > 1 ? "s" : ""}
                                       </Badge>
@@ -3598,7 +3598,7 @@ const DetailedChlorinePage = () => {
                                     className="hover:bg-emerald-50/50 dark:hover:bg-emerald-900/10"
                                     data-testid={`row-division-village-${idx}`}
                                   >
-                                    <TableCell className="!px-4 !py-3 font-medium text-xs">
+                                    <TableCell className="!px-4 !py-3 font-medium text-[12px]">
                                       {village.village_name}
                                     </TableCell>
                                     <TableCell className="!px-3 !py-2 text-[12px]">
@@ -3611,7 +3611,7 @@ const DetailedChlorinePage = () => {
                                       {village.population?.toLocaleString() ||
                                         "N/A"}
                                     </TableCell>
-                                    <TableCell className="!px-4 !py-3 text-center">
+                                    <TableCell className="!px-4 !py-3 text-center text-[12px]">
                                       <Badge
                                         variant={
                                           village.lpcd_value_day7 !== null &&
@@ -3633,7 +3633,7 @@ const DetailedChlorinePage = () => {
                                           : "N/A"}
                                       </Badge>
                                     </TableCell>
-                                    <TableCell className="!px-4 !py-3 text-center">
+                                    <TableCell className="!px-4 !py-3 text-center text-[12px]">
                                       <Badge
                                         variant={
                                           village.water_value_day7 !== null &&
@@ -4002,7 +4002,7 @@ const DetailedChlorinePage = () => {
                                             <TableCell className="!px-3 !py-2 text-[12px]">
                                               {sensor.esr_name}
                                             </TableCell>
-                                            <TableCell className="!px-3 !py-2 text-center">
+                                            <TableCell className="!px-3 !py-2 text-center text-[12px]">
                                               <Badge
                                                 className={`text-[10px] ${
                                                   sensor.latest_chlorine_value !== null &&
@@ -4959,7 +4959,7 @@ const DetailedChlorinePage = () => {
                                     className="hover:bg-purple-50/50 dark:hover:bg-purple-900/10"
                                     data-testid={`row-comparison-${idx}`}
                                   >
-                                    <TableCell className="!px-4 !py-3 font-medium text-xs">
+                                    <TableCell className="!px-4 !py-3 font-medium text-[12px]">
                                       {item.village_name}
                                     </TableCell>
                                     {!clickedComparisonCell.isLpcd && (
@@ -4982,7 +4982,7 @@ const DetailedChlorinePage = () => {
                                           {item.population?.toLocaleString() ||
                                             "N/A"}
                                         </TableCell>
-                                        <TableCell className="!px-4 !py-3 text-center">
+                                        <TableCell className="!px-4 !py-3 text-center text-[12px]">
                                           <Badge
                                             variant={
                                               item.lpcd_value !== undefined &&
@@ -5006,7 +5006,7 @@ const DetailedChlorinePage = () => {
                                         </TableCell>
                                       </>
                                     ) : (
-                                      <TableCell className="!px-4 !py-3 text-center">
+                                      <TableCell className="!px-4 !py-3 text-center text-[12px]">
                                         {clickedComparisonCell.category ===
                                         "offline" ? (
                                           <Badge variant="destructive">
