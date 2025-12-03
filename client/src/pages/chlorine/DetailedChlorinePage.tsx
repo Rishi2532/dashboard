@@ -206,9 +206,8 @@ interface ChlorineDivisionSensor {
   scheme_name: string;
   village_name: string;
   esr_name: string;
-  chlorine_value_7: number | null;
-  chlorine_date_day_7: string | null;
-  chlorine_status: string;
+  latest_chlorine_value: number | null;
+  latest_chlorine_date: string | null;
 }
 
 interface ClickedChlorineDivisionCell {
@@ -4565,9 +4564,6 @@ const DetailedChlorinePage = () => {
                                           <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center">
                                             Chlorine (mg/l)
                                           </TableHead>
-                                          <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center">
-                                            Status
-                                          </TableHead>
                                         </TableRow>
                                       </TableHeader>
                                       <TableBody>
@@ -4598,38 +4594,22 @@ const DetailedChlorinePage = () => {
                                             <TableCell className="!px-4 !py-3 text-center">
                                               <Badge
                                                 className={
-                                                  sensor.chlorine_value_7 !== null &&
-                                                  sensor.chlorine_value_7 >= 0.2 &&
-                                                  sensor.chlorine_value_7 <= 0.5
+                                                  sensor.latest_chlorine_value !== null &&
+                                                  sensor.latest_chlorine_value >= 0.2 &&
+                                                  sensor.latest_chlorine_value <= 0.5
                                                     ? "bg-teal-100 text-teal-700 dark:bg-teal-900 dark:text-teal-400"
-                                                    : sensor.chlorine_value_7 !== null &&
-                                                      sensor.chlorine_value_7 < 0.2
+                                                    : sensor.latest_chlorine_value !== null &&
+                                                      sensor.latest_chlorine_value < 0.2
                                                     ? "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-400"
-                                                    : sensor.chlorine_value_7 !== null &&
-                                                      sensor.chlorine_value_7 > 0.5
+                                                    : sensor.latest_chlorine_value !== null &&
+                                                      sensor.latest_chlorine_value > 0.5
                                                     ? "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-400"
                                                     : "bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-400"
                                                 }
                                               >
-                                                {sensor.chlorine_value_7 !== null
-                                                  ? Number(sensor.chlorine_value_7).toFixed(2)
+                                                {sensor.latest_chlorine_value !== null
+                                                  ? Number(sensor.latest_chlorine_value).toFixed(2)
                                                   : "N/A"}
-                                              </Badge>
-                                            </TableCell>
-                                            <TableCell className="!px-4 !py-3 text-center text-xs">
-                                              <Badge
-                                                variant={
-                                                  sensor.chlorine_status === "Online"
-                                                    ? "default"
-                                                    : "secondary"
-                                                }
-                                                className={
-                                                  sensor.chlorine_status === "Online"
-                                                    ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-400"
-                                                    : "bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-400"
-                                                }
-                                              >
-                                                {sensor.chlorine_status || "Unknown"}
                                               </Badge>
                                             </TableCell>
                                           </TableRow>

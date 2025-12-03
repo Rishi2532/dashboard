@@ -281,16 +281,13 @@ router.get("/division-sensors", async (req, res) => {
     let metricCondition;
     switch (metric) {
       case 'below02':
-        metricCondition = sql`AND chlorine_value_7::numeric > 0 AND chlorine_value_7::numeric < 0.2`;
+        metricCondition = sql`AND chlorine_value_7 IS NOT NULL AND chlorine_value_7::numeric > 0 AND chlorine_value_7::numeric < 0.2`;
         break;
       case 'optimal':
-        metricCondition = sql`AND chlorine_value_7::numeric >= 0.2 AND chlorine_value_7::numeric <= 0.5`;
+        metricCondition = sql`AND chlorine_value_7 IS NOT NULL AND chlorine_value_7::numeric >= 0.2 AND chlorine_value_7::numeric <= 0.5`;
         break;
       case 'above05':
-        metricCondition = sql`AND chlorine_value_7::numeric > 0.5`;
-        break;
-      case 'offline':
-        metricCondition = sql`AND (chlorine_status = 'Offline' OR chlorine_status = 'OFFLINE')`;
+        metricCondition = sql`AND chlorine_value_7 IS NOT NULL AND chlorine_value_7::numeric > 0.5`;
         break;
       default:
         metricCondition = sql``;
@@ -311,9 +308,8 @@ router.get("/division-sensors", async (req, res) => {
         scheme_name,
         village_name,
         esr_name,
-        chlorine_value_7,
-        chlorine_date_day_7,
-        chlorine_status
+        chlorine_value_7 as latest_chlorine_value,
+        chlorine_date_day_7 as latest_chlorine_date
       FROM chlorine_data
       WHERE LOWER(division) = LOWER(${division})
       ${regionCondition}
