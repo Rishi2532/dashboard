@@ -334,6 +334,127 @@ router.get("/division-sensors", async (req, res) => {
   }
 });
 
+// Export chlorine sensors by division to Excel
+router.get("/division-sensors-export", async (req, res) => {
+  try {
+    const { region, division, metric } = req.query;
+    
+    if (!division) {
+      return res.status(400).json({
+        error: "Division parameter is required"
+      });
+    }
+    
+    console.log(`Exporting chlorine sensors for division: ${division}, metric: ${metric}, region: ${region || 'all'}`);
+    
+    const db = await getDB();
+    
+    // Build the WHERE clause based on metric
+    let metricCondition;
+    let metricLabel = '';
+    switch (metric) {
+      case 'below02':
+        metricCondition = sql`AND chlorine_value_7 IS NOT NULL AND chlorine_value_7::numeric > 0 AND chlorine_value_7::numeric < 0.2`;
+        metricLabel = 'Below 0.2 mg/l';
+        break;
+      case 'optimal':
+        metricCondition = sql`AND chlorine_value_7 IS NOT NULL AND chlorine_value_7::numeric >= 0.2 AND chlorine_value_7::numeric <= 0.5`;
+        metricLabel = 'Optimal (0.2-0.5 mg/l)';
+        break;
+      case 'above05':
+        metricCondition = sql`AND chlorine_value_7 IS NOT NULL AND chlorine_value_7::numeric > 0.5`;
+        metricLabel = 'Above 0.5 mg/l';
+        break;
+      default:
+        metricCondition = sql``;
+        metricLabel = 'All';
+    }
+    
+    const regionCondition = region && region !== 'All Regions' 
+      ? sql`AND LOWER(region) = LOWER(${region})` 
+      : sql``;
+    
+    const result = await db.execute(sql`
+      SELECT 
+        region,
+        circle,
+        division,
+        sub_division,
+        block,
+        scheme_id,
+        scheme_name,
+        village_name,
+        esr_name,
+        chlorine_value_7,
+        chlorine_date_day_7
+      FROM chlorine_data
+      WHERE LOWER(division) = LOWER(${division})
+      ${regionCondition}
+      ${metricCondition}
+      ORDER BY region, division, village_name
+    `);
+    
+    // Create Excel workbook
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Division Chlorine Sensors');
+    
+    // Add headers
+    worksheet.columns = [
+      { header: 'Region', key: 'region', width: 20 },
+      { header: 'Circle', key: 'circle', width: 20 },
+      { header: 'Division', key: 'division', width: 20 },
+      { header: 'Sub Division', key: 'sub_division', width: 20 },
+      { header: 'Block', key: 'block', width: 20 },
+      { header: 'Scheme ID', key: 'scheme_id', width: 15 },
+      { header: 'Scheme Name', key: 'scheme_name', width: 30 },
+      { header: 'Village', key: 'village_name', width: 25 },
+      { header: 'ESR Name', key: 'esr_name', width: 25 },
+      { header: 'Chlorine (mg/l)', key: 'chlorine_value_7', width: 15 },
+      { header: 'Date', key: 'chlorine_date_day_7', width: 15 },
+    ];
+    
+    // Style header row
+    worksheet.getRow(1).font = { bold: true };
+    worksheet.getRow(1).fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FF4F81BD' }
+    };
+    worksheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    
+    // Add data rows
+    result.rows.forEach((row: any) => {
+      worksheet.addRow({
+        region: row.region,
+        circle: row.circle,
+        division: row.division,
+        sub_division: row.sub_division,
+        block: row.block,
+        scheme_id: row.scheme_id,
+        scheme_name: row.scheme_name,
+        village_name: row.village_name,
+        esr_name: row.esr_name,
+        chlorine_value_7: row.chlorine_value_7 !== null ? Number(row.chlorine_value_7).toFixed(2) : 'N/A',
+        chlorine_date_day_7: row.chlorine_date_day_7 || 'N/A',
+      });
+    });
+    
+    // Set response headers
+    const fileName = `Chlorine_${metricLabel.replace(/\s+/g, '_')}_${division}_${region || 'All'}_${new Date().toISOString().split('T')[0]}.xlsx`;
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error) {
+    console.error("Error exporting chlorine sensors by division:", error);
+    res.status(500).json({ 
+      error: "Failed to export chlorine sensors",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
 // Get day-wise breakdown for chlorine sensors
 router.get("/day-wise-breakdown", async (req, res) => {
   try {
@@ -1229,7 +1350,7 @@ router.get("/:schemeId/:villageName/:esrName", async (req, res, next) => {
     
     // Skip this route if it matches patterns for other routes
     // Let Express continue to more specific routes
-    if (schemeId === 'overall-region-comparison' || schemeId === 'lpcd' || schemeId === 'day-wise-breakdown' || schemeId === 'day-wise-sensors' || schemeId === 'day-wise-sensors-export' || schemeId === 'regional-stats' || schemeId === 'details' || schemeId === 'dashboard-stats' || schemeId === 'with-water-sensors' || schemeId === 'no-water-sensors' || schemeId === 'division-wise-summary' || schemeId === 'division-sensors') {
+    if (schemeId === 'overall-region-comparison' || schemeId === 'lpcd' || schemeId === 'day-wise-breakdown' || schemeId === 'day-wise-sensors' || schemeId === 'day-wise-sensors-export' || schemeId === 'regional-stats' || schemeId === 'details' || schemeId === 'dashboard-stats' || schemeId === 'with-water-sensors' || schemeId === 'no-water-sensors' || schemeId === 'division-wise-summary' || schemeId === 'division-sensors' || schemeId === 'division-sensors-export') {
       return next();
     }
     
