@@ -3624,7 +3624,7 @@ const DetailedChlorinePage = () => {
 
                                 {/* <55 LPCD Row */}
                                 <div
-                                  className="grid border-b-2 border-violet-200 dark:border-violet-800 hover:bg-violet-50/50 dark:hover:bg-violet-950/30 transition-colors"
+                                  className="grid border-b border-violet-100 dark:border-violet-900 hover:bg-violet-50/50 dark:hover:bg-violet-950/30 transition-colors"
                                   style={{
                                     gridTemplateColumns: `180px repeat(${overallComparisonData.data.length + 1}, 1fr)`,
                                   }}
@@ -3661,6 +3661,42 @@ const DetailedChlorinePage = () => {
                                     <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-red-200 dark:bg-red-800 text-red-800 dark:text-red-200">
                                       {overallComparisonData.data.reduce(
                                         (sum, r) => sum + r.below_55,
+                                        0,
+                                      )}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {/* Current Day TOTAL Row - Placed after current day metrics */}
+                                <div
+                                  className="grid bg-gradient-to-r from-violet-50 to-purple-50 dark:from-violet-950/50 dark:to-purple-950/50 border-b-2 border-violet-200 dark:border-violet-800"
+                                  style={{
+                                    gridTemplateColumns: `180px repeat(${overallComparisonData.data.length + 1}, 1fr)`,
+                                  }}
+                                >
+                                  <div className="px-3 py-2.5 text-xs font-bold text-violet-700 dark:text-violet-300 border-r-2 border-violet-200 dark:border-violet-800 flex items-center">
+                                    <span className="w-2 h-2 rounded-full bg-violet-400 mr-2"></span>
+                                    Current Day Total
+                                  </div>
+                                  {overallComparisonData.data.map(
+                                    (regionData, idx) => {
+                                      const currentDayTotal = regionData.above_55 + regionData.below_55;
+                                      return (
+                                        <div
+                                          key={`lpcd-current-total-${regionData.region}`}
+                                          className="px-2 py-2.5 flex items-center justify-center border-r border-violet-200 dark:border-violet-800"
+                                        >
+                                          <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-violet-100 dark:bg-violet-900 text-violet-700 dark:text-violet-300">
+                                            {currentDayTotal}
+                                          </span>
+                                        </div>
+                                      );
+                                    },
+                                  )}
+                                  <div className="px-2 py-2.5 flex items-center justify-center bg-violet-100/50 dark:bg-violet-900/50">
+                                    <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-violet-200 dark:bg-violet-800 text-violet-800 dark:text-violet-200">
+                                      {overallComparisonData.data.reduce(
+                                        (sum, r) => sum + r.above_55 + r.below_55,
                                         0,
                                       )}
                                     </span>
@@ -3760,42 +3796,6 @@ const DetailedChlorinePage = () => {
                                     <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-red-200 dark:bg-red-800 text-red-800 dark:text-red-200">
                                       {overallComparisonData.data.reduce(
                                         (sum, r) => sum + r.consistent_below_55,
-                                        0,
-                                      )}
-                                    </span>
-                                  </div>
-                                </div>
-
-                                {/* Current Day TOTAL Row */}
-                                <div
-                                  className="grid bg-gradient-to-r from-violet-50 to-purple-50 dark:from-violet-950/50 dark:to-purple-950/50 border-t border-violet-200 dark:border-violet-800"
-                                  style={{
-                                    gridTemplateColumns: `180px repeat(${overallComparisonData.data.length + 1}, 1fr)`,
-                                  }}
-                                >
-                                  <div className="px-3 py-2.5 text-xs font-bold text-violet-700 dark:text-violet-300 border-r-2 border-violet-200 dark:border-violet-800 flex items-center">
-                                    <span className="w-2 h-2 rounded-full bg-violet-400 mr-2"></span>
-                                    Current Day Total
-                                  </div>
-                                  {overallComparisonData.data.map(
-                                    (regionData, idx) => {
-                                      const currentDayTotal = regionData.above_55 + regionData.below_55;
-                                      return (
-                                        <div
-                                          key={`lpcd-current-total-${regionData.region}`}
-                                          className="px-2 py-2.5 flex items-center justify-center border-r border-violet-200 dark:border-violet-800"
-                                        >
-                                          <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-violet-100 dark:bg-violet-900 text-violet-700 dark:text-violet-300">
-                                            {currentDayTotal}
-                                          </span>
-                                        </div>
-                                      );
-                                    },
-                                  )}
-                                  <div className="px-2 py-2.5 flex items-center justify-center bg-violet-100/50 dark:bg-violet-900/50">
-                                    <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-violet-200 dark:bg-violet-800 text-violet-800 dark:text-violet-200">
-                                      {overallComparisonData.data.reduce(
-                                        (sum, r) => sum + r.above_55 + r.below_55,
                                         0,
                                       )}
                                     </span>
@@ -4015,7 +4015,7 @@ const DetailedChlorinePage = () => {
 
                                 {/* >0.5 mg/l Row */}
                                 <div
-                                  className="grid border-b-2 border-cyan-200 dark:border-cyan-800 hover:bg-cyan-50/50 dark:hover:bg-cyan-950/30 transition-colors"
+                                  className="grid border-b border-cyan-100 dark:border-cyan-900 hover:bg-cyan-50/50 dark:hover:bg-cyan-950/30 transition-colors"
                                   style={{
                                     gridTemplateColumns: `180px repeat(${overallComparisonData.data.length + 1}, 1fr)`,
                                   }}
@@ -4052,6 +4052,42 @@ const DetailedChlorinePage = () => {
                                     <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-blue-200 dark:bg-blue-800 text-blue-800 dark:text-blue-200">
                                       {overallComparisonData.data.reduce(
                                         (sum, r) => sum + r.above_0_5,
+                                        0,
+                                      )}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {/* Current Day TOTAL Row - Placed after current day metrics */}
+                                <div
+                                  className="grid bg-gradient-to-r from-cyan-50 to-blue-50 dark:from-cyan-950/50 dark:to-blue-950/50 border-b-2 border-cyan-200 dark:border-cyan-800"
+                                  style={{
+                                    gridTemplateColumns: `180px repeat(${overallComparisonData.data.length + 1}, 1fr)`,
+                                  }}
+                                >
+                                  <div className="px-3 py-2.5 text-xs font-bold text-cyan-700 dark:text-cyan-300 border-r-2 border-cyan-200 dark:border-cyan-800 flex items-center">
+                                    <span className="w-2 h-2 rounded-full bg-cyan-400 mr-2"></span>
+                                    Current Day Total
+                                  </div>
+                                  {overallComparisonData.data.map(
+                                    (regionData, idx) => {
+                                      const currentDayTotal = regionData.offline + regionData.below_0_2 + regionData.optimal_0_2_0_5 + regionData.above_0_5;
+                                      return (
+                                        <div
+                                          key={`chlorine-current-total-${regionData.region}`}
+                                          className="px-2 py-2.5 flex items-center justify-center border-r border-cyan-200 dark:border-cyan-800"
+                                        >
+                                          <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-cyan-100 dark:bg-cyan-900 text-cyan-700 dark:text-cyan-300">
+                                            {currentDayTotal}
+                                          </span>
+                                        </div>
+                                      );
+                                    },
+                                  )}
+                                  <div className="px-2 py-2.5 flex items-center justify-center bg-cyan-100/50 dark:bg-cyan-900/50">
+                                    <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-cyan-200 dark:bg-cyan-800 text-cyan-800 dark:text-cyan-200">
+                                      {overallComparisonData.data.reduce(
+                                        (sum, r) => sum + r.offline + r.below_0_2 + r.optimal_0_2_0_5 + r.above_0_5,
                                         0,
                                       )}
                                     </span>
@@ -4198,42 +4234,6 @@ const DetailedChlorinePage = () => {
                                       {overallComparisonData.data.reduce(
                                         (sum, r) =>
                                           sum + r.consistent_above_0_5,
-                                        0,
-                                      )}
-                                    </span>
-                                  </div>
-                                </div>
-
-                                {/* Current Day TOTAL Row */}
-                                <div
-                                  className="grid bg-gradient-to-r from-cyan-50 to-blue-50 dark:from-cyan-950/50 dark:to-blue-950/50 border-t border-cyan-200 dark:border-cyan-800"
-                                  style={{
-                                    gridTemplateColumns: `180px repeat(${overallComparisonData.data.length + 1}, 1fr)`,
-                                  }}
-                                >
-                                  <div className="px-3 py-2.5 text-xs font-bold text-cyan-700 dark:text-cyan-300 border-r-2 border-cyan-200 dark:border-cyan-800 flex items-center">
-                                    <span className="w-2 h-2 rounded-full bg-cyan-400 mr-2"></span>
-                                    Current Day Total
-                                  </div>
-                                  {overallComparisonData.data.map(
-                                    (regionData, idx) => {
-                                      const currentDayTotal = regionData.offline + regionData.below_0_2 + regionData.optimal_0_2_0_5 + regionData.above_0_5;
-                                      return (
-                                        <div
-                                          key={`chlorine-current-total-${regionData.region}`}
-                                          className="px-2 py-2.5 flex items-center justify-center border-r border-cyan-200 dark:border-cyan-800"
-                                        >
-                                          <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-cyan-100 dark:bg-cyan-900 text-cyan-700 dark:text-cyan-300">
-                                            {currentDayTotal}
-                                          </span>
-                                        </div>
-                                      );
-                                    },
-                                  )}
-                                  <div className="px-2 py-2.5 flex items-center justify-center bg-cyan-100/50 dark:bg-cyan-900/50">
-                                    <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-cyan-200 dark:bg-cyan-800 text-cyan-800 dark:text-cyan-200">
-                                      {overallComparisonData.data.reduce(
-                                        (sum, r) => sum + r.offline + r.below_0_2 + r.optimal_0_2_0_5 + r.above_0_5,
                                         0,
                                       )}
                                     </span>
