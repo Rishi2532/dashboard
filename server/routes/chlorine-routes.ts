@@ -2171,29 +2171,39 @@ router.get("/lpcd/day-wise-breakdown/all-regions", async (req, res) => {
       for (const regionName of regions) {
         const query = `
           WITH 
-          ranked_history AS (
+          deduplicated_history AS (
             SELECT 
               wh.scheme_id,
               wh.village_name,
-              wh.lpcd_value,
-              wh.water_value,
               wh.data_date,
-              ROW_NUMBER() OVER (
-                PARTITION BY wh.scheme_id, wh.village_name 
-                ORDER BY 
-                  CASE 
-                    WHEN wh.data_date ~ '^[0-9]+-[A-Za-z]+(-[0-9]*)?$' 
-                    THEN TO_DATE(wh.data_date, 'FMDD-Mon')
-                    ELSE NULL 
-                  END DESC NULLS LAST,
-                  wh.data_date DESC
-              ) as rn,
-              CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
-              CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
-              CASE WHEN wh.water_value IS NOT NULL AND CAST(wh.water_value AS DECIMAL) > 0 THEN 1 ELSE 0 END as has_water,
-              CASE WHEN wh.water_value IS NULL OR CAST(wh.water_value AS DECIMAL) = 0 THEN 1 ELSE 0 END as no_water
+              MAX(wh.lpcd_value) as lpcd_value,
+              MAX(wh.water_value) as water_value
             FROM water_scheme_data_history wh
             WHERE wh.data_date IS NOT NULL AND wh.region = $1
+            GROUP BY wh.scheme_id, wh.village_name, wh.data_date
+          ),
+          ranked_history AS (
+            SELECT 
+              dh.scheme_id,
+              dh.village_name,
+              dh.lpcd_value,
+              dh.water_value,
+              dh.data_date,
+              ROW_NUMBER() OVER (
+                PARTITION BY dh.scheme_id, dh.village_name 
+                ORDER BY 
+                  CASE 
+                    WHEN dh.data_date ~ '^[0-9]+-[A-Za-z]+(-[0-9]*)?$' 
+                    THEN TO_DATE(dh.data_date, 'FMDD-Mon')
+                    ELSE NULL 
+                  END DESC NULLS LAST,
+                  dh.data_date DESC
+              ) as rn,
+              CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
+              CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
+              CASE WHEN dh.water_value IS NOT NULL AND dh.water_value > 0 THEN 1 ELSE 0 END as has_water,
+              CASE WHEN dh.water_value IS NULL OR dh.water_value = 0 THEN 1 ELSE 0 END as no_water
+            FROM deduplicated_history dh
           ),
           consecutive_counts AS (
             SELECT 
@@ -2331,7 +2341,7 @@ router.get("/lpcd/day-wise-breakdown", async (req, res) => {
 
       const query = `
         WITH 
-        ranked_history AS (
+        deduplicated_history AS (
           SELECT 
             wh.scheme_id,
             wh.village_name,
@@ -2341,26 +2351,42 @@ router.get("/lpcd/day-wise-breakdown", async (req, res) => {
             wh.sub_division,
             wh.block,
             wh.scheme_name,
-            wh.lpcd_value,
-            wh.water_value,
             wh.data_date,
-            ROW_NUMBER() OVER (
-              PARTITION BY wh.scheme_id, wh.village_name 
-              ORDER BY 
-                CASE 
-                  WHEN wh.data_date ~ '^[0-9]+-[A-Za-z]+(-[0-9]*)?$' 
-                  THEN TO_DATE(wh.data_date, 'FMDD-Mon')
-                  ELSE NULL 
-                END DESC NULLS LAST,
-                wh.data_date DESC
-            ) as rn,
-            CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
-            CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
-            CASE WHEN wh.water_value IS NOT NULL AND CAST(wh.water_value AS DECIMAL) > 0 THEN 1 ELSE 0 END as has_water,
-            CASE WHEN wh.water_value IS NULL OR CAST(wh.water_value AS DECIMAL) = 0 THEN 1 ELSE 0 END as no_water
+            MAX(wh.lpcd_value) as lpcd_value,
+            MAX(wh.water_value) as water_value
           FROM water_scheme_data_history wh
           WHERE wh.data_date IS NOT NULL
             ${regionFilter}
+          GROUP BY wh.scheme_id, wh.village_name, wh.region, wh.circle, wh.division, wh.sub_division, wh.block, wh.scheme_name, wh.data_date
+        ),
+        ranked_history AS (
+          SELECT 
+            dh.scheme_id,
+            dh.village_name,
+            dh.region,
+            dh.circle,
+            dh.division,
+            dh.sub_division,
+            dh.block,
+            dh.scheme_name,
+            dh.lpcd_value,
+            dh.water_value,
+            dh.data_date,
+            ROW_NUMBER() OVER (
+              PARTITION BY dh.scheme_id, dh.village_name 
+              ORDER BY 
+                CASE 
+                  WHEN dh.data_date ~ '^[0-9]+-[A-Za-z]+(-[0-9]*)?$' 
+                  THEN TO_DATE(dh.data_date, 'FMDD-Mon')
+                  ELSE NULL 
+                END DESC NULLS LAST,
+                dh.data_date DESC
+            ) as rn,
+            CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
+            CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
+            CASE WHEN dh.water_value IS NOT NULL AND dh.water_value > 0 THEN 1 ELSE 0 END as has_water,
+            CASE WHEN dh.water_value IS NULL OR dh.water_value = 0 THEN 1 ELSE 0 END as no_water
+          FROM deduplicated_history dh
         ),
         consecutive_counts AS (
           SELECT 
@@ -2517,7 +2543,7 @@ router.get("/lpcd/day-wise-villages/:metric/:days", async (req, res) => {
 
       const query = `
         WITH 
-        ranked_history AS (
+        deduplicated_history AS (
           SELECT 
             wh.scheme_id,
             wh.village_name,
@@ -2527,27 +2553,44 @@ router.get("/lpcd/day-wise-villages/:metric/:days", async (req, res) => {
             wh.sub_division,
             wh.block,
             wh.scheme_name,
-            wh.population,
-            wh.lpcd_value,
-            wh.water_value,
             wh.data_date,
-            ROW_NUMBER() OVER (
-              PARTITION BY wh.scheme_id, wh.village_name 
-              ORDER BY 
-                CASE 
-                  WHEN wh.data_date ~ '^[0-9]+-[A-Za-z]+(-[0-9]*)?$' 
-                  THEN TO_DATE(wh.data_date, 'FMDD-Mon')
-                  ELSE NULL 
-                END DESC NULLS LAST,
-                wh.data_date DESC
-            ) as rn,
-            CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
-            CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
-            CASE WHEN wh.water_value IS NOT NULL AND CAST(wh.water_value AS DECIMAL) > 0 THEN 1 ELSE 0 END as has_water,
-            CASE WHEN wh.water_value IS NULL OR CAST(wh.water_value AS DECIMAL) = 0 THEN 1 ELSE 0 END as no_water
+            MAX(wh.population) as population,
+            MAX(wh.lpcd_value) as lpcd_value,
+            MAX(wh.water_value) as water_value
           FROM water_scheme_data_history wh
           WHERE wh.data_date IS NOT NULL
             ${regionFilter}
+          GROUP BY wh.scheme_id, wh.village_name, wh.region, wh.circle, wh.division, wh.sub_division, wh.block, wh.scheme_name, wh.data_date
+        ),
+        ranked_history AS (
+          SELECT 
+            dh.scheme_id,
+            dh.village_name,
+            dh.region,
+            dh.circle,
+            dh.division,
+            dh.sub_division,
+            dh.block,
+            dh.scheme_name,
+            dh.population,
+            dh.lpcd_value,
+            dh.water_value,
+            dh.data_date,
+            ROW_NUMBER() OVER (
+              PARTITION BY dh.scheme_id, dh.village_name 
+              ORDER BY 
+                CASE 
+                  WHEN dh.data_date ~ '^[0-9]+-[A-Za-z]+(-[0-9]*)?$' 
+                  THEN TO_DATE(dh.data_date, 'FMDD-Mon')
+                  ELSE NULL 
+                END DESC NULLS LAST,
+                dh.data_date DESC
+            ) as rn,
+            CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
+            CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
+            CASE WHEN dh.water_value IS NOT NULL AND dh.water_value > 0 THEN 1 ELSE 0 END as has_water,
+            CASE WHEN dh.water_value IS NULL OR dh.water_value = 0 THEN 1 ELSE 0 END as no_water
+          FROM deduplicated_history dh
         ),
         latest_data AS (
           SELECT * FROM ranked_history WHERE rn = 1
@@ -2654,7 +2697,7 @@ router.get("/lpcd/day-wise-villages-export/:metric/:days", async (req, res) => {
 
       const query = `
         WITH 
-        ranked_history AS (
+        deduplicated_history AS (
           SELECT 
             wh.scheme_id,
             wh.village_name,
@@ -2664,27 +2707,44 @@ router.get("/lpcd/day-wise-villages-export/:metric/:days", async (req, res) => {
             wh.sub_division,
             wh.block,
             wh.scheme_name,
-            wh.population,
-            wh.lpcd_value,
-            wh.water_value,
             wh.data_date,
-            ROW_NUMBER() OVER (
-              PARTITION BY wh.scheme_id, wh.village_name 
-              ORDER BY 
-                CASE 
-                  WHEN wh.data_date ~ '^[0-9]+-[A-Za-z]+(-[0-9]*)?$' 
-                  THEN TO_DATE(wh.data_date, 'FMDD-Mon')
-                  ELSE NULL 
-                END DESC NULLS LAST,
-                wh.data_date DESC
-            ) as rn,
-            CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
-            CASE WHEN wh.lpcd_value IS NOT NULL AND wh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
-            CASE WHEN wh.water_value IS NOT NULL AND CAST(wh.water_value AS DECIMAL) > 0 THEN 1 ELSE 0 END as has_water,
-            CASE WHEN wh.water_value IS NULL OR CAST(wh.water_value AS DECIMAL) = 0 THEN 1 ELSE 0 END as no_water
+            MAX(wh.population) as population,
+            MAX(wh.lpcd_value) as lpcd_value,
+            MAX(wh.water_value) as water_value
           FROM water_scheme_data_history wh
           WHERE wh.data_date IS NOT NULL
             ${regionFilter}
+          GROUP BY wh.scheme_id, wh.village_name, wh.region, wh.circle, wh.division, wh.sub_division, wh.block, wh.scheme_name, wh.data_date
+        ),
+        ranked_history AS (
+          SELECT 
+            dh.scheme_id,
+            dh.village_name,
+            dh.region,
+            dh.circle,
+            dh.division,
+            dh.sub_division,
+            dh.block,
+            dh.scheme_name,
+            dh.population,
+            dh.lpcd_value,
+            dh.water_value,
+            dh.data_date,
+            ROW_NUMBER() OVER (
+              PARTITION BY dh.scheme_id, dh.village_name 
+              ORDER BY 
+                CASE 
+                  WHEN dh.data_date ~ '^[0-9]+-[A-Za-z]+(-[0-9]*)?$' 
+                  THEN TO_DATE(dh.data_date, 'FMDD-Mon')
+                  ELSE NULL 
+                END DESC NULLS LAST,
+                dh.data_date DESC
+            ) as rn,
+            CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
+            CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
+            CASE WHEN dh.water_value IS NOT NULL AND dh.water_value > 0 THEN 1 ELSE 0 END as has_water,
+            CASE WHEN dh.water_value IS NULL OR dh.water_value = 0 THEN 1 ELSE 0 END as no_water
+          FROM deduplicated_history dh
         ),
         latest_data AS (
           SELECT * FROM ranked_history WHERE rn = 1
