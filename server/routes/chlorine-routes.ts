@@ -2201,8 +2201,8 @@ router.get("/lpcd/day-wise-breakdown/all-regions", async (req, res) => {
               ) as rn,
               CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
               CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
-              CASE WHEN dh.water_value IS NOT NULL AND dh.water_value > 0 THEN 1 ELSE 0 END as has_water,
-              CASE WHEN dh.water_value IS NULL OR dh.water_value = 0 THEN 1 ELSE 0 END as no_water
+              CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value > 0 THEN 1 ELSE 0 END as has_water,
+              CASE WHEN dh.lpcd_value IS NULL OR dh.lpcd_value = 0 THEN 1 ELSE 0 END as no_water
             FROM deduplicated_history dh
           ),
           consecutive_counts AS (
@@ -2384,8 +2384,8 @@ router.get("/lpcd/day-wise-breakdown", async (req, res) => {
             ) as rn,
             CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
             CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
-            CASE WHEN dh.water_value IS NOT NULL AND dh.water_value > 0 THEN 1 ELSE 0 END as has_water,
-            CASE WHEN dh.water_value IS NULL OR dh.water_value = 0 THEN 1 ELSE 0 END as no_water
+            CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value > 0 THEN 1 ELSE 0 END as has_water,
+            CASE WHEN dh.lpcd_value IS NULL OR dh.lpcd_value = 0 THEN 1 ELSE 0 END as no_water
           FROM deduplicated_history dh
         ),
         consecutive_counts AS (
@@ -2588,8 +2588,8 @@ router.get("/lpcd/day-wise-villages/:metric/:days", async (req, res) => {
             ) as rn,
             CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
             CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
-            CASE WHEN dh.water_value IS NOT NULL AND dh.water_value > 0 THEN 1 ELSE 0 END as has_water,
-            CASE WHEN dh.water_value IS NULL OR dh.water_value = 0 THEN 1 ELSE 0 END as no_water
+            CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value > 0 THEN 1 ELSE 0 END as has_water,
+            CASE WHEN dh.lpcd_value IS NULL OR dh.lpcd_value = 0 THEN 1 ELSE 0 END as no_water
           FROM deduplicated_history dh
         ),
         latest_data AS (
@@ -2742,8 +2742,8 @@ router.get("/lpcd/day-wise-villages-export/:metric/:days", async (req, res) => {
             ) as rn,
             CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
             CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
-            CASE WHEN dh.water_value IS NOT NULL AND dh.water_value > 0 THEN 1 ELSE 0 END as has_water,
-            CASE WHEN dh.water_value IS NULL OR dh.water_value = 0 THEN 1 ELSE 0 END as no_water
+            CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value > 0 THEN 1 ELSE 0 END as has_water,
+            CASE WHEN dh.lpcd_value IS NULL OR dh.lpcd_value = 0 THEN 1 ELSE 0 END as no_water
           FROM deduplicated_history dh
         ),
         latest_data AS (
