@@ -1466,6 +1466,43 @@ export async function initializeTables(db: any) {
       console.error("Error adding last_seen column to communication_status:", error);
     }
 
+    // Add pressure_last_seen column to communication_status table for pressure sensor offline duration tracking
+    try {
+      console.log("Checking for pressure_last_seen column in communication_status table...");
+      
+      const pressureColumnCheck = await db.execute(`
+        SELECT column_name 
+        FROM information_schema.columns 
+        WHERE table_name = 'communication_status' AND column_name = 'pressure_last_seen';
+      `);
+      
+      if (pressureColumnCheck.rows.length === 0) {
+        console.log("Adding pressure_last_seen column to communication_status table...");
+        await db.execute(`
+          ALTER TABLE "communication_status" 
+          ADD COLUMN "pressure_last_seen" TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
+        `);
+        console.log("✅ Successfully added pressure_last_seen column to communication_status table");
+        
+        // Populate with sample data (7-30 days ago) for existing records with offline pressure sensors
+        console.log("Populating pressure_last_seen with sample dates for existing offline pressure records...");
+        await db.execute(`
+          UPDATE "communication_status"
+          SET "pressure_last_seen" = CURRENT_TIMESTAMP - (
+            INTERVAL '1 day' * (7 + (id % 24))
+          )
+          WHERE "pressure_last_seen" IS NOT NULL 
+            AND AGE(CURRENT_TIMESTAMP, "pressure_last_seen") < INTERVAL '1 minute'
+            AND "pressure_status" = 'Offline';
+        `);
+        console.log("✅ Successfully populated pressure_last_seen with sample dates (7-30 days ago) for offline pressure sensors");
+      } else {
+        console.log("✅ pressure_last_seen column already exists in communication_status table");
+      }
+    } catch (error) {
+      console.error("Error adding pressure_last_seen column to communication_status:", error);
+    }
+
     console.log("Database tables initialized successfully");
   } catch (error) {
     console.error("Error initializing database tables:", error);
