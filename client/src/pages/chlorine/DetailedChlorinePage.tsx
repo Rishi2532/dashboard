@@ -34,6 +34,7 @@ import {
   Users,
   Home,
   MapPin,
+  Gauge,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -301,8 +302,8 @@ interface ComparisonDetailItem {
 
 const DetailedChlorinePage = () => {
   const { toast } = useToast();
-  // Main tab: LPCD or Chlorine (LPCD is default)
-  const [mainTab, setMainTab] = useState<"lpcd" | "chlorine">("lpcd");
+  // Main tab: LPCD, Chlorine, or Pressure (LPCD is default)
+  const [mainTab, setMainTab] = useState<"lpcd" | "chlorine" | "pressure">("lpcd");
   // Category sub-tab within each main tab
   const [categoryTab, setCategoryTab] = useState<string>("overall-comparison");
   const [clickedCell, setClickedCell] = useState<ClickedCell | null>(null);
@@ -325,6 +326,20 @@ const DetailedChlorinePage = () => {
     useState<string>("All Regions");
   const [clickedLPCDCell, setClickedLPCDCell] =
     useState<ClickedLPCDCell | null>(null);
+  const [pressureRegionalRegion, setPressureRegionalRegion] =
+    useState<string>("All Regions");
+  const [clickedPressureCell, setClickedPressureCell] =
+    useState<ClickedCell | null>(null);
+  const [pressureDayWiseRegion, setPressureDayWiseRegion] =
+    useState<string>("");
+  const [clickedPressureDayWiseCell, setClickedPressureDayWiseCell] =
+    useState<DayWiseClickedCell | null>(null);
+  const [pressureDivisionWiseRegion, setPressureDivisionWiseRegion] =
+    useState<string>("All Regions");
+  const [clickedPressureDivisionCell, setClickedPressureDivisionCell] =
+    useState<ClickedDivisionCell | null>(null);
+  const [clickedPressureComparisonCell, setClickedPressureComparisonCell] =
+    useState<ClickedComparisonCell | null>(null);
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return "N/A";
@@ -846,6 +861,313 @@ const DetailedChlorinePage = () => {
       return response.json();
     },
   });
+
+  // Pressure Regional Stats Query
+  interface PressureRegionalStats {
+    region: string;
+    totalConnected: number;
+    totalOnline: number;
+    onlineWithWater: number;
+    onlineWithWaterPressureOptimal: number;
+    onlineWithWaterPressureAbove: number;
+    onlineWithWaterPressureBelow: number;
+    onlineWithWaterNoPressureData: number;
+    onlineWithoutWater: number;
+    onlineWithoutWaterPressureOptimal: number;
+    onlineWithoutWaterPressureAbove: number;
+    onlineWithoutWaterPressureBelow: number;
+    totalOffline: number;
+    offlineSince7Days: number;
+    offlineSince30Days: number;
+    offlineSince3Days: number;
+  }
+
+  const { data: pressureRegionalStats = [], isLoading: isLoadingPressureRegional } =
+    useQuery<PressureRegionalStats[]>({
+      queryKey: ["/api/pressure/regional-stats"],
+      enabled: mainTab === "pressure",
+      queryFn: async () => {
+        const response = await fetch("/api/pressure/regional-stats");
+        if (!response.ok) throw new Error("Failed to fetch pressure regional statistics");
+        return response.json();
+      },
+    });
+
+  // Pressure Day-Wise Breakdown Query
+  interface PressureDayWiseBreakdown {
+    days: number;
+    offline: number;
+    below_0_2: number;
+    above_0_7: number;
+    optimal_0_2_0_7: number;
+  }
+
+  const { data: pressureDayWiseData, isLoading: isLoadingPressureDayWise } = useQuery<{
+    success: boolean;
+    data: PressureDayWiseBreakdown[];
+    region: string;
+  }>({
+    queryKey: ["/api/pressure/day-wise-breakdown", pressureDayWiseRegion],
+    enabled: mainTab === "pressure" && !!pressureDayWiseRegion,
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (pressureDayWiseRegion && pressureDayWiseRegion !== "All Regions") {
+        params.append("region", pressureDayWiseRegion);
+      }
+      const response = await fetch(`/api/pressure/day-wise-breakdown?${params.toString()}`);
+      if (!response.ok) throw new Error("Failed to fetch pressure day-wise breakdown");
+      return response.json();
+    },
+  });
+
+  // Pressure Division-Wise Summary Query
+  interface PressureDivisionSummary {
+    region: string;
+    division: string;
+    totalSensors: number;
+    sensorsBelow02: number;
+    sensorsOptimal: number;
+    sensorsAbove07: number;
+  }
+
+  const { data: pressureDivisionData, isLoading: isLoadingPressureDivision } = useQuery<{
+    success: boolean;
+    data: PressureDivisionSummary[];
+    region: string;
+  }>({
+    queryKey: ["/api/pressure/division-wise-summary", pressureDivisionWiseRegion],
+    enabled: mainTab === "pressure",
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (pressureDivisionWiseRegion && pressureDivisionWiseRegion !== "All Regions") {
+        params.append("region", pressureDivisionWiseRegion);
+      }
+      const response = await fetch(`/api/pressure/division-wise-summary?${params.toString()}`);
+      if (!response.ok) throw new Error("Failed to fetch pressure division summary");
+      return response.json();
+    },
+  });
+
+  // Pressure Overall Region Comparison Query
+  interface PressureOverallComparison {
+    region: string;
+    offline: number;
+    below_0_2: number;
+    optimal_0_2_0_7: number;
+    above_0_7: number;
+    consistent_below_0_2: number;
+    consistent_optimal: number;
+    consistent_above_0_7: number;
+  }
+
+  const { data: pressureOverallComparison, isLoading: isLoadingPressureComparison } = useQuery<{
+    success: boolean;
+    data: PressureOverallComparison[];
+  }>({
+    queryKey: ["/api/pressure/overall-region-comparison"],
+    enabled: mainTab === "pressure",
+    queryFn: async () => {
+      const response = await fetch("/api/pressure/overall-region-comparison");
+      if (!response.ok) throw new Error("Failed to fetch pressure overall comparison");
+      return response.json();
+    },
+  });
+
+  // Pressure Details Query (for clicked cells)
+  const { data: pressureSensorDetails, isLoading: isLoadingPressureDetails } = useQuery<{
+    data: any[];
+    count: number;
+  }>({
+    queryKey: [
+      "/api/pressure/details",
+      clickedPressureCell?.statisticType,
+      clickedPressureCell?.region,
+    ],
+    enabled: !!clickedPressureCell,
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (clickedPressureCell?.region && clickedPressureCell.region !== "All Regions") {
+        params.append("region", clickedPressureCell.region);
+      }
+      const response = await fetch(
+        `/api/pressure/details/${clickedPressureCell?.statisticType}?${params.toString()}`,
+      );
+      if (!response.ok) throw new Error("Failed to fetch pressure sensor details");
+      return response.json();
+    },
+  });
+
+  // Pressure Comparison Details Query (for clicked comparison cells)
+  const { data: pressureComparisonDetails, isLoading: isLoadingPressureComparisonDetails } = useQuery<{
+    success: boolean;
+    data: any[];
+    count: number;
+    category: string;
+    region: string;
+  }>({
+    queryKey: [
+      "/api/pressure/overall-region-comparison/details",
+      clickedPressureComparisonCell?.category,
+      clickedPressureComparisonCell?.region,
+    ],
+    enabled: !!clickedPressureComparisonCell,
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (clickedPressureComparisonCell?.region) {
+        params.append("region", clickedPressureComparisonCell.region);
+      }
+      const response = await fetch(
+        `/api/pressure/overall-region-comparison/details/${clickedPressureComparisonCell?.category}?${params.toString()}`,
+      );
+      if (!response.ok) throw new Error("Failed to fetch pressure comparison details");
+      return response.json();
+    },
+  });
+
+  // Pressure Division Sensors Query (for clicked division cells)
+  const { data: pressureDivisionSensors, isLoading: isLoadingPressureDivisionSensors } = useQuery<{
+    success: boolean;
+    data: any[];
+    count: number;
+    division: string;
+    metric: string;
+    region: string;
+  }>({
+    queryKey: [
+      "/api/pressure/division-sensors",
+      clickedPressureDivisionCell?.division,
+      clickedPressureDivisionCell?.metric,
+      pressureDivisionWiseRegion,
+    ],
+    enabled: !!clickedPressureDivisionCell,
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      params.append("division", clickedPressureDivisionCell?.division || "");
+      params.append("metric", clickedPressureDivisionCell?.metric || "");
+      if (pressureDivisionWiseRegion && pressureDivisionWiseRegion !== "All Regions") {
+        params.append("region", pressureDivisionWiseRegion);
+      }
+      const response = await fetch(`/api/pressure/division-sensors?${params.toString()}`);
+      if (!response.ok) throw new Error("Failed to fetch pressure division sensors");
+      return response.json();
+    },
+  });
+
+  // Pressure Day-Wise Sensors Query (for clicked day-wise cells)
+  const { data: pressureDayWiseSensors, isLoading: isLoadingPressureDayWiseSensors } = useQuery<{
+    success: boolean;
+    data: any[];
+    count: number;
+    metric: string;
+    days: number;
+    region: string;
+  }>({
+    queryKey: [
+      "/api/pressure/day-wise-sensors",
+      clickedPressureDayWiseCell?.metric,
+      clickedPressureDayWiseCell?.days,
+      pressureDayWiseRegion,
+    ],
+    enabled: !!clickedPressureDayWiseCell,
+    queryFn: async () => {
+      const metric = clickedPressureDayWiseCell?.metric || "";
+      const days = clickedPressureDayWiseCell?.days || 1;
+      const params = new URLSearchParams();
+      if (pressureDayWiseRegion && pressureDayWiseRegion !== "All Regions") {
+        params.append("region", pressureDayWiseRegion);
+      }
+      const response = await fetch(`/api/pressure/day-wise-sensors/${metric}/${days}?${params.toString()}`);
+      if (!response.ok) throw new Error("Failed to fetch pressure day-wise sensors");
+      return response.json();
+    },
+  });
+
+  // Pressure Regional Totals
+  const pressureRegionalTotals = useMemo(() => {
+    if (!pressureRegionalStats || pressureRegionalStats.length === 0) {
+      return {
+        region: "All Regions",
+        totalConnected: 0,
+        totalOnline: 0,
+        onlineWithWater: 0,
+        onlineWithWaterPressureOptimal: 0,
+        onlineWithWaterPressureAbove: 0,
+        onlineWithWaterPressureBelow: 0,
+        onlineWithWaterNoPressureData: 0,
+        onlineWithoutWater: 0,
+        totalOffline: 0,
+        offlineSince7Days: 0,
+        offlineSince30Days: 0,
+        offlineSince3Days: 0,
+      };
+    }
+
+    return pressureRegionalStats.reduce(
+      (acc, stat) => ({
+        region: "All Regions",
+        totalConnected: acc.totalConnected + stat.totalConnected,
+        totalOnline: acc.totalOnline + stat.totalOnline,
+        onlineWithWater: acc.onlineWithWater + stat.onlineWithWater,
+        onlineWithWaterPressureOptimal: acc.onlineWithWaterPressureOptimal + stat.onlineWithWaterPressureOptimal,
+        onlineWithWaterPressureAbove: acc.onlineWithWaterPressureAbove + stat.onlineWithWaterPressureAbove,
+        onlineWithWaterPressureBelow: acc.onlineWithWaterPressureBelow + stat.onlineWithWaterPressureBelow,
+        onlineWithWaterNoPressureData: acc.onlineWithWaterNoPressureData + stat.onlineWithWaterNoPressureData,
+        onlineWithoutWater: acc.onlineWithoutWater + stat.onlineWithoutWater,
+        totalOffline: acc.totalOffline + stat.totalOffline,
+        offlineSince7Days: acc.offlineSince7Days + stat.offlineSince7Days,
+        offlineSince30Days: acc.offlineSince30Days + stat.offlineSince30Days,
+        offlineSince3Days: acc.offlineSince3Days + stat.offlineSince3Days,
+      }),
+      {
+        region: "All Regions",
+        totalConnected: 0,
+        totalOnline: 0,
+        onlineWithWater: 0,
+        onlineWithWaterPressureOptimal: 0,
+        onlineWithWaterPressureAbove: 0,
+        onlineWithWaterPressureBelow: 0,
+        onlineWithWaterNoPressureData: 0,
+        onlineWithoutWater: 0,
+        totalOffline: 0,
+        offlineSince7Days: 0,
+        offlineSince30Days: 0,
+        offlineSince3Days: 0,
+      },
+    );
+  }, [pressureRegionalStats]);
+
+  // Handle pressure cell clicks
+  const handlePressureCellClick = (
+    statisticType: string,
+    region: string,
+    label: string,
+  ) => {
+    setClickedPressureCell({ statisticType, region, label });
+  };
+
+  const handlePressureComparisonCellClick = (
+    category: string,
+    region: string,
+    label: string,
+  ) => {
+    setClickedPressureComparisonCell({ category, region, label });
+  };
+
+  const handlePressureDivisionCellClick = (
+    division: string,
+    metric: string,
+    label: string,
+  ) => {
+    setClickedPressureDivisionCell({ division, metric, label });
+  };
+
+  const handlePressureDayWiseCellClick = (
+    metric: string,
+    days: number,
+    label: string,
+  ) => {
+    setClickedPressureDayWiseCell({ metric, days, label });
+  };
 
   const lpcdRegionalTotals = useMemo(() => {
     if (!lpcdRegionalStats?.data || lpcdRegionalStats.data.length === 0) {
@@ -1385,6 +1707,22 @@ const DetailedChlorinePage = () => {
                 <Droplet className="h-5 w-5" />
                 CHLORINE
               </button>
+              <button
+                onClick={() => {
+                  setMainTab("pressure");
+                  setClickedCell(null);
+                  setClickedLPCDCell(null);
+                }}
+                className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-base transition-all ${
+                  mainTab === "pressure"
+                    ? "bg-gradient-to-r from-orange-600 to-amber-600 text-white shadow-lg scale-105"
+                    : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700"
+                }`}
+                data-testid="main-tab-pressure"
+              >
+                <Gauge className="h-5 w-5" />
+                PRESSURE
+              </button>
             </div>
 
             {/* Category Sub-Tabs */}
@@ -1404,7 +1742,7 @@ const DetailedChlorinePage = () => {
                 <TabsTrigger
                   value="overall-comparison"
                   data-testid="category-tab-overall-comparison"
-                  className={`data-[state=active]:bg-gradient-to-r ${mainTab === "lpcd" ? "data-[state=active]:from-emerald-600 data-[state=active]:to-teal-600" : "data-[state=active]:from-blue-600 data-[state=active]:to-cyan-600"} data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 px-3 py-2 rounded-md font-medium text-xs`}
+                  className={`data-[state=active]:bg-gradient-to-r ${mainTab === "lpcd" ? "data-[state=active]:from-emerald-600 data-[state=active]:to-teal-600" : mainTab === "pressure" ? "data-[state=active]:from-orange-600 data-[state=active]:to-amber-600" : "data-[state=active]:from-blue-600 data-[state=active]:to-cyan-600"} data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 px-3 py-2 rounded-md font-medium text-xs`}
                 >
                   <TrendingUp className="h-3.5 w-3.5 mr-1.5" />
                   Overall Region Comparison
@@ -1412,7 +1750,7 @@ const DetailedChlorinePage = () => {
                 <TabsTrigger
                   value="regional"
                   data-testid="category-tab-regional"
-                  className={`data-[state=active]:bg-gradient-to-r ${mainTab === "lpcd" ? "data-[state=active]:from-emerald-600 data-[state=active]:to-teal-600" : "data-[state=active]:from-blue-600 data-[state=active]:to-cyan-600"} data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 px-3 py-2 rounded-md font-medium text-xs`}
+                  className={`data-[state=active]:bg-gradient-to-r ${mainTab === "lpcd" ? "data-[state=active]:from-emerald-600 data-[state=active]:to-teal-600" : mainTab === "pressure" ? "data-[state=active]:from-orange-600 data-[state=active]:to-amber-600" : "data-[state=active]:from-blue-600 data-[state=active]:to-cyan-600"} data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 px-3 py-2 rounded-md font-medium text-xs`}
                 >
                   <BarChart3 className="h-3.5 w-3.5 mr-1.5" />
                   Regional Statistics
@@ -1420,7 +1758,7 @@ const DetailedChlorinePage = () => {
                 <TabsTrigger
                   value="daywise"
                   data-testid="category-tab-daywise"
-                  className={`data-[state=active]:bg-gradient-to-r ${mainTab === "lpcd" ? "data-[state=active]:from-emerald-600 data-[state=active]:to-teal-600" : "data-[state=active]:from-blue-600 data-[state=active]:to-cyan-600"} data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 px-3 py-2 rounded-md font-medium text-xs`}
+                  className={`data-[state=active]:bg-gradient-to-r ${mainTab === "lpcd" ? "data-[state=active]:from-emerald-600 data-[state=active]:to-teal-600" : mainTab === "pressure" ? "data-[state=active]:from-orange-600 data-[state=active]:to-amber-600" : "data-[state=active]:from-blue-600 data-[state=active]:to-cyan-600"} data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 px-3 py-2 rounded-md font-medium text-xs`}
                 >
                   <Calendar className="h-3.5 w-3.5 mr-1.5" />
                   Day-Wise Breakdown
@@ -1428,7 +1766,7 @@ const DetailedChlorinePage = () => {
                 <TabsTrigger
                   value="divisionwise"
                   data-testid="category-tab-divisionwise"
-                  className={`data-[state=active]:bg-gradient-to-r ${mainTab === "lpcd" ? "data-[state=active]:from-emerald-600 data-[state=active]:to-teal-600" : "data-[state=active]:from-blue-600 data-[state=active]:to-cyan-600"} data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 px-3 py-2 rounded-md font-medium text-xs`}
+                  className={`data-[state=active]:bg-gradient-to-r ${mainTab === "lpcd" ? "data-[state=active]:from-emerald-600 data-[state=active]:to-teal-600" : mainTab === "pressure" ? "data-[state=active]:from-orange-600 data-[state=active]:to-amber-600" : "data-[state=active]:from-blue-600 data-[state=active]:to-cyan-600"} data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 px-3 py-2 rounded-md font-medium text-xs`}
                 >
                   <Building2 className="h-3.5 w-3.5 mr-1.5" />
                   Division Summary
@@ -2363,34 +2701,380 @@ const DetailedChlorinePage = () => {
                 )}
                 </>
                 )}
+                
+                {/* Pressure Regional Statistics */}
+                {mainTab === "pressure" && (
+                <>
+                <Card
+                  data-testid="card-pressure-regional-stats"
+                  className="border-0 shadow-lg rounded-xl overflow-hidden"
+                >
+                  <CardHeader className="bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-950 dark:to-amber-950 border-b border-orange-200 dark:border-orange-800 py-3">
+                    <CardTitle className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="p-1.5 bg-gradient-to-br from-orange-500 to-amber-700 rounded-lg shadow-sm">
+                          <Gauge className="h-4 w-4 text-white" />
+                        </div>
+                        <div>
+                          <div className="text-base font-bold text-gray-900 dark:text-white">
+                            Pressure Regional Statistics
+                          </div>
+                          <div className="!text-[12px] font-normal text-gray-600 dark:text-gray-400">
+                            Click on any stat card to view detailed sensor list with Pressure data
+                          </div>
+                        </div>
+                      </div>
+                      <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800 rounded-lg">
+                        <Gauge className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
+                        <span className="!text-[12px] font-medium text-orange-700 dark:text-orange-300">
+                          Optimal Range: <span className="font-bold">0.2 - 0.7 bar</span>
+                        </span>
+                      </div>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-4">
+                    {isLoadingPressureRegional ? (
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                          <Skeleton className="h-20 w-full rounded-lg" />
+                          <Skeleton className="h-20 w-full rounded-lg" />
+                          <Skeleton className="h-20 w-full rounded-lg" />
+                          <Skeleton className="h-20 w-full rounded-lg" />
+                        </div>
+                        <Skeleton className="h-72 w-full rounded-lg" />
+                      </div>
+                    ) : (
+                      <Tabs
+                        value={pressureRegionalRegion}
+                        onValueChange={(val) => {
+                          setPressureRegionalRegion(val);
+                          setClickedPressureCell(null);
+                        }}
+                      >
+                        <TabsList className="flex flex-wrap gap-1 bg-transparent mb-4 h-auto">
+                          <TabsTrigger
+                            value="All Regions"
+                            className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-orange-500 data-[state=active]:to-amber-500 data-[state=active]:text-white data-[state=active]:shadow-md px-3 py-1.5 rounded-lg text-xs font-medium"
+                            data-testid="pressure-tab-all-regions"
+                          >
+                            All Regions
+                          </TabsTrigger>
+                          {pressureRegionalStats.map((stat) => (
+                            <TabsTrigger
+                              key={stat.region}
+                              value={stat.region}
+                              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-orange-500 data-[state=active]:to-amber-500 data-[state=active]:text-white data-[state=active]:shadow-md px-3 py-1.5 rounded-lg text-xs font-medium"
+                              data-testid={`pressure-tab-${stat.region}`}
+                            >
+                              {stat.region}
+                            </TabsTrigger>
+                          ))}
+                        </TabsList>
+
+                        {/* All Regions View */}
+                        <TabsContent value="All Regions">
+                          <div className="space-y-4">
+                            {/* Summary Cards */}
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                              <div
+                                className="relative overflow-hidden bg-gradient-to-br from-orange-500 via-orange-600 to-amber-600 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                onClick={() => handlePressureCellClick("connected", "All Regions", "Connected Pressure Sensors")}
+                                data-testid="pressure-card-connected"
+                              >
+                                <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-8 -mt-8"></div>
+                                <Gauge className="h-5 w-5 text-white/80 mb-1" />
+                                <div className="text-2xl font-bold text-white">{pressureRegionalTotals.totalConnected}</div>
+                                <div className="text-xs text-white/90 font-medium">Connected</div>
+                              </div>
+                              <div
+                                className="relative overflow-hidden bg-gradient-to-br from-green-500 via-green-600 to-emerald-600 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                onClick={() => handlePressureCellClick("online-with-water-pressure-optimal", "All Regions", "Optimal Pressure (0.2-0.7 bar)")}
+                                data-testid="pressure-card-optimal"
+                              >
+                                <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-8 -mt-8"></div>
+                                <CheckCircle2 className="h-5 w-5 text-white/80 mb-1" />
+                                <div className="text-2xl font-bold text-white">{pressureRegionalTotals.onlineWithWaterPressureOptimal}</div>
+                                <div className="text-xs text-white/90 font-medium">Optimal (0.2-0.7)</div>
+                              </div>
+                              <div
+                                className="relative overflow-hidden bg-gradient-to-br from-red-500 via-red-600 to-rose-600 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                onClick={() => handlePressureCellClick("online-with-water-pressure-below", "All Regions", "Below Range (<0.2 bar)")}
+                                data-testid="pressure-card-below"
+                              >
+                                <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-8 -mt-8"></div>
+                                <AlertCircle className="h-5 w-5 text-white/80 mb-1" />
+                                <div className="text-2xl font-bold text-white">{pressureRegionalTotals.onlineWithWaterPressureBelow}</div>
+                                <div className="text-xs text-white/90 font-medium">Below (&lt;0.2)</div>
+                              </div>
+                              <div
+                                className="relative overflow-hidden bg-gradient-to-br from-purple-500 via-purple-600 to-violet-600 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                onClick={() => handlePressureCellClick("online-with-water-pressure-above", "All Regions", "Above Range (>0.7 bar)")}
+                                data-testid="pressure-card-above"
+                              >
+                                <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-8 -mt-8"></div>
+                                <TrendingUp className="h-5 w-5 text-white/80 mb-1" />
+                                <div className="text-2xl font-bold text-white">{pressureRegionalTotals.onlineWithWaterPressureAbove}</div>
+                                <div className="text-xs text-white/90 font-medium">Above (&gt;0.7)</div>
+                              </div>
+                            </div>
+
+                            {/* Bar Chart for All Regions */}
+                            <div className="h-72">
+                              <ResponsiveContainer width="100%" height="100%">
+                                <BarChart
+                                  data={pressureRegionalStats.map(stat => ({
+                                    region: stat.region,
+                                    connected: stat.totalConnected,
+                                    optimal: stat.onlineWithWaterPressureOptimal,
+                                    below: stat.onlineWithWaterPressureBelow,
+                                    above: stat.onlineWithWaterPressureAbove,
+                                    offline: stat.totalOffline,
+                                  }))}
+                                  margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
+                                >
+                                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                                  <XAxis dataKey="region" tick={{ fontSize: 10 }} angle={-45} textAnchor="end" height={60} />
+                                  <YAxis tick={{ fontSize: 10 }} />
+                                  <Tooltip />
+                                  <Bar dataKey="optimal" name="Optimal (0.2-0.7)" fill="#22c55e" stackId="a" />
+                                  <Bar dataKey="below" name="Below (<0.2)" fill="#ef4444" stackId="a" />
+                                  <Bar dataKey="above" name="Above (>0.7)" fill="#a855f7" stackId="a" />
+                                  <Bar dataKey="offline" name="Offline" fill="#6b7280" stackId="a" />
+                                </BarChart>
+                              </ResponsiveContainer>
+                            </div>
+                          </div>
+                        </TabsContent>
+
+                        {/* Individual Region Views */}
+                        {pressureRegionalStats.map((stat) => (
+                          <TabsContent key={stat.region} value={stat.region}>
+                            <div className="space-y-4">
+                              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                <div
+                                  className="relative overflow-hidden bg-gradient-to-br from-orange-500 via-orange-600 to-amber-600 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                  onClick={() => handlePressureCellClick("connected", stat.region, "Connected Pressure Sensors")}
+                                >
+                                  <Gauge className="h-5 w-5 text-white/80 mb-1" />
+                                  <div className="text-2xl font-bold text-white">{stat.totalConnected}</div>
+                                  <div className="text-xs text-white/90 font-medium">Connected</div>
+                                </div>
+                                <div
+                                  className="relative overflow-hidden bg-gradient-to-br from-green-500 via-green-600 to-emerald-600 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                  onClick={() => handlePressureCellClick("online-with-water-pressure-optimal", stat.region, "Optimal Pressure (0.2-0.7 bar)")}
+                                >
+                                  <CheckCircle2 className="h-5 w-5 text-white/80 mb-1" />
+                                  <div className="text-2xl font-bold text-white">{stat.onlineWithWaterPressureOptimal}</div>
+                                  <div className="text-xs text-white/90 font-medium">Optimal (0.2-0.7)</div>
+                                </div>
+                                <div
+                                  className="relative overflow-hidden bg-gradient-to-br from-red-500 via-red-600 to-rose-600 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                  onClick={() => handlePressureCellClick("online-with-water-pressure-below", stat.region, "Below Range (<0.2 bar)")}
+                                >
+                                  <AlertCircle className="h-5 w-5 text-white/80 mb-1" />
+                                  <div className="text-2xl font-bold text-white">{stat.onlineWithWaterPressureBelow}</div>
+                                  <div className="text-xs text-white/90 font-medium">Below (&lt;0.2)</div>
+                                </div>
+                                <div
+                                  className="relative overflow-hidden bg-gradient-to-br from-purple-500 via-purple-600 to-violet-600 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                  onClick={() => handlePressureCellClick("online-with-water-pressure-above", stat.region, "Above Range (>0.7 bar)")}
+                                >
+                                  <TrendingUp className="h-5 w-5 text-white/80 mb-1" />
+                                  <div className="text-2xl font-bold text-white">{stat.onlineWithWaterPressureAbove}</div>
+                                  <div className="text-xs text-white/90 font-medium">Above (&gt;0.7)</div>
+                                </div>
+                              </div>
+                              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                <div
+                                  className="relative overflow-hidden bg-gradient-to-br from-cyan-500 via-cyan-600 to-teal-600 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                  onClick={() => handlePressureCellClick("online", stat.region, "Online Sensors")}
+                                >
+                                  <Wifi className="h-5 w-5 text-white/80 mb-1" />
+                                  <div className="text-2xl font-bold text-white">{stat.totalOnline}</div>
+                                  <div className="text-xs text-white/90 font-medium">Online</div>
+                                </div>
+                                <div
+                                  className="relative overflow-hidden bg-gradient-to-br from-gray-500 via-gray-600 to-slate-600 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                  onClick={() => handlePressureCellClick("offline", stat.region, "Offline Sensors")}
+                                >
+                                  <WifiOff className="h-5 w-5 text-white/80 mb-1" />
+                                  <div className="text-2xl font-bold text-white">{stat.totalOffline}</div>
+                                  <div className="text-xs text-white/90 font-medium">Offline</div>
+                                </div>
+                                <div
+                                  className="relative overflow-hidden bg-gradient-to-br from-amber-500 via-amber-600 to-yellow-600 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                  onClick={() => handlePressureCellClick("online-with-water-no-pressure-data", stat.region, "No Pressure Data")}
+                                >
+                                  <AlertCircle className="h-5 w-5 text-white/80 mb-1" />
+                                  <div className="text-2xl font-bold text-white">{stat.onlineWithWaterNoPressureData}</div>
+                                  <div className="text-xs text-white/90 font-medium">No Data</div>
+                                </div>
+                                <div
+                                  className="relative overflow-hidden bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-600 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                  onClick={() => handlePressureCellClick("online-with-water", stat.region, "With Water")}
+                                >
+                                  <Droplet className="h-5 w-5 text-white/80 mb-1" />
+                                  <div className="text-2xl font-bold text-white">{stat.onlineWithWater}</div>
+                                  <div className="text-xs text-white/90 font-medium">With Water</div>
+                                </div>
+                              </div>
+                            </div>
+                          </TabsContent>
+                        ))}
+                      </Tabs>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Pressure Details Card */}
+                {clickedPressureCell && (
+                  <Card
+                    className="mt-4 border-0 shadow-lg rounded-xl overflow-hidden"
+                    data-testid="card-pressure-details"
+                  >
+                    <CardHeader className="bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-950 dark:to-amber-950 border-b border-orange-200 dark:border-orange-800 py-2.5">
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                        <CardTitle className="flex items-center gap-2">
+                          <div className="p-1.5 bg-gradient-to-br from-orange-500 to-amber-600 rounded-lg shadow-sm">
+                            <Gauge className="h-4 w-4 text-white" />
+                          </div>
+                          <div>
+                            <div className="text-sm font-bold text-gray-900 dark:text-white">
+                              {clickedPressureCell.label}
+                            </div>
+                            <div className="flex items-center gap-1.5 mt-0.5">
+                              <Badge
+                                variant="secondary"
+                                className="bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300 !text-[12px] px-1.5 py-0"
+                              >
+                                {clickedPressureCell.region || "All Regions"}
+                              </Badge>
+                              <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300 !text-[12px] px-1.5 py-0">
+                                {pressureSensorDetails?.count || 0} sensors
+                              </Badge>
+                            </div>
+                          </div>
+                        </CardTitle>
+                        <Button
+                          onClick={() => setClickedPressureCell(null)}
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0 hover:bg-red-100 dark:hover:bg-red-900"
+                          data-testid="button-close-pressure-details"
+                        >
+                          <X className="h-4 w-4 text-red-500" />
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="p-3">
+                      {isLoadingPressureDetails ? (
+                        <div className="space-y-2">
+                          {[...Array(5)].map((_, i) => (
+                            <Skeleton key={i} className="h-12 w-full rounded-lg" />
+                          ))}
+                        </div>
+                      ) : pressureSensorDetails?.data && pressureSensorDetails.data.length > 0 ? (
+                        <div className="overflow-x-auto">
+                          <Table className="text-xs">
+                            <TableHeader>
+                              <TableRow className="bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-950 dark:to-amber-950">
+                                <TableHead className="!px-4 !py-2 font-bold text-orange-800 dark:text-orange-200">Region</TableHead>
+                                <TableHead className="!px-4 !py-2 font-bold text-orange-800 dark:text-orange-200">Division</TableHead>
+                                <TableHead className="!px-4 !py-2 font-bold text-orange-800 dark:text-orange-200">Village</TableHead>
+                                <TableHead className="!px-4 !py-2 font-bold text-orange-800 dark:text-orange-200">ESR</TableHead>
+                                <TableHead className="!px-4 !py-2 font-bold text-orange-800 dark:text-orange-200 text-center">Pressure</TableHead>
+                                <TableHead className="!px-4 !py-2 font-bold text-orange-800 dark:text-orange-200 text-center">Status</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {pressureSensorDetails.data.slice(0, 100).map((item: any, index: number) => (
+                                <TableRow key={index} className="hover:bg-orange-50/50 dark:hover:bg-orange-950/30">
+                                  <TableCell className="!px-4 !py-2">{item.region}</TableCell>
+                                  <TableCell className="!px-4 !py-2">{item.division}</TableCell>
+                                  <TableCell className="!px-4 !py-2">{item.village_name}</TableCell>
+                                  <TableCell className="!px-4 !py-2">{item.esr_name}</TableCell>
+                                  <TableCell className="!px-4 !py-2 text-center font-mono font-bold">
+                                    {item.pressure_value_7 !== null && item.pressure_value_7 !== undefined ? (
+                                      <span className={
+                                        Number(item.pressure_value_7) >= 0.2 && Number(item.pressure_value_7) <= 0.7
+                                          ? "text-green-600"
+                                          : Number(item.pressure_value_7) < 0.2
+                                          ? "text-red-600"
+                                          : "text-purple-600"
+                                      }>
+                                        {Number(item.pressure_value_7).toFixed(2)} bar
+                                      </span>
+                                    ) : (
+                                      <span className="text-slate-400">N/A</span>
+                                    )}
+                                  </TableCell>
+                                  <TableCell className="!px-4 !py-2 text-center">
+                                    <Badge
+                                      variant="secondary"
+                                      className={
+                                        item.pressure_status === "Online"
+                                          ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
+                                          : "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"
+                                      }
+                                    >
+                                      {item.pressure_status || "Unknown"}
+                                    </Badge>
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                          {pressureSensorDetails.data.length > 100 && (
+                            <p className="text-xs text-center text-gray-500 mt-2">
+                              Showing first 100 of {pressureSensorDetails.data.length} sensors
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="text-center py-8">
+                          <AlertCircle className="h-10 w-10 text-gray-300 mx-auto mb-2" />
+                          <p className="text-sm text-gray-500 dark:text-gray-400">
+                            No sensors found for this category
+                          </p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                )}
+                </>
+                )}
               </TabsContent>
 
               <TabsContent value="daywise" className="mt-4">
                 <div className="space-y-4">
                   <Card className="border-0 shadow-lg rounded-xl overflow-hidden">
-                    <CardHeader className={`bg-gradient-to-r ${mainTab === "lpcd" ? "from-emerald-50 to-teal-50 dark:from-emerald-950 dark:to-teal-950 border-emerald-200 dark:border-emerald-800" : "from-orange-50 to-amber-50 dark:from-orange-950 dark:to-amber-950 border-orange-200 dark:border-orange-800"} border-b py-3`}>
+                    <CardHeader className={`bg-gradient-to-r ${mainTab === "lpcd" ? "from-emerald-50 to-teal-50 dark:from-emerald-950 dark:to-teal-950 border-emerald-200 dark:border-emerald-800" : mainTab === "pressure" ? "from-orange-50 to-amber-50 dark:from-orange-950 dark:to-amber-950 border-orange-200 dark:border-orange-800" : "from-blue-50 to-cyan-50 dark:from-blue-950 dark:to-cyan-950 border-blue-200 dark:border-blue-800"} border-b py-3`}>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <div className={`p-1.5 bg-gradient-to-br ${mainTab === "lpcd" ? "from-emerald-500 to-teal-600" : "from-orange-500 to-amber-600"} rounded-lg shadow-sm`}>
+                          <div className={`p-1.5 bg-gradient-to-br ${mainTab === "lpcd" ? "from-emerald-500 to-teal-600" : mainTab === "pressure" ? "from-orange-500 to-amber-600" : "from-blue-500 to-cyan-600"} rounded-lg shadow-sm`}>
                             <Calendar className="h-4 w-4 text-white" />
                           </div>
                           <div>
                             <h2 className="text-base font-bold text-gray-900 dark:text-white">
-                              {mainTab === "lpcd" ? "LPCD" : "Chlorine"} Day-Wise Breakdown
+                              {mainTab === "lpcd" ? "LPCD" : mainTab === "pressure" ? "Pressure" : "Chlorine"} Day-Wise Breakdown
                             </h2>
                             <p className="!text-[12px] text-gray-600 dark:text-gray-400">
                               {mainTab === "lpcd" 
                                 ? "Track villages with consecutive days of low LPCD (<55)"
+                                : mainTab === "pressure"
+                                ? "Track sensors with consecutive days of pressure outside optimal range (0.2-0.7 bar)"
                                 : "Track sensors with consecutive days of issues (offline or chlorine outside optimal range)"
                               }
                             </p>
                           </div>
                         </div>
-                        <div className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 ${mainTab === "lpcd" ? "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800" : "bg-orange-50 dark:bg-orange-950/50 border-orange-200 dark:border-orange-800"} border rounded-lg`}>
-                          <Activity className={`h-3.5 w-3.5 ${mainTab === "lpcd" ? "text-emerald-600 dark:text-emerald-400" : "text-orange-600 dark:text-orange-400"}`} />
-                          <span className={`!text-[12px] font-medium ${mainTab === "lpcd" ? "text-emerald-700 dark:text-emerald-300" : "text-orange-700 dark:text-orange-300"}`}>
+                        <div className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 ${mainTab === "lpcd" ? "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800" : mainTab === "pressure" ? "bg-orange-50 dark:bg-orange-950/50 border-orange-200 dark:border-orange-800" : "bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800"} border rounded-lg`}>
+                          <Activity className={`h-3.5 w-3.5 ${mainTab === "lpcd" ? "text-emerald-600 dark:text-emerald-400" : mainTab === "pressure" ? "text-orange-600 dark:text-orange-400" : "text-blue-600 dark:text-blue-400"}`} />
+                          <span className={`!text-[12px] font-medium ${mainTab === "lpcd" ? "text-emerald-700 dark:text-emerald-300" : mainTab === "pressure" ? "text-orange-700 dark:text-orange-300" : "text-blue-700 dark:text-blue-300"}`}>
                             {mainTab === "lpcd" 
                               ? <>Numbers represent <span className="font-bold">Flow Meters</span></>
+                              : mainTab === "pressure"
+                              ? <>Numbers represent <span className="font-bold">Pressure Sensors</span></>
                               : <>Numbers represent <span className="font-bold">Residual Chlorine Analyzers (RCAs)</span></>
                             }
                           </span>
@@ -4271,26 +4955,26 @@ const DetailedChlorinePage = () => {
               <TabsContent value="divisionwise" className="mt-4">
                 <div className="space-y-4">
                   <Card className="border-0 shadow-lg rounded-xl overflow-hidden">
-                    <CardHeader className={`bg-gradient-to-r ${mainTab === "lpcd" ? "from-emerald-50 to-teal-50 dark:from-emerald-950 dark:to-teal-950 border-emerald-200 dark:border-emerald-800" : "from-blue-50 to-cyan-50 dark:from-blue-950 dark:to-cyan-950 border-blue-200 dark:border-blue-800"} border-b py-3`}>
+                    <CardHeader className={`bg-gradient-to-r ${mainTab === "lpcd" ? "from-emerald-50 to-teal-50 dark:from-emerald-950 dark:to-teal-950 border-emerald-200 dark:border-emerald-800" : mainTab === "pressure" ? "from-orange-50 to-amber-50 dark:from-orange-950 dark:to-amber-950 border-orange-200 dark:border-orange-800" : "from-blue-50 to-cyan-50 dark:from-blue-950 dark:to-cyan-950 border-blue-200 dark:border-blue-800"} border-b py-3`}>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <div className={`p-1.5 bg-gradient-to-br ${mainTab === "lpcd" ? "from-emerald-500 to-teal-600" : "from-blue-500 to-cyan-600"} rounded-lg shadow-sm`}>
+                          <div className={`p-1.5 bg-gradient-to-br ${mainTab === "lpcd" ? "from-emerald-500 to-teal-600" : mainTab === "pressure" ? "from-orange-500 to-amber-600" : "from-blue-500 to-cyan-600"} rounded-lg shadow-sm`}>
                             <Building2 className="h-4 w-4 text-white" />
                           </div>
                           <div>
                             <h2 className="text-base font-bold text-gray-900 dark:text-white">
-                              {mainTab === "lpcd" ? "LPCD" : "Chlorine"} Division-Wise Summary
+                              {mainTab === "lpcd" ? "LPCD" : mainTab === "pressure" ? "Pressure" : "Chlorine"} Division-Wise Summary
                             </h2>
                             <p className="!text-[12px] text-gray-600 dark:text-gray-400">
-                              Click any progress bar to see village-level details
+                              Click any progress bar to see {mainTab === "pressure" ? "sensor" : "village"}-level details
                             </p>
                           </div>
                         </div>
-                        <div className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 ${mainTab === "lpcd" ? "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800" : "bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800"} border rounded-lg`}>
-                          <Home className={`h-3.5 w-3.5 ${mainTab === "lpcd" ? "text-emerald-600 dark:text-emerald-400" : "text-blue-600 dark:text-blue-400"}`} />
-                          <span className={`!text-[12px] font-medium ${mainTab === "lpcd" ? "text-emerald-700 dark:text-emerald-300" : "text-blue-700 dark:text-blue-300"}`}>
+                        <div className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 ${mainTab === "lpcd" ? "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800" : mainTab === "pressure" ? "bg-orange-50 dark:bg-orange-950/50 border-orange-200 dark:border-orange-800" : "bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800"} border rounded-lg`}>
+                          <Home className={`h-3.5 w-3.5 ${mainTab === "lpcd" ? "text-emerald-600 dark:text-emerald-400" : mainTab === "pressure" ? "text-orange-600 dark:text-orange-400" : "text-blue-600 dark:text-blue-400"}`} />
+                          <span className={`!text-[12px] font-medium ${mainTab === "lpcd" ? "text-emerald-700 dark:text-emerald-300" : mainTab === "pressure" ? "text-orange-700 dark:text-orange-300" : "text-blue-700 dark:text-blue-300"}`}>
                             Numbers represent{" "}
-                            <span className="font-bold">{mainTab === "lpcd" ? "Villages" : "RCAs"}</span> in each category
+                            <span className="font-bold">{mainTab === "lpcd" ? "Villages" : mainTab === "pressure" ? "Pressure Sensors" : "RCAs"}</span> in each category
                           </span>
                         </div>
                       </div>
@@ -4304,8 +4988,8 @@ const DetailedChlorinePage = () => {
                           }}
                           className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
                             divisionWiseRegion === "All Regions"
-                              ? `bg-gradient-to-r ${mainTab === "lpcd" ? "from-emerald-500 to-teal-500" : "from-blue-500 to-cyan-500"} text-white shadow-md`
-                              : `bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 ${mainTab === "lpcd" ? "hover:border-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950" : "hover:border-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950"}`
+                              ? `bg-gradient-to-r ${mainTab === "lpcd" ? "from-emerald-500 to-teal-500" : mainTab === "pressure" ? "from-orange-500 to-amber-500" : "from-blue-500 to-cyan-500"} text-white shadow-md`
+                              : `bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 ${mainTab === "lpcd" ? "hover:border-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950" : mainTab === "pressure" ? "hover:border-orange-300 hover:bg-orange-50 dark:hover:bg-orange-950" : "hover:border-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950"}`
                           }`}
                           data-testid="tab-divisionwise-all-regions"
                         >
@@ -4324,8 +5008,8 @@ const DetailedChlorinePage = () => {
                             }}
                             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
                               divisionWiseRegion === stat.region
-                                ? `bg-gradient-to-r ${mainTab === "lpcd" ? "from-emerald-500 to-teal-500" : "from-blue-500 to-cyan-500"} text-white shadow-md`
-                                : `bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 ${mainTab === "lpcd" ? "hover:border-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950" : "hover:border-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950"}`
+                                ? `bg-gradient-to-r ${mainTab === "lpcd" ? "from-emerald-500 to-teal-500" : mainTab === "pressure" ? "from-orange-500 to-amber-500" : "from-blue-500 to-cyan-500"} text-white shadow-md`
+                                : `bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 ${mainTab === "lpcd" ? "hover:border-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950" : mainTab === "pressure" ? "hover:border-orange-300 hover:bg-orange-50 dark:hover:bg-orange-950" : "hover:border-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950"}`
                             }`}
                             data-testid={`tab-divisionwise-${stat.region}`}
                           >
@@ -5131,6 +5815,95 @@ const DetailedChlorinePage = () => {
                       </CardContent>
                     </Card>
                   )}
+
+                  {/* Pressure Division Summary */}
+                  {mainTab === "pressure" && (
+                    <Card className="border-0 shadow-lg rounded-xl overflow-hidden" data-testid="card-pressure-division-summary">
+                      <CardContent className="p-4">
+                        {isLoadingPressureDivisionSummary ? (
+                          <div className="space-y-3">
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                              <Skeleton className="h-20 rounded-xl" />
+                              <Skeleton className="h-20 rounded-xl" />
+                              <Skeleton className="h-20 rounded-xl" />
+                              <Skeleton className="h-20 rounded-xl" />
+                            </div>
+                            <Skeleton className="h-64 w-full rounded-xl" />
+                          </div>
+                        ) : pressureDivisionSummary && pressureDivisionSummary.data && pressureDivisionSummary.data.length > 0 ? (
+                          <div className="space-y-4">
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                              <div className="bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950/50 dark:to-slate-900/30 border border-slate-200 dark:border-slate-800 rounded-lg p-3 shadow-sm">
+                                <div className="flex items-center gap-1.5 mb-1.5">
+                                  <Building2 className="h-3.5 w-3.5 text-slate-500" />
+                                  <span className="!text-[12px] font-medium text-slate-600 dark:text-slate-400">Total Divisions</span>
+                                </div>
+                                <div className="text-xl font-bold text-slate-700 dark:text-slate-300">
+                                  {pressureDivisionSummary.data.length}
+                                </div>
+                              </div>
+                              <div className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950/50 dark:to-green-900/30 border border-green-200 dark:border-green-800 rounded-lg p-3 shadow-sm">
+                                <div className="flex items-center gap-1.5 mb-1.5">
+                                  <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
+                                  <span className="!text-[12px] font-medium text-green-600 dark:text-green-400">Optimal (0.2-0.7)</span>
+                                </div>
+                                <div className="text-xl font-bold text-green-700 dark:text-green-400">
+                                  {pressureDivisionSummary.data.reduce((sum: number, d: any) => sum + (d.optimal || 0), 0).toLocaleString()}
+                                </div>
+                              </div>
+                              <div className="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950/50 dark:to-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-3 shadow-sm">
+                                <div className="flex items-center gap-1.5 mb-1.5">
+                                  <AlertCircle className="h-3.5 w-3.5 text-red-500" />
+                                  <span className="!text-[12px] font-medium text-red-600 dark:text-red-400">Below (&lt;0.2)</span>
+                                </div>
+                                <div className="text-xl font-bold text-red-700 dark:text-red-400">
+                                  {pressureDivisionSummary.data.reduce((sum: number, d: any) => sum + (d.below || 0), 0).toLocaleString()}
+                                </div>
+                              </div>
+                              <div className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950/50 dark:to-purple-900/30 border border-purple-200 dark:border-purple-800 rounded-lg p-3 shadow-sm">
+                                <div className="flex items-center gap-1.5 mb-1.5">
+                                  <TrendingUp className="h-3.5 w-3.5 text-purple-500" />
+                                  <span className="!text-[12px] font-medium text-purple-600 dark:text-purple-400">Above (&gt;0.7)</span>
+                                </div>
+                                <div className="text-xl font-bold text-purple-700 dark:text-purple-400">
+                                  {pressureDivisionSummary.data.reduce((sum: number, d: any) => sum + (d.above || 0), 0).toLocaleString()}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="space-y-2">
+                              {pressureDivisionSummary.data.map((division: any, idx: number) => {
+                                const total = (division.optimal || 0) + (division.below || 0) + (division.above || 0) + (division.offline || 0);
+                                const optimalPct = total > 0 ? ((division.optimal || 0) / total) * 100 : 0;
+                                const belowPct = total > 0 ? ((division.below || 0) / total) * 100 : 0;
+                                const abovePct = total > 0 ? ((division.above || 0) / total) * 100 : 0;
+                                const offlinePct = total > 0 ? ((division.offline || 0) / total) * 100 : 0;
+                                return (
+                                  <div key={idx} className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-3">
+                                    <div className="flex items-center justify-between mb-2">
+                                      <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{division.division}</span>
+                                      <span className="text-xs text-gray-500">{total} sensors</span>
+                                    </div>
+                                    <div className="h-6 rounded-lg overflow-hidden flex">
+                                      <div className="bg-green-500 h-full" style={{ width: `${optimalPct}%` }} title={`Optimal: ${division.optimal || 0}`}></div>
+                                      <div className="bg-red-500 h-full" style={{ width: `${belowPct}%` }} title={`Below: ${division.below || 0}`}></div>
+                                      <div className="bg-purple-500 h-full" style={{ width: `${abovePct}%` }} title={`Above: ${division.above || 0}`}></div>
+                                      <div className="bg-gray-400 h-full" style={{ width: `${offlinePct}%` }} title={`Offline: ${division.offline || 0}`}></div>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="text-center py-12">
+                            <Gauge className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+                            <p className="text-gray-500">No pressure division data available</p>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
                 </div>
               </TabsContent>
 
@@ -5140,10 +5913,10 @@ const DetailedChlorinePage = () => {
                     data-testid="card-overall-comparison"
                     className="border border-gray-200 dark:border-gray-700 shadow-sm rounded-lg overflow-hidden bg-white dark:bg-gray-900"
                   >
-                    <CardHeader className={`bg-gradient-to-r ${mainTab === "lpcd" ? "from-emerald-50 to-teal-50 dark:from-emerald-950 dark:to-teal-950" : "from-blue-50 to-cyan-50 dark:from-blue-950 dark:to-cyan-950"} py-2 px-4 border-b border-gray-200 dark:border-gray-700`}>
+                    <CardHeader className={`bg-gradient-to-r ${mainTab === "lpcd" ? "from-emerald-50 to-teal-50 dark:from-emerald-950 dark:to-teal-950" : mainTab === "pressure" ? "from-orange-50 to-amber-50 dark:from-orange-950 dark:to-amber-950" : "from-blue-50 to-cyan-50 dark:from-blue-950 dark:to-cyan-950"} py-2 px-4 border-b border-gray-200 dark:border-gray-700`}>
                       <CardTitle className="flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-200">
-                        <TrendingUp className={`h-4 w-4 ${mainTab === "lpcd" ? "text-emerald-600" : "text-blue-600"}`} />
-                        {mainTab === "lpcd" ? "LPCD" : "Chlorine"} Overall Region Comparison
+                        <TrendingUp className={`h-4 w-4 ${mainTab === "lpcd" ? "text-emerald-600" : mainTab === "pressure" ? "text-orange-600" : "text-blue-600"}`} />
+                        {mainTab === "lpcd" ? "LPCD" : mainTab === "pressure" ? "Pressure" : "Chlorine"} Overall Region Comparison
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="p-0">
@@ -5914,6 +6687,126 @@ const DetailedChlorinePage = () => {
                                   </div>
                                 </div>
                               </div>
+                            </div>
+                          )}
+
+                          {/* Pressure Statistics Section */}
+                          {mainTab === "pressure" && (
+                            <div className="rounded-xl border-2 border-orange-200 dark:border-orange-800 overflow-hidden shadow-sm">
+                              <div className="bg-gradient-to-r from-orange-500 to-amber-500 px-4 py-2.5 flex items-center gap-2">
+                                <Gauge className="h-4 w-4 text-white" />
+                                <span className="text-white font-semibold text-sm tracking-wide">
+                                  PRESSURE STATISTICS (Sensors)
+                                </span>
+                              </div>
+
+                              {isLoadingPressureOverallComparison ? (
+                                <div className="p-4">
+                                  <Skeleton className="h-48 w-full" />
+                                </div>
+                              ) : pressureOverallComparison && pressureOverallComparison.data && pressureOverallComparison.data.length > 0 ? (
+                                <>
+                                  <div
+                                    className="grid border-b-2 border-orange-200 dark:border-orange-800"
+                                    style={{ gridTemplateColumns: `180px repeat(${pressureOverallComparison.data.length + 1}, 1fr)` }}
+                                  >
+                                    <div className="bg-orange-50 dark:bg-orange-950 px-3 py-3 font-semibold text-xs text-orange-800 dark:text-orange-200 border-r-2 border-orange-200 dark:border-orange-800 flex items-center">
+                                      Metric
+                                    </div>
+                                    {pressureOverallComparison.data.map((regionData: any) => (
+                                      <div key={`pressure-header-${regionData.region}`} className="bg-orange-50 dark:bg-orange-950 px-2 py-3 text-center font-bold text-xs text-orange-800 dark:text-orange-200 border-r border-orange-200 dark:border-orange-800">
+                                        {regionData.region}
+                                      </div>
+                                    ))}
+                                    <div className="bg-orange-100 dark:bg-orange-900 px-2 py-3 text-center font-bold text-xs text-orange-900 dark:text-orange-100">
+                                      TOTAL
+                                    </div>
+                                  </div>
+
+                                  <div className="bg-white dark:bg-gray-900">
+                                    <div className="grid border-b border-orange-100 dark:border-orange-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/30 transition-colors" style={{ gridTemplateColumns: `180px repeat(${pressureOverallComparison.data.length + 1}, 1fr)` }}>
+                                      <div className="px-3 py-2.5 text-xs font-medium text-gray-700 dark:text-gray-300 border-r-2 border-orange-200 dark:border-orange-800 flex items-center">
+                                        <span className="w-2 h-2 rounded-full bg-green-500 mr-2"></span>
+                                        Optimal (0.2-0.7 bar)
+                                      </div>
+                                      {pressureOverallComparison.data.map((regionData: any) => (
+                                        <div key={`optimal-${regionData.region}`} className="px-2 py-2.5 flex items-center justify-center border-r border-orange-100 dark:border-orange-900">
+                                          <span className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold ${(regionData.optimal || 0) > 0 ? "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400" : "text-gray-400 dark:text-gray-600"}`}>
+                                            {regionData.optimal || 0}
+                                          </span>
+                                        </div>
+                                      ))}
+                                      <div className="px-2 py-2.5 flex items-center justify-center bg-orange-50/50 dark:bg-orange-950/30">
+                                        <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-green-200 dark:bg-green-800 text-green-800 dark:text-green-200">
+                                          {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.optimal || 0), 0)}
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    <div className="grid border-b border-orange-100 dark:border-orange-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/30 transition-colors" style={{ gridTemplateColumns: `180px repeat(${pressureOverallComparison.data.length + 1}, 1fr)` }}>
+                                      <div className="px-3 py-2.5 text-xs font-medium text-gray-700 dark:text-gray-300 border-r-2 border-orange-200 dark:border-orange-800 flex items-center">
+                                        <span className="w-2 h-2 rounded-full bg-red-500 mr-2"></span>
+                                        Below (&lt;0.2 bar)
+                                      </div>
+                                      {pressureOverallComparison.data.map((regionData: any) => (
+                                        <div key={`below-${regionData.region}`} className="px-2 py-2.5 flex items-center justify-center border-r border-orange-100 dark:border-orange-900">
+                                          <span className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold ${(regionData.below || 0) > 0 ? "bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-400" : "text-gray-400 dark:text-gray-600"}`}>
+                                            {regionData.below || 0}
+                                          </span>
+                                        </div>
+                                      ))}
+                                      <div className="px-2 py-2.5 flex items-center justify-center bg-orange-50/50 dark:bg-orange-950/30">
+                                        <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-red-200 dark:bg-red-800 text-red-800 dark:text-red-200">
+                                          {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.below || 0), 0)}
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    <div className="grid border-b border-orange-100 dark:border-orange-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/30 transition-colors" style={{ gridTemplateColumns: `180px repeat(${pressureOverallComparison.data.length + 1}, 1fr)` }}>
+                                      <div className="px-3 py-2.5 text-xs font-medium text-gray-700 dark:text-gray-300 border-r-2 border-orange-200 dark:border-orange-800 flex items-center">
+                                        <span className="w-2 h-2 rounded-full bg-purple-500 mr-2"></span>
+                                        Above (&gt;0.7 bar)
+                                      </div>
+                                      {pressureOverallComparison.data.map((regionData: any) => (
+                                        <div key={`above-${regionData.region}`} className="px-2 py-2.5 flex items-center justify-center border-r border-orange-100 dark:border-orange-900">
+                                          <span className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold ${(regionData.above || 0) > 0 ? "bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-400" : "text-gray-400 dark:text-gray-600"}`}>
+                                            {regionData.above || 0}
+                                          </span>
+                                        </div>
+                                      ))}
+                                      <div className="px-2 py-2.5 flex items-center justify-center bg-orange-50/50 dark:bg-orange-950/30">
+                                        <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-purple-200 dark:bg-purple-800 text-purple-800 dark:text-purple-200">
+                                          {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.above || 0), 0)}
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    <div className="grid hover:bg-orange-50/50 dark:hover:bg-orange-950/30 transition-colors" style={{ gridTemplateColumns: `180px repeat(${pressureOverallComparison.data.length + 1}, 1fr)` }}>
+                                      <div className="px-3 py-2.5 text-xs font-medium text-gray-700 dark:text-gray-300 border-r-2 border-orange-200 dark:border-orange-800 flex items-center">
+                                        <span className="w-2 h-2 rounded-full bg-gray-400 mr-2"></span>
+                                        Offline/No Data
+                                      </div>
+                                      {pressureOverallComparison.data.map((regionData: any) => (
+                                        <div key={`offline-${regionData.region}`} className="px-2 py-2.5 flex items-center justify-center border-r border-orange-100 dark:border-orange-900">
+                                          <span className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold ${(regionData.offline || 0) > 0 ? "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-400" : "text-gray-400 dark:text-gray-600"}`}>
+                                            {regionData.offline || 0}
+                                          </span>
+                                        </div>
+                                      ))}
+                                      <div className="px-2 py-2.5 flex items-center justify-center bg-orange-50/50 dark:bg-orange-950/30">
+                                        <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200">
+                                          {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.offline || 0), 0)}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </>
+                              ) : (
+                                <div className="text-center py-8">
+                                  <Gauge className="h-8 w-8 text-gray-300 mx-auto mb-2" />
+                                  <p className="text-gray-500 text-sm">No pressure comparison data available</p>
+                                </div>
+                              )}
                             </div>
                           )}
                         </div>

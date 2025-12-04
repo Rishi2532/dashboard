@@ -185,6 +185,1039 @@ router.get("/with-water-sensors", async (req, res) => {
   }
 });
 
+// Get regional pressure sensor statistics
+router.get("/regional-stats", async (req, res) => {
+  try {
+    console.log("Fetching regional pressure sensor statistics");
+    
+    const db = await getDB();
+    
+    // Get all unique regions from communication status
+    const regionsResult = await db.execute(sql`
+      SELECT DISTINCT region 
+      FROM communication_status 
+      WHERE region IS NOT NULL 
+      ORDER BY region
+    `);
+    const regions = (regionsResult.rows || []).map((row: any) => row.region);
+
+    console.log(`Found ${regions.length} regions to process for pressure stats`);
+
+    // Calculate statistics for each region
+    const regionalStats = await Promise.all(
+      regions.map(async (region: string) => {
+        const statsQuery = sql`
+          SELECT 
+            COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' THEN cs.id END) as total_connected,
+            COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' AND cs.pressure_status = 'Online' THEN cs.id END) as total_online,
+            COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' AND cs.pressure_status = 'Offline' THEN cs.id END) as total_offline,
+            COUNT(DISTINCT CASE 
+              WHEN cs.pressure_connected = 'Connected' 
+                AND cs.pressure_status = 'Online' 
+                AND wc.water_value_day7 IS NOT NULL 
+                AND CAST(wc.water_value_day7 AS text) != '0'
+                AND CAST(wc.water_value_day7 AS text) != '0.0'
+                AND CAST(wc.water_value_day7 AS text) != '0.00'
+                AND wc.water_value_day7 > 0
+              THEN cs.id 
+            END) as online_with_water,
+            COUNT(DISTINCT CASE 
+              WHEN cs.pressure_connected = 'Connected' 
+                AND cs.pressure_status = 'Online' 
+                AND (wc.water_value_day7 IS NULL 
+                  OR CAST(wc.water_value_day7 AS text) = '0'
+                  OR CAST(wc.water_value_day7 AS text) = '0.0'
+                  OR CAST(wc.water_value_day7 AS text) = '0.00'
+                  OR wc.water_value_day7 = 0)
+              THEN cs.id 
+            END) as online_without_water,
+            COUNT(DISTINCT CASE 
+              WHEN cs.pressure_connected = 'Connected' 
+                AND cs.pressure_status = 'Online' 
+                AND wc.water_value_day7 IS NOT NULL 
+                AND wc.water_value_day7 > 0
+                AND pd.pressure_value_7 IS NOT NULL 
+                AND pd.pressure_value_7 >= 0.2 
+                AND pd.pressure_value_7 <= 0.7
+              THEN cs.id 
+            END) as online_with_water_pressure_optimal,
+            COUNT(DISTINCT CASE 
+              WHEN cs.pressure_connected = 'Connected' 
+                AND cs.pressure_status = 'Online' 
+                AND wc.water_value_day7 IS NOT NULL 
+                AND wc.water_value_day7 > 0
+                AND pd.pressure_value_7 IS NOT NULL 
+                AND pd.pressure_value_7 > 0.7
+              THEN cs.id 
+            END) as online_with_water_pressure_above,
+            COUNT(DISTINCT CASE 
+              WHEN cs.pressure_connected = 'Connected' 
+                AND cs.pressure_status = 'Online' 
+                AND wc.water_value_day7 IS NOT NULL 
+                AND wc.water_value_day7 > 0
+                AND pd.pressure_value_7 IS NOT NULL 
+                AND pd.pressure_value_7 < 0.2
+              THEN cs.id 
+            END) as online_with_water_pressure_below,
+            COUNT(DISTINCT CASE 
+              WHEN cs.pressure_connected = 'Connected' 
+                AND cs.pressure_status = 'Online' 
+                AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)
+                AND pd.pressure_value_7 IS NOT NULL 
+                AND pd.pressure_value_7 >= 0.2 
+                AND pd.pressure_value_7 <= 0.7
+              THEN cs.id 
+            END) as online_without_water_pressure_optimal,
+            COUNT(DISTINCT CASE 
+              WHEN cs.pressure_connected = 'Connected' 
+                AND cs.pressure_status = 'Online' 
+                AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)
+                AND pd.pressure_value_7 IS NOT NULL 
+                AND pd.pressure_value_7 > 0.7
+              THEN cs.id 
+            END) as online_without_water_pressure_above,
+            COUNT(DISTINCT CASE 
+              WHEN cs.pressure_connected = 'Connected' 
+                AND cs.pressure_status = 'Online' 
+                AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)
+                AND pd.pressure_value_7 IS NOT NULL 
+                AND pd.pressure_value_7 < 0.2
+              THEN cs.id 
+            END) as online_without_water_pressure_below,
+            COUNT(DISTINCT CASE 
+              WHEN cs.pressure_connected = 'Connected' 
+                AND cs.pressure_status = 'Offline' 
+                AND cs.last_seen IS NOT NULL
+                AND CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '7 days'
+              THEN cs.id 
+            END) as offline_since_7days,
+            COUNT(DISTINCT CASE 
+              WHEN cs.pressure_connected = 'Connected' 
+                AND cs.pressure_status = 'Offline' 
+                AND cs.last_seen IS NOT NULL
+                AND CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '30 days'
+              THEN cs.id 
+            END) as offline_since_30days,
+            COUNT(DISTINCT CASE 
+              WHEN cs.pressure_connected = 'Connected' 
+                AND cs.pressure_status = 'Offline' 
+                AND cs.last_seen IS NOT NULL
+                AND CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '3 days'
+              THEN cs.id 
+            END) as offline_since_3days
+          FROM communication_status cs
+          LEFT JOIN water_consumption wc ON (
+            cs.region = wc.region AND
+            cs.circle = wc.circle AND
+            cs.division = wc.division AND
+            cs.sub_division = wc.sub_division AND
+            cs.block = wc.block AND
+            cs.scheme_id = wc.scheme_id AND
+            cs.scheme_name = wc.scheme_name AND
+            cs.village_name = wc.village_name AND
+            cs.esr_name = wc.esr_name
+          )
+          LEFT JOIN pressure_data pd ON (
+            cs.region = pd.region AND
+            cs.circle = pd.circle AND
+            cs.division = pd.division AND
+            cs.sub_division = pd.sub_division AND
+            cs.block = pd.block AND
+            cs.scheme_id = pd.scheme_id AND
+            cs.scheme_name = pd.scheme_name AND
+            cs.village_name = pd.village_name AND
+            cs.esr_name = pd.esr_name
+          )
+          WHERE cs.region = ${region}
+        `;
+
+        const result = await db.execute(statsQuery);
+        const row = result.rows?.[0] || {};
+
+        const onlineWithWater = Number(row.online_with_water) || 0;
+        const onlineWithWaterPressureOptimal = Number(row.online_with_water_pressure_optimal) || 0;
+        const onlineWithWaterPressureAbove = Number(row.online_with_water_pressure_above) || 0;
+        const onlineWithWaterPressureBelow = Number(row.online_with_water_pressure_below) || 0;
+        
+        const sumRanges = onlineWithWaterPressureOptimal + onlineWithWaterPressureAbove + onlineWithWaterPressureBelow;
+        const onlineWithWaterNoPressureData = Math.max(onlineWithWater - sumRanges, 0);
+
+        return {
+          region,
+          totalConnected: Number(row.total_connected) || 0,
+          totalOnline: Number(row.total_online) || 0,
+          onlineWithWater,
+          onlineWithWaterPressureOptimal,
+          onlineWithWaterPressureAbove,
+          onlineWithWaterPressureBelow,
+          onlineWithWaterNoPressureData,
+          onlineWithoutWater: Number(row.online_without_water) || 0,
+          onlineWithoutWaterPressureOptimal: Number(row.online_without_water_pressure_optimal) || 0,
+          onlineWithoutWaterPressureAbove: Number(row.online_without_water_pressure_above) || 0,
+          onlineWithoutWaterPressureBelow: Number(row.online_without_water_pressure_below) || 0,
+          totalOffline: Number(row.total_offline) || 0,
+          offlineSince7Days: Number(row.offline_since_7days) || 0,
+          offlineSince30Days: Number(row.offline_since_30days) || 0,
+          offlineSince3Days: Number(row.offline_since_3days) || 0,
+        };
+      }),
+    );
+
+    console.log(`Calculated pressure statistics for ${regionalStats.length} regions`);
+    res.json(regionalStats);
+  } catch (error) {
+    console.error("Error getting regional pressure sensor statistics:", error);
+    res.status(500).json({ 
+      error: "Failed to get regional pressure sensor statistics",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Get pressure division-wise summary 
+router.get("/division-wise-summary", async (req, res) => {
+  try {
+    const { region } = req.query;
+    console.log(`Fetching pressure division-wise summary for region: ${region || 'all'}`);
+    
+    const db = await getDB();
+    
+    const result = await db.execute(sql`
+      SELECT 
+        region,
+        division,
+        COUNT(DISTINCT scheme_id || '-' || village_name || '-' || esr_name) as total_sensors,
+        COUNT(DISTINCT CASE 
+          WHEN pressure_value_7::numeric > 0 AND pressure_value_7::numeric < 0.2 
+          THEN scheme_id || '-' || village_name || '-' || esr_name 
+        END) as below_0_2,
+        COUNT(DISTINCT CASE 
+          WHEN pressure_value_7::numeric >= 0.2 AND pressure_value_7::numeric <= 0.7 
+          THEN scheme_id || '-' || village_name || '-' || esr_name 
+        END) as optimal,
+        COUNT(DISTINCT CASE 
+          WHEN pressure_value_7::numeric > 0.7 
+          THEN scheme_id || '-' || village_name || '-' || esr_name 
+        END) as above_0_7
+      FROM pressure_data
+      WHERE pressure_value_7 IS NOT NULL
+      ${region && region !== 'All Regions' ? sql`AND LOWER(region) = LOWER(${region})` : sql``}
+      GROUP BY region, division
+      ORDER BY region, division
+    `);
+    
+    const divisionSummary = result.rows.map((row: any) => ({
+      region: row.region || "",
+      division: row.division || "Unknown",
+      totalSensors: parseInt(row.total_sensors) || 0,
+      sensorsBelow02: parseInt(row.below_0_2) || 0,
+      sensorsOptimal: parseInt(row.optimal) || 0,
+      sensorsAbove07: parseInt(row.above_0_7) || 0,
+    }));
+    
+    res.json({
+      success: true,
+      data: divisionSummary,
+      region: region || 'All Regions'
+    });
+  } catch (error) {
+    console.error("Error getting pressure division-wise summary:", error);
+    res.status(500).json({ 
+      error: "Failed to get pressure division-wise summary",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Get pressure sensors by division and metric
+router.get("/division-sensors", async (req, res) => {
+  try {
+    const { region, division, metric } = req.query;
+    
+    if (!division) {
+      return res.status(400).json({
+        error: "Division parameter is required"
+      });
+    }
+    
+    console.log(`Fetching pressure sensors for division: ${division}, metric: ${metric}, region: ${region || 'all'}`);
+    
+    const db = await getDB();
+    
+    let metricCondition;
+    switch (metric) {
+      case 'below02':
+        metricCondition = sql`AND pressure_value_7 IS NOT NULL AND pressure_value_7::numeric > 0 AND pressure_value_7::numeric < 0.2`;
+        break;
+      case 'optimal':
+        metricCondition = sql`AND pressure_value_7 IS NOT NULL AND pressure_value_7::numeric >= 0.2 AND pressure_value_7::numeric <= 0.7`;
+        break;
+      case 'above07':
+        metricCondition = sql`AND pressure_value_7 IS NOT NULL AND pressure_value_7::numeric > 0.7`;
+        break;
+      default:
+        metricCondition = sql``;
+    }
+    
+    const regionCondition = region && region !== 'All Regions' 
+      ? sql`AND LOWER(region) = LOWER(${region})` 
+      : sql``;
+    
+    const result = await db.execute(sql`
+      SELECT 
+        region,
+        circle,
+        division,
+        sub_division,
+        block,
+        scheme_id,
+        scheme_name,
+        village_name,
+        esr_name,
+        pressure_value_7 as latest_pressure_value,
+        pressure_date_day_7 as latest_pressure_date
+      FROM pressure_data
+      WHERE LOWER(division) = LOWER(${division})
+      ${regionCondition}
+      ${metricCondition}
+      ORDER BY region, division, village_name
+    `);
+    
+    res.json({
+      success: true,
+      data: result.rows,
+      count: result.rows.length,
+      division,
+      metric,
+      region: region || 'All Regions'
+    });
+  } catch (error) {
+    console.error("Error getting pressure sensors by division:", error);
+    res.status(500).json({ 
+      error: "Failed to get pressure sensors",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Get day-wise breakdown for pressure sensors
+router.get("/day-wise-breakdown", async (req, res) => {
+  try {
+    const { region } = req.query;
+    console.log(`Fetching pressure day-wise breakdown for region: ${region || 'all'}`);
+    
+    const db = await getDB();
+    
+    const regionFilter = region && region !== 'All Regions'
+      ? sql`AND cs.region = ${region}`
+      : sql``;
+    
+    const pressureRegionFilter = region && region !== 'All Regions'
+      ? sql`AND ph.region = ${region}`
+      : sql``;
+
+    const query = sql`
+      WITH 
+      offline_sensors AS (
+        SELECT 
+          cs.scheme_id,
+          cs.village_name,
+          cs.esr_name,
+          CASE 
+            WHEN cs.pressure_status = 'Offline' AND cs.last_seen IS NOT NULL 
+            THEN EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer
+            ELSE 0
+          END as offline_days
+        FROM communication_status cs
+        WHERE cs.pressure_connected = 'Connected'
+          ${regionFilter}
+      ),
+      ranked_history AS (
+        SELECT 
+          ph.scheme_id,
+          ph.village_name,
+          ph.esr_name,
+          ph.pressure_value,
+          TO_DATE(ph.pressure_date, 'DD-Mon-YY') as date_val,
+          ROW_NUMBER() OVER (PARTITION BY ph.scheme_id, ph.village_name, ph.esr_name ORDER BY TO_DATE(ph.pressure_date, 'DD-Mon-YY') DESC) as rn,
+          CASE WHEN ph.pressure_value < 0.2 THEN 1 ELSE 0 END as is_below,
+          CASE WHEN ph.pressure_value > 0.7 THEN 1 ELSE 0 END as is_above,
+          CASE WHEN ph.pressure_value >= 0.2 AND ph.pressure_value <= 0.7 THEN 1 ELSE 0 END as is_optimal
+        FROM pressure_history ph
+        WHERE TO_DATE(ph.pressure_date, 'DD-Mon-YY') >= CURRENT_DATE - INTERVAL '30 days'
+          AND TO_DATE(ph.pressure_date, 'DD-Mon-YY') <= CURRENT_DATE
+          AND ph.pressure_value IS NOT NULL
+          ${pressureRegionFilter}
+      ),
+      pressure_consecutive AS (
+        SELECT 
+          rh1.scheme_id,
+          rh1.village_name,
+          rh1.esr_name,
+          COALESCE((
+            SELECT COUNT(*)
+            FROM ranked_history rh2
+            WHERE rh2.scheme_id = rh1.scheme_id
+              AND rh2.village_name = rh1.village_name
+              AND rh2.esr_name = rh1.esr_name
+              AND rh2.rn <= (
+                SELECT COALESCE(MIN(rh3.rn) - 1, 30)
+                FROM ranked_history rh3
+                WHERE rh3.scheme_id = rh1.scheme_id
+                  AND rh3.village_name = rh1.village_name
+                  AND rh3.esr_name = rh1.esr_name
+                  AND rh3.is_below = 0
+                  AND rh3.rn > 0
+              )
+              AND rh2.is_below = 1
+          ), 0) as consecutive_below_0_2,
+          COALESCE((
+            SELECT COUNT(*)
+            FROM ranked_history rh2
+            WHERE rh2.scheme_id = rh1.scheme_id
+              AND rh2.village_name = rh1.village_name
+              AND rh2.esr_name = rh1.esr_name
+              AND rh2.rn <= (
+                SELECT COALESCE(MIN(rh3.rn) - 1, 30)
+                FROM ranked_history rh3
+                WHERE rh3.scheme_id = rh1.scheme_id
+                  AND rh3.village_name = rh1.village_name
+                  AND rh3.esr_name = rh1.esr_name
+                  AND rh3.is_above = 0
+                  AND rh3.rn > 0
+              )
+              AND rh2.is_above = 1
+          ), 0) as consecutive_above_0_7,
+          COALESCE((
+            SELECT COUNT(*)
+            FROM ranked_history rh2
+            WHERE rh2.scheme_id = rh1.scheme_id
+              AND rh2.village_name = rh1.village_name
+              AND rh2.esr_name = rh1.esr_name
+              AND rh2.rn <= (
+                SELECT COALESCE(MIN(rh3.rn) - 1, 30)
+                FROM ranked_history rh3
+                WHERE rh3.scheme_id = rh1.scheme_id
+                  AND rh3.village_name = rh1.village_name
+                  AND rh3.esr_name = rh1.esr_name
+                  AND rh3.is_optimal = 0
+                  AND rh3.rn > 0
+              )
+              AND rh2.is_optimal = 1
+          ), 0) as consecutive_optimal
+        FROM (SELECT DISTINCT scheme_id, village_name, esr_name FROM ranked_history) rh1
+      ),
+      day_counts AS (
+        SELECT 
+          GREATEST(offline_days, 0) as days_count,
+          'offline' as metric_type
+        FROM offline_sensors
+        WHERE offline_days > 0 AND offline_days <= 30
+        
+        UNION ALL
+        
+        SELECT 
+          LEAST(consecutive_below_0_2, 30) as days_count,
+          'below_0_2' as metric_type
+        FROM pressure_consecutive
+        WHERE consecutive_below_0_2 > 0
+        
+        UNION ALL
+        
+        SELECT 
+          LEAST(consecutive_above_0_7, 30) as days_count,
+          'above_0_7' as metric_type
+        FROM pressure_consecutive
+        WHERE consecutive_above_0_7 > 0
+        
+        UNION ALL
+        
+        SELECT 
+          LEAST(consecutive_optimal, 30) as days_count,
+          'optimal_0_2_0_7' as metric_type
+        FROM pressure_consecutive
+        WHERE consecutive_optimal > 0
+      )
+      SELECT 
+        generate_series as days,
+        COALESCE(SUM(CASE WHEN metric_type = 'offline' THEN 1 ELSE 0 END), 0)::integer as offline,
+        COALESCE(SUM(CASE WHEN metric_type = 'below_0_2' THEN 1 ELSE 0 END), 0)::integer as below_0_2,
+        COALESCE(SUM(CASE WHEN metric_type = 'above_0_7' THEN 1 ELSE 0 END), 0)::integer as above_0_7,
+        COALESCE(SUM(CASE WHEN metric_type = 'optimal_0_2_0_7' THEN 1 ELSE 0 END), 0)::integer as optimal_0_2_0_7
+      FROM generate_series(1, 30) 
+      LEFT JOIN day_counts ON day_counts.days_count = generate_series
+      GROUP BY generate_series
+      ORDER BY generate_series DESC
+    `;
+
+    const result = await db.execute(query);
+
+    res.json({
+      success: true,
+      data: (result.rows || []).map((row: any) => ({
+        days: Number(row.days),
+        offline: Number(row.offline) || 0,
+        below_0_2: Number(row.below_0_2) || 0,
+        above_0_7: Number(row.above_0_7) || 0,
+        optimal_0_2_0_7: Number(row.optimal_0_2_0_7) || 0,
+      })),
+      region: region || 'all'
+    });
+  } catch (error) {
+    console.error("Error getting pressure day-wise breakdown:", error);
+    res.status(500).json({ 
+      error: "Failed to get pressure day-wise breakdown",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Get sensors by day-wise criteria for pressure
+router.get("/day-wise-sensors/:metric/:days", async (req, res) => {
+  try {
+    const { metric, days } = req.params;
+    const { region } = req.query;
+    
+    console.log(`Fetching pressure sensors for metric: ${metric}, days: ${days}, region: ${region || 'all'}`);
+    
+    if (!['offline', 'below_0_2', 'above_0_7', 'optimal_0_2_0_7'].includes(metric)) {
+      return res.status(400).json({ 
+        error: "Invalid metric. Must be 'offline', 'below_0_2', 'above_0_7', or 'optimal_0_2_0_7'" 
+      });
+    }
+    
+    const daysNum = parseInt(days);
+    if (isNaN(daysNum) || daysNum < 1 || daysNum > 30) {
+      return res.status(400).json({ 
+        error: "Invalid days. Must be a number between 1 and 30" 
+      });
+    }
+    
+    const db = await getDB();
+    
+    const regionFilter = region && region !== 'All Regions'
+      ? sql`AND cs.region = ${region}`
+      : sql``;
+
+    if (metric === 'offline') {
+      const query = sql`
+        SELECT 
+          cs.region,
+          cs.circle,
+          cs.division,
+          cs.sub_division,
+          cs.block,
+          cs.scheme_id,
+          cs.scheme_name,
+          cs.village_name,
+          cs.esr_name,
+          cs.pressure_connected,
+          cs.pressure_status,
+          cs.last_seen,
+          EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer as consecutive_days
+        FROM communication_status cs
+        WHERE cs.pressure_connected = 'Connected'
+          AND cs.pressure_status = 'Offline'
+          AND cs.last_seen IS NOT NULL
+          AND EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer = ${daysNum}
+          ${regionFilter}
+        ORDER BY cs.region, cs.scheme_id, cs.village_name, cs.esr_name
+      `;
+
+      const result = await db.execute(query);
+      res.json({
+        success: true,
+        data: (result.rows || []).map((row: any) => ({
+          region: row.region,
+          circle: row.circle,
+          division: row.division,
+          sub_division: row.sub_division,
+          block: row.block,
+          scheme_id: row.scheme_id,
+          scheme_name: row.scheme_name,
+          village_name: row.village_name,
+          esr_name: row.esr_name,
+          pressure_connected: row.pressure_connected,
+          pressure_status: row.pressure_status,
+          last_seen: row.last_seen,
+          consecutive_days: Number(row.consecutive_days) || 0,
+        })),
+        count: result.rows?.length || 0,
+        metric,
+        days: daysNum,
+        region: region || 'all'
+      });
+    } else {
+      const pressureCondition =
+        metric === 'below_0_2'
+          ? sql`ph.pressure_value < 0.2`
+          : metric === 'above_0_7'
+          ? sql`ph.pressure_value > 0.7`
+          : sql`ph.pressure_value >= 0.2 AND ph.pressure_value <= 0.7`;
+
+      const pressureRegionFilter = region && region !== 'All Regions'
+        ? sql`AND ph.region = ${region}`
+        : sql``;
+
+      const query = sql`
+        WITH ranked_history AS (
+          SELECT 
+            ph.region,
+            ph.scheme_id,
+            ph.village_name,
+            ph.esr_name,
+            ph.pressure_value,
+            TO_DATE(ph.pressure_date, 'DD-Mon-YY') as date_val,
+            ROW_NUMBER() OVER (PARTITION BY ph.scheme_id, ph.village_name, ph.esr_name ORDER BY TO_DATE(ph.pressure_date, 'DD-Mon-YY') DESC) as rn
+          FROM pressure_history ph
+          WHERE TO_DATE(ph.pressure_date, 'DD-Mon-YY') >= CURRENT_DATE - INTERVAL '30 days'
+            AND TO_DATE(ph.pressure_date, 'DD-Mon-YY') <= CURRENT_DATE
+            AND ph.pressure_value IS NOT NULL
+            AND ${pressureCondition}
+            ${pressureRegionFilter}
+        ),
+        consecutive_counts AS (
+          SELECT 
+            scheme_id,
+            village_name,
+            esr_name,
+            region,
+            COUNT(*) as consecutive_days
+          FROM ranked_history
+          WHERE rn <= ${daysNum}
+          GROUP BY scheme_id, village_name, esr_name, region
+          HAVING COUNT(*) = ${daysNum}
+        )
+        SELECT 
+          cc.region,
+          cs.circle,
+          cs.division,
+          cs.sub_division,
+          cs.block,
+          cc.scheme_id,
+          cs.scheme_name,
+          cc.village_name,
+          cc.esr_name,
+          cs.pressure_connected,
+          cs.pressure_status,
+          cs.last_seen,
+          cc.consecutive_days,
+          pd.pressure_value_7 as latest_pressure_value,
+          pd.pressure_date_day_7 as latest_pressure_date
+        FROM consecutive_counts cc
+        LEFT JOIN communication_status cs ON (
+          cc.scheme_id = cs.scheme_id AND
+          cc.village_name = cs.village_name AND
+          cc.esr_name = cs.esr_name
+        )
+        LEFT JOIN pressure_data pd ON (
+          cc.scheme_id = pd.scheme_id AND
+          cc.village_name = pd.village_name AND
+          cc.esr_name = pd.esr_name
+        )
+        ORDER BY cc.region, cc.scheme_id, cc.village_name, cc.esr_name
+      `;
+
+      const result = await db.execute(query);
+      res.json({
+        success: true,
+        data: (result.rows || []).map((row: any) => ({
+          region: row.region,
+          circle: row.circle,
+          division: row.division,
+          sub_division: row.sub_division,
+          block: row.block,
+          scheme_id: row.scheme_id,
+          scheme_name: row.scheme_name,
+          village_name: row.village_name,
+          esr_name: row.esr_name,
+          pressure_connected: row.pressure_connected,
+          pressure_status: row.pressure_status,
+          last_seen: row.last_seen,
+          consecutive_days: Number(row.consecutive_days) || 0,
+          latest_pressure_value: row.latest_pressure_value !== null ? Number(row.latest_pressure_value) : null,
+          latest_pressure_date: row.latest_pressure_date,
+        })),
+        count: result.rows?.length || 0,
+        metric,
+        days: daysNum,
+        region: region || 'all'
+      });
+    }
+  } catch (error) {
+    console.error("Error getting pressure sensors by day-wise criteria:", error);
+    res.status(500).json({ 
+      error: "Failed to get pressure sensors",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Get detailed list of pressure sensors by statistic type
+router.get("/details/:statisticType", async (req, res) => {
+  try {
+    const { statisticType } = req.params;
+    const { region } = req.query;
+    
+    console.log(`Fetching detailed ${statisticType} pressure sensors for region: ${region}`);
+    
+    const db = await getDB();
+    
+    const filters = [];
+    
+    if (region) {
+      filters.push(sql`cs.region = ${region}`);
+    }
+    
+    filters.push(sql`cs.pressure_connected = 'Connected'`);
+    
+    switch (statisticType) {
+      case 'connected':
+        break;
+      case 'online':
+        filters.push(sql`cs.pressure_status = 'Online'`);
+        break;
+      case 'online-with-water':
+        filters.push(sql`cs.pressure_status = 'Online'`);
+        filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        break;
+      case 'online-without-water':
+        filters.push(sql`cs.pressure_status = 'Online'`);
+        filters.push(sql`(wc.water_value_day7 IS NULL OR CAST(wc.water_value_day7 AS text) = '0' OR wc.water_value_day7 = 0)`);
+        break;
+      case 'offline':
+        filters.push(sql`cs.pressure_status = 'Offline'`);
+        break;
+      case 'online-with-water-pressure-optimal':
+        filters.push(sql`cs.pressure_status = 'Online'`);
+        filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        filters.push(sql`pd.pressure_value_7 IS NOT NULL`);
+        filters.push(sql`pd.pressure_value_7 >= 0.2`);
+        filters.push(sql`pd.pressure_value_7 <= 0.7`);
+        break;
+      case 'online-with-water-pressure-above':
+        filters.push(sql`cs.pressure_status = 'Online'`);
+        filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        filters.push(sql`pd.pressure_value_7 IS NOT NULL`);
+        filters.push(sql`pd.pressure_value_7 > 0.7`);
+        break;
+      case 'online-with-water-pressure-below':
+        filters.push(sql`cs.pressure_status = 'Online'`);
+        filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        filters.push(sql`pd.pressure_value_7 IS NOT NULL`);
+        filters.push(sql`pd.pressure_value_7 < 0.2`);
+        break;
+      case 'online-with-water-no-pressure-data':
+        filters.push(sql`cs.pressure_status = 'Online'`);
+        filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        filters.push(sql`pd.pressure_value_7 IS NULL`);
+        break;
+      case 'offline-7days':
+        filters.push(sql`cs.pressure_status = 'Offline'`);
+        filters.push(sql`cs.last_seen IS NOT NULL`);
+        filters.push(sql`CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '7 days'`);
+        break;
+      case 'offline-30days':
+        filters.push(sql`cs.pressure_status = 'Offline'`);
+        filters.push(sql`cs.last_seen IS NOT NULL`);
+        filters.push(sql`CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '30 days'`);
+        break;
+      case 'offline-3days':
+        filters.push(sql`cs.pressure_status = 'Offline'`);
+        filters.push(sql`cs.last_seen IS NOT NULL`);
+        filters.push(sql`CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '3 days'`);
+        break;
+      default:
+        return res.status(400).json({ error: "Invalid statistic type" });
+    }
+    
+    const query = sql`
+      SELECT 
+        cs.region,
+        cs.circle,
+        cs.division,
+        cs.sub_division,
+        cs.block,
+        cs.scheme_id,
+        cs.scheme_name,
+        cs.village_name,
+        cs.esr_name,
+        cs.pressure_connected,
+        cs.pressure_status,
+        wc.water_value_day1,
+        wc.water_date_day1,
+        wc.water_value_day2,
+        wc.water_date_day2,
+        wc.water_value_day3,
+        wc.water_date_day3,
+        wc.water_value_day4,
+        wc.water_date_day4,
+        wc.water_value_day5,
+        wc.water_date_day5,
+        wc.water_value_day6,
+        wc.water_date_day6,
+        wc.water_value_day7,
+        wc.water_date_day7,
+        pd.pressure_value_1,
+        pd.pressure_date_day_1,
+        pd.pressure_value_2,
+        pd.pressure_date_day_2,
+        pd.pressure_value_3,
+        pd.pressure_date_day_3,
+        pd.pressure_value_4,
+        pd.pressure_date_day_4,
+        pd.pressure_value_5,
+        pd.pressure_date_day_5,
+        pd.pressure_value_6,
+        pd.pressure_date_day_6,
+        pd.pressure_value_7,
+        pd.pressure_date_day_7
+      FROM communication_status cs
+      LEFT JOIN water_consumption wc ON (
+        cs.region = wc.region AND
+        cs.circle = wc.circle AND
+        cs.division = wc.division AND
+        cs.sub_division = wc.sub_division AND
+        cs.block = wc.block AND
+        cs.scheme_id = wc.scheme_id AND
+        cs.scheme_name = wc.scheme_name AND
+        cs.village_name = wc.village_name AND
+        cs.esr_name = wc.esr_name
+      )
+      LEFT JOIN pressure_data pd ON (
+        cs.region = pd.region AND
+        cs.circle = pd.circle AND
+        cs.division = pd.division AND
+        cs.sub_division = pd.sub_division AND
+        cs.block = pd.block AND
+        cs.scheme_id = pd.scheme_id AND
+        cs.scheme_name = pd.scheme_name AND
+        cs.village_name = pd.village_name AND
+        cs.esr_name = pd.esr_name
+      )
+      WHERE ${sql.join(filters, sql` AND `)}
+    `;
+    
+    const result = await db.execute(query);
+    
+    res.json({
+      success: true,
+      type: statisticType,
+      region: region || 'all',
+      count: result.rows.length,
+      data: result.rows
+    });
+  } catch (error) {
+    console.error("Error fetching pressure sensor details:", error);
+    res.status(500).json({ 
+      error: "Failed to fetch pressure sensor details",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Get overall region comparison data for pressure
+router.get("/overall-region-comparison", async (req, res) => {
+  try {
+    console.log("Fetching overall pressure region comparison data");
+    
+    const db = await getDB();
+    
+    const result = await db.execute(sql`
+      WITH pressure_analysis AS (
+        SELECT 
+          pd.region,
+          pd.scheme_id,
+          pd.village_name,
+          pd.esr_name,
+          pd.pressure_value_7,
+          CASE 
+            WHEN pd.pressure_value_7 < 0.2 THEN 'below_0_2'
+            WHEN pd.pressure_value_7 >= 0.2 AND pd.pressure_value_7 <= 0.7 THEN 'optimal_0_2_0_7'
+            WHEN pd.pressure_value_7 > 0.7 THEN 'above_0_7'
+            ELSE 'no_data'
+          END as pressure_category,
+          CASE 
+            WHEN pd.pressure_value_1 < 0.2 AND pd.pressure_value_2 < 0.2 AND pd.pressure_value_3 < 0.2 
+              AND pd.pressure_value_4 < 0.2 AND pd.pressure_value_5 < 0.2 AND pd.pressure_value_6 < 0.2 
+              AND pd.pressure_value_7 < 0.2 THEN 1 ELSE 0 
+          END as consistent_below,
+          CASE 
+            WHEN pd.pressure_value_1 >= 0.2 AND pd.pressure_value_1 <= 0.7 
+              AND pd.pressure_value_2 >= 0.2 AND pd.pressure_value_2 <= 0.7
+              AND pd.pressure_value_3 >= 0.2 AND pd.pressure_value_3 <= 0.7
+              AND pd.pressure_value_4 >= 0.2 AND pd.pressure_value_4 <= 0.7
+              AND pd.pressure_value_5 >= 0.2 AND pd.pressure_value_5 <= 0.7
+              AND pd.pressure_value_6 >= 0.2 AND pd.pressure_value_6 <= 0.7
+              AND pd.pressure_value_7 >= 0.2 AND pd.pressure_value_7 <= 0.7 THEN 1 ELSE 0 
+          END as consistent_optimal,
+          CASE 
+            WHEN pd.pressure_value_1 > 0.7 AND pd.pressure_value_2 > 0.7 AND pd.pressure_value_3 > 0.7 
+              AND pd.pressure_value_4 > 0.7 AND pd.pressure_value_5 > 0.7 AND pd.pressure_value_6 > 0.7 
+              AND pd.pressure_value_7 > 0.7 THEN 1 ELSE 0 
+          END as consistent_above
+        FROM pressure_data pd
+        WHERE pd.region IS NOT NULL
+      ),
+      offline_analysis AS (
+        SELECT 
+          cs.region,
+          COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' AND cs.pressure_status = 'Offline' THEN cs.id END) as offline_count
+        FROM communication_status cs
+        WHERE cs.region IS NOT NULL
+        GROUP BY cs.region
+      )
+      SELECT 
+        pa.region,
+        COALESCE(oa.offline_count, 0) as offline,
+        COUNT(CASE WHEN pressure_category = 'below_0_2' THEN 1 END) as below_0_2,
+        COUNT(CASE WHEN pressure_category = 'optimal_0_2_0_7' THEN 1 END) as optimal_0_2_0_7,
+        COUNT(CASE WHEN pressure_category = 'above_0_7' THEN 1 END) as above_0_7,
+        SUM(consistent_below) as consistent_below_0_2,
+        SUM(consistent_optimal) as consistent_optimal,
+        SUM(consistent_above) as consistent_above_0_7
+      FROM pressure_analysis pa
+      LEFT JOIN offline_analysis oa ON pa.region = oa.region
+      GROUP BY pa.region, oa.offline_count
+      ORDER BY pa.region
+    `);
+    
+    res.json({
+      success: true,
+      data: result.rows.map((row: any) => ({
+        region: row.region,
+        offline: Number(row.offline) || 0,
+        below_0_2: Number(row.below_0_2) || 0,
+        optimal_0_2_0_7: Number(row.optimal_0_2_0_7) || 0,
+        above_0_7: Number(row.above_0_7) || 0,
+        consistent_below_0_2: Number(row.consistent_below_0_2) || 0,
+        consistent_optimal: Number(row.consistent_optimal) || 0,
+        consistent_above_0_7: Number(row.consistent_above_0_7) || 0,
+      }))
+    });
+  } catch (error) {
+    console.error("Error getting overall pressure region comparison:", error);
+    res.status(500).json({ 
+      error: "Failed to get overall pressure region comparison",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Get overall region comparison details for pressure
+router.get("/overall-region-comparison/details/:category", async (req, res) => {
+  try {
+    const { category } = req.params;
+    const { region } = req.query;
+    
+    console.log(`Fetching pressure comparison details for category: ${category}, region: ${region}`);
+    
+    const db = await getDB();
+    
+    const regionFilter = region && region !== 'All Regions' 
+      ? sql`AND pd.region = ${region}` 
+      : sql``;
+    
+    let categoryCondition;
+    switch (category) {
+      case 'offline':
+        const offlineQuery = sql`
+          SELECT 
+            cs.region,
+            cs.circle,
+            cs.division,
+            cs.sub_division,
+            cs.block,
+            cs.scheme_id,
+            cs.scheme_name,
+            cs.village_name,
+            cs.esr_name,
+            cs.pressure_status,
+            cs.last_seen
+          FROM communication_status cs
+          WHERE cs.pressure_connected = 'Connected'
+            AND cs.pressure_status = 'Offline'
+            ${region && region !== 'All Regions' ? sql`AND cs.region = ${region}` : sql``}
+          ORDER BY cs.region, cs.village_name
+        `;
+        const offlineResult = await db.execute(offlineQuery);
+        return res.json({
+          success: true,
+          data: offlineResult.rows,
+          count: offlineResult.rows.length,
+          category,
+          region: region || 'All Regions'
+        });
+      case 'below_0_2':
+        categoryCondition = sql`AND pd.pressure_value_7 IS NOT NULL AND pd.pressure_value_7 < 0.2`;
+        break;
+      case 'optimal_0_2_0_7':
+        categoryCondition = sql`AND pd.pressure_value_7 IS NOT NULL AND pd.pressure_value_7 >= 0.2 AND pd.pressure_value_7 <= 0.7`;
+        break;
+      case 'above_0_7':
+        categoryCondition = sql`AND pd.pressure_value_7 IS NOT NULL AND pd.pressure_value_7 > 0.7`;
+        break;
+      case 'consistent_below_0_2':
+        categoryCondition = sql`AND pd.pressure_value_1 < 0.2 AND pd.pressure_value_2 < 0.2 AND pd.pressure_value_3 < 0.2 
+          AND pd.pressure_value_4 < 0.2 AND pd.pressure_value_5 < 0.2 AND pd.pressure_value_6 < 0.2 
+          AND pd.pressure_value_7 < 0.2`;
+        break;
+      case 'consistent_optimal':
+        categoryCondition = sql`AND pd.pressure_value_1 >= 0.2 AND pd.pressure_value_1 <= 0.7 
+          AND pd.pressure_value_2 >= 0.2 AND pd.pressure_value_2 <= 0.7
+          AND pd.pressure_value_3 >= 0.2 AND pd.pressure_value_3 <= 0.7
+          AND pd.pressure_value_4 >= 0.2 AND pd.pressure_value_4 <= 0.7
+          AND pd.pressure_value_5 >= 0.2 AND pd.pressure_value_5 <= 0.7
+          AND pd.pressure_value_6 >= 0.2 AND pd.pressure_value_6 <= 0.7
+          AND pd.pressure_value_7 >= 0.2 AND pd.pressure_value_7 <= 0.7`;
+        break;
+      case 'consistent_above_0_7':
+        categoryCondition = sql`AND pd.pressure_value_1 > 0.7 AND pd.pressure_value_2 > 0.7 AND pd.pressure_value_3 > 0.7 
+          AND pd.pressure_value_4 > 0.7 AND pd.pressure_value_5 > 0.7 AND pd.pressure_value_6 > 0.7 
+          AND pd.pressure_value_7 > 0.7`;
+        break;
+      default:
+        return res.status(400).json({ error: "Invalid category" });
+    }
+    
+    const query = sql`
+      SELECT 
+        pd.region,
+        pd.circle,
+        pd.division,
+        pd.sub_division,
+        pd.block,
+        pd.scheme_id,
+        pd.scheme_name,
+        pd.village_name,
+        pd.esr_name,
+        pd.pressure_value_7 as pressure_value,
+        pd.pressure_date_day_7 as pressure_date
+      FROM pressure_data pd
+      WHERE pd.region IS NOT NULL
+        ${regionFilter}
+        ${categoryCondition}
+      ORDER BY pd.region, pd.village_name
+    `;
+    
+    const result = await db.execute(query);
+    
+    res.json({
+      success: true,
+      data: result.rows,
+      count: result.rows.length,
+      category,
+      region: region || 'All Regions'
+    });
+  } catch (error) {
+    console.error("Error fetching pressure comparison details:", error);
+    res.status(500).json({ 
+      error: "Failed to fetch pressure comparison details",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
 // Get single pressure record by composite key
 router.get("/:schemeId/:villageName/:esrName", async (req, res) => {
   try {
