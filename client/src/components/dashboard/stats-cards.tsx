@@ -346,7 +346,7 @@ export default function StatsCards({
                 <span className="font-semibold">{completedEsr}</span>
               </div>
               <div className="flex justify-between text-sm text-purple-700 mt-1">
-                <span>Fully 0Completion Rate:</span>
+                <span>Fully Completion Rate:</span>
                 <span className="font-semibold">
                   {esrCompletionPercentage}%
                 </span>

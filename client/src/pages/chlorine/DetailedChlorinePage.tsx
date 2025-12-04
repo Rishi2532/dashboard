@@ -2650,37 +2650,37 @@ const DetailedChlorinePage = () => {
                           </div>
                         ) : dayWiseSensors && dayWiseSensors.data.length > 0 ? (
                           <div className="overflow-x-auto max-h-[400px]">
-                            <Table className="table-fixed w-full">
+                            <Table className="w-full">
                               <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
                                 <TableRow>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[80px]">
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">
                                     Region
                                   </TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[80px]">
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">
                                     Division
                                   </TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[80px]">
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">
                                     Scheme ID
                                   </TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[180px]">
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">
                                     Scheme Name
                                   </TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[100px]">
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">
                                     Village
                                   </TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[100px]">
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">
                                     ESR Name
                                   </TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[70px]">
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-center">
                                     Status
                                   </TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 text-center w-[70px]">
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-center">
                                     Chlorine
                                   </TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 text-center w-[70px]">
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-center">
                                     Date
                                   </TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 text-center w-[50px]">
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-center">
                                     Days
                                   </TableHead>
                                 </TableRow>
@@ -2692,25 +2692,25 @@ const DetailedChlorinePage = () => {
                                     className="hover:bg-amber-50/50 dark:hover:bg-amber-900/10"
                                     data-testid={`row-daywise-sensor-${idx}`}
                                   >
-                                    <TableCell className="!px-3 !py-2 !text-[12px] truncate">
+                                    <TableCell className="!px-2 !py-2 !text-[12px]">
                                       {sensor.region}
                                     </TableCell>
-                                    <TableCell className="!px-3 !py-2 !text-[12px] truncate">
+                                    <TableCell className="!px-2 !py-2 !text-[12px]">
                                       {sensor.division}
                                     </TableCell>
-                                    <TableCell className="!px-3 !py-2 !text-[12px] font-mono text-blue-600 truncate">
+                                    <TableCell className="!px-2 !py-2 !text-[12px] font-mono text-blue-600">
                                       {sensor.scheme_id}
                                     </TableCell>
-                                    <TableCell className="!px-3 !py-2 !text-[12px] font-medium truncate">
+                                    <TableCell className="!px-2 !py-2 !text-[12px] font-medium">
                                       {sensor.scheme_name}
                                     </TableCell>
-                                    <TableCell className="!px-3 !py-2 !text-[12px] truncate">
+                                    <TableCell className="!px-2 !py-2 !text-[12px]">
                                       {sensor.village_name}
                                     </TableCell>
-                                    <TableCell className="!px-3 !py-2 !text-[12px] truncate">
+                                    <TableCell className="!px-2 !py-2 !text-[12px]">
                                       {sensor.esr_name}
                                     </TableCell>
-                                    <TableCell className="!px-3 !py-2 !text-[12px]">
+                                    <TableCell className="!px-2 !py-2 !text-[12px] text-center">
                                       <Badge
                                         variant={
                                           sensor.chlorine_status === "Online"
@@ -2721,17 +2721,17 @@ const DetailedChlorinePage = () => {
                                         {sensor.chlorine_status}
                                       </Badge>
                                     </TableCell>
-                                    <TableCell className="!px-4 !py-3 text-center tabular-nums !text-[12px]">
+                                    <TableCell className="!px-2 !py-2 text-center tabular-nums !text-[12px]">
                                       {sensor.latest_chlorine_value !== null
                                         ? Number(
                                             sensor.latest_chlorine_value,
                                           ).toFixed(2)
                                         : "N/A"}
                                     </TableCell>
-                                    <TableCell className="!px-4 !py-3 text-center !text-[12px]">
+                                    <TableCell className="!px-2 !py-2 text-center !text-[12px]">
                                       {formatDate(sensor.latest_chlorine_date)}
                                     </TableCell>
-                                    <TableCell className="!px-4 !py-3 text-center !text-[12px]">
+                                    <TableCell className="!px-2 !py-2 text-center !text-[12px]">
                                       <Badge
                                         variant="secondary"
                                         className="bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-400"
@@ -2819,37 +2819,37 @@ const DetailedChlorinePage = () => {
                         ) : regionComparisonSensors &&
                           regionComparisonSensors.data.length > 0 ? (
                           <div className="overflow-x-auto max-h-[400px]">
-                            <Table className="table-fixed w-full">
+                            <Table className="w-full">
                               <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
                                 <TableRow>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[80px]">
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">
                                     Region
                                   </TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[80px]">
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">
                                     Division
                                   </TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[80px]">
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">
                                     Scheme ID
                                   </TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[180px]">
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">
                                     Scheme Name
                                   </TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[100px]">
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">
                                     Village
                                   </TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[100px]">
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">
                                     ESR Name
                                   </TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[70px]">
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-center">
                                     Status
                                   </TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 text-center w-[70px]">
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-center">
                                     Chlorine
                                   </TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 text-center w-[70px]">
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-center">
                                     Date
                                   </TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 text-center w-[50px]">
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-center">
                                     Days
                                   </TableHead>
                                 </TableRow>
@@ -2862,25 +2862,25 @@ const DetailedChlorinePage = () => {
                                       className="hover:bg-violet-50/50 dark:hover:bg-violet-900/10"
                                       data-testid={`row-comparison-sensor-${idx}`}
                                     >
-                                      <TableCell className="!px-3 !py-2 !text-[12px] truncate">
+                                      <TableCell className="!px-2 !py-2 !text-[12px]">
                                         {sensor.region}
                                       </TableCell>
-                                      <TableCell className="!px-3 !py-2 !text-[12px] truncate">
+                                      <TableCell className="!px-2 !py-2 !text-[12px]">
                                         {sensor.division}
                                       </TableCell>
-                                      <TableCell className="!px-3 !py-2 !text-[12px] font-mono text-blue-600 truncate">
+                                      <TableCell className="!px-2 !py-2 !text-[12px] font-mono text-blue-600">
                                         {sensor.scheme_id}
                                       </TableCell>
-                                      <TableCell className="!px-3 !py-2 !text-[12px] font-medium truncate">
+                                      <TableCell className="!px-2 !py-2 !text-[12px] font-medium">
                                         {sensor.scheme_name}
                                       </TableCell>
-                                      <TableCell className="!px-3 !py-2 !text-[12px] truncate">
+                                      <TableCell className="!px-2 !py-2 !text-[12px]">
                                         {sensor.village_name}
                                       </TableCell>
-                                      <TableCell className="!px-3 !py-2 !text-[12px] truncate">
+                                      <TableCell className="!px-2 !py-2 !text-[12px]">
                                         {sensor.esr_name}
                                       </TableCell>
-                                      <TableCell className="!px-3 !py-2 !text-[12px]">
+                                      <TableCell className="!px-2 !py-2 !text-[12px] text-center">
                                         <Badge
                                           variant={
                                             sensor.chlorine_status === "Online"
@@ -2891,19 +2891,19 @@ const DetailedChlorinePage = () => {
                                           {sensor.chlorine_status}
                                         </Badge>
                                       </TableCell>
-                                      <TableCell className="!px-4 !py-3 text-center tabular-nums !text-[12px]">
+                                      <TableCell className="!px-2 !py-2 text-center tabular-nums !text-[12px]">
                                         {sensor.latest_chlorine_value !== null
                                           ? Number(
                                               sensor.latest_chlorine_value,
                                             ).toFixed(2)
                                           : "N/A"}
                                       </TableCell>
-                                      <TableCell className="!px-4 !py-3 text-center !text-[12px]">
+                                      <TableCell className="!px-2 !py-2 text-center !text-[12px]">
                                         {formatDate(
                                           sensor.latest_chlorine_date,
                                         )}
                                       </TableCell>
-                                      <TableCell className="!px-4 !py-3 text-center !text-[12px]">
+                                      <TableCell className="!px-2 !py-2 text-center !text-[12px]">
                                         <Badge
                                           variant="secondary"
                                           className="bg-violet-100 text-violet-700 dark:bg-violet-900 dark:text-violet-400"
@@ -2989,16 +2989,16 @@ const DetailedChlorinePage = () => {
                           </div>
                         ) : lpcdDayWiseVillages && lpcdDayWiseVillages.data.length > 0 ? (
                           <div className="overflow-x-auto max-h-[400px]">
-                            <Table className="table-fixed w-full">
+                            <Table className="w-full">
                               <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
                                 <TableRow>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[80px]">Region</TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[80px]">Division</TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[80px]">Scheme ID</TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[180px]">Scheme Name</TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[100px]">Village</TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 text-center w-[60px]">LPCD</TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 text-center w-[50px]">Days</TableHead>
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">Region</TableHead>
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">Division</TableHead>
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">Scheme ID</TableHead>
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">Scheme Name</TableHead>
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">Village</TableHead>
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-center">LPCD</TableHead>
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-center">Days</TableHead>
                                 </TableRow>
                               </TableHeader>
                               <TableBody>
@@ -3008,15 +3008,15 @@ const DetailedChlorinePage = () => {
                                     className={`hover:bg-cyan-50/30 dark:hover:bg-cyan-900/10 ${idx % 2 === 0 ? "bg-white dark:bg-gray-900" : "bg-gray-50/50 dark:bg-gray-800/30"}`}
                                     data-testid={`row-lpcd-sensor-${idx}`}
                                   >
-                                    <TableCell className="!px-3 !py-2 !text-[12px] truncate">{sensor.region}</TableCell>
-                                    <TableCell className="!px-3 !py-2 !text-[12px] truncate">{sensor.division}</TableCell>
-                                    <TableCell className="!px-3 !py-2 !text-[12px] font-mono text-cyan-600 truncate">{sensor.scheme_id}</TableCell>
-                                    <TableCell className="!px-3 !py-2 !text-[12px] font-medium truncate">{sensor.scheme_name}</TableCell>
-                                    <TableCell className="!px-3 !py-2 !text-[12px] truncate">{sensor.village_name}</TableCell>
-                                    <TableCell className="!px-3 !py-2 text-center tabular-nums !text-[12px]">
+                                    <TableCell className="!px-2 !py-2 !text-[12px]">{sensor.region}</TableCell>
+                                    <TableCell className="!px-2 !py-2 !text-[12px]">{sensor.division}</TableCell>
+                                    <TableCell className="!px-2 !py-2 !text-[12px] font-mono text-cyan-600">{sensor.scheme_id}</TableCell>
+                                    <TableCell className="!px-2 !py-2 !text-[12px] font-medium">{sensor.scheme_name}</TableCell>
+                                    <TableCell className="!px-2 !py-2 !text-[12px]">{sensor.village_name}</TableCell>
+                                    <TableCell className="!px-2 !py-2 text-center tabular-nums !text-[12px]">
                                       {sensor.latest_lpcd_value !== null ? Number(sensor.latest_lpcd_value).toFixed(2) : "N/A"}
                                     </TableCell>
-                                    <TableCell className="!px-3 !py-2 text-center !text-[12px]">
+                                    <TableCell className="!px-2 !py-2 text-center !text-[12px]">
                                       <Badge variant="secondary" className="text-[10px] bg-cyan-100 text-cyan-700 dark:bg-cyan-900 dark:text-cyan-400">
                                         {sensor.consecutive_days} day{sensor.consecutive_days > 1 ? "s" : ""}
                                       </Badge>
@@ -3094,16 +3094,16 @@ const DetailedChlorinePage = () => {
                           </div>
                         ) : lpcdRegionComparisonVillages && lpcdRegionComparisonVillages.data.length > 0 ? (
                           <div className="overflow-x-auto max-h-[400px]">
-                            <Table className="table-fixed w-full">
+                            <Table className="w-full">
                               <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
                                 <TableRow>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[80px]">Region</TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[80px]">Division</TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[80px]">Scheme ID</TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[180px]">Scheme Name</TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 w-[100px]">Village</TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 text-center w-[60px]">LPCD</TableHead>
-                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-3 !py-2 text-center w-[50px]">Days</TableHead>
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">Region</TableHead>
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">Division</TableHead>
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">Scheme ID</TableHead>
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">Scheme Name</TableHead>
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-left">Village</TableHead>
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-center">LPCD</TableHead>
+                                  <TableHead className="font-bold !text-[12px] uppercase tracking-wide !px-2 !py-2 text-center">Days</TableHead>
                                 </TableRow>
                               </TableHeader>
                               <TableBody>
@@ -3113,15 +3113,15 @@ const DetailedChlorinePage = () => {
                                     className={`hover:bg-cyan-50/30 dark:hover:bg-cyan-900/10 ${idx % 2 === 0 ? "bg-white dark:bg-gray-900" : "bg-gray-50/50 dark:bg-gray-800/30"}`}
                                     data-testid={`row-lpcd-comparison-sensor-${idx}`}
                                   >
-                                    <TableCell className="!px-3 !py-2 !text-[12px] truncate">{sensor.region}</TableCell>
-                                    <TableCell className="!px-3 !py-2 !text-[12px] truncate">{sensor.division}</TableCell>
-                                    <TableCell className="!px-3 !py-2 !text-[12px] font-mono text-cyan-600 truncate">{sensor.scheme_id}</TableCell>
-                                    <TableCell className="!px-3 !py-2 !text-[12px] font-medium truncate">{sensor.scheme_name}</TableCell>
-                                    <TableCell className="!px-3 !py-2 !text-[12px] truncate">{sensor.village_name}</TableCell>
-                                    <TableCell className="!px-3 !py-2 text-center tabular-nums !text-[12px]">
+                                    <TableCell className="!px-2 !py-2 !text-[12px]">{sensor.region}</TableCell>
+                                    <TableCell className="!px-2 !py-2 !text-[12px]">{sensor.division}</TableCell>
+                                    <TableCell className="!px-2 !py-2 !text-[12px] font-mono text-cyan-600">{sensor.scheme_id}</TableCell>
+                                    <TableCell className="!px-2 !py-2 !text-[12px] font-medium">{sensor.scheme_name}</TableCell>
+                                    <TableCell className="!px-2 !py-2 !text-[12px]">{sensor.village_name}</TableCell>
+                                    <TableCell className="!px-2 !py-2 text-center tabular-nums !text-[12px]">
                                       {sensor.latest_lpcd_value !== null ? Number(sensor.latest_lpcd_value).toFixed(2) : "N/A"}
                                     </TableCell>
-                                    <TableCell className="!px-3 !py-2 text-center !text-[12px]">
+                                    <TableCell className="!px-2 !py-2 text-center !text-[12px]">
                                       <Badge variant="secondary" className="text-[10px] bg-cyan-100 text-cyan-700 dark:bg-cyan-900 dark:text-cyan-400">
                                         {sensor.consecutive_days} day{sensor.consecutive_days > 1 ? "s" : ""}
                                       </Badge>

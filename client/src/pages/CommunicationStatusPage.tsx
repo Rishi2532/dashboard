@@ -156,7 +156,11 @@ export default function CommunicationStatusPage() {
     queryKey: ["/api/communication-status/stats"],
   });
 
-  const { data: schemes, isLoading: schemesLoading, refetch: refetchSchemes } = useQuery({
+  const {
+    data: schemes,
+    isLoading: schemesLoading,
+    refetch: refetchSchemes,
+  } = useQuery({
     queryKey: [
       "/api/communication-status/schemes",
       selectedRegion,
@@ -208,7 +212,10 @@ export default function CommunicationStatusPage() {
   useEffect(() => {
     const handleChatbotRegionFilter = (event: CustomEvent) => {
       const { region } = event.detail;
-      console.log("Communication Status page received chatbot region filter:", region);
+      console.log(
+        "Communication Status page received chatbot region filter:",
+        region,
+      );
       setSelectedRegion(region);
       // Force refetch to ensure fresh data
       setTimeout(() => {
@@ -218,10 +225,13 @@ export default function CommunicationStatusPage() {
 
     const handleChatbotExcelExport = (event: CustomEvent) => {
       const { region, pageType } = event.detail;
-      console.log("Communication Status page received excel export command:", { region, pageType });
-      
+      console.log("Communication Status page received excel export command:", {
+        region,
+        pageType,
+      });
+
       // Only respond if this is the right page type
-      if (pageType === 'communication' || pageType === 'communication-status') {
+      if (pageType === "communication" || pageType === "communication-status") {
         // Wait for data to be filtered properly (same timing as chlorine page)
         setTimeout(() => {
           if (searchFilteredSchemes && searchFilteredSchemes.length > 0) {
@@ -238,9 +248,15 @@ export default function CommunicationStatusPage() {
       }
     };
 
-    window.addEventListener('chatbot-region-filter', handleChatbotRegionFilter as EventListener);
-    window.addEventListener('chatbot-export-excel', handleChatbotExcelExport as EventListener);
-    
+    window.addEventListener(
+      "chatbot-region-filter",
+      handleChatbotRegionFilter as EventListener,
+    );
+    window.addEventListener(
+      "chatbot-export-excel",
+      handleChatbotExcelExport as EventListener,
+    );
+
     // Expose export function globally for chatbot
     (window as any).triggerDashboardExport = () => {
       return new Promise<void>((resolve) => {
@@ -252,17 +268,25 @@ export default function CommunicationStatusPage() {
             "total records",
           );
         } else {
-          console.log("No Communication Status data available for global export");
+          console.log(
+            "No Communication Status data available for global export",
+          );
         }
         // Small delay to ensure export starts
         setTimeout(resolve, 100);
       });
     };
-    
+
     return () => {
-      window.removeEventListener('chatbot-region-filter', handleChatbotRegionFilter as EventListener);
-      window.removeEventListener('chatbot-export-excel', handleChatbotExcelExport as EventListener);
-      
+      window.removeEventListener(
+        "chatbot-region-filter",
+        handleChatbotRegionFilter as EventListener,
+      );
+      window.removeEventListener(
+        "chatbot-export-excel",
+        handleChatbotExcelExport as EventListener,
+      );
+
       // Clean up global export function
       if ((window as any).triggerDashboardExport) {
         (window as any).triggerDashboardExport = undefined;
@@ -292,11 +316,12 @@ export default function CommunicationStatusPage() {
     try {
       // Get the current data to export
       const dataToExport = searchFilteredSchemes;
-      
+
       if (dataToExport.length === 0) {
         toast({
           title: "No Data To Export",
-          description: "There are no communication status records matching your current filter criteria.",
+          description:
+            "There are no communication status records matching your current filter criteria.",
           variant: "destructive",
         });
         return;
@@ -308,12 +333,15 @@ export default function CommunicationStatusPage() {
       });
 
       // Generate filename first
-      const region = selectedRegion === "all" ? "All_Regions" : selectedRegion.replace(/\s+/g, "_");
+      const region =
+        selectedRegion === "all"
+          ? "All_Regions"
+          : selectedRegion.replace(/\s+/g, "_");
       const today = new Date().toISOString().split("T")[0];
       const filename = `Communication_Status_${region}_${today}.xlsx`;
 
       // Process data in a web worker-like approach using setTimeout to prevent UI blocking
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       // Create workbook and worksheet
       const workbook = new ExcelJS.Workbook();
@@ -321,12 +349,29 @@ export default function CommunicationStatusPage() {
 
       // Define headers
       const headers = [
-        "Scheme ID", "Scheme Name", "Village Name", "ESR Name", "Region", "Circle", 
-        "Division", "Sub Division", "Block", 
-        "Chlorine Connected", "Pressure Connected", "Flow Meter Connected",
-        "Chlorine Status", "Pressure Status", "Flow Meter Status", "Overall Status", 
-        "Chlorine <72h", "Chlorine >72h", "Pressure <72h", "Pressure >72h", 
-        "Flow Meter <72h", "Flow Meter >72h", "Export Date"
+        "Scheme ID",
+        "Scheme Name",
+        "Village Name",
+        "ESR Name",
+        "Region",
+        "Circle",
+        "Division",
+        "Sub Division",
+        "Block",
+        "Chlorine Connected",
+        "Pressure Connected",
+        "Flow Meter Connected",
+        "Chlorine Status",
+        "Pressure Status",
+        "Flow Meter Status",
+        "Overall Status",
+        "Chlorine <72h",
+        "Chlorine >72h",
+        "Pressure <72h",
+        "Pressure >72h",
+        "Flow Meter <72h",
+        "Flow Meter >72h",
+        "Export Date",
       ];
 
       // Add header row first
@@ -335,7 +380,7 @@ export default function CommunicationStatusPage() {
       // Batch process data rows for better performance
       const batchSize = 500;
       const exportDate = new Date().toLocaleDateString("en-IN");
-      
+
       for (let i = 0; i < dataToExport.length; i += batchSize) {
         const batch = dataToExport.slice(i, i + batchSize);
         const rows = batch.map((scheme: CommunicationScheme) => [
@@ -361,27 +406,34 @@ export default function CommunicationStatusPage() {
           scheme.pressure_72h === "1" ? "Yes" : "No",
           scheme.flow_meter_0h_72h === "1" ? "Yes" : "No",
           scheme.flow_meter_72h === "1" ? "Yes" : "No",
-          exportDate
+          exportDate,
         ]);
-        
+
         worksheet.addRows(rows);
-        
+
         // Yield control to prevent UI blocking
         if (i + batchSize < dataToExport.length) {
-          await new Promise(resolve => setTimeout(resolve, 10));
+          await new Promise((resolve) => setTimeout(resolve, 10));
         }
       }
 
       // Apply styles efficiently in batch
       const headerRow = worksheet.getRow(1);
       headerRow.eachCell((cell: any) => {
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "4472C4" } };
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "4472C4" },
+        };
         cell.font = { color: { argb: "FFFFFFFF" }, bold: true };
         cell.alignment = { horizontal: "center" };
       });
 
       // Set column widths efficiently (added 3 new columns for connection status)
-      const colWidths = [15, 35, 25, 25, 12, 12, 12, 12, 12, 18, 18, 18, 15, 15, 15, 15, 12, 12, 12, 12, 12, 12, 15];
+      const colWidths = [
+        15, 35, 25, 25, 12, 12, 12, 12, 12, 18, 18, 18, 15, 15, 15, 15, 12, 12,
+        12, 12, 12, 12, 15,
+      ];
       colWidths.forEach((width, idx) => {
         worksheet.getColumn(idx + 1).width = width;
       });
@@ -422,7 +474,7 @@ export default function CommunicationStatusPage() {
   const handle72HoursOfflineExport = async () => {
     try {
       const dataToExport = searchFilteredSchemes;
-      
+
       if (dataToExport.length === 0) {
         toast({
           title: "No Data To Export",
@@ -433,11 +485,20 @@ export default function CommunicationStatusPage() {
       }
 
       // Filter sensors offline for more than 72 hours
-      const chlorineOffline = dataToExport.filter((scheme: CommunicationScheme) => scheme.chlorine_72h === "1");
-      const pressureOffline = dataToExport.filter((scheme: CommunicationScheme) => scheme.pressure_72h === "1");
-      const flowMeterOffline = dataToExport.filter((scheme: CommunicationScheme) => scheme.flow_meter_72h === "1");
+      const chlorineOffline = dataToExport.filter(
+        (scheme: CommunicationScheme) => scheme.chlorine_72h === "1",
+      );
+      const pressureOffline = dataToExport.filter(
+        (scheme: CommunicationScheme) => scheme.pressure_72h === "1",
+      );
+      const flowMeterOffline = dataToExport.filter(
+        (scheme: CommunicationScheme) => scheme.flow_meter_72h === "1",
+      );
 
-      const totalOffline = chlorineOffline.length + pressureOffline.length + flowMeterOffline.length;
+      const totalOffline =
+        chlorineOffline.length +
+        pressureOffline.length +
+        flowMeterOffline.length;
 
       if (totalOffline === 0) {
         toast({
@@ -453,20 +514,32 @@ export default function CommunicationStatusPage() {
         description: `Processing ${totalOffline} offline sensors...`,
       });
 
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       // Create workbook
       const workbook = new ExcelJS.Workbook();
-      const region = selectedRegion === "all" ? "All_Regions" : selectedRegion.replace(/\s+/g, "_");
+      const region =
+        selectedRegion === "all"
+          ? "All_Regions"
+          : selectedRegion.replace(/\s+/g, "_");
       const today = new Date().toISOString().split("T")[0];
       const filename = `Sensors_Offline_72hrs_${region}_${today}.xlsx`;
       const exportDate = new Date().toLocaleDateString("en-IN");
 
       // Common headers for all sheets
       const headers = [
-        "Scheme ID", "Scheme Name", "Village Name", "ESR Name", "Region", 
-        "Circle", "Division", "Sub Division", "Block", "Sensor Status", 
-        "Days Offline", "Export Date"
+        "Scheme ID",
+        "Scheme Name",
+        "Village Name",
+        "ESR Name",
+        "Region",
+        "Circle",
+        "Division",
+        "Sub Division",
+        "Block",
+        "Sensor Status",
+        "Days Offline",
+        "Export Date",
       ];
 
       // Sheet 1: Chlorine Sensors Offline >72h
@@ -474,35 +547,43 @@ export default function CommunicationStatusPage() {
         const chlorineSheet = workbook.addWorksheet("Chlorine Offline 72h+");
         chlorineSheet.addRow(headers);
 
-        const chlorineRows = chlorineOffline.map((scheme: CommunicationScheme) => [
-          scheme.scheme_id || "",
-          scheme.scheme_name || "",
-          scheme.village_name || "",
-          scheme.esr_name || "",
-          scheme.region || "",
-          scheme.circle || "",
-          scheme.division || "",
-          scheme.sub_division || "",
-          scheme.block || "",
-          scheme.chlorine_status || "Offline",
-          ">72 hours",
-          exportDate
-        ]);
-        
+        const chlorineRows = chlorineOffline.map(
+          (scheme: CommunicationScheme) => [
+            scheme.scheme_id || "",
+            scheme.scheme_name || "",
+            scheme.village_name || "",
+            scheme.esr_name || "",
+            scheme.region || "",
+            scheme.circle || "",
+            scheme.division || "",
+            scheme.sub_division || "",
+            scheme.block || "",
+            scheme.chlorine_status || "Offline",
+            ">72 hours",
+            exportDate,
+          ],
+        );
+
         chlorineSheet.addRows(chlorineRows);
 
         // Style header
         const chlorineHeader = chlorineSheet.getRow(1);
         chlorineHeader.eachCell((cell: any) => {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0066CC" } };
+          cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: "FF0066CC" },
+          };
           cell.font = { color: { argb: "FFFFFFFF" }, bold: true };
           cell.alignment = { horizontal: "center" };
         });
 
         // Set column widths
-        [15, 35, 25, 25, 12, 12, 12, 12, 12, 15, 15, 15].forEach((width, idx) => {
-          chlorineSheet.getColumn(idx + 1).width = width;
-        });
+        [15, 35, 25, 25, 12, 12, 12, 12, 12, 15, 15, 15].forEach(
+          (width, idx) => {
+            chlorineSheet.getColumn(idx + 1).width = width;
+          },
+        );
       }
 
       // Sheet 2: Pressure Sensors Offline >72h
@@ -510,35 +591,43 @@ export default function CommunicationStatusPage() {
         const pressureSheet = workbook.addWorksheet("Pressure Offline 72h+");
         pressureSheet.addRow(headers);
 
-        const pressureRows = pressureOffline.map((scheme: CommunicationScheme) => [
-          scheme.scheme_id || "",
-          scheme.scheme_name || "",
-          scheme.village_name || "",
-          scheme.esr_name || "",
-          scheme.region || "",
-          scheme.circle || "",
-          scheme.division || "",
-          scheme.sub_division || "",
-          scheme.block || "",
-          scheme.pressure_status || "Offline",
-          ">72 hours",
-          exportDate
-        ]);
-        
+        const pressureRows = pressureOffline.map(
+          (scheme: CommunicationScheme) => [
+            scheme.scheme_id || "",
+            scheme.scheme_name || "",
+            scheme.village_name || "",
+            scheme.esr_name || "",
+            scheme.region || "",
+            scheme.circle || "",
+            scheme.division || "",
+            scheme.sub_division || "",
+            scheme.block || "",
+            scheme.pressure_status || "Offline",
+            ">72 hours",
+            exportDate,
+          ],
+        );
+
         pressureSheet.addRows(pressureRows);
 
         // Style header
         const pressureHeader = pressureSheet.getRow(1);
         pressureHeader.eachCell((cell: any) => {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFF6600" } };
+          cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: "FFFF6600" },
+          };
           cell.font = { color: { argb: "FFFFFFFF" }, bold: true };
           cell.alignment = { horizontal: "center" };
         });
 
         // Set column widths
-        [15, 35, 25, 25, 12, 12, 12, 12, 12, 15, 15, 15].forEach((width, idx) => {
-          pressureSheet.getColumn(idx + 1).width = width;
-        });
+        [15, 35, 25, 25, 12, 12, 12, 12, 12, 15, 15, 15].forEach(
+          (width, idx) => {
+            pressureSheet.getColumn(idx + 1).width = width;
+          },
+        );
       }
 
       // Sheet 3: Flow Meter Sensors Offline >72h
@@ -558,23 +647,29 @@ export default function CommunicationStatusPage() {
           scheme.block || "",
           scheme.flow_meter_status || "Offline",
           ">72 hours",
-          exportDate
+          exportDate,
         ]);
-        
+
         flowSheet.addRows(flowRows);
 
         // Style header
         const flowHeader = flowSheet.getRow(1);
         flowHeader.eachCell((cell: any) => {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF009933" } };
+          cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: "FF009933" },
+          };
           cell.font = { color: { argb: "FFFFFFFF" }, bold: true };
           cell.alignment = { horizontal: "center" };
         });
 
         // Set column widths
-        [15, 35, 25, 25, 12, 12, 12, 12, 12, 15, 15, 15].forEach((width, idx) => {
-          flowSheet.getColumn(idx + 1).width = width;
-        });
+        [15, 35, 25, 25, 12, 12, 12, 12, 12, 15, 15, 15].forEach(
+          (width, idx) => {
+            flowSheet.getColumn(idx + 1).width = width;
+          },
+        );
       }
 
       toast({
@@ -978,7 +1073,7 @@ export default function CommunicationStatusPage() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-2">
-                      <div className="w-2 h-2 bg-black rounded-full"></div>+
+                      <div className="w-2 h-2 bg-black rounded-full"></div>
                       <span className="text-sm font-medium">Connected</span>
                     </div>
                     <span className="text-xl font-bold text-black-600">
