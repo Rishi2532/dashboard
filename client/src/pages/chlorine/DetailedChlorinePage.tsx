@@ -1397,7 +1397,7 @@ const DetailedChlorinePage = () => {
                         <div className="overflow-x-auto max-h-[450px] overflow-y-auto border border-slate-200/60 dark:border-slate-700/60 rounded-xl m-3 shadow-sm">
                           <Table className="w-full">
                             <TableHeader className="sticky top-0 z-10">
-                              <TableRow className="bg-gradient-to-r from-[#1e293b] via-[#334155] to-[#1e293b] dark:from-[#0f172a] dark:via-[#1e293b] dark:to-[#0f172a] shadow-lg">
+                              <TableRow className="bg-slate-800 dark:bg-slate-900">
                                 <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[100px] border-r border-white/10">
                                   Circle
                                 </TableHead>
@@ -1441,7 +1441,7 @@ const DetailedChlorinePage = () => {
                                     : "N/A"}
                                   )
                                 </TableHead>
-                                <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-white !px-4 !py-3.5 w-[80px] text-center sticky right-0 bg-gradient-to-r from-indigo-600 to-violet-600 shadow-lg">
+                                <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-white !px-4 !py-3.5 w-[80px] text-center sticky right-0 bg-indigo-700">
                                   Actions
                                 </TableHead>
                               </TableRow>
@@ -2888,7 +2888,7 @@ const DetailedChlorinePage = () => {
                           <div className="overflow-x-auto max-h-[450px] overflow-y-auto border border-amber-200/60 dark:border-amber-800/60 rounded-xl m-3 shadow-sm">
                             <Table className="w-full">
                               <TableHeader className="sticky top-0 z-10">
-                                <TableRow className="bg-gradient-to-r from-[#92400e] via-[#b45309] to-[#92400e] dark:from-[#78350f] dark:via-[#92400e] dark:to-[#78350f] shadow-lg">
+                                <TableRow className="bg-amber-800 dark:bg-amber-900">
                                   <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-amber-50 !px-4 !py-3.5 w-[100px] border-r border-white/10">
                                     Region
                                   </TableHead>
@@ -3054,7 +3054,7 @@ const DetailedChlorinePage = () => {
                           <div className="overflow-x-auto max-h-[450px] overflow-y-auto border border-violet-200/60 dark:border-violet-800/60 rounded-xl m-3 shadow-sm">
                             <Table className="w-full">
                               <TableHeader className="sticky top-0 z-10">
-                                <TableRow className="bg-gradient-to-r from-[#5b21b6] via-[#7c3aed] to-[#5b21b6] dark:from-[#4c1d95] dark:via-[#5b21b6] dark:to-[#4c1d95] shadow-lg">
+                                <TableRow className="bg-violet-800 dark:bg-violet-900">
                                   <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-violet-50 !px-4 !py-3.5 w-[100px] border-r border-white/10">
                                     Region
                                   </TableHead>
@@ -3229,7 +3229,7 @@ const DetailedChlorinePage = () => {
                           <div className="overflow-x-auto max-h-[450px] overflow-y-auto border border-cyan-200/60 dark:border-cyan-800/60 rounded-xl m-3 shadow-sm">
                             <Table className="w-full">
                               <TableHeader className="sticky top-0 z-10">
-                                <TableRow className="bg-gradient-to-r from-[#0e7490] via-[#0891b2] to-[#0e7490] dark:from-[#164e63] dark:via-[#0e7490] dark:to-[#164e63] shadow-lg">
+                                <TableRow className="bg-cyan-800 dark:bg-cyan-900">
                                   <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-cyan-50 !px-4 !py-3.5 w-[100px] border-r border-white/10">
                                     Region
                                   </TableHead>
@@ -3378,7 +3378,7 @@ const DetailedChlorinePage = () => {
                           <div className="overflow-x-auto max-h-[450px] overflow-y-auto border border-teal-200/60 dark:border-teal-800/60 rounded-xl m-3 shadow-sm">
                             <Table className="w-full">
                               <TableHeader className="sticky top-0 z-10">
-                                <TableRow className="bg-gradient-to-r from-[#0f766e] via-[#14b8a6] to-[#0f766e] dark:from-[#134e4a] dark:via-[#0f766e] dark:to-[#134e4a] shadow-lg">
+                                <TableRow className="bg-teal-800 dark:bg-teal-900">
                                   <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-teal-50 !px-4 !py-3.5 w-[100px] border-r border-white/10">
                                     Region
                                   </TableHead>
@@ -3888,26 +3888,26 @@ const DetailedChlorinePage = () => {
                               </div>
                             ) : divisionVillages &&
                               divisionVillages.data.length > 0 ? (
-                              <div className="overflow-x-auto max-h-[450px] overflow-y-auto border border-emerald-200 dark:border-emerald-800 rounded-lg m-3">
+                              <div className="overflow-x-auto max-h-[450px] overflow-y-auto border border-emerald-200/60 dark:border-emerald-800/60 rounded-xl m-3">
                                 <Table className="table-fixed w-full">
                                   <TableHeader className="sticky top-0 z-10">
-                                    <TableRow className="bg-gradient-to-r from-emerald-600 to-green-600 dark:from-emerald-700 dark:to-green-700">
-                                      <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 w-[130px] border-r border-emerald-500/30">
+                                    <TableRow className="bg-emerald-800 dark:bg-emerald-900">
+                                      <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-emerald-50 !px-4 !py-3.5 w-[130px] border-r border-white/10">
                                         Village Name
                                       </TableHead>
-                                      <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 w-[180px] border-r border-emerald-500/30">
+                                      <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-emerald-50 !px-4 !py-3.5 w-[180px] border-r border-white/10">
                                         Scheme Name
                                       </TableHead>
-                                      <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 w-[100px] border-r border-emerald-500/30">
+                                      <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-emerald-50 !px-4 !py-3.5 w-[100px] border-r border-white/10">
                                         Block
                                       </TableHead>
-                                      <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 text-center w-[100px] border-r border-emerald-500/30">
+                                      <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-emerald-50 !px-4 !py-3.5 text-center w-[100px] border-r border-white/10">
                                         Population
                                       </TableHead>
-                                      <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 text-center w-[80px] border-r border-emerald-500/30">
+                                      <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-emerald-50 !px-4 !py-3.5 text-center w-[80px] border-r border-white/10">
                                         LPCD
                                       </TableHead>
-                                      <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 text-center w-[100px]">
+                                      <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-emerald-50 !px-4 !py-3.5 text-center w-[100px]">
                                         Water Supply
                                       </TableHead>
                                     </TableRow>
@@ -4266,7 +4266,7 @@ const DetailedChlorinePage = () => {
                           <div className="overflow-x-auto max-h-[400px] border border-teal-200/60 dark:border-teal-800/60 rounded-xl m-3 shadow-sm">
                             <Table className="table-fixed w-full">
                               <TableHeader className="sticky top-0 z-10">
-                                <TableRow className="bg-gradient-to-r from-[#0f766e] via-[#14b8a6] to-[#0f766e] dark:from-[#134e4a] dark:via-[#0f766e] dark:to-[#134e4a] shadow-lg">
+                                <TableRow className="bg-teal-800 dark:bg-teal-900">
                                   <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-teal-50 !px-3 !py-3.5 w-[80px] border-r border-white/10">
                                     Region
                                   </TableHead>
@@ -5260,7 +5260,7 @@ const DetailedChlorinePage = () => {
                           <div className="overflow-x-auto max-h-[450px] overflow-y-auto border border-purple-200/60 dark:border-purple-800/60 rounded-xl m-3 shadow-sm">
                             <Table className="table-fixed w-full">
                               <TableHeader className="sticky top-0 z-10">
-                                <TableRow className="bg-gradient-to-r from-[#6b21a8] via-[#7e22ce] to-[#6b21a8] dark:from-[#581c87] dark:via-[#6b21a8] dark:to-[#581c87] shadow-lg">
+                                <TableRow className="bg-purple-800 dark:bg-purple-900">
                                   <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-purple-50 !px-4 !py-3.5 w-[130px] border-r border-white/10">
                                     Village Name
                                   </TableHead>
@@ -5442,20 +5442,20 @@ const DetailedChlorinePage = () => {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="mt-4 border border-blue-200 dark:border-blue-800 rounded-lg overflow-hidden">
+            <div className="mt-4 border border-slate-200/60 dark:border-slate-700/60 rounded-xl overflow-hidden">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-700 dark:to-indigo-700">
-                    <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white text-center !px-4 !py-3 w-[80px] border-r border-blue-500/30">
+                  <TableRow className="bg-slate-800 dark:bg-slate-900">
+                    <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 text-center !px-4 !py-3.5 w-[80px] border-r border-white/10">
                       Day
                     </TableHead>
-                    <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white text-center !px-4 !py-3 w-[100px] border-r border-blue-500/30">
+                    <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 text-center !px-4 !py-3.5 w-[100px] border-r border-white/10">
                       Date
                     </TableHead>
-                    <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white text-center !px-4 !py-3 w-[120px] border-r border-blue-500/30">
+                    <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 text-center !px-4 !py-3.5 w-[120px] border-r border-white/10">
                       Water Supply
                     </TableHead>
-                    <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white text-center !px-4 !py-3 w-[120px]">
+                    <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 text-center !px-4 !py-3.5 w-[120px]">
                       Chlorine (mg/l)
                     </TableHead>
                   </TableRow>
@@ -5472,17 +5472,17 @@ const DetailedChlorinePage = () => {
                     return (
                       <TableRow
                         key={day}
-                        className={`transition-all duration-150 hover:bg-blue-50 dark:hover:bg-blue-950/30 ${day % 2 === 0 ? "bg-white dark:bg-slate-900" : "bg-blue-50/50 dark:bg-blue-950/20"}`}
+                        className={`transition-all duration-200 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 ${day % 2 === 0 ? "bg-white dark:bg-slate-900/80" : "bg-slate-50/60 dark:bg-slate-800/40"}`}
                       >
-                        <TableCell className="font-bold text-center !px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-blue-100 dark:border-blue-900">
+                        <TableCell className="font-bold text-center !px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-slate-100/80 dark:border-slate-800/60">
                           Day {day}
                         </TableCell>
-                        <TableCell className="text-center !px-4 !py-3 text-[12px] text-slate-600 dark:text-slate-400 border-r border-blue-100 dark:border-blue-900">
+                        <TableCell className="text-center !px-4 !py-3 text-[12px] text-slate-600 dark:text-slate-400 border-r border-slate-100/80 dark:border-slate-800/60">
                           {formatDate(
                             selectedSensor[waterDateKey] as string | null,
                           )}
                         </TableCell>
-                        <TableCell className="text-center !px-4 !py-3 text-[12px] font-mono font-medium text-slate-700 dark:text-slate-300 border-r border-blue-100 dark:border-blue-900">
+                        <TableCell className="text-center !px-4 !py-3 text-[12px] font-mono font-medium text-slate-700 dark:text-slate-300 border-r border-slate-100/80 dark:border-slate-800/60">
                           {selectedSensor[waterKey] !== null &&
                           selectedSensor[waterKey] !== undefined ? (
                             Number(selectedSensor[waterKey]).toFixed(2)
