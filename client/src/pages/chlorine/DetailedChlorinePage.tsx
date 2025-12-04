@@ -2132,8 +2132,7 @@ const DetailedChlorinePage = () => {
                             Regional RCA Statistics
                           </div>
                           <div className="!text-[12px] font-normal text-gray-600 dark:text-gray-400">
-                            Click on any stat card or chart bar to view detailed
-                            sensor list
+                            Click on the numbers to display the list
                           </div>
                         </div>
                       </div>
@@ -2415,7 +2414,7 @@ const DetailedChlorinePage = () => {
                             LPCD Regional Statistics
                           </div>
                           <div className="!text-[12px] font-normal text-gray-600 dark:text-gray-400">
-                            Click on any stat card to view detailed village list with LPCD data
+                            Click on the numbers to display the list
                           </div>
                         </div>
                       </div>
@@ -3059,7 +3058,7 @@ const DetailedChlorinePage = () => {
                             Pressure Regional Statistics
                           </div>
                           <div className="!text-[12px] font-normal text-gray-600 dark:text-gray-400">
-                            Click on any stat card to view detailed sensor list with Pressure data
+                            Click on the numbers to display the list
                           </div>
                         </div>
                       </div>
@@ -3280,6 +3279,7 @@ const DetailedChlorinePage = () => {
                                 ? "Track sensors with consecutive days of pressure outside optimal range (0.2-0.7 bar)"
                                 : "Track sensors with consecutive days of issues (offline or chlorine outside optimal range)"
                               }
+                              {" "}- Click on the numbers to display the list
                             </p>
                           </div>
                         </div>
@@ -6028,7 +6028,7 @@ const DetailedChlorinePage = () => {
                               {mainTab === "lpcd" ? "LPCD" : mainTab === "pressure" ? "Pressure" : "Chlorine"} Division-Wise Summary
                             </h2>
                             <p className="!text-[12px] text-gray-600 dark:text-gray-400">
-                              Click any progress bar to see {mainTab === "pressure" ? "sensor" : "village"}-level details
+                              Click on the numbers to display the list
                             </p>
                           </div>
                         </div>
@@ -7207,9 +7207,14 @@ const DetailedChlorinePage = () => {
                     className="border border-gray-200 dark:border-gray-700 shadow-sm rounded-lg overflow-hidden bg-white dark:bg-gray-900"
                   >
                     <CardHeader className={`bg-gradient-to-r ${mainTab === "lpcd" ? "from-emerald-50 to-teal-50 dark:from-emerald-950 dark:to-teal-950" : mainTab === "pressure" ? "from-orange-50 to-amber-50 dark:from-orange-950 dark:to-amber-950" : "from-blue-50 to-cyan-50 dark:from-blue-950 dark:to-cyan-950"} py-2 px-4 border-b border-gray-200 dark:border-gray-700`}>
-                      <CardTitle className="flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-200">
-                        <TrendingUp className={`h-4 w-4 ${mainTab === "lpcd" ? "text-emerald-600" : mainTab === "pressure" ? "text-orange-600" : "text-blue-600"}`} />
-                        {mainTab === "lpcd" ? "LPCD" : mainTab === "pressure" ? "Pressure" : "Chlorine"} Overall Region Comparison
+                      <CardTitle className="flex flex-col gap-1">
+                        <div className="flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-200">
+                          <TrendingUp className={`h-4 w-4 ${mainTab === "lpcd" ? "text-emerald-600" : mainTab === "pressure" ? "text-orange-600" : "text-blue-600"}`} />
+                          {mainTab === "lpcd" ? "LPCD" : mainTab === "pressure" ? "Pressure" : "Chlorine"} Overall Region Comparison
+                        </div>
+                        <p className="!text-[12px] font-normal text-gray-600 dark:text-gray-400">
+                          Click on the numbers to display the list
+                        </p>
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="p-0">
