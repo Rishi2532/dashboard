@@ -4,7 +4,7 @@ import { storage } from "../storage";
 import { ZodError } from "zod";
 import { insertPressureDataSchema, updatePressureDataSchema, appState } from "@shared/schema";
 import { getDB } from "../db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import * as XLSX from 'xlsx';
 import ExcelJS from 'exceljs';
 import pg from 'pg';
