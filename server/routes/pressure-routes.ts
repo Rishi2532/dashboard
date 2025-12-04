@@ -568,7 +568,7 @@ router.get("/division-sensors-export", async (req, res) => {
       'Pressure Date': row.pressure_date_day_7,
     }));
 
-    const ExcelJS = require('exceljs');
+    // ExcelJS is already imported at top of file
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Pressure Division Sensors');
 
@@ -1116,7 +1116,7 @@ router.get("/day-wise-sensors-export/:metric/:days", async (req, res) => {
       }));
     }
 
-    const ExcelJS = require('exceljs');
+    // ExcelJS is already imported at top of file
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Pressure Sensors');
 
@@ -1440,7 +1440,7 @@ router.get("/details-export/:statisticType", async (req, res) => {
       'Pressure Date': row.pressure_date_day_7,
     }));
 
-    const ExcelJS = require('exceljs');
+    // ExcelJS is already imported at top of file
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Pressure Sensors');
 
@@ -1789,7 +1789,7 @@ router.get("/overall-region-comparison/details-export/:category", async (req, re
       ),
     }));
 
-    const ExcelJS = require('exceljs');
+    // ExcelJS is already imported at top of file
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Pressure Comparison');
 
