@@ -1150,23 +1150,24 @@ const DetailedChlorinePage = () => {
     region: string,
     label: string,
   ) => {
-    setClickedPressureComparisonCell({ category, region, label });
+    setClickedPressureComparisonCell({ category, region, label, isLpcd: false });
   };
 
   const handlePressureDivisionCellClick = (
     division: string,
-    metric: string,
+    region: string,
+    metric: "withWater" | "noWater" | "above55" | "below55" | "below02" | "optimal" | "above07",
     label: string,
   ) => {
-    setClickedPressureDivisionCell({ division, metric, label });
+    setClickedPressureDivisionCell({ division, region, metric: metric as "withWater" | "noWater" | "above55" | "below55", label });
   };
 
   const handlePressureDayWiseCellClick = (
-    metric: string,
+    metric: "offline" | "below_0_2" | "above_0_5" | "optimal_0_2_0_5" | "below_0_2" | "above_0_7" | "optimal_0_2_0_7",
     days: number,
     label: string,
   ) => {
-    setClickedPressureDayWiseCell({ metric, days, label });
+    setClickedPressureDayWiseCell({ metric: metric as "offline" | "below_0_2" | "above_0_5" | "optimal_0_2_0_5", days, label });
   };
 
   const lpcdRegionalTotals = useMemo(() => {
@@ -5820,7 +5821,7 @@ const DetailedChlorinePage = () => {
                   {mainTab === "pressure" && (
                     <Card className="border-0 shadow-lg rounded-xl overflow-hidden" data-testid="card-pressure-division-summary">
                       <CardContent className="p-4">
-                        {isLoadingPressureDivisionSummary ? (
+                        {isLoadingPressureDivision ? (
                           <div className="space-y-3">
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                               <Skeleton className="h-20 rounded-xl" />
@@ -5830,7 +5831,7 @@ const DetailedChlorinePage = () => {
                             </div>
                             <Skeleton className="h-64 w-full rounded-xl" />
                           </div>
-                        ) : pressureDivisionSummary && pressureDivisionSummary.data && pressureDivisionSummary.data.length > 0 ? (
+                        ) : pressureDivisionData && pressureDivisionData.data && pressureDivisionData.data.length > 0 ? (
                           <div className="space-y-4">
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                               <div className="bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950/50 dark:to-slate-900/30 border border-slate-200 dark:border-slate-800 rounded-lg p-3 shadow-sm">
@@ -5839,7 +5840,7 @@ const DetailedChlorinePage = () => {
                                   <span className="!text-[12px] font-medium text-slate-600 dark:text-slate-400">Total Divisions</span>
                                 </div>
                                 <div className="text-xl font-bold text-slate-700 dark:text-slate-300">
-                                  {pressureDivisionSummary.data.length}
+                                  {pressureDivisionData.data.length}
                                 </div>
                               </div>
                               <div className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950/50 dark:to-green-900/30 border border-green-200 dark:border-green-800 rounded-lg p-3 shadow-sm">
@@ -5848,7 +5849,7 @@ const DetailedChlorinePage = () => {
                                   <span className="!text-[12px] font-medium text-green-600 dark:text-green-400">Optimal (0.2-0.7)</span>
                                 </div>
                                 <div className="text-xl font-bold text-green-700 dark:text-green-400">
-                                  {pressureDivisionSummary.data.reduce((sum: number, d: any) => sum + (d.optimal || 0), 0).toLocaleString()}
+                                  {pressureDivisionData.data.reduce((sum: number, d: PressureDivisionSummary) => sum + (d.sensorsOptimal || 0), 0).toLocaleString()}
                                 </div>
                               </div>
                               <div className="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950/50 dark:to-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-3 shadow-sm">
@@ -5857,7 +5858,7 @@ const DetailedChlorinePage = () => {
                                   <span className="!text-[12px] font-medium text-red-600 dark:text-red-400">Below (&lt;0.2)</span>
                                 </div>
                                 <div className="text-xl font-bold text-red-700 dark:text-red-400">
-                                  {pressureDivisionSummary.data.reduce((sum: number, d: any) => sum + (d.below || 0), 0).toLocaleString()}
+                                  {pressureDivisionData.data.reduce((sum: number, d: PressureDivisionSummary) => sum + (d.sensorsBelow02 || 0), 0).toLocaleString()}
                                 </div>
                               </div>
                               <div className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950/50 dark:to-purple-900/30 border border-purple-200 dark:border-purple-800 rounded-lg p-3 shadow-sm">
@@ -5866,29 +5867,42 @@ const DetailedChlorinePage = () => {
                                   <span className="!text-[12px] font-medium text-purple-600 dark:text-purple-400">Above (&gt;0.7)</span>
                                 </div>
                                 <div className="text-xl font-bold text-purple-700 dark:text-purple-400">
-                                  {pressureDivisionSummary.data.reduce((sum: number, d: any) => sum + (d.above || 0), 0).toLocaleString()}
+                                  {pressureDivisionData.data.reduce((sum: number, d: PressureDivisionSummary) => sum + (d.sensorsAbove07 || 0), 0).toLocaleString()}
                                 </div>
                               </div>
                             </div>
 
                             <div className="space-y-2">
-                              {pressureDivisionSummary.data.map((division: any, idx: number) => {
-                                const total = (division.optimal || 0) + (division.below || 0) + (division.above || 0) + (division.offline || 0);
-                                const optimalPct = total > 0 ? ((division.optimal || 0) / total) * 100 : 0;
-                                const belowPct = total > 0 ? ((division.below || 0) / total) * 100 : 0;
-                                const abovePct = total > 0 ? ((division.above || 0) / total) * 100 : 0;
-                                const offlinePct = total > 0 ? ((division.offline || 0) / total) * 100 : 0;
+                              {pressureDivisionData.data.map((division: PressureDivisionSummary, idx: number) => {
+                                const total = (division.sensorsOptimal || 0) + (division.sensorsBelow02 || 0) + (division.sensorsAbove07 || 0);
+                                const optimalPct = total > 0 ? ((division.sensorsOptimal || 0) / total) * 100 : 0;
+                                const belowPct = total > 0 ? ((division.sensorsBelow02 || 0) / total) * 100 : 0;
+                                const abovePct = total > 0 ? ((division.sensorsAbove07 || 0) / total) * 100 : 0;
                                 return (
-                                  <div key={idx} className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-3">
+                                  <div key={idx} className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-3 cursor-pointer hover:border-orange-300 dark:hover:border-orange-700 transition-colors">
                                     <div className="flex items-center justify-between mb-2">
                                       <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{division.division}</span>
-                                      <span className="text-xs text-gray-500">{total} sensors</span>
+                                      <span className="text-xs text-gray-500">{division.totalSensors} sensors</span>
                                     </div>
                                     <div className="h-6 rounded-lg overflow-hidden flex">
-                                      <div className="bg-green-500 h-full" style={{ width: `${optimalPct}%` }} title={`Optimal: ${division.optimal || 0}`}></div>
-                                      <div className="bg-red-500 h-full" style={{ width: `${belowPct}%` }} title={`Below: ${division.below || 0}`}></div>
-                                      <div className="bg-purple-500 h-full" style={{ width: `${abovePct}%` }} title={`Above: ${division.above || 0}`}></div>
-                                      <div className="bg-gray-400 h-full" style={{ width: `${offlinePct}%` }} title={`Offline: ${division.offline || 0}`}></div>
+                                      <div 
+                                        className="bg-green-500 h-full cursor-pointer hover:bg-green-600 transition-colors" 
+                                        style={{ width: `${optimalPct}%` }} 
+                                        title={`Optimal: ${division.sensorsOptimal || 0}`}
+                                        onClick={() => handlePressureDivisionCellClick(division.division, division.region, "optimal" as any, `Optimal Pressure - ${division.division}`)}
+                                      ></div>
+                                      <div 
+                                        className="bg-red-500 h-full cursor-pointer hover:bg-red-600 transition-colors" 
+                                        style={{ width: `${belowPct}%` }} 
+                                        title={`Below: ${division.sensorsBelow02 || 0}`}
+                                        onClick={() => handlePressureDivisionCellClick(division.division, division.region, "below02" as any, `Below 0.2 bar - ${division.division}`)}
+                                      ></div>
+                                      <div 
+                                        className="bg-purple-500 h-full cursor-pointer hover:bg-purple-600 transition-colors" 
+                                        style={{ width: `${abovePct}%` }} 
+                                        title={`Above: ${division.sensorsAbove07 || 0}`}
+                                        onClick={() => handlePressureDivisionCellClick(division.division, division.region, "above07" as any, `Above 0.7 bar - ${division.division}`)}
+                                      ></div>
                                     </div>
                                   </div>
                                 );
@@ -6700,7 +6714,7 @@ const DetailedChlorinePage = () => {
                                 </span>
                               </div>
 
-                              {isLoadingPressureOverallComparison ? (
+                              {isLoadingPressureComparison ? (
                                 <div className="p-4">
                                   <Skeleton className="h-48 w-full" />
                                 </div>
@@ -6731,14 +6745,17 @@ const DetailedChlorinePage = () => {
                                       </div>
                                       {pressureOverallComparison.data.map((regionData: any) => (
                                         <div key={`optimal-${regionData.region}`} className="px-2 py-2.5 flex items-center justify-center border-r border-orange-100 dark:border-orange-900">
-                                          <span className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold ${(regionData.optimal || 0) > 0 ? "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400" : "text-gray-400 dark:text-gray-600"}`}>
-                                            {regionData.optimal || 0}
-                                          </span>
+                                          <button
+                                            onClick={() => (regionData.optimal_0_2_0_7 || 0) > 0 && handlePressureComparisonCellClick("optimal_0_2_0_7", regionData.region, `Optimal Pressure (0.2-0.7 bar) - ${regionData.region}`)}
+                                            className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${(regionData.optimal_0_2_0_7 || 0) > 0 ? "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400 hover:bg-green-200 dark:hover:bg-green-900/60 cursor-pointer shadow-sm" : "text-gray-400 dark:text-gray-600"}`}
+                                          >
+                                            {regionData.optimal_0_2_0_7 || 0}
+                                          </button>
                                         </div>
                                       ))}
                                       <div className="px-2 py-2.5 flex items-center justify-center bg-orange-50/50 dark:bg-orange-950/30">
                                         <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-green-200 dark:bg-green-800 text-green-800 dark:text-green-200">
-                                          {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.optimal || 0), 0)}
+                                          {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.optimal_0_2_0_7 || 0), 0)}
                                         </span>
                                       </div>
                                     </div>
@@ -6750,14 +6767,17 @@ const DetailedChlorinePage = () => {
                                       </div>
                                       {pressureOverallComparison.data.map((regionData: any) => (
                                         <div key={`below-${regionData.region}`} className="px-2 py-2.5 flex items-center justify-center border-r border-orange-100 dark:border-orange-900">
-                                          <span className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold ${(regionData.below || 0) > 0 ? "bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-400" : "text-gray-400 dark:text-gray-600"}`}>
-                                            {regionData.below || 0}
-                                          </span>
+                                          <button
+                                            onClick={() => (regionData.below_0_2 || 0) > 0 && handlePressureComparisonCellClick("below_0_2", regionData.region, `Below 0.2 bar - ${regionData.region}`)}
+                                            className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${(regionData.below_0_2 || 0) > 0 ? "bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-900/60 cursor-pointer shadow-sm" : "text-gray-400 dark:text-gray-600"}`}
+                                          >
+                                            {regionData.below_0_2 || 0}
+                                          </button>
                                         </div>
                                       ))}
                                       <div className="px-2 py-2.5 flex items-center justify-center bg-orange-50/50 dark:bg-orange-950/30">
                                         <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-red-200 dark:bg-red-800 text-red-800 dark:text-red-200">
-                                          {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.below || 0), 0)}
+                                          {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.below_0_2 || 0), 0)}
                                         </span>
                                       </div>
                                     </div>
@@ -6769,14 +6789,17 @@ const DetailedChlorinePage = () => {
                                       </div>
                                       {pressureOverallComparison.data.map((regionData: any) => (
                                         <div key={`above-${regionData.region}`} className="px-2 py-2.5 flex items-center justify-center border-r border-orange-100 dark:border-orange-900">
-                                          <span className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold ${(regionData.above || 0) > 0 ? "bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-400" : "text-gray-400 dark:text-gray-600"}`}>
-                                            {regionData.above || 0}
-                                          </span>
+                                          <button
+                                            onClick={() => (regionData.above_0_7 || 0) > 0 && handlePressureComparisonCellClick("above_0_7", regionData.region, `Above 0.7 bar - ${regionData.region}`)}
+                                            className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${(regionData.above_0_7 || 0) > 0 ? "bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-400 hover:bg-purple-200 dark:hover:bg-purple-900/60 cursor-pointer shadow-sm" : "text-gray-400 dark:text-gray-600"}`}
+                                          >
+                                            {regionData.above_0_7 || 0}
+                                          </button>
                                         </div>
                                       ))}
                                       <div className="px-2 py-2.5 flex items-center justify-center bg-orange-50/50 dark:bg-orange-950/30">
                                         <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-purple-200 dark:bg-purple-800 text-purple-800 dark:text-purple-200">
-                                          {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.above || 0), 0)}
+                                          {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.above_0_7 || 0), 0)}
                                         </span>
                                       </div>
                                     </div>
@@ -6788,9 +6811,12 @@ const DetailedChlorinePage = () => {
                                       </div>
                                       {pressureOverallComparison.data.map((regionData: any) => (
                                         <div key={`offline-${regionData.region}`} className="px-2 py-2.5 flex items-center justify-center border-r border-orange-100 dark:border-orange-900">
-                                          <span className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold ${(regionData.offline || 0) > 0 ? "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-400" : "text-gray-400 dark:text-gray-600"}`}>
+                                          <button
+                                            onClick={() => (regionData.offline || 0) > 0 && handlePressureComparisonCellClick("offline", regionData.region, `Offline Sensors - ${regionData.region}`)}
+                                            className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${(regionData.offline || 0) > 0 ? "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 cursor-pointer shadow-sm" : "text-gray-400 dark:text-gray-600"}`}
+                                          >
                                             {regionData.offline || 0}
-                                          </span>
+                                          </button>
                                         </div>
                                       ))}
                                       <div className="px-2 py-2.5 flex items-center justify-center bg-orange-50/50 dark:bg-orange-950/30">
