@@ -11738,12 +11738,21 @@ export class PostgresStorage implements IStorage {
                 updated_at: new Date(),
               };
 
-              // Only update last_seen if new status is ONLINE (case-insensitive)
+              // Only update last_seen (chlorine) if new chlorine_status is ONLINE (case-insensitive)
               if (newChlorineStatus?.trim().toUpperCase() === "ONLINE") {
                 updateData.last_seen = new Date();
               } else {
-                // Preserve existing last_seen value for offline/N/A devices
+                // Preserve existing last_seen value for offline/N/A chlorine devices
                 updateData.last_seen = existingRecord[0].last_seen;
+              }
+              
+              // Only update pressure_last_seen if new pressure_status is ONLINE (case-insensitive)
+              const newPressureStatus = communicationRecord.pressure_status;
+              if (newPressureStatus?.trim().toUpperCase() === "ONLINE") {
+                updateData.pressure_last_seen = new Date();
+              } else {
+                // Preserve existing pressure_last_seen value for offline/N/A pressure devices
+                updateData.pressure_last_seen = existingRecord[0].pressure_last_seen;
               }
 
               await db

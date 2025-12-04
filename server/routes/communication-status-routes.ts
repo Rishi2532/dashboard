@@ -393,12 +393,20 @@ router.post("/import", upload.single("file"), async (req, res) => {
           updated_at: new Date()
         };
         
-        // Only update last_seen if new chlorine_status is Online (case-insensitive)
+        // Only update last_seen (chlorine) if new chlorine_status is Online (case-insensitive)
         if (recordData.chlorine_status?.trim().toLowerCase() === 'online') {
           updateData.last_seen = new Date();
         } else {
-          // Preserve existing last_seen value for offline/N/A devices
+          // Preserve existing last_seen value for offline/N/A chlorine devices
           updateData.last_seen = existingRecord[0].last_seen;
+        }
+        
+        // Only update pressure_last_seen if new pressure_status is Online (case-insensitive)
+        if (recordData.pressure_status?.trim().toLowerCase() === 'online') {
+          updateData.pressure_last_seen = new Date();
+        } else {
+          // Preserve existing pressure_last_seen value for offline/N/A pressure devices
+          updateData.pressure_last_seen = existingRecord[0].pressure_last_seen;
         }
         
         await db

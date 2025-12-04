@@ -287,22 +287,22 @@ router.get("/regional-stats", async (req, res) => {
             COUNT(DISTINCT CASE 
               WHEN cs.pressure_connected = 'Connected' 
                 AND cs.pressure_status = 'Offline' 
-                AND cs.last_seen IS NOT NULL
-                AND CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '7 days'
+                AND cs.pressure_last_seen IS NOT NULL
+                AND CURRENT_TIMESTAMP - cs.pressure_last_seen >= INTERVAL '7 days'
               THEN cs.id 
             END) as offline_since_7days,
             COUNT(DISTINCT CASE 
               WHEN cs.pressure_connected = 'Connected' 
                 AND cs.pressure_status = 'Offline' 
-                AND cs.last_seen IS NOT NULL
-                AND CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '30 days'
+                AND cs.pressure_last_seen IS NOT NULL
+                AND CURRENT_TIMESTAMP - cs.pressure_last_seen >= INTERVAL '30 days'
               THEN cs.id 
             END) as offline_since_30days,
             COUNT(DISTINCT CASE 
               WHEN cs.pressure_connected = 'Connected' 
                 AND cs.pressure_status = 'Offline' 
-                AND cs.last_seen IS NOT NULL
-                AND CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '3 days'
+                AND cs.pressure_last_seen IS NOT NULL
+                AND CURRENT_TIMESTAMP - cs.pressure_last_seen >= INTERVAL '3 days'
               THEN cs.id 
             END) as offline_since_3days
           FROM communication_status cs
@@ -626,8 +626,8 @@ router.get("/day-wise-breakdown", async (req, res) => {
           cs.village_name,
           cs.esr_name,
           CASE 
-            WHEN cs.pressure_status = 'Offline' AND cs.last_seen IS NOT NULL 
-            THEN EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer
+            WHEN cs.pressure_status = 'Offline' AND cs.pressure_last_seen IS NOT NULL 
+            THEN EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.pressure_last_seen))::integer
             ELSE 0
           END as offline_days
         FROM communication_status cs
@@ -815,13 +815,13 @@ router.get("/day-wise-sensors/:metric/:days", async (req, res) => {
           cs.esr_name,
           cs.pressure_connected,
           cs.pressure_status,
-          cs.last_seen,
-          EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer as consecutive_days
+          cs.pressure_last_seen,
+          EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.pressure_last_seen))::integer as consecutive_days
         FROM communication_status cs
         WHERE cs.pressure_connected = 'Connected'
           AND cs.pressure_status = 'Offline'
-          AND cs.last_seen IS NOT NULL
-          AND EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer = ${daysNum}
+          AND cs.pressure_last_seen IS NOT NULL
+          AND EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.pressure_last_seen))::integer = ${daysNum}
           ${regionFilter}
         ORDER BY cs.region, cs.scheme_id, cs.village_name, cs.esr_name
       `;
@@ -841,7 +841,7 @@ router.get("/day-wise-sensors/:metric/:days", async (req, res) => {
           esr_name: row.esr_name,
           pressure_connected: row.pressure_connected,
           pressure_status: row.pressure_status,
-          last_seen: row.last_seen,
+          pressure_last_seen: row.pressure_last_seen,
           consecutive_days: Number(row.consecutive_days) || 0,
         })),
         count: result.rows?.length || 0,
@@ -902,7 +902,7 @@ router.get("/day-wise-sensors/:metric/:days", async (req, res) => {
           cc.esr_name,
           cs.pressure_connected,
           cs.pressure_status,
-          cs.last_seen,
+          cs.pressure_last_seen,
           cc.consecutive_days,
           pd.pressure_value_7 as latest_pressure_value,
           pd.pressure_date_day_7 as latest_pressure_date
@@ -935,7 +935,7 @@ router.get("/day-wise-sensors/:metric/:days", async (req, res) => {
           esr_name: row.esr_name,
           pressure_connected: row.pressure_connected,
           pressure_status: row.pressure_status,
-          last_seen: row.last_seen,
+          pressure_last_seen: row.pressure_last_seen,
           consecutive_days: Number(row.consecutive_days) || 0,
           latest_pressure_value: row.latest_pressure_value !== null ? Number(row.latest_pressure_value) : null,
           latest_pressure_date: row.latest_pressure_date,
@@ -998,13 +998,13 @@ router.get("/day-wise-sensors-export/:metric/:days", async (req, res) => {
           cs.esr_name,
           cs.pressure_connected,
           cs.pressure_status,
-          cs.last_seen,
-          EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer as consecutive_days
+          cs.pressure_last_seen,
+          EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.pressure_last_seen))::integer as consecutive_days
         FROM communication_status cs
         WHERE cs.pressure_connected = 'Connected'
           AND cs.pressure_status = 'Offline'
-          AND cs.last_seen IS NOT NULL
-          AND EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer = ${daysNum}
+          AND cs.pressure_last_seen IS NOT NULL
+          AND EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.pressure_last_seen))::integer = ${daysNum}
           ${regionFilter}
         ORDER BY cs.region, cs.scheme_id, cs.village_name, cs.esr_name
       `;
@@ -1022,7 +1022,7 @@ router.get("/day-wise-sensors-export/:metric/:days", async (req, res) => {
         'ESR Name': row.esr_name,
         'Connected': row.pressure_connected,
         'Status': row.pressure_status,
-        'Last Seen': row.last_seen,
+        'Last Seen': row.pressure_last_seen,
         'Consecutive Days': Number(row.consecutive_days) || 0,
       }));
     } else {
@@ -1078,7 +1078,7 @@ router.get("/day-wise-sensors-export/:metric/:days", async (req, res) => {
           cc.esr_name,
           cs.pressure_connected,
           cs.pressure_status,
-          cs.last_seen,
+          cs.pressure_last_seen,
           cc.consecutive_days,
           pd.pressure_value_7 as latest_pressure_value,
           pd.pressure_date_day_7 as latest_pressure_date
@@ -1109,7 +1109,7 @@ router.get("/day-wise-sensors-export/:metric/:days", async (req, res) => {
         'ESR Name': row.esr_name,
         'Connected': row.pressure_connected,
         'Status': row.pressure_status,
-        'Last Seen': row.last_seen,
+        'Last Seen': row.pressure_last_seen,
         'Consecutive Days': Number(row.consecutive_days) || 0,
         'Pressure Value (bar)': row.latest_pressure_value !== null ? Number(row.latest_pressure_value).toFixed(2) : 'N/A',
         'Pressure Date': row.latest_pressure_date,
@@ -1211,18 +1211,18 @@ router.get("/details/:statisticType", async (req, res) => {
         break;
       case 'offline-7days':
         filters.push(sql`cs.pressure_status = 'Offline'`);
-        filters.push(sql`cs.last_seen IS NOT NULL`);
-        filters.push(sql`CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '7 days'`);
+        filters.push(sql`cs.pressure_last_seen IS NOT NULL`);
+        filters.push(sql`CURRENT_TIMESTAMP - cs.pressure_last_seen >= INTERVAL '7 days'`);
         break;
       case 'offline-30days':
         filters.push(sql`cs.pressure_status = 'Offline'`);
-        filters.push(sql`cs.last_seen IS NOT NULL`);
-        filters.push(sql`CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '30 days'`);
+        filters.push(sql`cs.pressure_last_seen IS NOT NULL`);
+        filters.push(sql`CURRENT_TIMESTAMP - cs.pressure_last_seen >= INTERVAL '30 days'`);
         break;
       case 'offline-3days':
         filters.push(sql`cs.pressure_status = 'Offline'`);
-        filters.push(sql`cs.last_seen IS NOT NULL`);
-        filters.push(sql`CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '3 days'`);
+        filters.push(sql`cs.pressure_last_seen IS NOT NULL`);
+        filters.push(sql`CURRENT_TIMESTAMP - cs.pressure_last_seen >= INTERVAL '3 days'`);
         break;
       default:
         return res.status(400).json({ error: "Invalid statistic type" });
@@ -1389,7 +1389,7 @@ router.get("/details-export/:statisticType", async (req, res) => {
         cs.esr_name,
         cs.pressure_connected,
         cs.pressure_status,
-        cs.last_seen,
+        cs.pressure_last_seen,
         wc.water_value_day7,
         pd.pressure_value_7,
         pd.pressure_date_day_7
@@ -1591,7 +1591,7 @@ router.get("/overall-region-comparison/details/:category", async (req, res) => {
             cs.village_name,
             cs.esr_name,
             cs.pressure_status,
-            cs.last_seen
+            cs.pressure_last_seen
           FROM communication_status cs
           WHERE cs.pressure_connected = 'Connected'
             AND cs.pressure_status = 'Offline'
@@ -1707,7 +1707,7 @@ router.get("/overall-region-comparison/details-export/:category", async (req, re
             cs.village_name,
             cs.esr_name,
             cs.pressure_status,
-            cs.last_seen
+            cs.pressure_last_seen
           FROM communication_status cs
           WHERE cs.pressure_connected = 'Connected'
             AND cs.pressure_status = 'Offline'

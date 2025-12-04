@@ -594,8 +594,11 @@ export const communicationStatus = pgTable(
     flow_meter_0h_72h: varchar("flow_meter_0h_72h", { length: 20 }),
     flow_meter_72h: varchar("flow_meter_72h", { length: 20 }),
 
-    // Last seen timestamp (when sensor was last online)
+    // Last seen timestamp (when chlorine sensor was last online)
     last_seen: timestamp("last_seen", { withTimezone: true }).defaultNow(),
+    
+    // Last seen timestamp (when pressure sensor was last online)
+    pressure_last_seen: timestamp("pressure_last_seen", { withTimezone: true }).defaultNow(),
 
     // Timestamps
     uploaded_at: timestamp("uploaded_at").defaultNow(),
