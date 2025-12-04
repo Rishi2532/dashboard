@@ -2956,15 +2956,31 @@ const DetailedChlorinePage = () => {
                             </div>
                           </div>
                         </CardTitle>
-                        <Button
-                          onClick={() => setClickedPressureCell(null)}
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 w-7 p-0 hover:bg-red-100 dark:hover:bg-red-900"
-                          data-testid="button-close-pressure-details"
-                        >
-                          <X className="h-4 w-4 text-red-500" />
-                        </Button>
+                        <div className="flex gap-1.5">
+                          <button
+                            onClick={() => {
+                              const region = clickedPressureCell.region === "All Regions" ? "" : clickedPressureCell.region;
+                              window.open(
+                                `/api/pressure/details-export/${clickedPressureCell.statisticType}?region=${encodeURIComponent(region || "")}`,
+                                "_blank",
+                              );
+                            }}
+                            className="flex items-center gap-1.5 px-2 py-1 bg-green-600 hover:bg-green-700 text-white rounded-md transition-colors text-xs font-medium shadow-sm"
+                            data-testid="button-export-pressure-regional-excel"
+                          >
+                            <FileDown className="h-3 w-3" />
+                            Excel
+                          </button>
+                          <Button
+                            onClick={() => setClickedPressureCell(null)}
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 w-7 p-0 hover:bg-red-100 dark:hover:bg-red-900"
+                            data-testid="button-close-pressure-details"
+                          >
+                            <X className="h-4 w-4 text-red-500" />
+                          </Button>
+                        </div>
                       </div>
                     </CardHeader>
                     <CardContent className="p-3">
@@ -3709,6 +3725,298 @@ const DetailedChlorinePage = () => {
                                 <Calendar className="h-10 w-10 text-gray-300 mx-auto mb-2" />
                                 <p className="text-sm text-gray-500">
                                   No LPCD day-wise data available
+                                </p>
+                              </div>
+                            )}
+                          </>
+                        )}
+
+                      {/* Pressure Single Region View */}
+                      {dayWiseSubTab === "single-region" &&
+                        mainTab === "pressure" && (
+                          <>
+                            {/* Region selector for single-region pressure view */}
+                            <div className="flex flex-wrap gap-1.5 mb-4">
+                              <button
+                                onClick={() => {
+                                  setPressureDayWiseRegion("All Regions");
+                                  setClickedPressureDayWiseCell(null);
+                                }}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
+                                  pressureDayWiseRegion === "All Regions"
+                                    ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md"
+                                    : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-orange-300 hover:bg-orange-50 dark:hover:bg-orange-950"
+                                }`}
+                                data-testid="tab-pressure-daywise-all"
+                              >
+                                <span className="flex items-center gap-1.5">
+                                  <MapPin className="h-3 w-3" />
+                                  All Regions
+                                </span>
+                              </button>
+                              {pressureRegionalStats.map((stat) => (
+                                <button
+                                  key={stat.region}
+                                  onClick={() => {
+                                    setPressureDayWiseRegion(stat.region);
+                                    setClickedPressureDayWiseCell(null);
+                                  }}
+                                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
+                                    pressureDayWiseRegion === stat.region
+                                      ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md"
+                                      : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-orange-300 hover:bg-orange-50 dark:hover:bg-orange-950"
+                                  }`}
+                                  data-testid={`tab-pressure-daywise-${stat.region}`}
+                                >
+                                  {stat.region}
+                                  <span className="ml-1.5 bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded-full !text-[12px]">
+                                    {stat.totalConnected}
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+
+                            {isLoadingPressureDayWise ? (
+                              <div className="space-y-3">
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                  <Skeleton className="h-16 rounded-lg" />
+                                  <Skeleton className="h-16 rounded-lg" />
+                                  <Skeleton className="h-16 rounded-lg" />
+                                  <Skeleton className="h-16 rounded-lg" />
+                                </div>
+                                <Skeleton className="h-56 w-full rounded-lg" />
+                              </div>
+                            ) : pressureDayWiseData && pressureDayWiseData.data.length > 0 ? (
+                              <div className="space-y-4">
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                  <div className="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950/50 dark:to-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-3 shadow-sm">
+                                    <div className="flex items-center gap-1.5 mb-1.5">
+                                      <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></div>
+                                      <span className="!text-[12px] font-medium text-red-700 dark:text-red-400">
+                                        Offline
+                                      </span>
+                                    </div>
+                                    <div className="text-xl font-bold text-red-700 dark:text-red-400">
+                                      {pressureDayWiseData.data.reduce(
+                                        (sum, row) => sum + row.offline,
+                                        0,
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  <div className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950/50 dark:to-orange-900/30 border border-orange-200 dark:border-orange-800 rounded-lg p-3 shadow-sm">
+                                    <div className="flex items-center gap-1.5 mb-1.5">
+                                      <AlertCircle className="h-3 w-3 text-orange-500" />
+                                      <span className="!text-[12px] font-medium text-orange-700 dark:text-orange-400">
+                                        &lt;0.2 bar
+                                      </span>
+                                    </div>
+                                    <div className="text-xl font-bold text-orange-700 dark:text-orange-400">
+                                      {pressureDayWiseData.data.reduce(
+                                        (sum, row) => sum + row.below_0_2,
+                                        0,
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  <div className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950/50 dark:to-purple-900/30 border border-purple-200 dark:border-purple-800 rounded-lg p-3 shadow-sm">
+                                    <div className="flex items-center gap-1.5 mb-1.5">
+                                      <TrendingUp className="h-3 w-3 text-purple-500" />
+                                      <span className="!text-[12px] font-medium text-purple-700 dark:text-purple-400">
+                                        &gt;0.7 bar
+                                      </span>
+                                    </div>
+                                    <div className="text-xl font-bold text-purple-700 dark:text-purple-400">
+                                      {pressureDayWiseData.data.reduce(
+                                        (sum, row) => sum + row.above_0_7,
+                                        0,
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950/50 dark:to-emerald-900/30 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3 shadow-sm">
+                                    <div className="flex items-center gap-1.5 mb-1.5">
+                                      <CheckCircle2 className="h-3 w-3 text-emerald-500" />
+                                      <span className="!text-[12px] font-medium text-emerald-700 dark:text-emerald-400">
+                                        Optimal (0.2-0.7)
+                                      </span>
+                                    </div>
+                                    <div className="text-xl font-bold text-emerald-700 dark:text-emerald-400">
+                                      {pressureDayWiseData.data.reduce(
+                                        (sum, row) => sum + row.optimal_0_2_0_7,
+                                        0,
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
+                                  <div className="grid grid-cols-[90px_1fr_1fr_1fr_1fr] gap-3 px-3 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+                                    <div className="!text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
+                                      Days
+                                    </div>
+                                    <div className="!text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                      <div className="w-1.5 h-1.5 rounded-full bg-red-500"></div>
+                                      Offline
+                                    </div>
+                                    <div className="!text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                      <span className="text-orange-500">⚠</span>
+                                      &lt;0.2 bar
+                                    </div>
+                                    <div className="!text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                      <span className="text-purple-500">▲</span>
+                                      &gt;0.7 bar
+                                    </div>
+                                    <div className="!text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                      <CheckCircle2 className="h-2.5 w-2.5 text-emerald-500" />
+                                      Optimal
+                                    </div>
+                                  </div>
+
+                                  <div className="max-h-[320px] overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800">
+                                    {[...pressureDayWiseData.data]
+                                      .sort((a, b) => a.days - b.days)
+                                      .map((row, index) => {
+                                        const maxValue = Math.max(
+                                          ...pressureDayWiseData.data.flatMap((r) => [
+                                            r.offline,
+                                            r.below_0_2,
+                                            r.above_0_7,
+                                            r.optimal_0_2_0_7,
+                                          ]),
+                                        );
+
+                                        return (
+                                          <div
+                                            key={row.days}
+                                            className={`grid grid-cols-[90px_1fr_1fr_1fr_1fr] gap-3 px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors ${
+                                              index % 2 === 0
+                                                ? "bg-white dark:bg-gray-900"
+                                                : "bg-gray-50/50 dark:bg-gray-800/20"
+                                            }`}
+                                            data-testid={`row-pressure-day-${row.days}`}
+                                          >
+                                            <div className="flex items-center gap-2">
+                                              <div className="w-6 h-6 rounded-full bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 flex items-center justify-center shadow-sm">
+                                                <span className="text-xs font-bold text-gray-700 dark:text-gray-300">
+                                                  {row.days}
+                                                </span>
+                                              </div>
+                                              <span className="!text-[12px] text-gray-500">
+                                                day{row.days > 1 ? "s" : ""}
+                                              </span>
+                                            </div>
+
+                                            <div className="flex items-center gap-2">
+                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
+                                                {row.offline}
+                                              </span>
+                                              <div
+                                                className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                                onClick={() =>
+                                                  row.offline > 0 &&
+                                                  setClickedPressureDayWiseCell({
+                                                    metric: "offline",
+                                                    days: row.days,
+                                                    label: `Offline for ${row.days} day${row.days > 1 ? "s" : ""}`,
+                                                  })
+                                                }
+                                                data-testid={`badge-pressure-offline-${row.days}`}
+                                              >
+                                                <div
+                                                  className="h-full bg-gradient-to-r from-red-400 to-red-600 rounded-full transition-all"
+                                                  style={{
+                                                    width: `${maxValue > 0 ? (row.offline / maxValue) * 100 : 0}%`,
+                                                  }}
+                                                ></div>
+                                              </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-2">
+                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
+                                                {row.below_0_2}
+                                              </span>
+                                              <div
+                                                className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                                onClick={() =>
+                                                  row.below_0_2 > 0 &&
+                                                  setClickedPressureDayWiseCell({
+                                                    metric: "below_0_2",
+                                                    days: row.days,
+                                                    label: `Pressure <0.2 bar for ${row.days} day${row.days > 1 ? "s" : ""}`,
+                                                  })
+                                                }
+                                                data-testid={`badge-pressure-below-${row.days}`}
+                                              >
+                                                <div
+                                                  className="h-full bg-gradient-to-r from-orange-400 to-orange-600 rounded-full transition-all"
+                                                  style={{
+                                                    width: `${maxValue > 0 ? (row.below_0_2 / maxValue) * 100 : 0}%`,
+                                                  }}
+                                                ></div>
+                                              </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-2">
+                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
+                                                {row.above_0_7}
+                                              </span>
+                                              <div
+                                                className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                                onClick={() =>
+                                                  row.above_0_7 > 0 &&
+                                                  setClickedPressureDayWiseCell({
+                                                    metric: "above_0_7",
+                                                    days: row.days,
+                                                    label: `Pressure >0.7 bar for ${row.days} day${row.days > 1 ? "s" : ""}`,
+                                                  })
+                                                }
+                                                data-testid={`badge-pressure-above-${row.days}`}
+                                              >
+                                                <div
+                                                  className="h-full bg-gradient-to-r from-purple-400 to-purple-600 rounded-full transition-all"
+                                                  style={{
+                                                    width: `${maxValue > 0 ? (row.above_0_7 / maxValue) * 100 : 0}%`,
+                                                  }}
+                                                ></div>
+                                              </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-2">
+                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
+                                                {row.optimal_0_2_0_7}
+                                              </span>
+                                              <div
+                                                className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                                onClick={() =>
+                                                  row.optimal_0_2_0_7 > 0 &&
+                                                  setClickedPressureDayWiseCell({
+                                                    metric: "optimal_0_2_0_7",
+                                                    days: row.days,
+                                                    label: `Optimal pressure for ${row.days} day${row.days > 1 ? "s" : ""}`,
+                                                  })
+                                                }
+                                                data-testid={`badge-pressure-optimal-${row.days}`}
+                                              >
+                                                <div
+                                                  className="h-full bg-gradient-to-r from-emerald-400 to-emerald-600 rounded-full transition-all"
+                                                  style={{
+                                                    width: `${maxValue > 0 ? (row.optimal_0_2_0_7 / maxValue) * 100 : 0}%`,
+                                                  }}
+                                                ></div>
+                                              </div>
+                                            </div>
+                                          </div>
+                                        );
+                                      })}
+                                  </div>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="text-center py-8">
+                                <Calendar className="h-10 w-10 text-gray-300 mx-auto mb-2" />
+                                <p className="text-sm text-gray-500">
+                                  No pressure day-wise data available
                                 </p>
                               </div>
                             )}
@@ -4460,6 +4768,177 @@ const DetailedChlorinePage = () => {
                                     </TableCell>
                                     <TableCell className="!px-4 !py-3 text-center">
                                       <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold shadow-sm bg-gradient-to-r from-amber-100 to-orange-100 text-amber-800 dark:from-amber-900/60 dark:to-orange-900/60 dark:text-amber-300 ring-1 ring-amber-200/80 dark:ring-amber-700/60">
+                                        {sensor.consecutive_days} day
+                                        {sensor.consecutive_days > 1 ? "s" : ""}
+                                      </span>
+                                    </TableCell>
+                                  </TableRow>
+                                ))}
+                              </TableBody>
+                            </Table>
+                          </div>
+                        ) : (
+                          <div className="text-center py-12">
+                            <AlertCircle className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+                            <p className="text-gray-500">No sensors found</p>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {/* Pressure Day-Wise Clicked Sensor List */}
+                  {clickedPressureDayWiseCell && (
+                    <Card className="border-0 shadow-lg rounded-xl overflow-hidden">
+                      <CardHeader className="bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-950 dark:to-amber-950 border-b border-orange-200 dark:border-orange-800 py-2.5">
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="flex items-center gap-2">
+                            <div className="p-1.5 bg-gradient-to-br from-orange-500 to-amber-600 rounded-lg shadow-sm">
+                              <Gauge className="h-4 w-4 text-white" />
+                            </div>
+                            <div>
+                              <div className="text-sm font-bold text-gray-900 dark:text-white">
+                                {clickedPressureDayWiseCell.label}
+                              </div>
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <Badge className="bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-400 !text-[12px] px-1.5 py-0">
+                                  {pressureDayWiseRegion}
+                                </Badge>
+                                <Badge
+                                  variant="secondary"
+                                  className="!text-[12px] px-1.5 py-0"
+                                >
+                                  {pressureDayWiseSensors?.count || 0} sensors
+                                </Badge>
+                              </div>
+                            </div>
+                          </CardTitle>
+                          <div className="flex gap-1.5">
+                            <button
+                              onClick={() => {
+                                const region =
+                                  pressureDayWiseRegion === "All Regions"
+                                    ? ""
+                                    : pressureDayWiseRegion;
+                                window.open(
+                                  `/api/pressure/day-wise-sensors-export/${clickedPressureDayWiseCell.metric}/${clickedPressureDayWiseCell.days}?region=${encodeURIComponent(region)}`,
+                                  "_blank",
+                                );
+                              }}
+                              className="flex items-center gap-1.5 px-2 py-1 bg-green-600 hover:bg-green-700 text-white rounded-md transition-colors text-xs font-medium shadow-sm"
+                              data-testid="button-export-pressure-daywise-excel"
+                            >
+                              <FileDown className="h-3 w-3" />
+                              Excel
+                            </button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setClickedPressureDayWiseCell(null)}
+                              className="h-7 w-7 p-0 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                              data-testid="button-close-pressure-daywise-details"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="p-0">
+                        {isLoadingPressureDayWiseSensors ? (
+                          <div className="space-y-2 p-5">
+                            <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-10 w-full" />
+                          </div>
+                        ) : pressureDayWiseSensors && pressureDayWiseSensors.data.length > 0 ? (
+                          <div className="overflow-x-auto max-h-[450px] overflow-y-auto border border-orange-200/60 dark:border-orange-800/60 rounded-xl m-3 shadow-sm">
+                            <Table className="w-full">
+                              <TableHeader className="sticky top-0 z-10">
+                                <TableRow className="bg-orange-800 dark:bg-orange-900">
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-4 !py-3.5 w-[100px] border-r border-white/10">
+                                    Region
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-4 !py-3.5 w-[100px] border-r border-white/10">
+                                    Division
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-4 !py-3.5 w-[90px] border-r border-white/10">
+                                    Scheme ID
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-4 !py-3.5 w-[140px] border-r border-white/10">
+                                    Scheme Name
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-4 !py-3.5 w-[100px] border-r border-white/10">
+                                    Village
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-4 !py-3.5 w-[100px] border-r border-white/10">
+                                    ESR Name
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-4 !py-3.5 w-[80px] text-center border-r border-white/10">
+                                    Status
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-4 !py-3.5 w-[80px] text-center border-r border-white/10">
+                                    Pressure
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-4 !py-3.5 w-[90px] text-center border-r border-white/10">
+                                    Date
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-4 !py-3.5 w-[70px] text-center">
+                                    Days
+                                  </TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {pressureDayWiseSensors.data.map((sensor: any, idx: number) => (
+                                  <TableRow
+                                    key={`${sensor.scheme_id}-${sensor.village_name}-${idx}`}
+                                    className={`transition-all duration-200 hover:bg-orange-50/70 dark:hover:bg-orange-950/40 ${idx % 2 === 0 ? "bg-white dark:bg-slate-900/80" : "bg-orange-50/40 dark:bg-orange-950/20"}`}
+                                    data-testid={`row-pressure-daywise-sensor-${idx}`}
+                                  >
+                                    <TableCell className="!px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-orange-100/80 dark:border-orange-900/60 font-medium">
+                                      {sensor.region}
+                                    </TableCell>
+                                    <TableCell className="!px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-orange-100/80 dark:border-orange-900/60">
+                                      {sensor.division}
+                                    </TableCell>
+                                    <TableCell className="!px-4 !py-3 text-[12px] font-mono font-semibold text-orange-700 dark:text-orange-400 border-r border-orange-100/80 dark:border-orange-900/60">
+                                      {sensor.scheme_id}
+                                    </TableCell>
+                                    <TableCell className="!px-4 !py-3 text-[12px] font-semibold text-slate-800 dark:text-slate-200 border-r border-orange-100/80 dark:border-orange-900/60">
+                                      {sensor.scheme_name}
+                                    </TableCell>
+                                    <TableCell className="!px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-orange-100/80 dark:border-orange-900/60">
+                                      {sensor.village_name}
+                                    </TableCell>
+                                    <TableCell className="!px-4 !py-3 text-[12px] text-slate-600 dark:text-slate-400 border-r border-orange-100/80 dark:border-orange-900/60">
+                                      {sensor.esr_name}
+                                    </TableCell>
+                                    <TableCell className="!px-4 !py-3 text-center border-r border-orange-100/80 dark:border-orange-900/60">
+                                      <span
+                                        className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold shadow-sm ${sensor.pressure_status === "Online" ? "bg-gradient-to-r from-emerald-50 to-green-50 text-emerald-700 dark:from-emerald-900/60 dark:to-green-900/60 dark:text-emerald-300 ring-1 ring-emerald-200/80 dark:ring-emerald-700/60" : "bg-gradient-to-r from-red-50 to-rose-50 text-red-700 dark:from-red-900/60 dark:to-rose-900/60 dark:text-red-300 ring-1 ring-red-200/80 dark:ring-red-700/60"}`}
+                                      >
+                                        {sensor.pressure_status}
+                                      </span>
+                                    </TableCell>
+                                    <TableCell className="!px-4 !py-3 text-center text-[12px] font-mono font-medium border-r border-orange-100/80 dark:border-orange-900/60">
+                                      {sensor.latest_pressure_value !== null ? (
+                                        <span className={
+                                          Number(sensor.latest_pressure_value) >= 0.2 && Number(sensor.latest_pressure_value) <= 0.7
+                                            ? "text-green-600"
+                                            : Number(sensor.latest_pressure_value) < 0.2
+                                            ? "text-red-600"
+                                            : "text-purple-600"
+                                        }>
+                                          {Number(sensor.latest_pressure_value).toFixed(2)} bar
+                                        </span>
+                                      ) : (
+                                        <span className="text-slate-400">N/A</span>
+                                      )}
+                                    </TableCell>
+                                    <TableCell className="!px-4 !py-3 text-center text-[12px] text-slate-600 dark:text-slate-400 border-r border-orange-100/80 dark:border-orange-900/60">
+                                      {formatDate(sensor.latest_pressure_date)}
+                                    </TableCell>
+                                    <TableCell className="!px-4 !py-3 text-center">
+                                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold shadow-sm bg-gradient-to-r from-orange-100 to-amber-100 text-orange-800 dark:from-orange-900/60 dark:to-amber-900/60 dark:text-orange-300 ring-1 ring-orange-200/80 dark:ring-orange-700/60">
                                         {sensor.consecutive_days} day
                                         {sensor.consecutive_days > 1 ? "s" : ""}
                                       </span>
@@ -5918,6 +6397,126 @@ const DetailedChlorinePage = () => {
                       </CardContent>
                     </Card>
                   )}
+
+                  {/* Pressure Division Detail Card */}
+                  {clickedPressureDivisionCell && mainTab === "pressure" && (
+                    <Card className="mt-4 border-0 shadow-lg rounded-xl overflow-hidden">
+                      <CardHeader className="bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-950 dark:to-amber-950 border-b border-orange-200 dark:border-orange-800 py-2.5">
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="flex items-center gap-2">
+                            <div className="p-1.5 bg-gradient-to-br from-orange-500 to-amber-600 rounded-lg shadow-sm">
+                              <Gauge className="h-4 w-4 text-white" />
+                            </div>
+                            <div>
+                              <div className="!text-[12px] font-bold text-gray-900 dark:text-white">
+                                {clickedPressureDivisionCell.label}
+                              </div>
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <Badge className="bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-400 !text-[12px] px-1.5 py-0">
+                                  {clickedPressureDivisionCell.division}
+                                </Badge>
+                                <Badge variant="secondary" className="!text-[12px] px-1.5 py-0">
+                                  {pressureDivisionSensors?.count || 0} Sensors
+                                </Badge>
+                              </div>
+                            </div>
+                          </CardTitle>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                const params = new URLSearchParams({
+                                  division: clickedPressureDivisionCell.division,
+                                  metric: clickedPressureDivisionCell.metric,
+                                  region: pressureDivisionWiseRegion || "",
+                                });
+                                window.open(
+                                  `/api/pressure/division-sensors-export?${params.toString()}`,
+                                  "_blank",
+                                );
+                              }}
+                              className="h-7 px-2 text-[10px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200"
+                              data-testid="button-export-pressure-division-excel"
+                            >
+                              <Download className="h-3 w-3 mr-1" />
+                              Excel
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setClickedPressureDivisionCell(null)}
+                              className="h-7 w-7 p-0 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                              data-testid="button-close-pressure-division-details"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="p-0">
+                        {isLoadingPressureDivisionSensors ? (
+                          <div className="space-y-2 p-5">
+                            <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-10 w-full" />
+                          </div>
+                        ) : pressureDivisionSensors && pressureDivisionSensors.data && pressureDivisionSensors.data.length > 0 ? (
+                          <div className="overflow-x-auto max-h-[400px] border border-orange-200/60 dark:border-orange-800/60 rounded-xl m-3 shadow-sm">
+                            <Table className="table-fixed w-full">
+                              <TableHeader className="sticky top-0 z-10">
+                                <TableRow className="bg-orange-800 dark:bg-orange-900">
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-3 !py-3.5 w-[80px] border-r border-white/10">Region</TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-3 !py-3.5 w-[80px] border-r border-white/10">Division</TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-3 !py-3.5 w-[80px] border-r border-white/10">Scheme ID</TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-3 !py-3.5 w-[180px] border-r border-white/10">Scheme Name</TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-3 !py-3.5 w-[100px] border-r border-white/10">Village</TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-3 !py-3.5 w-[100px] border-r border-white/10">ESR Name</TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-3 !py-3.5 text-center w-[100px]">Pressure (bar)</TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {pressureDivisionSensors.data.map((sensor: any, idx: number) => (
+                                  <TableRow
+                                    key={`${sensor.scheme_id}-${sensor.village_name}-${sensor.esr_name}-${idx}`}
+                                    className={`transition-all duration-200 hover:bg-orange-50/70 dark:hover:bg-orange-950/40 ${idx % 2 === 0 ? "bg-white dark:bg-slate-900/80" : "bg-orange-50/40 dark:bg-orange-950/20"}`}
+                                    data-testid={`row-pressure-division-sensor-${idx}`}
+                                  >
+                                    <TableCell className="!px-3 !py-2.5 !text-[12px] text-slate-700 dark:text-slate-300 truncate border-r border-orange-100/80 dark:border-orange-900/60">{sensor.region}</TableCell>
+                                    <TableCell className="!px-3 !py-2.5 !text-[12px] text-slate-700 dark:text-slate-300 truncate border-r border-orange-100/80 dark:border-orange-900/60">{sensor.division}</TableCell>
+                                    <TableCell className="!px-3 !py-2.5 !text-[12px] font-mono font-semibold text-orange-700 dark:text-orange-400 truncate border-r border-orange-100/80 dark:border-orange-900/60">{sensor.scheme_id}</TableCell>
+                                    <TableCell className="!px-3 !py-2.5 !text-[12px] font-semibold text-slate-800 dark:text-slate-200 truncate border-r border-orange-100/80 dark:border-orange-900/60">{sensor.scheme_name}</TableCell>
+                                    <TableCell className="!px-3 !py-2.5 !text-[12px] text-slate-700 dark:text-slate-300 truncate border-r border-orange-100/80 dark:border-orange-900/60">{sensor.village_name}</TableCell>
+                                    <TableCell className="!px-3 !py-2.5 !text-[12px] text-slate-600 dark:text-slate-400 truncate border-r border-orange-100/80 dark:border-orange-900/60">{sensor.esr_name}</TableCell>
+                                    <TableCell className="!px-3 !py-2.5 text-center !text-[12px]">
+                                      <Badge
+                                        className={`text-[10px] ${
+                                          sensor.pressure_value_7 !== null && sensor.pressure_value_7 >= 0.2 && sensor.pressure_value_7 <= 0.7
+                                            ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-400"
+                                            : sensor.pressure_value_7 !== null && sensor.pressure_value_7 < 0.2
+                                              ? "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-400"
+                                              : sensor.pressure_value_7 !== null && sensor.pressure_value_7 > 0.7
+                                                ? "bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-400"
+                                                : "bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-400"
+                                        }`}
+                                      >
+                                        {sensor.pressure_value_7 !== null ? Number(sensor.pressure_value_7).toFixed(2) : "N/A"}
+                                      </Badge>
+                                    </TableCell>
+                                  </TableRow>
+                                ))}
+                              </TableBody>
+                            </Table>
+                          </div>
+                        ) : (
+                          <div className="text-center py-12">
+                            <Gauge className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+                            <p className="text-gray-500">No sensors found for this category</p>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
                 </div>
               </TabsContent>
 
@@ -7047,6 +7646,119 @@ const DetailedChlorinePage = () => {
                                 : "ESRs"}{" "}
                               found for this category
                             </p>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {/* Pressure Comparison Details Card */}
+                  {clickedPressureComparisonCell && (
+                    <Card className="mt-4 border-0 shadow-lg rounded-xl overflow-hidden">
+                      <CardHeader className="bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-950 dark:to-amber-950 border-b border-orange-200 dark:border-orange-800 py-2.5">
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="flex items-center gap-2">
+                            <div className="p-1.5 bg-gradient-to-br from-orange-500 to-amber-600 rounded-lg shadow-sm">
+                              <Gauge className="h-4 w-4 text-white" />
+                            </div>
+                            <div>
+                              <div className="text-sm font-bold text-gray-900 dark:text-white">
+                                {clickedPressureComparisonCell.label}
+                              </div>
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <Badge className="bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-400 !text-[12px] px-1.5 py-0">
+                                  {clickedPressureComparisonCell.region}
+                                </Badge>
+                                <Badge variant="secondary" className="!text-[12px] px-1.5 py-0">
+                                  {pressureComparisonDetails?.count || 0} Sensors
+                                </Badge>
+                              </div>
+                            </div>
+                          </CardTitle>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                window.open(
+                                  `/api/pressure/overall-region-comparison/details-export/${clickedPressureComparisonCell.category}?region=${encodeURIComponent(clickedPressureComparisonCell.region)}`,
+                                  "_blank",
+                                );
+                              }}
+                              className="h-7 px-2 text-[10px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200"
+                              data-testid="button-export-pressure-comparison-excel"
+                            >
+                              <Download className="h-3 w-3 mr-1" />
+                              Excel
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setClickedPressureComparisonCell(null)}
+                              className="h-7 w-7 p-0 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                              data-testid="button-close-pressure-comparison-details"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="p-0">
+                        {isLoadingPressureComparisonDetails ? (
+                          <div className="space-y-2 p-5">
+                            <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-10 w-full" />
+                          </div>
+                        ) : pressureComparisonDetails && pressureComparisonDetails.data && pressureComparisonDetails.data.length > 0 ? (
+                          <div className="overflow-x-auto max-h-[450px] overflow-y-auto border border-orange-200/60 dark:border-orange-800/60 rounded-xl m-3 shadow-sm">
+                            <Table className="table-fixed w-full">
+                              <TableHeader className="sticky top-0 z-10">
+                                <TableRow className="bg-orange-800 dark:bg-orange-900">
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-4 !py-3.5 w-[100px] border-r border-white/10">Region</TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-4 !py-3.5 w-[100px] border-r border-white/10">Division</TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-4 !py-3.5 w-[130px] border-r border-white/10">Village</TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-4 !py-3.5 w-[100px] border-r border-white/10">ESR Name</TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-4 !py-3.5 w-[180px] border-r border-white/10">Scheme Name</TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-orange-50 !px-4 !py-3.5 text-center w-[100px]">Pressure (bar)</TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {pressureComparisonDetails.data.map((item: any, idx: number) => (
+                                  <TableRow
+                                    key={`${item.scheme_id}-${item.village_name}-${idx}`}
+                                    className={`transition-all duration-200 hover:bg-orange-50/70 dark:hover:bg-orange-950/40 ${idx % 2 === 0 ? "bg-white dark:bg-slate-900/80" : "bg-orange-50/40 dark:bg-orange-950/20"}`}
+                                    data-testid={`row-pressure-comparison-${idx}`}
+                                  >
+                                    <TableCell className="!px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-orange-100/80 dark:border-orange-900/60 truncate">{item.region}</TableCell>
+                                    <TableCell className="!px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-orange-100/80 dark:border-orange-900/60 truncate">{item.division}</TableCell>
+                                    <TableCell className="!px-4 !py-3 text-[12px] font-semibold text-slate-800 dark:text-slate-200 border-r border-orange-100/80 dark:border-orange-900/60 truncate">{item.village_name}</TableCell>
+                                    <TableCell className="!px-4 !py-3 text-[12px] text-slate-600 dark:text-slate-400 border-r border-orange-100/80 dark:border-orange-900/60 truncate">{item.esr_name || <span className="text-slate-400">N/A</span>}</TableCell>
+                                    <TableCell className="!px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-orange-100/80 dark:border-orange-900/60 truncate">{item.scheme_name}</TableCell>
+                                    <TableCell className="!px-4 !py-3 text-center">
+                                      <span
+                                        className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold shadow-sm ${
+                                          item.pressure_value_7 !== null && item.pressure_value_7 >= 0.2 && item.pressure_value_7 <= 0.7
+                                            ? "bg-gradient-to-r from-green-50 to-emerald-50 text-green-700 dark:from-green-900/60 dark:to-emerald-900/60 dark:text-green-300 ring-1 ring-green-200/80 dark:ring-green-700/60"
+                                            : item.pressure_value_7 !== null && item.pressure_value_7 < 0.2
+                                              ? "bg-gradient-to-r from-red-50 to-rose-50 text-red-700 dark:from-red-900/60 dark:to-rose-900/60 dark:text-red-300 ring-1 ring-red-200/80 dark:ring-red-700/60"
+                                              : item.pressure_value_7 !== null && item.pressure_value_7 > 0.7
+                                                ? "bg-gradient-to-r from-purple-50 to-violet-50 text-purple-700 dark:from-purple-900/60 dark:to-violet-900/60 dark:text-purple-300 ring-1 ring-purple-200/80 dark:ring-purple-700/60"
+                                                : "bg-gradient-to-r from-gray-50 to-slate-50 text-gray-700 dark:from-gray-800/60 dark:to-slate-800/60 dark:text-gray-300 ring-1 ring-gray-200/80 dark:ring-gray-700/60"
+                                        }`}
+                                      >
+                                        {item.pressure_value_7 !== null ? Number(item.pressure_value_7).toFixed(2) : "N/A"}
+                                      </span>
+                                    </TableCell>
+                                  </TableRow>
+                                ))}
+                              </TableBody>
+                            </Table>
+                          </div>
+                        ) : (
+                          <div className="text-center py-12">
+                            <Gauge className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+                            <p className="text-gray-500">No sensors found for this category</p>
                           </div>
                         )}
                       </CardContent>

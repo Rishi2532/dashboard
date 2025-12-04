@@ -500,6 +500,108 @@ router.get("/division-sensors", async (req, res) => {
   }
 });
 
+// Export pressure sensors by division to Excel
+router.get("/division-sensors-export", async (req, res) => {
+  try {
+    const { region, division, metric } = req.query;
+    
+    if (!division) {
+      return res.status(400).json({
+        error: "Division parameter is required"
+      });
+    }
+    
+    console.log(`Exporting pressure sensors for division: ${division}, metric: ${metric}, region: ${region || 'all'}`);
+    
+    const db = await getDB();
+    
+    let metricCondition;
+    switch (metric) {
+      case 'below02':
+        metricCondition = sql`AND pressure_value_7 IS NOT NULL AND pressure_value_7::numeric > 0 AND pressure_value_7::numeric < 0.2`;
+        break;
+      case 'optimal':
+        metricCondition = sql`AND pressure_value_7 IS NOT NULL AND pressure_value_7::numeric >= 0.2 AND pressure_value_7::numeric <= 0.7`;
+        break;
+      case 'above07':
+        metricCondition = sql`AND pressure_value_7 IS NOT NULL AND pressure_value_7::numeric > 0.7`;
+        break;
+      default:
+        metricCondition = sql``;
+    }
+    
+    const regionCondition = region && region !== 'All Regions' 
+      ? sql`AND LOWER(region) = LOWER(${region})` 
+      : sql``;
+    
+    const result = await db.execute(sql`
+      SELECT 
+        region,
+        circle,
+        division,
+        sub_division,
+        block,
+        scheme_id,
+        scheme_name,
+        village_name,
+        esr_name,
+        pressure_value_7,
+        pressure_date_day_7
+      FROM pressure_data
+      WHERE LOWER(division) = LOWER(${division})
+      ${regionCondition}
+      ${metricCondition}
+      ORDER BY region, division, village_name
+    `);
+    
+    const data = (result.rows || []).map((row: any) => ({
+      Region: row.region,
+      Circle: row.circle,
+      Division: row.division,
+      'Sub Division': row.sub_division,
+      Block: row.block,
+      'Scheme ID': row.scheme_id,
+      'Scheme Name': row.scheme_name,
+      Village: row.village_name,
+      'ESR Name': row.esr_name,
+      'Pressure Value (bar)': row.pressure_value_7 !== null ? Number(row.pressure_value_7).toFixed(2) : 'N/A',
+      'Pressure Date': row.pressure_date_day_7,
+    }));
+
+    const ExcelJS = require('exceljs');
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Pressure Division Sensors');
+
+    if (data.length > 0) {
+      worksheet.columns = Object.keys(data[0]).map(key => ({
+        header: key,
+        key: key,
+        width: key.length + 10
+      }));
+      worksheet.addRows(data);
+      
+      worksheet.getRow(1).font = { bold: true };
+      worksheet.getRow(1).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFEA580C' }
+      };
+    }
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename=pressure_division_${division}_${metric || 'all'}.xlsx`);
+
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error) {
+    console.error("Error exporting pressure division sensors:", error);
+    res.status(500).json({ 
+      error: "Failed to export pressure sensors",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
 // Get day-wise breakdown for pressure sensors
 router.get("/day-wise-breakdown", async (req, res) => {
   try {
@@ -853,6 +955,201 @@ router.get("/day-wise-sensors/:metric/:days", async (req, res) => {
   }
 });
 
+// Export pressure sensors by day-wise criteria to Excel
+router.get("/day-wise-sensors-export/:metric/:days", async (req, res) => {
+  try {
+    const { metric, days } = req.params;
+    const { region } = req.query;
+    
+    console.log(`Exporting pressure sensors for metric: ${metric}, days: ${days}, region: ${region || 'all'}`);
+    
+    if (!['offline', 'below_0_2', 'above_0_7', 'optimal_0_2_0_7'].includes(metric)) {
+      return res.status(400).json({ 
+        error: "Invalid metric. Must be 'offline', 'below_0_2', 'above_0_7', or 'optimal_0_2_0_7'" 
+      });
+    }
+    
+    const daysNum = parseInt(days);
+    if (isNaN(daysNum) || daysNum < 1 || daysNum > 30) {
+      return res.status(400).json({ 
+        error: "Invalid days. Must be a number between 1 and 30" 
+      });
+    }
+    
+    const db = await getDB();
+    
+    const regionFilter = region && region !== 'All Regions'
+      ? sql`AND cs.region = ${region}`
+      : sql``;
+
+    let data: any[] = [];
+
+    if (metric === 'offline') {
+      const query = sql`
+        SELECT 
+          cs.region,
+          cs.circle,
+          cs.division,
+          cs.sub_division,
+          cs.block,
+          cs.scheme_id,
+          cs.scheme_name,
+          cs.village_name,
+          cs.esr_name,
+          cs.pressure_connected,
+          cs.pressure_status,
+          cs.last_seen,
+          EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer as consecutive_days
+        FROM communication_status cs
+        WHERE cs.pressure_connected = 'Connected'
+          AND cs.pressure_status = 'Offline'
+          AND cs.last_seen IS NOT NULL
+          AND EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer = ${daysNum}
+          ${regionFilter}
+        ORDER BY cs.region, cs.scheme_id, cs.village_name, cs.esr_name
+      `;
+
+      const result = await db.execute(query);
+      data = (result.rows || []).map((row: any) => ({
+        Region: row.region,
+        Circle: row.circle,
+        Division: row.division,
+        'Sub Division': row.sub_division,
+        Block: row.block,
+        'Scheme ID': row.scheme_id,
+        'Scheme Name': row.scheme_name,
+        Village: row.village_name,
+        'ESR Name': row.esr_name,
+        'Connected': row.pressure_connected,
+        'Status': row.pressure_status,
+        'Last Seen': row.last_seen,
+        'Consecutive Days': Number(row.consecutive_days) || 0,
+      }));
+    } else {
+      const pressureCondition =
+        metric === 'below_0_2'
+          ? sql`ph.pressure_value < 0.2`
+          : metric === 'above_0_7'
+          ? sql`ph.pressure_value > 0.7`
+          : sql`ph.pressure_value >= 0.2 AND ph.pressure_value <= 0.7`;
+
+      const pressureRegionFilter = region && region !== 'All Regions'
+        ? sql`AND ph.region = ${region}`
+        : sql``;
+
+      const query = sql`
+        WITH ranked_history AS (
+          SELECT 
+            ph.region,
+            ph.scheme_id,
+            ph.village_name,
+            ph.esr_name,
+            ph.pressure_value,
+            TO_DATE(ph.pressure_date, 'DD-Mon-YY') as date_val,
+            ROW_NUMBER() OVER (PARTITION BY ph.scheme_id, ph.village_name, ph.esr_name ORDER BY TO_DATE(ph.pressure_date, 'DD-Mon-YY') DESC) as rn
+          FROM pressure_history ph
+          WHERE TO_DATE(ph.pressure_date, 'DD-Mon-YY') >= CURRENT_DATE - INTERVAL '30 days'
+            AND TO_DATE(ph.pressure_date, 'DD-Mon-YY') <= CURRENT_DATE
+            AND ph.pressure_value IS NOT NULL
+            AND ${pressureCondition}
+            ${pressureRegionFilter}
+        ),
+        consecutive_counts AS (
+          SELECT 
+            scheme_id,
+            village_name,
+            esr_name,
+            region,
+            COUNT(*) as consecutive_days
+          FROM ranked_history
+          WHERE rn <= ${daysNum}
+          GROUP BY scheme_id, village_name, esr_name, region
+          HAVING COUNT(*) = ${daysNum}
+        )
+        SELECT 
+          cc.region,
+          cs.circle,
+          cs.division,
+          cs.sub_division,
+          cs.block,
+          cc.scheme_id,
+          cs.scheme_name,
+          cc.village_name,
+          cc.esr_name,
+          cs.pressure_connected,
+          cs.pressure_status,
+          cs.last_seen,
+          cc.consecutive_days,
+          pd.pressure_value_7 as latest_pressure_value,
+          pd.pressure_date_day_7 as latest_pressure_date
+        FROM consecutive_counts cc
+        LEFT JOIN communication_status cs ON (
+          cc.scheme_id = cs.scheme_id AND
+          cc.village_name = cs.village_name AND
+          cc.esr_name = cs.esr_name
+        )
+        LEFT JOIN pressure_data pd ON (
+          cc.scheme_id = pd.scheme_id AND
+          cc.village_name = pd.village_name AND
+          cc.esr_name = pd.esr_name
+        )
+        ORDER BY cc.region, cc.scheme_id, cc.village_name, cc.esr_name
+      `;
+
+      const result = await db.execute(query);
+      data = (result.rows || []).map((row: any) => ({
+        Region: row.region,
+        Circle: row.circle,
+        Division: row.division,
+        'Sub Division': row.sub_division,
+        Block: row.block,
+        'Scheme ID': row.scheme_id,
+        'Scheme Name': row.scheme_name,
+        Village: row.village_name,
+        'ESR Name': row.esr_name,
+        'Connected': row.pressure_connected,
+        'Status': row.pressure_status,
+        'Last Seen': row.last_seen,
+        'Consecutive Days': Number(row.consecutive_days) || 0,
+        'Pressure Value (bar)': row.latest_pressure_value !== null ? Number(row.latest_pressure_value).toFixed(2) : 'N/A',
+        'Pressure Date': row.latest_pressure_date,
+      }));
+    }
+
+    const ExcelJS = require('exceljs');
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Pressure Sensors');
+
+    if (data.length > 0) {
+      worksheet.columns = Object.keys(data[0]).map(key => ({
+        header: key,
+        key: key,
+        width: key.length + 10
+      }));
+      worksheet.addRows(data);
+      
+      worksheet.getRow(1).font = { bold: true };
+      worksheet.getRow(1).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFEA580C' }
+      };
+    }
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename=pressure_${metric}_${daysNum}days_${region || 'all'}.xlsx`);
+
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error) {
+    console.error("Error exporting pressure sensors:", error);
+    res.status(500).json({ 
+      error: "Failed to export pressure sensors",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
 // Get detailed list of pressure sensors by statistic type
 router.get("/details/:statisticType", async (req, res) => {
   try {
@@ -1011,6 +1308,167 @@ router.get("/details/:statisticType", async (req, res) => {
     console.error("Error fetching pressure sensor details:", error);
     res.status(500).json({ 
       error: "Failed to fetch pressure sensor details",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Export pressure sensor details to Excel
+router.get("/details-export/:statisticType", async (req, res) => {
+  try {
+    const { statisticType } = req.params;
+    const { region } = req.query;
+    
+    console.log(`Exporting ${statisticType} pressure sensors for region: ${region}`);
+    
+    const db = await getDB();
+    
+    const filters = [];
+    
+    if (region) {
+      filters.push(sql`cs.region = ${region}`);
+    }
+    
+    filters.push(sql`cs.pressure_connected = 'Connected'`);
+    
+    switch (statisticType) {
+      case 'connected':
+        break;
+      case 'online':
+        filters.push(sql`cs.pressure_status = 'Online'`);
+        break;
+      case 'online-with-water':
+        filters.push(sql`cs.pressure_status = 'Online'`);
+        filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        break;
+      case 'online-without-water':
+        filters.push(sql`cs.pressure_status = 'Online'`);
+        filters.push(sql`(wc.water_value_day7 IS NULL OR CAST(wc.water_value_day7 AS text) = '0' OR wc.water_value_day7 = 0)`);
+        break;
+      case 'offline':
+        filters.push(sql`cs.pressure_status = 'Offline'`);
+        break;
+      case 'online-with-water-pressure-optimal':
+        filters.push(sql`cs.pressure_status = 'Online'`);
+        filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        filters.push(sql`pd.pressure_value_7 IS NOT NULL`);
+        filters.push(sql`pd.pressure_value_7 >= 0.2`);
+        filters.push(sql`pd.pressure_value_7 <= 0.7`);
+        break;
+      case 'online-with-water-pressure-above':
+        filters.push(sql`cs.pressure_status = 'Online'`);
+        filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        filters.push(sql`pd.pressure_value_7 IS NOT NULL`);
+        filters.push(sql`pd.pressure_value_7 > 0.7`);
+        break;
+      case 'online-with-water-pressure-below':
+        filters.push(sql`cs.pressure_status = 'Online'`);
+        filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        filters.push(sql`pd.pressure_value_7 IS NOT NULL`);
+        filters.push(sql`pd.pressure_value_7 < 0.2`);
+        break;
+      case 'online-with-water-no-pressure-data':
+        filters.push(sql`cs.pressure_status = 'Online'`);
+        filters.push(sql`wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0`);
+        filters.push(sql`pd.pressure_value_7 IS NULL`);
+        break;
+      default:
+        return res.status(400).json({ error: "Invalid statistic type" });
+    }
+
+    const query = sql`
+      SELECT 
+        cs.region,
+        cs.circle,
+        cs.division,
+        cs.sub_division,
+        cs.block,
+        cs.scheme_id,
+        cs.scheme_name,
+        cs.village_name,
+        cs.esr_name,
+        cs.pressure_connected,
+        cs.pressure_status,
+        cs.last_seen,
+        wc.water_value_day7,
+        pd.pressure_value_7,
+        pd.pressure_date_day_7
+      FROM communication_status cs
+      LEFT JOIN water_consumption wc ON (
+        cs.region = wc.region AND
+        cs.circle = wc.circle AND
+        cs.division = wc.division AND
+        cs.sub_division = wc.sub_division AND
+        cs.block = wc.block AND
+        cs.scheme_id = wc.scheme_id AND
+        cs.scheme_name = wc.scheme_name AND
+        cs.village_name = wc.village_name AND
+        cs.esr_name = wc.esr_name
+      )
+      LEFT JOIN pressure_data pd ON (
+        cs.region = pd.region AND
+        cs.circle = pd.circle AND
+        cs.division = pd.division AND
+        cs.sub_division = pd.sub_division AND
+        cs.block = pd.block AND
+        cs.scheme_id = pd.scheme_id AND
+        cs.scheme_name = pd.scheme_name AND
+        cs.village_name = pd.village_name AND
+        cs.esr_name = pd.esr_name
+      )
+      WHERE ${sql.join(filters, sql` AND `)}
+      ORDER BY cs.region, cs.division, cs.scheme_id
+    `;
+    
+    const result = await db.execute(query);
+    
+    const data = (result.rows || []).map((row: any) => ({
+      Region: row.region,
+      Circle: row.circle,
+      Division: row.division,
+      'Sub Division': row.sub_division,
+      Block: row.block,
+      'Scheme ID': row.scheme_id,
+      'Scheme Name': row.scheme_name,
+      Village: row.village_name,
+      'ESR Name': row.esr_name,
+      'Connected': row.pressure_connected,
+      'Status': row.pressure_status,
+      'Last Seen': row.last_seen,
+      'Water Value': row.water_value_day7,
+      'Pressure Value (bar)': row.pressure_value_7 !== null ? Number(row.pressure_value_7).toFixed(2) : 'N/A',
+      'Pressure Date': row.pressure_date_day_7,
+    }));
+
+    const ExcelJS = require('exceljs');
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Pressure Sensors');
+
+    if (data.length > 0) {
+      worksheet.columns = Object.keys(data[0]).map(key => ({
+        header: key,
+        key: key,
+        width: key.length + 10
+      }));
+      worksheet.addRows(data);
+      
+      worksheet.getRow(1).font = { bold: true };
+      worksheet.getRow(1).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFEA580C' }
+      };
+    }
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename=pressure_${statisticType}_${region || 'all'}.xlsx`);
+
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error) {
+    console.error("Error exporting pressure sensor details:", error);
+    res.status(500).json({ 
+      error: "Failed to export pressure sensor details",
       details: error instanceof Error ? error.message : String(error)
     });
   }
@@ -1213,6 +1671,153 @@ router.get("/overall-region-comparison/details/:category", async (req, res) => {
     console.error("Error fetching pressure comparison details:", error);
     res.status(500).json({ 
       error: "Failed to fetch pressure comparison details",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Export overall region comparison details for pressure to Excel
+router.get("/overall-region-comparison/details-export/:category", async (req, res) => {
+  try {
+    const { category } = req.params;
+    const { region } = req.query;
+    
+    console.log(`Exporting pressure comparison details for category: ${category}, region: ${region}`);
+    
+    const db = await getDB();
+    
+    const regionFilter = region && region !== 'All Regions' 
+      ? sql`AND pd.region = ${region}` 
+      : sql``;
+    
+    let categoryCondition;
+    let queryData: any[] = [];
+    
+    switch (category) {
+      case 'offline':
+        const offlineQuery = sql`
+          SELECT 
+            cs.region,
+            cs.circle,
+            cs.division,
+            cs.sub_division,
+            cs.block,
+            cs.scheme_id,
+            cs.scheme_name,
+            cs.village_name,
+            cs.esr_name,
+            cs.pressure_status,
+            cs.last_seen
+          FROM communication_status cs
+          WHERE cs.pressure_connected = 'Connected'
+            AND cs.pressure_status = 'Offline'
+            ${region && region !== 'All Regions' ? sql`AND cs.region = ${region}` : sql``}
+          ORDER BY cs.region, cs.village_name
+        `;
+        const offlineResult = await db.execute(offlineQuery);
+        queryData = offlineResult.rows;
+        break;
+      case 'below_0_2':
+        categoryCondition = sql`AND pd.pressure_value_7 IS NOT NULL AND pd.pressure_value_7 < 0.2`;
+        break;
+      case 'optimal_0_2_0_7':
+        categoryCondition = sql`AND pd.pressure_value_7 IS NOT NULL AND pd.pressure_value_7 >= 0.2 AND pd.pressure_value_7 <= 0.7`;
+        break;
+      case 'above_0_7':
+        categoryCondition = sql`AND pd.pressure_value_7 IS NOT NULL AND pd.pressure_value_7 > 0.7`;
+        break;
+      case 'consistent_below_0_2':
+        categoryCondition = sql`AND pd.pressure_value_1 < 0.2 AND pd.pressure_value_2 < 0.2 AND pd.pressure_value_3 < 0.2 
+          AND pd.pressure_value_4 < 0.2 AND pd.pressure_value_5 < 0.2 AND pd.pressure_value_6 < 0.2 
+          AND pd.pressure_value_7 < 0.2`;
+        break;
+      case 'consistent_optimal':
+        categoryCondition = sql`AND pd.pressure_value_1 >= 0.2 AND pd.pressure_value_1 <= 0.7 
+          AND pd.pressure_value_2 >= 0.2 AND pd.pressure_value_2 <= 0.7
+          AND pd.pressure_value_3 >= 0.2 AND pd.pressure_value_3 <= 0.7
+          AND pd.pressure_value_4 >= 0.2 AND pd.pressure_value_4 <= 0.7
+          AND pd.pressure_value_5 >= 0.2 AND pd.pressure_value_5 <= 0.7
+          AND pd.pressure_value_6 >= 0.2 AND pd.pressure_value_6 <= 0.7
+          AND pd.pressure_value_7 >= 0.2 AND pd.pressure_value_7 <= 0.7`;
+        break;
+      case 'consistent_above_0_7':
+        categoryCondition = sql`AND pd.pressure_value_1 > 0.7 AND pd.pressure_value_2 > 0.7 AND pd.pressure_value_3 > 0.7 
+          AND pd.pressure_value_4 > 0.7 AND pd.pressure_value_5 > 0.7 AND pd.pressure_value_6 > 0.7 
+          AND pd.pressure_value_7 > 0.7`;
+        break;
+      default:
+        return res.status(400).json({ error: "Invalid category" });
+    }
+    
+    if (category !== 'offline') {
+      const query = sql`
+        SELECT 
+          pd.region,
+          pd.circle,
+          pd.division,
+          pd.sub_division,
+          pd.block,
+          pd.scheme_id,
+          pd.scheme_name,
+          pd.village_name,
+          pd.esr_name,
+          pd.pressure_value_7,
+          pd.pressure_date_day_7
+        FROM pressure_data pd
+        WHERE pd.region IS NOT NULL
+          ${regionFilter}
+          ${categoryCondition}
+        ORDER BY pd.region, pd.village_name
+      `;
+      const result = await db.execute(query);
+      queryData = result.rows;
+    }
+    
+    const data = queryData.map((row: any) => ({
+      Region: row.region,
+      Circle: row.circle,
+      Division: row.division,
+      'Sub Division': row.sub_division,
+      Block: row.block,
+      'Scheme ID': row.scheme_id,
+      'Scheme Name': row.scheme_name,
+      Village: row.village_name,
+      'ESR Name': row.esr_name,
+      ...(category === 'offline' 
+        ? { 'Status': row.pressure_status, 'Last Seen': row.last_seen }
+        : { 'Pressure Value (bar)': row.pressure_value_7 !== null ? Number(row.pressure_value_7).toFixed(2) : 'N/A', 'Pressure Date': row.pressure_date_day_7 }
+      ),
+    }));
+
+    const ExcelJS = require('exceljs');
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Pressure Comparison');
+
+    if (data.length > 0) {
+      worksheet.columns = Object.keys(data[0]).map(key => ({
+        header: key,
+        key: key,
+        width: key.length + 10
+      }));
+      worksheet.addRows(data);
+      
+      worksheet.getRow(1).font = { bold: true };
+      worksheet.getRow(1).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFEA580C' }
+      };
+    }
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename=pressure_comparison_${category}_${region || 'all'}.xlsx`);
+
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error) {
+    console.error("Error exporting pressure comparison details:", error);
+    res.status(500).json({ 
+      error: "Failed to export pressure comparison details",
       details: error instanceof Error ? error.message : String(error)
     });
   }
