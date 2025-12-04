@@ -1949,14 +1949,14 @@ const DetailedChlorinePage = () => {
                                 <ResponsiveContainer width="100%" height="100%">
                                   <BarChart
                                     data={[
-                                      { name: "Connected", value: lpcdRegionalTotals.totalConnected, color: "#3b82f6" },
-                                      { name: "With Water", value: lpcdRegionalTotals.villagesWithWater, color: "#10b981" },
-                                      { name: ">55 LPCD", value: lpcdRegionalTotals.villagesAbove55, color: "#14b8a6" },
-                                      { name: "<55 LPCD", value: lpcdRegionalTotals.villagesBelow55, color: "#f97316" },
-                                      { name: "No Water", value: lpcdRegionalTotals.villagesNoWater, color: "#ef4444" },
-                                      { name: "<55 (3d)", value: lpcdRegionalTotals.below55For3Days, color: "#f59e0b" },
-                                      { name: "<55 (7d)", value: lpcdRegionalTotals.below55For7Days, color: "#f43f5e" },
-                                      { name: "<55 (30d)", value: lpcdRegionalTotals.below55For30Days, color: "#ec4899" },
+                                      { name: "Connected", value: lpcdRegionalTotals.totalConnected, color: "#3b82f6", statisticType: "connected", label: "Connected Flow Meters" },
+                                      { name: "With Water", value: lpcdRegionalTotals.villagesWithWater, color: "#10b981", statisticType: "villages-with-water", label: "Villages with Water" },
+                                      { name: ">55 LPCD", value: lpcdRegionalTotals.villagesAbove55, color: "#14b8a6", statisticType: "villages-above-55", label: "Villages >55 LPCD" },
+                                      { name: "<55 LPCD", value: lpcdRegionalTotals.villagesBelow55, color: "#f97316", statisticType: "villages-below-55", label: "Villages <55 LPCD" },
+                                      { name: "No Water", value: lpcdRegionalTotals.villagesNoWater, color: "#ef4444", statisticType: "villages-no-water", label: "Villages with No Water" },
+                                      { name: "<55 (3d)", value: lpcdRegionalTotals.below55For3Days, color: "#f59e0b", statisticType: "below-55-3days", label: "<55 LPCD for 3+ Days" },
+                                      { name: "<55 (7d)", value: lpcdRegionalTotals.below55For7Days, color: "#f43f5e", statisticType: "below-55-7days", label: "<55 LPCD for 7+ Days" },
+                                      { name: "<55 (30d)", value: lpcdRegionalTotals.below55For30Days, color: "#ec4899", statisticType: "below-55-30days", label: "<55 LPCD for 30+ Days" },
                                     ]}
                                     layout="vertical"
                                     margin={{ top: 5, right: 30, left: 80, bottom: 5 }}
@@ -1965,7 +1965,16 @@ const DetailedChlorinePage = () => {
                                     <XAxis type="number" tick={{ fontSize: 11 }} />
                                     <YAxis dataKey="name" type="category" tick={{ fontSize: 11 }} width={75} />
                                     <Tooltip />
-                                    <Bar dataKey="value" radius={[0, 4, 4, 0]}>
+                                    <Bar 
+                                      dataKey="value" 
+                                      radius={[0, 4, 4, 0]}
+                                      cursor="pointer"
+                                      onClick={(data: any) => {
+                                        if (data && data.value > 0) {
+                                          handleLPCDCellClick(data.statisticType, "All Regions", data.label);
+                                        }
+                                      }}
+                                    >
                                       {[
                                         { name: "Connected", value: lpcdRegionalTotals.totalConnected, color: "#3b82f6" },
                                         { name: "With Water", value: lpcdRegionalTotals.villagesWithWater, color: "#10b981" },
@@ -1976,7 +1985,7 @@ const DetailedChlorinePage = () => {
                                         { name: "<55 (7d)", value: lpcdRegionalTotals.below55For7Days, color: "#f43f5e" },
                                         { name: "<55 (30d)", value: lpcdRegionalTotals.below55For30Days, color: "#ec4899" },
                                       ].map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={entry.color} />
+                                        <Cell key={`cell-${index}`} fill={entry.color} className="hover:opacity-80 transition-opacity" />
                                       ))}
                                       <LabelList dataKey="value" position="right" fontSize={11} />
                                     </Bar>
@@ -2139,14 +2148,14 @@ const DetailedChlorinePage = () => {
                                   <ResponsiveContainer width="100%" height="100%">
                                     <BarChart
                                       data={[
-                                        { name: "Connected", value: stat.totalConnected, color: "#3b82f6" },
-                                        { name: "With Water", value: stat.villagesWithWater, color: "#10b981" },
-                                        { name: ">55 LPCD", value: stat.villagesAbove55, color: "#14b8a6" },
-                                        { name: "<55 LPCD", value: stat.villagesBelow55, color: "#f97316" },
-                                        { name: "No Water", value: stat.villagesNoWater, color: "#ef4444" },
-                                        { name: "<55 (3d)", value: stat.below55For3Days, color: "#f59e0b" },
-                                        { name: "<55 (7d)", value: stat.below55For7Days, color: "#f43f5e" },
-                                        { name: "<55 (30d)", value: stat.below55For30Days, color: "#ec4899" },
+                                        { name: "Connected", value: stat.totalConnected, color: "#3b82f6", statisticType: "connected", label: "Connected Flow Meters" },
+                                        { name: "With Water", value: stat.villagesWithWater, color: "#10b981", statisticType: "villages-with-water", label: "Villages with Water" },
+                                        { name: ">55 LPCD", value: stat.villagesAbove55, color: "#14b8a6", statisticType: "villages-above-55", label: "Villages >55 LPCD" },
+                                        { name: "<55 LPCD", value: stat.villagesBelow55, color: "#f97316", statisticType: "villages-below-55", label: "Villages <55 LPCD" },
+                                        { name: "No Water", value: stat.villagesNoWater, color: "#ef4444", statisticType: "villages-no-water", label: "Villages with No Water" },
+                                        { name: "<55 (3d)", value: stat.below55For3Days, color: "#f59e0b", statisticType: "below-55-3days", label: "<55 LPCD for 3+ Days" },
+                                        { name: "<55 (7d)", value: stat.below55For7Days, color: "#f43f5e", statisticType: "below-55-7days", label: "<55 LPCD for 7+ Days" },
+                                        { name: "<55 (30d)", value: stat.below55For30Days, color: "#ec4899", statisticType: "below-55-30days", label: "<55 LPCD for 30+ Days" },
                                       ]}
                                       layout="vertical"
                                       margin={{ top: 5, right: 30, left: 80, bottom: 5 }}
@@ -2155,7 +2164,16 @@ const DetailedChlorinePage = () => {
                                       <XAxis type="number" tick={{ fontSize: 11 }} />
                                       <YAxis dataKey="name" type="category" tick={{ fontSize: 11 }} width={75} />
                                       <Tooltip />
-                                      <Bar dataKey="value" radius={[0, 4, 4, 0]}>
+                                      <Bar 
+                                        dataKey="value" 
+                                        radius={[0, 4, 4, 0]}
+                                        cursor="pointer"
+                                        onClick={(data: any) => {
+                                          if (data && data.value > 0) {
+                                            handleLPCDCellClick(data.statisticType, stat.region, data.label);
+                                          }
+                                        }}
+                                      >
                                         {[
                                           { name: "Connected", value: stat.totalConnected, color: "#3b82f6" },
                                           { name: "With Water", value: stat.villagesWithWater, color: "#10b981" },
@@ -2166,7 +2184,7 @@ const DetailedChlorinePage = () => {
                                           { name: "<55 (7d)", value: stat.below55For7Days, color: "#f43f5e" },
                                           { name: "<55 (30d)", value: stat.below55For30Days, color: "#ec4899" },
                                         ].map((entry, index) => (
-                                          <Cell key={`cell-${index}`} fill={entry.color} />
+                                          <Cell key={`cell-${index}`} fill={entry.color} className="hover:opacity-80 transition-opacity" />
                                         ))}
                                         <LabelList dataKey="value" position="right" fontSize={11} />
                                       </Bar>
