@@ -301,7 +301,10 @@ interface ComparisonDetailItem {
 
 const DetailedChlorinePage = () => {
   const { toast } = useToast();
-  const [mainTab, setMainTab] = useState<string>("overall-comparison");
+  // Main tab: LPCD or Chlorine (LPCD is default)
+  const [mainTab, setMainTab] = useState<"lpcd" | "chlorine">("lpcd");
+  // Category sub-tab within each main tab
+  const [categoryTab, setCategoryTab] = useState<string>("overall-comparison");
   const [clickedCell, setClickedCell] = useState<ClickedCell | null>(null);
   const [selectedSensor, setSelectedSensor] = useState<SensorDetail | null>(
     null,
@@ -316,15 +319,6 @@ const DetailedChlorinePage = () => {
     useState<ClickedDivisionCell | null>(null);
   const [clickedComparisonCell, setClickedComparisonCell] =
     useState<ClickedComparisonCell | null>(null);
-  const [comparisonStatTab, setComparisonStatTab] = useState<
-    "lpcd" | "chlorine"
-  >("lpcd");
-  const [divisionSummaryTab, setDivisionSummaryTab] = useState<
-    "lpcd" | "chlorine"
-  >("lpcd");
-  const [regionalStatTab, setRegionalStatTab] = useState<
-    "lpcd" | "chlorine"
-  >("lpcd");
   const [clickedChlorineDivisionCell, setClickedChlorineDivisionCell] =
     useState<ClickedChlorineDivisionCell | null>(null);
   const [lpcdRegionalRegion, setLpcdRegionalRegion] =
@@ -434,9 +428,6 @@ const DetailedChlorinePage = () => {
   const [dayWiseSubTab, setDayWiseSubTab] = useState<
     "single-region" | "region-comparison"
   >("single-region");
-  const [dayWiseDataTab, setDayWiseDataTab] = useState<"lpcd" | "chlorine">(
-    "lpcd",
-  );
 
   interface RegionComparisonClickedCell {
     region: string;
@@ -1360,91 +1351,94 @@ const DetailedChlorinePage = () => {
               </div>
             </div>
 
-            <Tabs
-              value={mainTab}
-              onValueChange={(val) => {
-                setMainTab(val);
-                if (val === "regional") {
-                  setClickedDayWiseCell(null);
-                } else {
+            {/* Main Tabs: LPCD (default) and Chlorine */}
+            <div className="flex gap-3 mb-4">
+              <button
+                onClick={() => {
+                  setMainTab("lpcd");
                   setClickedCell(null);
-                }
+                  setClickedLPCDCell(null);
+                }}
+                className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-base transition-all ${
+                  mainTab === "lpcd"
+                    ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg scale-105"
+                    : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700"
+                }`}
+                data-testid="main-tab-lpcd"
+              >
+                <Home className="h-5 w-5" />
+                LPCD
+              </button>
+              <button
+                onClick={() => {
+                  setMainTab("chlorine");
+                  setClickedCell(null);
+                  setClickedLPCDCell(null);
+                }}
+                className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-base transition-all ${
+                  mainTab === "chlorine"
+                    ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg scale-105"
+                    : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700"
+                }`}
+                data-testid="main-tab-chlorine"
+              >
+                <Droplet className="h-5 w-5" />
+                CHLORINE
+              </button>
+            </div>
+
+            {/* Category Sub-Tabs */}
+            <Tabs
+              value={categoryTab}
+              onValueChange={(val) => {
+                setCategoryTab(val);
+                setClickedCell(null);
+                setClickedLPCDCell(null);
+                setClickedDayWiseCell(null);
+                setClickedDivisionCell(null);
+                setClickedComparisonCell(null);
               }}
-              data-testid="main-tabs"
+              data-testid="category-tabs"
             >
               <TabsList className="w-full md:w-auto bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 p-1 rounded-lg shadow-sm gap-1">
-                {/* MOVED TO FIRST */}
                 <TabsTrigger
                   value="overall-comparison"
-                  data-testid="main-tab-overall-comparison"
-                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-purple-700 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 px-3 py-2 rounded-md font-medium text-xs"
+                  data-testid="category-tab-overall-comparison"
+                  className={`data-[state=active]:bg-gradient-to-r ${mainTab === "lpcd" ? "data-[state=active]:from-emerald-600 data-[state=active]:to-teal-600" : "data-[state=active]:from-blue-600 data-[state=active]:to-cyan-600"} data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 px-3 py-2 rounded-md font-medium text-xs`}
                 >
                   <TrendingUp className="h-3.5 w-3.5 mr-1.5" />
                   Overall Region Comparison
                 </TabsTrigger>
                 <TabsTrigger
                   value="regional"
-                  data-testid="main-tab-regional"
-                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-blue-700 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 px-3 py-2 rounded-md font-medium text-xs"
+                  data-testid="category-tab-regional"
+                  className={`data-[state=active]:bg-gradient-to-r ${mainTab === "lpcd" ? "data-[state=active]:from-emerald-600 data-[state=active]:to-teal-600" : "data-[state=active]:from-blue-600 data-[state=active]:to-cyan-600"} data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 px-3 py-2 rounded-md font-medium text-xs`}
                 >
                   <BarChart3 className="h-3.5 w-3.5 mr-1.5" />
                   Regional Statistics
                 </TabsTrigger>
                 <TabsTrigger
                   value="daywise"
-                  data-testid="main-tab-daywise"
-                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-orange-500 data-[state=active]:to-orange-600 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 px-3 py-2 rounded-md font-medium text-xs"
+                  data-testid="category-tab-daywise"
+                  className={`data-[state=active]:bg-gradient-to-r ${mainTab === "lpcd" ? "data-[state=active]:from-emerald-600 data-[state=active]:to-teal-600" : "data-[state=active]:from-blue-600 data-[state=active]:to-cyan-600"} data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 px-3 py-2 rounded-md font-medium text-xs`}
                 >
                   <Calendar className="h-3.5 w-3.5 mr-1.5" />
                   Day-Wise Breakdown
                 </TabsTrigger>
                 <TabsTrigger
                   value="divisionwise"
-                  data-testid="main-tab-divisionwise"
-                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-green-600 data-[state=active]:to-green-700 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 px-3 py-2 rounded-md font-medium text-xs"
+                  data-testid="category-tab-divisionwise"
+                  className={`data-[state=active]:bg-gradient-to-r ${mainTab === "lpcd" ? "data-[state=active]:from-emerald-600 data-[state=active]:to-teal-600" : "data-[state=active]:from-blue-600 data-[state=active]:to-cyan-600"} data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 px-3 py-2 rounded-md font-medium text-xs`}
                 >
                   <Building2 className="h-3.5 w-3.5 mr-1.5" />
                   Division Summary
                 </TabsTrigger>
               </TabsList>
 
+              {/* Regional Statistics Tab Content */}
               <TabsContent value="regional" className="mt-4">
-                {/* Tab Buttons for LPCD and Chlorine - LPCD on left, Chlorine on right */}
-                <div className="flex gap-2 mb-4">
-                  <button
-                    onClick={() => {
-                      setRegionalStatTab("lpcd");
-                      setClickedCell(null);
-                    }}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-semibold text-sm transition-all ${
-                      regionalStatTab === "lpcd"
-                        ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg"
-                        : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700"
-                    }`}
-                    data-testid="regional-tab-lpcd"
-                  >
-                    <Home className="h-4 w-4" />
-                    LPCD STATISTICS
-                  </button>
-                  <button
-                    onClick={() => {
-                      setRegionalStatTab("chlorine");
-                      setClickedLPCDCell(null);
-                    }}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-semibold text-sm transition-all ${
-                      regionalStatTab === "chlorine"
-                        ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg"
-                        : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700"
-                    }`}
-                    data-testid="regional-tab-chlorine"
-                  >
-                    <Droplet className="h-4 w-4" />
-                    CHLORINE STATISTICS
-                  </button>
-                </div>
-
-                {/* Chlorine Statistics Section */}
-                {regionalStatTab === "chlorine" && (
+                {/* Chlorine Regional Statistics */}
+                {mainTab === "chlorine" && (
                 <>
                 <Card
                   data-testid="card-regional-stats"
@@ -1727,7 +1721,7 @@ const DetailedChlorinePage = () => {
                 )}
 
                 {/* LPCD Regional Statistics Section */}
-                {regionalStatTab === "lpcd" && (
+                {mainTab === "lpcd" && (
                 <>
                 <Card
                   data-testid="card-lpcd-regional-stats"
@@ -2374,62 +2368,36 @@ const DetailedChlorinePage = () => {
               <TabsContent value="daywise" className="mt-4">
                 <div className="space-y-4">
                   <Card className="border-0 shadow-lg rounded-xl overflow-hidden">
-                    <CardHeader className="bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-950 dark:to-amber-950 border-b border-orange-200 dark:border-orange-800 py-3">
+                    <CardHeader className={`bg-gradient-to-r ${mainTab === "lpcd" ? "from-emerald-50 to-teal-50 dark:from-emerald-950 dark:to-teal-950 border-emerald-200 dark:border-emerald-800" : "from-orange-50 to-amber-50 dark:from-orange-950 dark:to-amber-950 border-orange-200 dark:border-orange-800"} border-b py-3`}>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <div className="p-1.5 bg-gradient-to-br from-orange-500 to-amber-600 rounded-lg shadow-sm">
+                          <div className={`p-1.5 bg-gradient-to-br ${mainTab === "lpcd" ? "from-emerald-500 to-teal-600" : "from-orange-500 to-amber-600"} rounded-lg shadow-sm`}>
                             <Calendar className="h-4 w-4 text-white" />
                           </div>
                           <div>
                             <h2 className="text-base font-bold text-gray-900 dark:text-white">
-                              Day-Wise Breakdown
+                              {mainTab === "lpcd" ? "LPCD" : "Chlorine"} Day-Wise Breakdown
                             </h2>
                             <p className="!text-[12px] text-gray-600 dark:text-gray-400">
-                              Track sensors with consecutive days of issues
-                              (offline or chlorine outside optimal range)
+                              {mainTab === "lpcd" 
+                                ? "Track villages with consecutive days of low LPCD (<55)"
+                                : "Track sensors with consecutive days of issues (offline or chlorine outside optimal range)"
+                              }
                             </p>
                           </div>
                         </div>
-                        <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800 rounded-lg">
-                          <Activity className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
-                          <span className="!text-[12px] font-medium text-orange-700 dark:text-orange-300">
-                            Numbers represent{" "}
-                            <span className="font-bold">
-                              Residual Chlorine Analyzers (RCAs)
-                            </span>
+                        <div className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 ${mainTab === "lpcd" ? "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800" : "bg-orange-50 dark:bg-orange-950/50 border-orange-200 dark:border-orange-800"} border rounded-lg`}>
+                          <Activity className={`h-3.5 w-3.5 ${mainTab === "lpcd" ? "text-emerald-600 dark:text-emerald-400" : "text-orange-600 dark:text-orange-400"}`} />
+                          <span className={`!text-[12px] font-medium ${mainTab === "lpcd" ? "text-emerald-700 dark:text-emerald-300" : "text-orange-700 dark:text-orange-300"}`}>
+                            {mainTab === "lpcd" 
+                              ? <>Numbers represent <span className="font-bold">Flow Meters</span></>
+                              : <>Numbers represent <span className="font-bold">Residual Chlorine Analyzers (RCAs)</span></>
+                            }
                           </span>
                         </div>
                       </div>
                     </CardHeader>
                     <CardContent className="p-4">
-                      {/* LPCD/Chlorine Tab Toggle */}
-                      <div className="flex gap-2 mb-4">
-                        <button
-                          onClick={() => setDayWiseDataTab("lpcd")}
-                          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-semibold text-sm transition-all ${
-                            dayWiseDataTab === "lpcd"
-                              ? "bg-gradient-to-r from-cyan-500 to-teal-600 text-white shadow-lg"
-                              : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700"
-                          }`}
-                          data-testid="daywise-tab-lpcd"
-                        >
-                          <Home className="h-4 w-4" />
-                          LPCD
-                        </button>
-                        <button
-                          onClick={() => setDayWiseDataTab("chlorine")}
-                          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-semibold text-sm transition-all ${
-                            dayWiseDataTab === "chlorine"
-                              ? "bg-gradient-to-r from-orange-500 to-amber-600 text-white shadow-lg"
-                              : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700"
-                          }`}
-                          data-testid="daywise-tab-chlorine"
-                        >
-                          <Droplet className="h-4 w-4" />
-                          Chlorine
-                        </button>
-                      </div>
-
                       {/* Sub-tab toggle: Single Region vs Region Comparison */}
                       <div className="flex items-center gap-2 mb-4 p-1 bg-gray-100 dark:bg-gray-800 rounded-lg w-fit">
                         <button
@@ -2471,7 +2439,7 @@ const DetailedChlorinePage = () => {
                       </div>
 
                       {dayWiseSubTab === "single-region" &&
-                        dayWiseDataTab === "chlorine" && (
+                        mainTab === "chlorine" && (
                           <>
                             {/* Region selector for single-region chlorine view */}
                             <div className="flex flex-wrap gap-1.5 mb-4">
@@ -2517,7 +2485,7 @@ const DetailedChlorinePage = () => {
                         )}
 
                       {dayWiseSubTab === "single-region" &&
-                        dayWiseDataTab === "lpcd" && (
+                        mainTab === "lpcd" && (
                           <>
                             {/* Region selector for single-region LPCD view */}
                             <div className="flex flex-wrap gap-1.5 mb-4">
@@ -2557,7 +2525,7 @@ const DetailedChlorinePage = () => {
                         )}
 
                       {dayWiseSubTab === "single-region" &&
-                        dayWiseDataTab === "chlorine" && (
+                        mainTab === "chlorine" && (
                           <>
                             {isLoadingDayWise ? (
                               <div className="space-y-3">
@@ -2810,7 +2778,7 @@ const DetailedChlorinePage = () => {
 
                       {/* LPCD Single Region View */}
                       {dayWiseSubTab === "single-region" &&
-                        dayWiseDataTab === "lpcd" && (
+                        mainTab === "lpcd" && (
                           <>
                             {isLoadingLpcdDayWise ? (
                               <div className="space-y-3">
@@ -3064,7 +3032,7 @@ const DetailedChlorinePage = () => {
 
                       {/* Chlorine Region Comparison View */}
                       {dayWiseSubTab === "region-comparison" &&
-                        dayWiseDataTab === "chlorine" && (
+                        mainTab === "chlorine" && (
                           <>
                             {/* Category Tabs */}
                             <div className="flex flex-wrap gap-2 mb-4">
@@ -3359,7 +3327,7 @@ const DetailedChlorinePage = () => {
 
                       {/* LPCD Region Comparison View */}
                       {dayWiseSubTab === "region-comparison" &&
-                        dayWiseDataTab === "lpcd" && (
+                        mainTab === "lpcd" && (
                           <>
                             {/* LPCD Category Tabs */}
                             <div className="flex flex-wrap gap-2 mb-4">
@@ -4303,28 +4271,26 @@ const DetailedChlorinePage = () => {
               <TabsContent value="divisionwise" className="mt-4">
                 <div className="space-y-4">
                   <Card className="border-0 shadow-lg rounded-xl overflow-hidden">
-                    <CardHeader className="bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-b border-green-200 dark:border-green-800 py-3">
+                    <CardHeader className={`bg-gradient-to-r ${mainTab === "lpcd" ? "from-emerald-50 to-teal-50 dark:from-emerald-950 dark:to-teal-950 border-emerald-200 dark:border-emerald-800" : "from-blue-50 to-cyan-50 dark:from-blue-950 dark:to-cyan-950 border-blue-200 dark:border-blue-800"} border-b py-3`}>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <div className="p-1.5 bg-gradient-to-br from-green-500 to-emerald-600 rounded-lg shadow-sm">
+                          <div className={`p-1.5 bg-gradient-to-br ${mainTab === "lpcd" ? "from-emerald-500 to-teal-600" : "from-blue-500 to-cyan-600"} rounded-lg shadow-sm`}>
                             <Building2 className="h-4 w-4 text-white" />
                           </div>
                           <div>
                             <h2 className="text-base font-bold text-gray-900 dark:text-white">
-                              Division-Wise Water Infrastructure
+                              {mainTab === "lpcd" ? "LPCD" : "Chlorine"} Division-Wise Summary
                             </h2>
                             <p className="!text-[12px] text-gray-600 dark:text-gray-400">
-                              Click any progress bar to see village-level
-                              details
+                              Click any progress bar to see village-level details
                             </p>
                           </div>
                         </div>
-                        <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-lg">
-                          <Home className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                          <span className="!text-[12px] font-medium text-emerald-700 dark:text-emerald-300">
+                        <div className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 ${mainTab === "lpcd" ? "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800" : "bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800"} border rounded-lg`}>
+                          <Home className={`h-3.5 w-3.5 ${mainTab === "lpcd" ? "text-emerald-600 dark:text-emerald-400" : "text-blue-600 dark:text-blue-400"}`} />
+                          <span className={`!text-[12px] font-medium ${mainTab === "lpcd" ? "text-emerald-700 dark:text-emerald-300" : "text-blue-700 dark:text-blue-300"}`}>
                             Numbers represent{" "}
-                            <span className="font-bold">Villages</span> in each
-                            category
+                            <span className="font-bold">{mainTab === "lpcd" ? "Villages" : "RCAs"}</span> in each category
                           </span>
                         </div>
                       </div>
@@ -4338,8 +4304,8 @@ const DetailedChlorinePage = () => {
                           }}
                           className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
                             divisionWiseRegion === "All Regions"
-                              ? "bg-gradient-to-r from-green-500 to-emerald-500 text-white shadow-md"
-                              : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-green-300 hover:bg-green-50 dark:hover:bg-green-950"
+                              ? `bg-gradient-to-r ${mainTab === "lpcd" ? "from-emerald-500 to-teal-500" : "from-blue-500 to-cyan-500"} text-white shadow-md`
+                              : `bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 ${mainTab === "lpcd" ? "hover:border-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950" : "hover:border-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950"}`
                           }`}
                           data-testid="tab-divisionwise-all-regions"
                         >
@@ -4358,8 +4324,8 @@ const DetailedChlorinePage = () => {
                             }}
                             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
                               divisionWiseRegion === stat.region
-                                ? "bg-gradient-to-r from-green-500 to-emerald-500 text-white shadow-md"
-                                : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-green-300 hover:bg-green-50 dark:hover:bg-green-950"
+                                ? `bg-gradient-to-r ${mainTab === "lpcd" ? "from-emerald-500 to-teal-500" : "from-blue-500 to-cyan-500"} text-white shadow-md`
+                                : `bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 ${mainTab === "lpcd" ? "hover:border-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950" : "hover:border-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950"}`
                             }`}
                             data-testid={`tab-divisionwise-${stat.region}`}
                           >
@@ -4368,42 +4334,7 @@ const DetailedChlorinePage = () => {
                         ))}
                       </div>
 
-                      <div className="flex gap-2 mb-4">
-                        <button
-                          onClick={() => {
-                            setDivisionSummaryTab("lpcd");
-                            setClickedDivisionCell(null);
-                            setClickedChlorineDivisionCell(null);
-                          }}
-                          className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all duration-200 flex items-center gap-2 ${
-                            divisionSummaryTab === "lpcd"
-                              ? "bg-gradient-to-r from-blue-500 to-cyan-500 text-white shadow-md"
-                              : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950"
-                          }`}
-                          data-testid="tab-division-lpcd"
-                        >
-                          <Droplet className="h-3.5 w-3.5" />
-                          LPCD Statistics
-                        </button>
-                        <button
-                          onClick={() => {
-                            setDivisionSummaryTab("chlorine");
-                            setClickedDivisionCell(null);
-                            setClickedChlorineDivisionCell(null);
-                          }}
-                          className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all duration-200 flex items-center gap-2 ${
-                            divisionSummaryTab === "chlorine"
-                              ? "bg-gradient-to-r from-teal-500 to-emerald-500 text-white shadow-md"
-                              : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950"
-                          }`}
-                          data-testid="tab-division-chlorine"
-                        >
-                          <Activity className="h-3.5 w-3.5" />
-                          Chlorine Statistics
-                        </button>
-                      </div>
-
-                      {divisionSummaryTab === "lpcd" &&
+                      {mainTab === "lpcd" &&
                         (isLoadingDivisionSummary ? (
                           <div className="space-y-3">
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -4814,7 +4745,7 @@ const DetailedChlorinePage = () => {
                         </Card>
                       )}
 
-                      {divisionSummaryTab === "chlorine" &&
+                      {mainTab === "chlorine" &&
                         (isLoadingChlorineDivisionSummary ? (
                           <div className="space-y-3">
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -5209,10 +5140,10 @@ const DetailedChlorinePage = () => {
                     data-testid="card-overall-comparison"
                     className="border border-gray-200 dark:border-gray-700 shadow-sm rounded-lg overflow-hidden bg-white dark:bg-gray-900"
                   >
-                    <CardHeader className="bg-gray-50 dark:bg-gray-800 py-2 px-4 border-b border-gray-200 dark:border-gray-700">
+                    <CardHeader className={`bg-gradient-to-r ${mainTab === "lpcd" ? "from-emerald-50 to-teal-50 dark:from-emerald-950 dark:to-teal-950" : "from-blue-50 to-cyan-50 dark:from-blue-950 dark:to-cyan-950"} py-2 px-4 border-b border-gray-200 dark:border-gray-700`}>
                       <CardTitle className="flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-200">
-                        <TrendingUp className="h-4 w-4" />
-                        Overall Region Comparison
+                        <TrendingUp className={`h-4 w-4 ${mainTab === "lpcd" ? "text-emerald-600" : "text-blue-600"}`} />
+                        {mainTab === "lpcd" ? "LPCD" : "Chlorine"} Overall Region Comparison
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="p-0">
@@ -5223,36 +5154,8 @@ const DetailedChlorinePage = () => {
                       ) : overallComparisonData &&
                         overallComparisonData.data?.length > 0 ? (
                         <div className="overflow-x-auto p-4">
-                          {/* Tab Buttons for LPCD and Chlorine */}
-                          <div className="flex gap-2 mb-4">
-                            <button
-                              onClick={() => setComparisonStatTab("lpcd")}
-                              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-semibold text-sm transition-all ${
-                                comparisonStatTab === "lpcd"
-                                  ? "bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-lg"
-                                  : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700"
-                              }`}
-                              data-testid="tab-lpcd-stats"
-                            >
-                              <Home className="h-4 w-4" />
-                              LPCD STATISTICS (Villages)
-                            </button>
-                            <button
-                              onClick={() => setComparisonStatTab("chlorine")}
-                              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-semibold text-sm transition-all ${
-                                comparisonStatTab === "chlorine"
-                                  ? "bg-gradient-to-r from-blue-500 to-cyan-500 text-white shadow-lg"
-                                  : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700"
-                              }`}
-                              data-testid="tab-chlorine-stats"
-                            >
-                              <Droplet className="h-4 w-4" />
-                              CHLORINE STATISTICS
-                            </button>
-                          </div>
-
                           {/* LPCD Statistics Section */}
-                          {comparisonStatTab === "lpcd" && (
+                          {mainTab === "lpcd" && (
                             <div className="rounded-xl border-2 border-violet-200 dark:border-violet-800 overflow-hidden shadow-sm">
                               <div className="bg-gradient-to-r from-violet-600 to-purple-600 px-4 py-2.5 flex items-center gap-2">
                                 <Home className="h-4 w-4 text-white" />
@@ -5561,7 +5464,7 @@ const DetailedChlorinePage = () => {
                           )}
 
                           {/* Chlorine Statistics Section */}
-                          {comparisonStatTab === "chlorine" && (
+                          {mainTab === "chlorine" && (
                             <div className="rounded-xl border-2 border-cyan-200 dark:border-cyan-800 overflow-hidden shadow-sm">
                               <div className="bg-gradient-to-r from-blue-500 to-cyan-500 px-4 py-2.5 flex items-center gap-2">
                                 <Droplet className="h-4 w-4 text-white" />
