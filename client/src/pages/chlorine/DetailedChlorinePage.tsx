@@ -1347,54 +1347,41 @@ const DetailedChlorinePage = () => {
                           <Skeleton className="h-10 w-full" />
                         </div>
                       ) : sensorDetails && sensorDetails.data.length > 0 ? (
-                        <div className="overflow-x-auto max-h-[400px] overflow-y-auto">
-                          <Table>
-                            <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
-                              <TableRow>
-                                <TableHead className="font-semibold !text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
+                        <div className="overflow-x-auto max-h-[450px] overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-lg m-3">
+                          <Table className="w-full">
+                            <TableHeader className="sticky top-0 z-10">
+                              <TableRow className="bg-gradient-to-r from-slate-700 to-slate-800 dark:from-slate-800 dark:to-slate-900">
+                                <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 w-[100px] border-r border-slate-600/30">
                                   Circle
                                 </TableHead>
-                                <TableHead className="font-semibold !text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
+                                <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 w-[100px] border-r border-slate-600/30">
                                   Division
                                 </TableHead>
-                                <TableHead className="font-semibold !text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
+                                <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 w-[100px] border-r border-slate-600/30">
                                   Sub Division
                                 </TableHead>
-                                <TableHead className="font-semibold !text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
+                                <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 w-[90px] border-r border-slate-600/30">
                                   Scheme ID
                                 </TableHead>
-                                <TableHead className="font-semibold !text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
+                                <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 w-[140px] border-r border-slate-600/30">
                                   Scheme Name
                                 </TableHead>
-                                <TableHead className="font-semibold !text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
+                                <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 w-[100px] border-r border-slate-600/30">
                                   Village
                                 </TableHead>
-                                <TableHead className="font-semibold !text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
+                                <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 w-[100px] border-r border-slate-600/30">
                                   ESR Name
                                 </TableHead>
-                                <TableHead className="font-semibold !text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 !px-2 !py-2">
+                                <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 w-[80px] text-center border-r border-slate-600/30">
                                   Status
                                 </TableHead>
-                                <TableHead className="font-semibold !text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 text-center !px-2 !py-2">
-                                  Water (
-                                  {sensorDetails?.data?.[0]?.water_date_day7
-                                    ? formatDate(
-                                        sensorDetails.data[0].water_date_day7,
-                                      )
-                                    : "N/A"}
-                                  )
+                                <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 w-[90px] text-center border-r border-slate-600/30">
+                                  Water ({sensorDetails?.data?.[0]?.water_date_day7 ? formatDate(sensorDetails.data[0].water_date_day7) : "N/A"})
                                 </TableHead>
-                                <TableHead className="font-semibold !text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 text-center !px-2 !py-2">
-                                  Chlorine (
-                                  {sensorDetails?.data?.[0]?.chlorine_date_day_7
-                                    ? formatDate(
-                                        sensorDetails.data[0]
-                                          .chlorine_date_day_7,
-                                      )
-                                    : "N/A"}
-                                  )
+                                <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 w-[90px] text-center border-r border-slate-600/30">
+                                  Chlorine ({sensorDetails?.data?.[0]?.chlorine_date_day_7 ? formatDate(sensorDetails.data[0].chlorine_date_day_7) : "N/A"})
                                 </TableHead>
-                                <TableHead className="font-semibold !text-[12px] uppercase tracking-wide text-gray-600 dark:text-gray-300 text-center !px-2 !py-2 sticky right-0 bg-gray-50 dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700">
+                                <TableHead className="font-bold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 w-[80px] text-center sticky right-0 bg-gradient-to-r from-indigo-600 to-indigo-700">
                                   Actions
                                 </TableHead>
                               </TableRow>
@@ -1403,64 +1390,47 @@ const DetailedChlorinePage = () => {
                               {sensorDetails.data.map((sensor, idx) => (
                                 <TableRow
                                   key={`${sensor.scheme_id}-${sensor.village_name}-${sensor.esr_name}-${idx}`}
-                                  className="hover:bg-blue-50/50 dark:hover:bg-blue-900/20 transition-colors"
+                                  className={`transition-all duration-150 hover:bg-blue-50 dark:hover:bg-blue-950/30 ${idx % 2 === 0 ? "bg-white dark:bg-slate-900" : "bg-slate-50/80 dark:bg-slate-800/50"}`}
                                   data-testid={`row-sensor-${idx}`}
                                 >
-                                  <TableCell className="!px-2 !py-2 !text-[12px]">
+                                  <TableCell className="!px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-slate-100 dark:border-slate-800 font-medium">
                                     {sensor.circle}
                                   </TableCell>
-                                  <TableCell className="!px-2 !py-2 !text-[12px]">
+                                  <TableCell className="!px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-slate-100 dark:border-slate-800">
                                     {sensor.division}
                                   </TableCell>
-                                  <TableCell className="!px-2 !py-2 !text-[12px]">
+                                  <TableCell className="!px-4 !py-3 text-[12px] text-slate-600 dark:text-slate-400 border-r border-slate-100 dark:border-slate-800">
                                     {sensor.sub_division}
                                   </TableCell>
-                                  <TableCell className="!px-2 !py-2 !text-[12px] font-mono text-blue-600 dark:text-blue-400">
+                                  <TableCell className="!px-4 !py-3 text-[12px] font-mono font-semibold text-indigo-600 dark:text-indigo-400 border-r border-slate-100 dark:border-slate-800">
                                     {sensor.scheme_id}
                                   </TableCell>
-                                  <TableCell className="!px-2 !py-2 !text-[12px] font-medium">
+                                  <TableCell className="!px-4 !py-3 text-[12px] font-semibold text-slate-800 dark:text-slate-200 border-r border-slate-100 dark:border-slate-800">
                                     {sensor.scheme_name}
                                   </TableCell>
-                                  <TableCell className="!px-2 !py-2 !text-[12px]">
+                                  <TableCell className="!px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-slate-100 dark:border-slate-800">
                                     {sensor.village_name}
                                   </TableCell>
-                                  <TableCell className="!px-2 !py-2 !text-[12px]">
+                                  <TableCell className="!px-4 !py-3 text-[12px] text-slate-600 dark:text-slate-400 border-r border-slate-100 dark:border-slate-800">
                                     {sensor.esr_name}
                                   </TableCell>
-                                  <TableCell className="!px-2 !py-2 !text-[12px]">
-                                    <Badge
-                                      variant={
-                                        sensor.chlorine_status === "Online"
-                                          ? "default"
-                                          : "destructive"
-                                      }
-                                      className={`!text-[12px] px-1.5 py-0 ${sensor.chlorine_status === "Online" ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-400" : ""}`}
-                                    >
+                                  <TableCell className="!px-4 !py-3 text-center border-r border-slate-100 dark:border-slate-800">
+                                    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold ${sensor.chlorine_status === "Online" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-400 ring-1 ring-emerald-200 dark:ring-emerald-800" : "bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-400 ring-1 ring-red-200 dark:ring-red-800"}`}>
                                       {sensor.chlorine_status}
-                                    </Badge>
+                                    </span>
                                   </TableCell>
-                                  <TableCell className="text-center !px-2 !py-2 tabular-nums !text-[12px]">
-                                    {sensor.water_value_day7 !== null &&
-                                    sensor.water_value_day7 !== undefined
-                                      ? Number(sensor.water_value_day7).toFixed(
-                                          2,
-                                        )
-                                      : "N/A"}
+                                  <TableCell className="!px-4 !py-3 text-center text-[12px] font-mono font-medium text-slate-700 dark:text-slate-300 border-r border-slate-100 dark:border-slate-800">
+                                    {sensor.water_value_day7 !== null && sensor.water_value_day7 !== undefined ? Number(sensor.water_value_day7).toFixed(2) : <span className="text-slate-400">N/A</span>}
                                   </TableCell>
-                                  <TableCell className="text-center !px-2 !py-2 tabular-nums !text-[12px]">
-                                    {sensor.chlorine_value_7 !== null &&
-                                    sensor.chlorine_value_7 !== undefined
-                                      ? Number(sensor.chlorine_value_7).toFixed(
-                                          2,
-                                        )
-                                      : "N/A"}
+                                  <TableCell className="!px-4 !py-3 text-center text-[12px] font-mono font-medium text-slate-700 dark:text-slate-300 border-r border-slate-100 dark:border-slate-800">
+                                    {sensor.chlorine_value_7 !== null && sensor.chlorine_value_7 !== undefined ? Number(sensor.chlorine_value_7).toFixed(2) : <span className="text-slate-400">N/A</span>}
                                   </TableCell>
-                                  <TableCell className="text-center !px-2 !py-2 !text-[12px] sticky right-0 bg-white dark:bg-gray-900 border-l border-gray-100 dark:border-gray-800">
+                                  <TableCell className={`!px-4 !py-3 text-center sticky right-0 ${idx % 2 === 0 ? "bg-white dark:bg-slate-900" : "bg-slate-50/80 dark:bg-slate-800/50"} border-l border-slate-200 dark:border-slate-700`}>
                                     <Button
                                       variant="ghost"
                                       size="sm"
                                       onClick={() => setSelectedSensor(sensor)}
-                                      className="h-6 px-2 text-xs bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-400 dark:hover:bg-blue-900"
+                                      className="h-7 px-3 text-[11px] font-semibold bg-indigo-50 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-400 dark:hover:bg-indigo-900 rounded-md shadow-sm"
                                       data-testid={`button-view-details-${idx}`}
                                     >
                                       <Eye className="h-3 w-3 mr-1" />
