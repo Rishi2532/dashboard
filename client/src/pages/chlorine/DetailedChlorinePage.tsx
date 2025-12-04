@@ -7403,7 +7403,7 @@ const DetailedChlorinePage = () => {
                                       </div>
                                     </div>
 
-                                    <div className="grid hover:bg-orange-50/50 dark:hover:bg-orange-950/30 transition-colors" style={{ gridTemplateColumns: `180px repeat(${pressureOverallComparison.data.length + 1}, 1fr)` }}>
+                                    <div className="grid border-b border-orange-100 dark:border-orange-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/30 transition-colors" style={{ gridTemplateColumns: `180px repeat(${pressureOverallComparison.data.length + 1}, 1fr)` }}>
                                       <div className="px-3 py-2.5 text-xs font-medium text-gray-700 dark:text-gray-300 border-r-2 border-orange-200 dark:border-orange-800 flex items-center">
                                         <span className="w-2 h-2 rounded-full bg-gray-400 mr-2"></span>
                                         Offline/No Data
@@ -7421,6 +7421,131 @@ const DetailedChlorinePage = () => {
                                       <div className="px-2 py-2.5 flex items-center justify-center bg-orange-50/50 dark:bg-orange-950/30">
                                         <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200">
                                           {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.offline || 0), 0)}
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    {/* Current Day TOTAL Row */}
+                                    <div className="grid bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-950/50 dark:to-amber-950/50 border-b-2 border-orange-200 dark:border-orange-800" style={{ gridTemplateColumns: `180px repeat(${pressureOverallComparison.data.length + 1}, 1fr)` }}>
+                                      <div className="px-3 py-2.5 text-xs font-bold text-orange-700 dark:text-orange-300 border-r-2 border-orange-200 dark:border-orange-800 flex items-center">
+                                        <span className="w-2 h-2 rounded-full bg-orange-400 mr-2"></span>
+                                        Current Day Total
+                                      </div>
+                                      {pressureOverallComparison.data.map((regionData: any) => {
+                                        const currentDayTotal = (regionData.offline || 0) + (regionData.below_0_2 || 0) + (regionData.optimal_0_2_0_7 || 0) + (regionData.above_0_7 || 0);
+                                        return (
+                                          <div key={`pressure-current-total-${regionData.region}`} className="px-2 py-2.5 flex items-center justify-center border-r border-orange-200 dark:border-orange-800">
+                                            <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-orange-100 dark:bg-orange-900 text-orange-700 dark:text-orange-300">
+                                              {currentDayTotal}
+                                            </span>
+                                          </div>
+                                        );
+                                      })}
+                                      <div className="px-2 py-2.5 flex items-center justify-center bg-orange-100/50 dark:bg-orange-900/50">
+                                        <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-orange-200 dark:bg-orange-800 text-orange-800 dark:text-orange-200">
+                                          {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.offline || 0) + (r.below_0_2 || 0) + (r.optimal_0_2_0_7 || 0) + (r.above_0_7 || 0), 0)}
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    {/* 7-Day Consistent Section Header */}
+                                    <div className="bg-orange-100 dark:bg-orange-900/50 px-4 py-1.5 border-b-2 border-orange-200 dark:border-orange-800">
+                                      <span className="!text-[12px] font-bold text-orange-700 dark:text-orange-300 uppercase tracking-wider">
+                                        7-Day Consistent
+                                      </span>
+                                    </div>
+
+                                    {/* Consistent <0.2 bar Row */}
+                                    <div className="grid border-b border-orange-100 dark:border-orange-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/30 transition-colors" style={{ gridTemplateColumns: `180px repeat(${pressureOverallComparison.data.length + 1}, 1fr)` }}>
+                                      <div className="px-3 py-2.5 text-xs font-medium text-gray-600 dark:text-gray-400 border-r-2 border-orange-200 dark:border-orange-800 flex items-center pl-6">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-red-400 mr-2"></span>
+                                        &lt;0.2 bar
+                                      </div>
+                                      {pressureOverallComparison.data.map((regionData: any) => (
+                                        <div key={`cons-below-${regionData.region}`} className="px-2 py-2.5 flex items-center justify-center border-r border-orange-100 dark:border-orange-900">
+                                          <button
+                                            onClick={() => (regionData.consistent_below_0_2 || 0) > 0 && handlePressureComparisonCellClick("consistent_below_0_2", regionData.region, `Consistent <0.2 bar (7 days) - ${regionData.region}`)}
+                                            className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${(regionData.consistent_below_0_2 || 0) > 0 ? "bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-900/60 cursor-pointer shadow-sm" : "text-gray-400 dark:text-gray-600"}`}
+                                            data-testid={`btn-pressure-cons-below-${regionData.region}`}
+                                          >
+                                            {regionData.consistent_below_0_2 || 0}
+                                          </button>
+                                        </div>
+                                      ))}
+                                      <div className="px-2 py-2.5 flex items-center justify-center bg-orange-50/50 dark:bg-orange-950/30">
+                                        <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-red-200 dark:bg-red-800 text-red-800 dark:text-red-200">
+                                          {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.consistent_below_0_2 || 0), 0)}
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    {/* Consistent 0.2-0.7 bar (Optimal) Row */}
+                                    <div className="grid border-b border-orange-100 dark:border-orange-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/30 transition-colors" style={{ gridTemplateColumns: `180px repeat(${pressureOverallComparison.data.length + 1}, 1fr)` }}>
+                                      <div className="px-3 py-2.5 text-xs font-medium text-gray-600 dark:text-gray-400 border-r-2 border-orange-200 dark:border-orange-800 flex items-center pl-6">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-green-400 mr-2"></span>
+                                        0.2-0.7 bar
+                                      </div>
+                                      {pressureOverallComparison.data.map((regionData: any) => (
+                                        <div key={`cons-optimal-${regionData.region}`} className="px-2 py-2.5 flex items-center justify-center border-r border-orange-100 dark:border-orange-900">
+                                          <button
+                                            onClick={() => (regionData.consistent_optimal || 0) > 0 && handlePressureComparisonCellClick("consistent_optimal", regionData.region, `Consistent 0.2-0.7 bar (7 days) - ${regionData.region}`)}
+                                            className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${(regionData.consistent_optimal || 0) > 0 ? "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400 hover:bg-green-200 dark:hover:bg-green-900/60 cursor-pointer shadow-sm" : "text-gray-400 dark:text-gray-600"}`}
+                                            data-testid={`btn-pressure-cons-optimal-${regionData.region}`}
+                                          >
+                                            {regionData.consistent_optimal || 0}
+                                          </button>
+                                        </div>
+                                      ))}
+                                      <div className="px-2 py-2.5 flex items-center justify-center bg-orange-50/50 dark:bg-orange-950/30">
+                                        <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-green-200 dark:bg-green-800 text-green-800 dark:text-green-200">
+                                          {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.consistent_optimal || 0), 0)}
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    {/* Consistent >0.7 bar Row */}
+                                    <div className="grid border-b-2 border-orange-200 dark:border-orange-800 hover:bg-orange-50/50 dark:hover:bg-orange-950/30 transition-colors" style={{ gridTemplateColumns: `180px repeat(${pressureOverallComparison.data.length + 1}, 1fr)` }}>
+                                      <div className="px-3 py-2.5 text-xs font-medium text-gray-600 dark:text-gray-400 border-r-2 border-orange-200 dark:border-orange-800 flex items-center pl-6">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-purple-400 mr-2"></span>
+                                        &gt;0.7 bar
+                                      </div>
+                                      {pressureOverallComparison.data.map((regionData: any) => (
+                                        <div key={`cons-above-${regionData.region}`} className="px-2 py-2.5 flex items-center justify-center border-r border-orange-100 dark:border-orange-900">
+                                          <button
+                                            onClick={() => (regionData.consistent_above_0_7 || 0) > 0 && handlePressureComparisonCellClick("consistent_above_0_7", regionData.region, `Consistent >0.7 bar (7 days) - ${regionData.region}`)}
+                                            className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${(regionData.consistent_above_0_7 || 0) > 0 ? "bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-400 hover:bg-purple-200 dark:hover:bg-purple-900/60 cursor-pointer shadow-sm" : "text-gray-400 dark:text-gray-600"}`}
+                                            data-testid={`btn-pressure-cons-above-${regionData.region}`}
+                                          >
+                                            {regionData.consistent_above_0_7 || 0}
+                                          </button>
+                                        </div>
+                                      ))}
+                                      <div className="px-2 py-2.5 flex items-center justify-center bg-orange-50/50 dark:bg-orange-950/30">
+                                        <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-purple-200 dark:bg-purple-800 text-purple-800 dark:text-purple-200">
+                                          {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.consistent_above_0_7 || 0), 0)}
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    {/* 7-Day Consistent TOTAL Row */}
+                                    <div className="grid bg-gradient-to-r from-orange-100 to-amber-100 dark:from-orange-900/50 dark:to-amber-900/50" style={{ gridTemplateColumns: `180px repeat(${pressureOverallComparison.data.length + 1}, 1fr)` }}>
+                                      <div className="px-3 py-2.5 text-xs font-bold text-orange-800 dark:text-orange-200 border-r-2 border-orange-200 dark:border-orange-800 flex items-center">
+                                        <span className="w-2 h-2 rounded-full bg-orange-500 mr-2"></span>
+                                        7-Day Consistent Total
+                                      </div>
+                                      {pressureOverallComparison.data.map((regionData: any) => {
+                                        const consistentTotal = (regionData.consistent_below_0_2 || 0) + (regionData.consistent_optimal || 0) + (regionData.consistent_above_0_7 || 0);
+                                        return (
+                                          <div key={`pressure-consistent-total-${regionData.region}`} className="px-2 py-2.5 flex items-center justify-center border-r border-orange-200 dark:border-orange-800">
+                                            <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-orange-200 dark:bg-orange-800 text-orange-800 dark:text-orange-200">
+                                              {consistentTotal}
+                                            </span>
+                                          </div>
+                                        );
+                                      })}
+                                      <div className="px-2 py-2.5 flex items-center justify-center bg-orange-200/50 dark:bg-orange-800/50">
+                                        <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-orange-300 dark:bg-orange-700 text-orange-900 dark:text-orange-100">
+                                          {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.consistent_below_0_2 || 0) + (r.consistent_optimal || 0) + (r.consistent_above_0_7 || 0), 0)}
                                         </span>
                                       </div>
                                     </div>
