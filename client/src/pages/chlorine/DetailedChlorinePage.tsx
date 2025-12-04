@@ -322,6 +322,9 @@ const DetailedChlorinePage = () => {
   const [divisionSummaryTab, setDivisionSummaryTab] = useState<
     "lpcd" | "chlorine"
   >("lpcd");
+  const [regionalStatTab, setRegionalStatTab] = useState<
+    "lpcd" | "chlorine"
+  >("lpcd");
   const [clickedChlorineDivisionCell, setClickedChlorineDivisionCell] =
     useState<ClickedChlorineDivisionCell | null>(null);
   const [lpcdRegionalRegion, setLpcdRegionalRegion] =
@@ -1406,6 +1409,43 @@ const DetailedChlorinePage = () => {
               </TabsList>
 
               <TabsContent value="regional" className="mt-4">
+                {/* Tab Buttons for LPCD and Chlorine - LPCD on left, Chlorine on right */}
+                <div className="flex gap-2 mb-4">
+                  <button
+                    onClick={() => {
+                      setRegionalStatTab("lpcd");
+                      setClickedCell(null);
+                    }}
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-semibold text-sm transition-all ${
+                      regionalStatTab === "lpcd"
+                        ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg"
+                        : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700"
+                    }`}
+                    data-testid="regional-tab-lpcd"
+                  >
+                    <Home className="h-4 w-4" />
+                    LPCD STATISTICS
+                  </button>
+                  <button
+                    onClick={() => {
+                      setRegionalStatTab("chlorine");
+                      setClickedLPCDCell(null);
+                    }}
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-semibold text-sm transition-all ${
+                      regionalStatTab === "chlorine"
+                        ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg"
+                        : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700"
+                    }`}
+                    data-testid="regional-tab-chlorine"
+                  >
+                    <Droplet className="h-4 w-4" />
+                    CHLORINE STATISTICS
+                  </button>
+                </div>
+
+                {/* Chlorine Statistics Section */}
+                {regionalStatTab === "chlorine" && (
+                <>
                 <Card
                   data-testid="card-regional-stats"
                   className="border-0 shadow-lg rounded-xl overflow-hidden"
@@ -1683,11 +1723,15 @@ const DetailedChlorinePage = () => {
                     </CardContent>
                   </Card>
                 )}
+                </>
+                )}
 
                 {/* LPCD Regional Statistics Section */}
+                {regionalStatTab === "lpcd" && (
+                <>
                 <Card
                   data-testid="card-lpcd-regional-stats"
-                  className="mt-4 border-0 shadow-lg rounded-xl overflow-hidden"
+                  className="border-0 shadow-lg rounded-xl overflow-hidden"
                 >
                   <CardHeader className="bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950 dark:to-teal-950 border-b border-emerald-200 dark:border-emerald-800 py-3">
                     <CardTitle className="flex items-center justify-between">
@@ -2304,6 +2348,8 @@ const DetailedChlorinePage = () => {
                       )}
                     </CardContent>
                   </Card>
+                )}
+                </>
                 )}
               </TabsContent>
 
