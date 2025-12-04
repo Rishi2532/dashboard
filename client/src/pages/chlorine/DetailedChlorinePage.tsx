@@ -239,6 +239,45 @@ interface ClickedComparisonCell {
   isLpcd: boolean;
 }
 
+interface LPCDRegionalStats {
+  region: string;
+  totalConnected: number;
+  totalOnline: number;
+  totalOffline: number;
+  villagesWithWater: number;
+  villagesAbove55: number;
+  villagesBelow55: number;
+  villagesNoWater: number;
+  below55For3Days: number;
+  below55For7Days: number;
+  below55For30Days: number;
+}
+
+interface LPCDDetailItem {
+  region: string;
+  circle: string;
+  division: string;
+  sub_division: string;
+  block: string;
+  scheme_id: string;
+  scheme_name: string;
+  village_name: string;
+  esr_name?: string;
+  flow_meter_connected?: string;
+  flow_meter_status?: string;
+  population?: number;
+  lpcd_value_day7?: number;
+  water_value_day7?: number;
+  water_date_day7?: string;
+  consecutive_days?: number;
+}
+
+interface ClickedLPCDCell {
+  statisticType: string;
+  region: string;
+  label: string;
+}
+
 interface ComparisonDetailItem {
   region: string;
   circle: string;
@@ -285,6 +324,10 @@ const DetailedChlorinePage = () => {
   >("lpcd");
   const [clickedChlorineDivisionCell, setClickedChlorineDivisionCell] =
     useState<ClickedChlorineDivisionCell | null>(null);
+  const [lpcdRegionalRegion, setLpcdRegionalRegion] =
+    useState<string>("All Regions");
+  const [clickedLPCDCell, setClickedLPCDCell] =
+    useState<ClickedLPCDCell | null>(null);
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return "N/A";
@@ -767,6 +810,115 @@ const DetailedChlorinePage = () => {
         return response.json();
       },
     });
+
+  const { data: lpcdRegionalStats, isLoading: isLoadingLPCDRegional } =
+    useQuery<{
+      success: boolean;
+      data: LPCDRegionalStats[];
+    }>({
+      queryKey: ["/api/chlorine/lpcd/regional-stats"],
+      queryFn: async () => {
+        const response = await fetch("/api/chlorine/lpcd/regional-stats");
+        if (!response.ok)
+          throw new Error("Failed to fetch LPCD regional statistics");
+        return response.json();
+      },
+    });
+
+  const { data: lpcdDetails, isLoading: isLoadingLPCDDetails } = useQuery<{
+    success: boolean;
+    data: LPCDDetailItem[];
+    count: number;
+    type: string;
+    region: string;
+  }>({
+    queryKey: [
+      "/api/chlorine/lpcd/details",
+      clickedLPCDCell?.statisticType,
+      clickedLPCDCell?.region,
+    ],
+    enabled: !!clickedLPCDCell,
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (clickedLPCDCell?.region && clickedLPCDCell.region !== "All Regions") {
+        params.append("region", clickedLPCDCell.region);
+      }
+
+      const response = await fetch(
+        `/api/chlorine/lpcd/details/${clickedLPCDCell?.statisticType}?${params.toString()}`,
+      );
+
+      if (!response.ok) throw new Error("Failed to fetch LPCD details");
+      return response.json();
+    },
+  });
+
+  const lpcdRegionalTotals = useMemo(() => {
+    if (!lpcdRegionalStats?.data || lpcdRegionalStats.data.length === 0) {
+      return {
+        region: "All Regions",
+        totalConnected: 0,
+        totalOnline: 0,
+        totalOffline: 0,
+        villagesWithWater: 0,
+        villagesAbove55: 0,
+        villagesBelow55: 0,
+        villagesNoWater: 0,
+        below55For3Days: 0,
+        below55For7Days: 0,
+        below55For30Days: 0,
+      };
+    }
+
+    return lpcdRegionalStats.data.reduce(
+      (acc, stat) => ({
+        region: "All Regions",
+        totalConnected: acc.totalConnected + stat.totalConnected,
+        totalOnline: acc.totalOnline + stat.totalOnline,
+        totalOffline: acc.totalOffline + stat.totalOffline,
+        villagesWithWater: acc.villagesWithWater + stat.villagesWithWater,
+        villagesAbove55: acc.villagesAbove55 + stat.villagesAbove55,
+        villagesBelow55: acc.villagesBelow55 + stat.villagesBelow55,
+        villagesNoWater: acc.villagesNoWater + stat.villagesNoWater,
+        below55For3Days: acc.below55For3Days + stat.below55For3Days,
+        below55For7Days: acc.below55For7Days + stat.below55For7Days,
+        below55For30Days: acc.below55For30Days + stat.below55For30Days,
+      }),
+      {
+        region: "All Regions",
+        totalConnected: 0,
+        totalOnline: 0,
+        totalOffline: 0,
+        villagesWithWater: 0,
+        villagesAbove55: 0,
+        villagesBelow55: 0,
+        villagesNoWater: 0,
+        below55For3Days: 0,
+        below55For7Days: 0,
+        below55For30Days: 0,
+      },
+    );
+  }, [lpcdRegionalStats?.data]);
+
+  const handleLPCDCellClick = (
+    statisticType: string,
+    region: string,
+    label: string,
+  ) => {
+    setClickedLPCDCell({ statisticType, region, label });
+  };
+
+  const handleLPCDDownloadExcel = () => {
+    if (!clickedLPCDCell) return;
+
+    const params = new URLSearchParams();
+    if (clickedLPCDCell.region && clickedLPCDCell.region !== "All Regions") {
+      params.append("region", clickedLPCDCell.region);
+    }
+
+    const url = `/api/chlorine/lpcd/export/${clickedLPCDCell.statisticType}?${params.toString()}`;
+    window.open(url, "_blank");
+  };
 
   useEffect(() => {
     if (error) {
@@ -1525,6 +1677,628 @@ const DetailedChlorinePage = () => {
                           <AlertCircle className="h-10 w-10 text-gray-300 mx-auto mb-2" />
                           <p className="text-sm text-gray-500 dark:text-gray-400">
                             No sensors found for this category
+                          </p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* LPCD Regional Statistics Section */}
+                <Card
+                  data-testid="card-lpcd-regional-stats"
+                  className="mt-4 border-0 shadow-lg rounded-xl overflow-hidden"
+                >
+                  <CardHeader className="bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950 dark:to-teal-950 border-b border-emerald-200 dark:border-emerald-800 py-3">
+                    <CardTitle className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="p-1.5 bg-gradient-to-br from-emerald-500 to-teal-700 rounded-lg shadow-sm">
+                          <Droplet className="h-4 w-4 text-white" />
+                        </div>
+                        <div>
+                          <div className="text-base font-bold text-gray-900 dark:text-white">
+                            LPCD Regional Statistics
+                          </div>
+                          <div className="!text-[12px] font-normal text-gray-600 dark:text-gray-400">
+                            Click on any stat card to view detailed village list with LPCD data
+                          </div>
+                        </div>
+                      </div>
+                      <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-lg">
+                        <Home className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                        <span className="!text-[12px] font-medium text-emerald-700 dark:text-emerald-300">
+                          Numbers represent{" "}
+                          <span className="font-bold">Villages</span>
+                        </span>
+                      </div>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-4">
+                    {isLoadingLPCDRegional ? (
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                          <Skeleton className="h-20 w-full rounded-lg" />
+                          <Skeleton className="h-20 w-full rounded-lg" />
+                          <Skeleton className="h-20 w-full rounded-lg" />
+                          <Skeleton className="h-20 w-full rounded-lg" />
+                        </div>
+                        <Skeleton className="h-72 w-full rounded-lg" />
+                      </div>
+                    ) : (
+                      <Tabs
+                        value={lpcdRegionalRegion}
+                        onValueChange={(val) => {
+                          setLpcdRegionalRegion(val);
+                          setClickedLPCDCell(null);
+                        }}
+                      >
+                        <TabsList className="mb-4 bg-gray-100 dark:bg-gray-800 p-1 rounded-lg flex flex-wrap h-auto gap-1">
+                          <TabsTrigger
+                            key="All Regions"
+                            value="All Regions"
+                            data-testid="lpcd-tab-all-regions"
+                            className="data-[state=active]:bg-white data-[state=active]:shadow-sm dark:data-[state=active]:bg-gray-700 rounded-md px-3 py-1.5 text-xs font-medium transition-all"
+                          >
+                            <MapPin className="h-3 w-3 mr-1" />
+                            All Regions
+                          </TabsTrigger>
+                          {lpcdRegionalStats?.data?.map((stat) => (
+                            <TabsTrigger
+                              key={stat.region}
+                              value={stat.region}
+                              data-testid={`lpcd-tab-${stat.region}`}
+                              className="data-[state=active]:bg-white data-[state=active]:shadow-sm dark:data-[state=active]:bg-gray-700 rounded-md px-3 py-1.5 text-xs font-medium transition-all"
+                            >
+                              {stat.region}
+                            </TabsTrigger>
+                          ))}
+                        </TabsList>
+
+                        {/* All Regions content */}
+                        <TabsContent key="All Regions" value="All Regions">
+                          <div className="space-y-4">
+                            {/* Summary Cards */}
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                              <div
+                                className="relative overflow-hidden bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                onClick={() => handleLPCDCellClick("connected", "All Regions", "Connected Flow Meters")}
+                                data-testid="lpcd-stat-card-connected-all"
+                              >
+                                <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                <div className="relative z-10">
+                                  <div className="flex items-center gap-1.5 mb-1.5">
+                                    <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                      <Wifi className="h-3.5 w-3.5 text-white" />
+                                    </div>
+                                    <span className="!text-[12px] font-medium text-blue-100">Connected Flow Meters</span>
+                                  </div>
+                                  <div className="text-2xl font-bold text-white">{lpcdRegionalTotals.totalConnected.toLocaleString()}</div>
+                                </div>
+                              </div>
+
+                              <div
+                                className="relative overflow-hidden bg-gradient-to-br from-emerald-500 via-emerald-600 to-emerald-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                onClick={() => handleLPCDCellClick("villages-with-water", "All Regions", "Villages with Water")}
+                                data-testid="lpcd-stat-card-with-water-all"
+                              >
+                                <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                <div className="relative z-10">
+                                  <div className="flex items-center gap-1.5 mb-1.5">
+                                    <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                      <Droplet className="h-3.5 w-3.5 text-white" />
+                                    </div>
+                                    <span className="!text-[12px] font-medium text-emerald-100">Villages with Water</span>
+                                  </div>
+                                  <div className="text-2xl font-bold text-white">{lpcdRegionalTotals.villagesWithWater.toLocaleString()}</div>
+                                </div>
+                              </div>
+
+                              <div
+                                className="relative overflow-hidden bg-gradient-to-br from-teal-500 via-teal-600 to-teal-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                onClick={() => handleLPCDCellClick("villages-above-55", "All Regions", "Villages >55 LPCD")}
+                                data-testid="lpcd-stat-card-above-55-all"
+                              >
+                                <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                <div className="relative z-10">
+                                  <div className="flex items-center gap-1.5 mb-1.5">
+                                    <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                      <TrendingUp className="h-3.5 w-3.5 text-white" />
+                                    </div>
+                                    <span className="!text-[12px] font-medium text-teal-100">&gt;55 LPCD</span>
+                                  </div>
+                                  <div className="text-2xl font-bold text-white">{lpcdRegionalTotals.villagesAbove55.toLocaleString()}</div>
+                                </div>
+                              </div>
+
+                              <div
+                                className="relative overflow-hidden bg-gradient-to-br from-orange-500 via-orange-600 to-orange-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                onClick={() => handleLPCDCellClick("villages-below-55", "All Regions", "Villages <55 LPCD")}
+                                data-testid="lpcd-stat-card-below-55-all"
+                              >
+                                <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                <div className="relative z-10">
+                                  <div className="flex items-center gap-1.5 mb-1.5">
+                                    <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                      <AlertCircle className="h-3.5 w-3.5 text-white" />
+                                    </div>
+                                    <span className="!text-[12px] font-medium text-orange-100">&lt;55 LPCD</span>
+                                  </div>
+                                  <div className="text-2xl font-bold text-white">{lpcdRegionalTotals.villagesBelow55.toLocaleString()}</div>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Secondary Stats Row */}
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                              <div
+                                className="relative overflow-hidden bg-gradient-to-br from-red-500 via-red-600 to-red-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                onClick={() => handleLPCDCellClick("villages-no-water", "All Regions", "Villages with No Water")}
+                                data-testid="lpcd-stat-card-no-water-all"
+                              >
+                                <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                <div className="relative z-10">
+                                  <div className="flex items-center gap-1.5 mb-1.5">
+                                    <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                      <WifiOff className="h-3.5 w-3.5 text-white" />
+                                    </div>
+                                    <span className="!text-[12px] font-medium text-red-100">No Water</span>
+                                  </div>
+                                  <div className="text-2xl font-bold text-white">{lpcdRegionalTotals.villagesNoWater.toLocaleString()}</div>
+                                </div>
+                              </div>
+
+                              <div
+                                className="relative overflow-hidden bg-gradient-to-br from-amber-500 via-amber-600 to-amber-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                onClick={() => handleLPCDCellClick("below-55-3days", "All Regions", "<55 LPCD for 3+ Days")}
+                                data-testid="lpcd-stat-card-below-55-3days-all"
+                              >
+                                <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                <div className="relative z-10">
+                                  <div className="flex items-center gap-1.5 mb-1.5">
+                                    <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                      <Calendar className="h-3.5 w-3.5 text-white" />
+                                    </div>
+                                    <span className="!text-[12px] font-medium text-amber-100">&lt;55 for 3+ Days</span>
+                                  </div>
+                                  <div className="text-2xl font-bold text-white">{lpcdRegionalTotals.below55For3Days.toLocaleString()}</div>
+                                </div>
+                              </div>
+
+                              <div
+                                className="relative overflow-hidden bg-gradient-to-br from-rose-500 via-rose-600 to-rose-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                onClick={() => handleLPCDCellClick("below-55-7days", "All Regions", "<55 LPCD for 7+ Days")}
+                                data-testid="lpcd-stat-card-below-55-7days-all"
+                              >
+                                <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                <div className="relative z-10">
+                                  <div className="flex items-center gap-1.5 mb-1.5">
+                                    <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                      <Calendar className="h-3.5 w-3.5 text-white" />
+                                    </div>
+                                    <span className="!text-[12px] font-medium text-rose-100">&lt;55 for 7+ Days</span>
+                                  </div>
+                                  <div className="text-2xl font-bold text-white">{lpcdRegionalTotals.below55For7Days.toLocaleString()}</div>
+                                </div>
+                              </div>
+
+                              <div
+                                className="relative overflow-hidden bg-gradient-to-br from-pink-500 via-pink-600 to-pink-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                onClick={() => handleLPCDCellClick("below-55-30days", "All Regions", "<55 LPCD for 30+ Days")}
+                                data-testid="lpcd-stat-card-below-55-30days-all"
+                              >
+                                <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                <div className="relative z-10">
+                                  <div className="flex items-center gap-1.5 mb-1.5">
+                                    <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                      <Calendar className="h-3.5 w-3.5 text-white" />
+                                    </div>
+                                    <span className="!text-[12px] font-medium text-pink-100">&lt;55 for 30+ Days</span>
+                                  </div>
+                                  <div className="text-2xl font-bold text-white">{lpcdRegionalTotals.below55For30Days.toLocaleString()}</div>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Bar Chart */}
+                            <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+                              <div className="h-72">
+                                <ResponsiveContainer width="100%" height="100%">
+                                  <BarChart
+                                    data={[
+                                      { name: "Connected", value: lpcdRegionalTotals.totalConnected, color: "#3b82f6" },
+                                      { name: "With Water", value: lpcdRegionalTotals.villagesWithWater, color: "#10b981" },
+                                      { name: ">55 LPCD", value: lpcdRegionalTotals.villagesAbove55, color: "#14b8a6" },
+                                      { name: "<55 LPCD", value: lpcdRegionalTotals.villagesBelow55, color: "#f97316" },
+                                      { name: "No Water", value: lpcdRegionalTotals.villagesNoWater, color: "#ef4444" },
+                                      { name: "<55 (3d)", value: lpcdRegionalTotals.below55For3Days, color: "#f59e0b" },
+                                      { name: "<55 (7d)", value: lpcdRegionalTotals.below55For7Days, color: "#f43f5e" },
+                                      { name: "<55 (30d)", value: lpcdRegionalTotals.below55For30Days, color: "#ec4899" },
+                                    ]}
+                                    layout="vertical"
+                                    margin={{ top: 5, right: 30, left: 80, bottom: 5 }}
+                                  >
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                                    <XAxis type="number" tick={{ fontSize: 11 }} />
+                                    <YAxis dataKey="name" type="category" tick={{ fontSize: 11 }} width={75} />
+                                    <Tooltip />
+                                    <Bar dataKey="value" radius={[0, 4, 4, 0]}>
+                                      {[
+                                        { name: "Connected", value: lpcdRegionalTotals.totalConnected, color: "#3b82f6" },
+                                        { name: "With Water", value: lpcdRegionalTotals.villagesWithWater, color: "#10b981" },
+                                        { name: ">55 LPCD", value: lpcdRegionalTotals.villagesAbove55, color: "#14b8a6" },
+                                        { name: "<55 LPCD", value: lpcdRegionalTotals.villagesBelow55, color: "#f97316" },
+                                        { name: "No Water", value: lpcdRegionalTotals.villagesNoWater, color: "#ef4444" },
+                                        { name: "<55 (3d)", value: lpcdRegionalTotals.below55For3Days, color: "#f59e0b" },
+                                        { name: "<55 (7d)", value: lpcdRegionalTotals.below55For7Days, color: "#f43f5e" },
+                                        { name: "<55 (30d)", value: lpcdRegionalTotals.below55For30Days, color: "#ec4899" },
+                                      ].map((entry, index) => (
+                                        <Cell key={`cell-${index}`} fill={entry.color} />
+                                      ))}
+                                      <LabelList dataKey="value" position="right" fontSize={11} />
+                                    </Bar>
+                                  </BarChart>
+                                </ResponsiveContainer>
+                              </div>
+                            </div>
+                          </div>
+                        </TabsContent>
+
+                        {/* Individual Region Contents */}
+                        {lpcdRegionalStats?.data?.map((stat) => (
+                          <TabsContent key={stat.region} value={stat.region}>
+                            <div className="space-y-4">
+                              {/* Summary Cards */}
+                              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                <div
+                                  className="relative overflow-hidden bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                  onClick={() => handleLPCDCellClick("connected", stat.region, "Connected Flow Meters")}
+                                  data-testid={`lpcd-stat-card-connected-${stat.region}`}
+                                >
+                                  <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                  <div className="relative z-10">
+                                    <div className="flex items-center gap-1.5 mb-1.5">
+                                      <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                        <Wifi className="h-3.5 w-3.5 text-white" />
+                                      </div>
+                                      <span className="!text-[12px] font-medium text-blue-100">Connected Flow Meters</span>
+                                    </div>
+                                    <div className="text-2xl font-bold text-white">{stat.totalConnected.toLocaleString()}</div>
+                                  </div>
+                                </div>
+
+                                <div
+                                  className="relative overflow-hidden bg-gradient-to-br from-emerald-500 via-emerald-600 to-emerald-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                  onClick={() => handleLPCDCellClick("villages-with-water", stat.region, "Villages with Water")}
+                                  data-testid={`lpcd-stat-card-with-water-${stat.region}`}
+                                >
+                                  <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                  <div className="relative z-10">
+                                    <div className="flex items-center gap-1.5 mb-1.5">
+                                      <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                        <Droplet className="h-3.5 w-3.5 text-white" />
+                                      </div>
+                                      <span className="!text-[12px] font-medium text-emerald-100">Villages with Water</span>
+                                    </div>
+                                    <div className="text-2xl font-bold text-white">{stat.villagesWithWater.toLocaleString()}</div>
+                                  </div>
+                                </div>
+
+                                <div
+                                  className="relative overflow-hidden bg-gradient-to-br from-teal-500 via-teal-600 to-teal-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                  onClick={() => handleLPCDCellClick("villages-above-55", stat.region, "Villages >55 LPCD")}
+                                  data-testid={`lpcd-stat-card-above-55-${stat.region}`}
+                                >
+                                  <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                  <div className="relative z-10">
+                                    <div className="flex items-center gap-1.5 mb-1.5">
+                                      <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                        <TrendingUp className="h-3.5 w-3.5 text-white" />
+                                      </div>
+                                      <span className="!text-[12px] font-medium text-teal-100">&gt;55 LPCD</span>
+                                    </div>
+                                    <div className="text-2xl font-bold text-white">{stat.villagesAbove55.toLocaleString()}</div>
+                                  </div>
+                                </div>
+
+                                <div
+                                  className="relative overflow-hidden bg-gradient-to-br from-orange-500 via-orange-600 to-orange-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                  onClick={() => handleLPCDCellClick("villages-below-55", stat.region, "Villages <55 LPCD")}
+                                  data-testid={`lpcd-stat-card-below-55-${stat.region}`}
+                                >
+                                  <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                  <div className="relative z-10">
+                                    <div className="flex items-center gap-1.5 mb-1.5">
+                                      <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                        <AlertCircle className="h-3.5 w-3.5 text-white" />
+                                      </div>
+                                      <span className="!text-[12px] font-medium text-orange-100">&lt;55 LPCD</span>
+                                    </div>
+                                    <div className="text-2xl font-bold text-white">{stat.villagesBelow55.toLocaleString()}</div>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Secondary Stats Row */}
+                              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                <div
+                                  className="relative overflow-hidden bg-gradient-to-br from-red-500 via-red-600 to-red-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                  onClick={() => handleLPCDCellClick("villages-no-water", stat.region, "Villages with No Water")}
+                                  data-testid={`lpcd-stat-card-no-water-${stat.region}`}
+                                >
+                                  <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                  <div className="relative z-10">
+                                    <div className="flex items-center gap-1.5 mb-1.5">
+                                      <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                        <WifiOff className="h-3.5 w-3.5 text-white" />
+                                      </div>
+                                      <span className="!text-[12px] font-medium text-red-100">No Water</span>
+                                    </div>
+                                    <div className="text-2xl font-bold text-white">{stat.villagesNoWater.toLocaleString()}</div>
+                                  </div>
+                                </div>
+
+                                <div
+                                  className="relative overflow-hidden bg-gradient-to-br from-amber-500 via-amber-600 to-amber-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                  onClick={() => handleLPCDCellClick("below-55-3days", stat.region, "<55 LPCD for 3+ Days")}
+                                  data-testid={`lpcd-stat-card-below-55-3days-${stat.region}`}
+                                >
+                                  <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                  <div className="relative z-10">
+                                    <div className="flex items-center gap-1.5 mb-1.5">
+                                      <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                        <Calendar className="h-3.5 w-3.5 text-white" />
+                                      </div>
+                                      <span className="!text-[12px] font-medium text-amber-100">&lt;55 for 3+ Days</span>
+                                    </div>
+                                    <div className="text-2xl font-bold text-white">{stat.below55For3Days.toLocaleString()}</div>
+                                  </div>
+                                </div>
+
+                                <div
+                                  className="relative overflow-hidden bg-gradient-to-br from-rose-500 via-rose-600 to-rose-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                  onClick={() => handleLPCDCellClick("below-55-7days", stat.region, "<55 LPCD for 7+ Days")}
+                                  data-testid={`lpcd-stat-card-below-55-7days-${stat.region}`}
+                                >
+                                  <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                  <div className="relative z-10">
+                                    <div className="flex items-center gap-1.5 mb-1.5">
+                                      <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                        <Calendar className="h-3.5 w-3.5 text-white" />
+                                      </div>
+                                      <span className="!text-[12px] font-medium text-rose-100">&lt;55 for 7+ Days</span>
+                                    </div>
+                                    <div className="text-2xl font-bold text-white">{stat.below55For7Days.toLocaleString()}</div>
+                                  </div>
+                                </div>
+
+                                <div
+                                  className="relative overflow-hidden bg-gradient-to-br from-pink-500 via-pink-600 to-pink-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                  onClick={() => handleLPCDCellClick("below-55-30days", stat.region, "<55 LPCD for 30+ Days")}
+                                  data-testid={`lpcd-stat-card-below-55-30days-${stat.region}`}
+                                >
+                                  <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                  <div className="relative z-10">
+                                    <div className="flex items-center gap-1.5 mb-1.5">
+                                      <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                        <Calendar className="h-3.5 w-3.5 text-white" />
+                                      </div>
+                                      <span className="!text-[12px] font-medium text-pink-100">&lt;55 for 30+ Days</span>
+                                    </div>
+                                    <div className="text-2xl font-bold text-white">{stat.below55For30Days.toLocaleString()}</div>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Bar Chart */}
+                              <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+                                <div className="h-72">
+                                  <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart
+                                      data={[
+                                        { name: "Connected", value: stat.totalConnected, color: "#3b82f6" },
+                                        { name: "With Water", value: stat.villagesWithWater, color: "#10b981" },
+                                        { name: ">55 LPCD", value: stat.villagesAbove55, color: "#14b8a6" },
+                                        { name: "<55 LPCD", value: stat.villagesBelow55, color: "#f97316" },
+                                        { name: "No Water", value: stat.villagesNoWater, color: "#ef4444" },
+                                        { name: "<55 (3d)", value: stat.below55For3Days, color: "#f59e0b" },
+                                        { name: "<55 (7d)", value: stat.below55For7Days, color: "#f43f5e" },
+                                        { name: "<55 (30d)", value: stat.below55For30Days, color: "#ec4899" },
+                                      ]}
+                                      layout="vertical"
+                                      margin={{ top: 5, right: 30, left: 80, bottom: 5 }}
+                                    >
+                                      <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                                      <XAxis type="number" tick={{ fontSize: 11 }} />
+                                      <YAxis dataKey="name" type="category" tick={{ fontSize: 11 }} width={75} />
+                                      <Tooltip />
+                                      <Bar dataKey="value" radius={[0, 4, 4, 0]}>
+                                        {[
+                                          { name: "Connected", value: stat.totalConnected, color: "#3b82f6" },
+                                          { name: "With Water", value: stat.villagesWithWater, color: "#10b981" },
+                                          { name: ">55 LPCD", value: stat.villagesAbove55, color: "#14b8a6" },
+                                          { name: "<55 LPCD", value: stat.villagesBelow55, color: "#f97316" },
+                                          { name: "No Water", value: stat.villagesNoWater, color: "#ef4444" },
+                                          { name: "<55 (3d)", value: stat.below55For3Days, color: "#f59e0b" },
+                                          { name: "<55 (7d)", value: stat.below55For7Days, color: "#f43f5e" },
+                                          { name: "<55 (30d)", value: stat.below55For30Days, color: "#ec4899" },
+                                        ].map((entry, index) => (
+                                          <Cell key={`cell-${index}`} fill={entry.color} />
+                                        ))}
+                                        <LabelList dataKey="value" position="right" fontSize={11} />
+                                      </Bar>
+                                    </BarChart>
+                                  </ResponsiveContainer>
+                                </div>
+                              </div>
+                            </div>
+                          </TabsContent>
+                        ))}
+                      </Tabs>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* LPCD Details Card */}
+                {clickedLPCDCell && (
+                  <Card
+                    className="mt-4 border-0 shadow-lg rounded-xl overflow-hidden"
+                    data-testid="card-lpcd-details"
+                  >
+                    <CardHeader className="bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950 dark:to-teal-950 border-b border-emerald-200 dark:border-emerald-800 py-2.5">
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                        <CardTitle className="flex items-center gap-2">
+                          <div className="p-1.5 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-lg shadow-sm">
+                            <Droplet className="h-4 w-4 text-white" />
+                          </div>
+                          <div>
+                            <div className="text-sm font-bold text-gray-900 dark:text-white">
+                              {clickedLPCDCell.label}
+                            </div>
+                            <div className="flex items-center gap-1.5 mt-0.5">
+                              <Badge
+                                variant="secondary"
+                                className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300 !text-[12px] px-1.5 py-0"
+                              >
+                                {clickedLPCDCell.region || "All Regions"}
+                              </Badge>
+                              <Badge className="bg-teal-100 text-teal-700 dark:bg-teal-900 dark:text-teal-300 !text-[12px] px-1.5 py-0">
+                                {lpcdDetails?.count || 0} villages
+                              </Badge>
+                            </div>
+                          </div>
+                        </CardTitle>
+                        <div className="flex gap-1.5">
+                          <Button
+                            onClick={handleLPCDDownloadExcel}
+                            variant="outline"
+                            size="sm"
+                            className="h-7 text-xs bg-green-50 border-green-200 text-green-700 hover:bg-green-100 dark:bg-green-950 dark:border-green-800 dark:text-green-400"
+                            data-testid="button-lpcd-download-excel"
+                          >
+                            <Download className="h-3.5 w-3.5 mr-1" />
+                            Export Excel
+                          </Button>
+                          <Button
+                            onClick={() => setClickedLPCDCell(null)}
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 w-7 p-0 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                            data-testid="button-close-lpcd-details"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                      {isLoadingLPCDDetails ? (
+                        <div className="space-y-2 p-4">
+                          <Skeleton className="h-10 w-full" />
+                          <Skeleton className="h-10 w-full" />
+                          <Skeleton className="h-10 w-full" />
+                        </div>
+                      ) : lpcdDetails && lpcdDetails.data.length > 0 ? (
+                        <div className="overflow-x-auto max-h-[450px] overflow-y-auto border border-slate-200/60 dark:border-slate-700/60 rounded-xl m-3 shadow-sm">
+                          <Table className="w-full">
+                            <TableHeader className="sticky top-0 z-10">
+                              <TableRow className="bg-slate-800 dark:bg-slate-900">
+                                <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[100px] border-r border-white/10">
+                                  Circle
+                                </TableHead>
+                                <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[100px] border-r border-white/10">
+                                  Division
+                                </TableHead>
+                                <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[100px] border-r border-white/10">
+                                  Sub Division
+                                </TableHead>
+                                <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[90px] border-r border-white/10">
+                                  Scheme ID
+                                </TableHead>
+                                <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[140px] border-r border-white/10">
+                                  Scheme Name
+                                </TableHead>
+                                <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[100px] border-r border-white/10">
+                                  Village
+                                </TableHead>
+                                <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[80px] text-center border-r border-white/10">
+                                  Population
+                                </TableHead>
+                                <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[80px] text-center border-r border-white/10">
+                                  LPCD
+                                </TableHead>
+                                <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[80px] text-center border-r border-white/10">
+                                  Water (LL)
+                                </TableHead>
+                                {clickedLPCDCell.statisticType.startsWith("below-55-") && (
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[80px] text-center">
+                                    Days &lt;55
+                                  </TableHead>
+                                )}
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {lpcdDetails.data.map((item, idx) => (
+                                <TableRow
+                                  key={`${item.scheme_id}-${item.village_name}-${idx}`}
+                                  className={`transition-all duration-200 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/40 ${idx % 2 === 0 ? "bg-white dark:bg-slate-900/80" : "bg-slate-50/60 dark:bg-slate-800/40"}`}
+                                  data-testid={`row-lpcd-${idx}`}
+                                >
+                                  <TableCell className="!px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-slate-100/80 dark:border-slate-800/60 font-medium">
+                                    {item.circle}
+                                  </TableCell>
+                                  <TableCell className="!px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-slate-100/80 dark:border-slate-800/60">
+                                    {item.division}
+                                  </TableCell>
+                                  <TableCell className="!px-4 !py-3 text-[12px] text-slate-600 dark:text-slate-400 border-r border-slate-100/80 dark:border-slate-800/60">
+                                    {item.sub_division}
+                                  </TableCell>
+                                  <TableCell className="!px-4 !py-3 text-[12px] font-mono font-semibold text-emerald-600 dark:text-emerald-400 border-r border-slate-100/80 dark:border-slate-800/60">
+                                    {item.scheme_id}
+                                  </TableCell>
+                                  <TableCell className="!px-4 !py-3 text-[12px] font-semibold text-slate-800 dark:text-slate-200 border-r border-slate-100/80 dark:border-slate-800/60">
+                                    {item.scheme_name}
+                                  </TableCell>
+                                  <TableCell className="!px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-slate-100/80 dark:border-slate-800/60">
+                                    {item.village_name}
+                                  </TableCell>
+                                  <TableCell className="!px-4 !py-3 text-center text-[12px] font-mono font-medium text-slate-700 dark:text-slate-300 border-r border-slate-100/80 dark:border-slate-800/60">
+                                    {item.population !== null && item.population !== undefined ? (
+                                      Number(item.population).toLocaleString()
+                                    ) : (
+                                      <span className="text-slate-400">N/A</span>
+                                    )}
+                                  </TableCell>
+                                  <TableCell className="!px-4 !py-3 text-center text-[12px] font-mono font-medium border-r border-slate-100/80 dark:border-slate-800/60">
+                                    {item.lpcd_value_day7 !== null && item.lpcd_value_day7 !== undefined ? (
+                                      <span className={Number(item.lpcd_value_day7) >= 55 ? "text-emerald-600 dark:text-emerald-400" : "text-orange-600 dark:text-orange-400"}>
+                                        {Number(item.lpcd_value_day7).toFixed(1)}
+                                      </span>
+                                    ) : (
+                                      <span className="text-slate-400">N/A</span>
+                                    )}
+                                  </TableCell>
+                                  <TableCell className="!px-4 !py-3 text-center text-[12px] font-mono font-medium text-slate-700 dark:text-slate-300 border-r border-slate-100/80 dark:border-slate-800/60">
+                                    {item.water_value_day7 !== null && item.water_value_day7 !== undefined ? (
+                                      Number(item.water_value_day7).toFixed(2)
+                                    ) : (
+                                      <span className="text-slate-400">N/A</span>
+                                    )}
+                                  </TableCell>
+                                  {clickedLPCDCell.statisticType.startsWith("below-55-") && (
+                                    <TableCell className="!px-4 !py-3 text-center text-[12px] font-mono font-bold text-rose-600 dark:text-rose-400">
+                                      {item.consecutive_days || "N/A"}
+                                    </TableCell>
+                                  )}
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      ) : (
+                        <div className="text-center py-8">
+                          <AlertCircle className="h-10 w-10 text-gray-300 mx-auto mb-2" />
+                          <p className="text-sm text-gray-500 dark:text-gray-400">
+                            No villages found for this category
                           </p>
                         </div>
                       )}

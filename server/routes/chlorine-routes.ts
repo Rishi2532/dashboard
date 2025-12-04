@@ -3114,4 +3114,516 @@ router.get("/lpcd/day-wise-villages-export/:metric/:days", async (req, res) => {
   }
 });
 
+// Get LPCD regional statistics (for flow meters)
+router.get("/lpcd/regional-stats", async (req, res) => {
+  try {
+    console.log("Fetching LPCD regional statistics");
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      const query = `
+        WITH flow_meter_stats AS (
+          SELECT 
+            cs.region,
+            COUNT(DISTINCT CASE 
+              WHEN cs.flow_meter_connected = 'Connected' 
+              THEN cs.id 
+            END) as total_connected,
+            COUNT(DISTINCT CASE 
+              WHEN cs.flow_meter_connected = 'Connected' 
+                AND cs.flow_meter_status = 'Online' 
+              THEN cs.id 
+            END) as total_online,
+            COUNT(DISTINCT CASE 
+              WHEN cs.flow_meter_connected = 'Connected' 
+                AND cs.flow_meter_status = 'Offline' 
+              THEN cs.id 
+            END) as total_offline
+          FROM communication_status cs
+          WHERE cs.region IS NOT NULL
+          GROUP BY cs.region
+        ),
+        lpcd_stats AS (
+          SELECT 
+            ws.region,
+            COUNT(DISTINCT CASE 
+              WHEN ws.lpcd_value_day7 IS NOT NULL AND ws.lpcd_value_day7::numeric > 0 
+              THEN ws.scheme_id || '-' || ws.village_name || '-' || COALESCE(ws.block, '')
+            END) as villages_with_water,
+            COUNT(DISTINCT CASE 
+              WHEN ws.lpcd_value_day7 IS NOT NULL AND ws.lpcd_value_day7::numeric > 55 
+              THEN ws.scheme_id || '-' || ws.village_name || '-' || COALESCE(ws.block, '')
+            END) as villages_above_55,
+            COUNT(DISTINCT CASE 
+              WHEN ws.lpcd_value_day7 IS NOT NULL AND ws.lpcd_value_day7::numeric > 0 AND ws.lpcd_value_day7::numeric < 55 
+              THEN ws.scheme_id || '-' || ws.village_name || '-' || COALESCE(ws.block, '')
+            END) as villages_below_55,
+            COUNT(DISTINCT CASE 
+              WHEN ws.lpcd_value_day7 IS NULL OR ws.lpcd_value_day7::numeric = 0 
+              THEN ws.scheme_id || '-' || ws.village_name || '-' || COALESCE(ws.block, '')
+            END) as villages_no_water
+          FROM water_scheme_data ws
+          WHERE ws.region IS NOT NULL
+          GROUP BY ws.region
+        ),
+        history_stats AS (
+          SELECT 
+            region,
+            scheme_id,
+            village_name,
+            block,
+            COUNT(CASE WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric < 55 THEN 1 END) as days_below_55
+          FROM (
+            SELECT DISTINCT ON (region, scheme_id, village_name, block, data_date)
+              region, scheme_id, village_name, block, data_date, lpcd_value
+            FROM water_scheme_data_history
+            WHERE region IS NOT NULL 
+              AND data_date IS NOT NULL
+            ORDER BY region, scheme_id, village_name, block, data_date, uploaded_at DESC
+          ) deduplicated
+          GROUP BY region, scheme_id, village_name, block
+        ),
+        consecutive_below_55 AS (
+          SELECT 
+            region,
+            COUNT(CASE WHEN days_below_55 >= 3 THEN 1 END) as below_55_3days,
+            COUNT(CASE WHEN days_below_55 >= 7 THEN 1 END) as below_55_7days,
+            COUNT(CASE WHEN days_below_55 >= 30 THEN 1 END) as below_55_30days
+          FROM history_stats
+          GROUP BY region
+        )
+        SELECT 
+          COALESCE(fm.region, ls.region) as region,
+          COALESCE(fm.total_connected, 0) as total_connected,
+          COALESCE(fm.total_online, 0) as total_online,
+          COALESCE(fm.total_offline, 0) as total_offline,
+          COALESCE(ls.villages_with_water, 0) as villages_with_water,
+          COALESCE(ls.villages_above_55, 0) as villages_above_55,
+          COALESCE(ls.villages_below_55, 0) as villages_below_55,
+          COALESCE(ls.villages_no_water, 0) as villages_no_water,
+          COALESCE(cb.below_55_3days, 0) as below_55_3days,
+          COALESCE(cb.below_55_7days, 0) as below_55_7days,
+          COALESCE(cb.below_55_30days, 0) as below_55_30days
+        FROM flow_meter_stats fm
+        FULL OUTER JOIN lpcd_stats ls ON fm.region = ls.region
+        LEFT JOIN consecutive_below_55 cb ON COALESCE(fm.region, ls.region) = cb.region
+        WHERE COALESCE(fm.region, ls.region) IS NOT NULL
+        ORDER BY COALESCE(fm.region, ls.region)
+      `;
+
+      const result = await client.query(query);
+
+      const stats = result.rows.map((row: any) => ({
+        region: row.region,
+        totalConnected: parseInt(row.total_connected) || 0,
+        totalOnline: parseInt(row.total_online) || 0,
+        totalOffline: parseInt(row.total_offline) || 0,
+        villagesWithWater: parseInt(row.villages_with_water) || 0,
+        villagesAbove55: parseInt(row.villages_above_55) || 0,
+        villagesBelow55: parseInt(row.villages_below_55) || 0,
+        villagesNoWater: parseInt(row.villages_no_water) || 0,
+        below55For3Days: parseInt(row.below_55_3days) || 0,
+        below55For7Days: parseInt(row.below_55_7days) || 0,
+        below55For30Days: parseInt(row.below_55_30days) || 0,
+      }));
+
+      res.json({
+        success: true,
+        data: stats
+      });
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error fetching LPCD regional statistics:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch LPCD regional statistics",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Get LPCD details by statistic type
+router.get("/lpcd/details/:statisticType", async (req, res) => {
+  try {
+    const { statisticType } = req.params;
+    const { region } = req.query;
+
+    console.log(`Fetching LPCD details for type: ${statisticType}, region: ${region || 'all'}`);
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      let query = '';
+      const params: any[] = [];
+      let paramIndex = 1;
+
+      const regionFilter = region && region !== 'All Regions' 
+        ? `AND ws.region = $${paramIndex++}` 
+        : '';
+      if (region && region !== 'All Regions') params.push(region);
+
+      switch (statisticType) {
+        case 'connected':
+          query = `
+            SELECT 
+              cs.region, cs.circle, cs.division, cs.sub_division, cs.block,
+              cs.scheme_id, cs.scheme_name, cs.village_name, cs.esr_name,
+              cs.flow_meter_connected, cs.flow_meter_status,
+              ws.population, ws.lpcd_value_day7, ws.water_value_day7, ws.water_date_day7
+            FROM communication_status cs
+            LEFT JOIN water_scheme_data ws ON (
+              cs.scheme_id = ws.scheme_id 
+              AND cs.village_name = ws.village_name
+              AND COALESCE(cs.block, '') = COALESCE(ws.block, '')
+            )
+            WHERE cs.flow_meter_connected = 'Connected'
+            ${region && region !== 'All Regions' ? `AND cs.region = $1` : ''}
+            ORDER BY cs.region, cs.division, cs.village_name
+          `;
+          break;
+
+        case 'villages-with-water':
+          query = `
+            SELECT 
+              ws.region, ws.circle, ws.division, ws.sub_division, ws.block,
+              ws.scheme_id, ws.scheme_name, ws.village_name,
+              ws.population, ws.lpcd_value_day7, ws.water_value_day7, ws.water_date_day7
+            FROM water_scheme_data ws
+            WHERE ws.lpcd_value_day7 IS NOT NULL AND ws.lpcd_value_day7::numeric > 0
+            ${regionFilter}
+            ORDER BY ws.region, ws.division, ws.village_name
+          `;
+          break;
+
+        case 'villages-above-55':
+          query = `
+            SELECT 
+              ws.region, ws.circle, ws.division, ws.sub_division, ws.block,
+              ws.scheme_id, ws.scheme_name, ws.village_name,
+              ws.population, ws.lpcd_value_day7, ws.water_value_day7, ws.water_date_day7
+            FROM water_scheme_data ws
+            WHERE ws.lpcd_value_day7 IS NOT NULL AND ws.lpcd_value_day7::numeric > 55
+            ${regionFilter}
+            ORDER BY ws.region, ws.division, ws.village_name
+          `;
+          break;
+
+        case 'villages-below-55':
+          query = `
+            SELECT 
+              ws.region, ws.circle, ws.division, ws.sub_division, ws.block,
+              ws.scheme_id, ws.scheme_name, ws.village_name,
+              ws.population, ws.lpcd_value_day7, ws.water_value_day7, ws.water_date_day7
+            FROM water_scheme_data ws
+            WHERE ws.lpcd_value_day7 IS NOT NULL 
+              AND ws.lpcd_value_day7::numeric > 0 
+              AND ws.lpcd_value_day7::numeric < 55
+            ${regionFilter}
+            ORDER BY ws.region, ws.division, ws.village_name
+          `;
+          break;
+
+        case 'villages-no-water':
+          query = `
+            SELECT 
+              ws.region, ws.circle, ws.division, ws.sub_division, ws.block,
+              ws.scheme_id, ws.scheme_name, ws.village_name,
+              ws.population, ws.lpcd_value_day7, ws.water_value_day7, ws.water_date_day7
+            FROM water_scheme_data ws
+            WHERE ws.lpcd_value_day7 IS NULL OR ws.lpcd_value_day7::numeric = 0
+            ${regionFilter}
+            ORDER BY ws.region, ws.division, ws.village_name
+          `;
+          break;
+
+        case 'below-55-3days':
+        case 'below-55-7days':
+        case 'below-55-30days':
+          const daysThreshold = statisticType === 'below-55-3days' ? 3 : 
+                                statisticType === 'below-55-7days' ? 7 : 30;
+          query = `
+            WITH history_stats AS (
+              SELECT 
+                region, circle, division, sub_division, block,
+                scheme_id, scheme_name, village_name, population,
+                COUNT(CASE WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric < 55 THEN 1 END) as days_below_55
+              FROM (
+                SELECT DISTINCT ON (region, scheme_id, village_name, block, data_date)
+                  region, circle, division, sub_division, block,
+                  scheme_id, scheme_name, village_name, population, data_date, lpcd_value
+                FROM water_scheme_data_history
+                WHERE region IS NOT NULL 
+                  AND data_date IS NOT NULL
+                  ${region && region !== 'All Regions' ? `AND region = $1` : ''}
+                ORDER BY region, scheme_id, village_name, block, data_date, uploaded_at DESC
+              ) deduplicated
+              GROUP BY region, circle, division, sub_division, block, scheme_id, scheme_name, village_name, population
+            )
+            SELECT 
+              region, circle, division, sub_division, block,
+              scheme_id, scheme_name, village_name, population,
+              days_below_55 as consecutive_days
+            FROM history_stats
+            WHERE days_below_55 >= ${daysThreshold}
+            ORDER BY region, division, village_name
+          `;
+          break;
+
+        default:
+          return res.status(400).json({ error: "Invalid statistic type" });
+      }
+
+      const result = await client.query(query, params);
+
+      res.json({
+        success: true,
+        type: statisticType,
+        region: region || 'all',
+        count: result.rows.length,
+        data: result.rows
+      });
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error fetching LPCD details:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch LPCD details",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Export LPCD details to Excel
+router.get("/lpcd/export/:statisticType", async (req, res) => {
+  try {
+    const { statisticType } = req.params;
+    const { region } = req.query;
+
+    console.log(`Exporting LPCD details for type: ${statisticType}, region: ${region || 'all'}`);
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      let query = '';
+      const params: any[] = [];
+      let paramIndex = 1;
+
+      const regionFilter = region && region !== 'All Regions' 
+        ? `AND ws.region = $${paramIndex++}` 
+        : '';
+      if (region && region !== 'All Regions') params.push(region);
+
+      const statisticLabels: { [key: string]: string } = {
+        'connected': 'Connected Flow Meters',
+        'villages-with-water': 'Villages With Water',
+        'villages-above-55': 'Villages Above 55 LPCD',
+        'villages-below-55': 'Villages Below 55 LPCD',
+        'villages-no-water': 'Villages With No Water',
+        'below-55-3days': 'Villages Below 55 LPCD for 3+ Days',
+        'below-55-7days': 'Villages Below 55 LPCD for 7+ Days',
+        'below-55-30days': 'Villages Below 55 LPCD for 30+ Days'
+      };
+
+      switch (statisticType) {
+        case 'connected':
+          query = `
+            SELECT 
+              cs.region, cs.circle, cs.division, cs.sub_division, cs.block,
+              cs.scheme_id, cs.scheme_name, cs.village_name, cs.esr_name,
+              cs.flow_meter_connected, cs.flow_meter_status,
+              ws.population, ws.lpcd_value_day7, ws.water_value_day7, ws.water_date_day7
+            FROM communication_status cs
+            LEFT JOIN water_scheme_data ws ON (
+              cs.scheme_id = ws.scheme_id 
+              AND cs.village_name = ws.village_name
+              AND COALESCE(cs.block, '') = COALESCE(ws.block, '')
+            )
+            WHERE cs.flow_meter_connected = 'Connected'
+            ${region && region !== 'All Regions' ? `AND cs.region = $1` : ''}
+            ORDER BY cs.region, cs.division, cs.village_name
+          `;
+          break;
+
+        case 'villages-with-water':
+        case 'villages-above-55':
+        case 'villages-below-55':
+        case 'villages-no-water':
+          let lpcdCondition = '';
+          if (statisticType === 'villages-with-water') {
+            lpcdCondition = 'ws.lpcd_value_day7 IS NOT NULL AND ws.lpcd_value_day7::numeric > 0';
+          } else if (statisticType === 'villages-above-55') {
+            lpcdCondition = 'ws.lpcd_value_day7 IS NOT NULL AND ws.lpcd_value_day7::numeric > 55';
+          } else if (statisticType === 'villages-below-55') {
+            lpcdCondition = 'ws.lpcd_value_day7 IS NOT NULL AND ws.lpcd_value_day7::numeric > 0 AND ws.lpcd_value_day7::numeric < 55';
+          } else {
+            lpcdCondition = 'ws.lpcd_value_day7 IS NULL OR ws.lpcd_value_day7::numeric = 0';
+          }
+          query = `
+            SELECT 
+              ws.region, ws.circle, ws.division, ws.sub_division, ws.block,
+              ws.scheme_id, ws.scheme_name, ws.village_name,
+              ws.population, ws.lpcd_value_day7, ws.water_value_day7, ws.water_date_day7
+            FROM water_scheme_data ws
+            WHERE ${lpcdCondition}
+            ${regionFilter}
+            ORDER BY ws.region, ws.division, ws.village_name
+          `;
+          break;
+
+        case 'below-55-3days':
+        case 'below-55-7days':
+        case 'below-55-30days':
+          const daysThreshold = statisticType === 'below-55-3days' ? 3 : 
+                                statisticType === 'below-55-7days' ? 7 : 30;
+          query = `
+            WITH history_stats AS (
+              SELECT 
+                region, circle, division, sub_division, block,
+                scheme_id, scheme_name, village_name, population,
+                COUNT(CASE WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric < 55 THEN 1 END) as days_below_55
+              FROM (
+                SELECT DISTINCT ON (region, scheme_id, village_name, block, data_date)
+                  region, circle, division, sub_division, block,
+                  scheme_id, scheme_name, village_name, population, data_date, lpcd_value
+                FROM water_scheme_data_history
+                WHERE region IS NOT NULL 
+                  AND data_date IS NOT NULL
+                  ${region && region !== 'All Regions' ? `AND region = $1` : ''}
+                ORDER BY region, scheme_id, village_name, block, data_date, uploaded_at DESC
+              ) deduplicated
+              GROUP BY region, circle, division, sub_division, block, scheme_id, scheme_name, village_name, population
+            )
+            SELECT 
+              region, circle, division, sub_division, block,
+              scheme_id, scheme_name, village_name, population,
+              days_below_55 as consecutive_days
+            FROM history_stats
+            WHERE days_below_55 >= ${daysThreshold}
+            ORDER BY region, division, village_name
+          `;
+          break;
+
+        default:
+          return res.status(400).json({ error: "Invalid statistic type" });
+      }
+
+      const result = await client.query(query, params);
+
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: "No data found for export" });
+      }
+
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet('LPCD Details');
+
+      if (statisticType === 'connected') {
+        worksheet.columns = [
+          { header: 'Region', key: 'region', width: 20 },
+          { header: 'Circle', key: 'circle', width: 20 },
+          { header: 'Division', key: 'division', width: 20 },
+          { header: 'Sub Division', key: 'sub_division', width: 20 },
+          { header: 'Block', key: 'block', width: 20 },
+          { header: 'Scheme ID', key: 'scheme_id', width: 15 },
+          { header: 'Scheme Name', key: 'scheme_name', width: 30 },
+          { header: 'Village', key: 'village_name', width: 25 },
+          { header: 'ESR Name', key: 'esr_name', width: 25 },
+          { header: 'Flow Meter Status', key: 'flow_meter_status', width: 18 },
+          { header: 'Population', key: 'population', width: 12 },
+          { header: 'LPCD (Day 7)', key: 'lpcd_value_day7', width: 15 },
+          { header: 'Water (Day 7)', key: 'water_value_day7', width: 15 },
+        ];
+      } else if (statisticType.startsWith('below-55-')) {
+        worksheet.columns = [
+          { header: 'Region', key: 'region', width: 20 },
+          { header: 'Circle', key: 'circle', width: 20 },
+          { header: 'Division', key: 'division', width: 20 },
+          { header: 'Sub Division', key: 'sub_division', width: 20 },
+          { header: 'Block', key: 'block', width: 20 },
+          { header: 'Scheme ID', key: 'scheme_id', width: 15 },
+          { header: 'Scheme Name', key: 'scheme_name', width: 30 },
+          { header: 'Village', key: 'village_name', width: 25 },
+          { header: 'Population', key: 'population', width: 12 },
+          { header: 'Days Below 55', key: 'consecutive_days', width: 15 },
+        ];
+      } else {
+        worksheet.columns = [
+          { header: 'Region', key: 'region', width: 20 },
+          { header: 'Circle', key: 'circle', width: 20 },
+          { header: 'Division', key: 'division', width: 20 },
+          { header: 'Sub Division', key: 'sub_division', width: 20 },
+          { header: 'Block', key: 'block', width: 20 },
+          { header: 'Scheme ID', key: 'scheme_id', width: 15 },
+          { header: 'Scheme Name', key: 'scheme_name', width: 30 },
+          { header: 'Village', key: 'village_name', width: 25 },
+          { header: 'Population', key: 'population', width: 12 },
+          { header: 'LPCD (Day 7)', key: 'lpcd_value_day7', width: 15 },
+          { header: 'Water (Day 7)', key: 'water_value_day7', width: 15 },
+          { header: 'Date', key: 'water_date_day7', width: 15 },
+        ];
+      }
+
+      worksheet.getRow(1).font = { bold: true };
+      worksheet.getRow(1).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FF10B981' }
+      };
+      worksheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+
+      result.rows.forEach((row: any) => {
+        worksheet.addRow({
+          region: row.region,
+          circle: row.circle,
+          division: row.division,
+          sub_division: row.sub_division,
+          block: row.block,
+          scheme_id: row.scheme_id,
+          scheme_name: row.scheme_name,
+          village_name: row.village_name,
+          esr_name: row.esr_name || 'N/A',
+          flow_meter_status: row.flow_meter_status || 'N/A',
+          population: row.population || 'N/A',
+          lpcd_value_day7: row.lpcd_value_day7 !== null ? Number(row.lpcd_value_day7).toFixed(1) : 'N/A',
+          water_value_day7: row.water_value_day7 !== null ? Number(row.water_value_day7).toFixed(2) : 'N/A',
+          water_date_day7: row.water_date_day7 || 'N/A',
+          consecutive_days: row.consecutive_days || 'N/A',
+        });
+      });
+
+      const fileName = `LPCD_${statisticLabels[statisticType]?.replace(/\s+/g, '_') || statisticType}_${region || 'All'}_${new Date().toISOString().split('T')[0]}.xlsx`;
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+
+      await workbook.xlsx.write(res);
+      res.end();
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error exporting LPCD details:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to export LPCD details",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
 export default router;
