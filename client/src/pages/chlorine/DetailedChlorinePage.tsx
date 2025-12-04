@@ -7435,14 +7435,14 @@ const DetailedChlorinePage = () => {
                                         const currentDayTotal = (regionData.offline || 0) + (regionData.below_0_2 || 0) + (regionData.optimal_0_2_0_7 || 0) + (regionData.above_0_7 || 0);
                                         return (
                                           <div key={`pressure-current-total-${regionData.region}`} className="px-2 py-2.5 flex items-center justify-center border-r border-orange-200 dark:border-orange-800">
-                                            <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-orange-100 dark:bg-orange-900 text-orange-700 dark:text-orange-300">
+                                            <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-orange-100 dark:bg-orange-900 text-orange-700 dark:text-orange-300" data-testid={`text-pressure-current-total-${regionData.region}`}>
                                               {currentDayTotal}
                                             </span>
                                           </div>
                                         );
                                       })}
                                       <div className="px-2 py-2.5 flex items-center justify-center bg-orange-100/50 dark:bg-orange-900/50">
-                                        <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-orange-200 dark:bg-orange-800 text-orange-800 dark:text-orange-200">
+                                        <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-orange-200 dark:bg-orange-800 text-orange-800 dark:text-orange-200" data-testid="text-pressure-current-total-all">
                                           {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.offline || 0) + (r.below_0_2 || 0) + (r.optimal_0_2_0_7 || 0) + (r.above_0_7 || 0), 0)}
                                         </span>
                                       </div>
@@ -7473,7 +7473,7 @@ const DetailedChlorinePage = () => {
                                         </div>
                                       ))}
                                       <div className="px-2 py-2.5 flex items-center justify-center bg-orange-50/50 dark:bg-orange-950/30">
-                                        <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-red-200 dark:bg-red-800 text-red-800 dark:text-red-200">
+                                        <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-red-200 dark:bg-red-800 text-red-800 dark:text-red-200" data-testid="text-pressure-cons-below-total">
                                           {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.consistent_below_0_2 || 0), 0)}
                                         </span>
                                       </div>
@@ -7497,7 +7497,7 @@ const DetailedChlorinePage = () => {
                                         </div>
                                       ))}
                                       <div className="px-2 py-2.5 flex items-center justify-center bg-orange-50/50 dark:bg-orange-950/30">
-                                        <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-green-200 dark:bg-green-800 text-green-800 dark:text-green-200">
+                                        <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-green-200 dark:bg-green-800 text-green-800 dark:text-green-200" data-testid="text-pressure-cons-optimal-total">
                                           {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.consistent_optimal || 0), 0)}
                                         </span>
                                       </div>
@@ -7521,7 +7521,7 @@ const DetailedChlorinePage = () => {
                                         </div>
                                       ))}
                                       <div className="px-2 py-2.5 flex items-center justify-center bg-orange-50/50 dark:bg-orange-950/30">
-                                        <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-purple-200 dark:bg-purple-800 text-purple-800 dark:text-purple-200">
+                                        <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-purple-200 dark:bg-purple-800 text-purple-800 dark:text-purple-200" data-testid="text-pressure-cons-above-total">
                                           {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.consistent_above_0_7 || 0), 0)}
                                         </span>
                                       </div>
@@ -7537,14 +7537,14 @@ const DetailedChlorinePage = () => {
                                         const consistentTotal = (regionData.consistent_below_0_2 || 0) + (regionData.consistent_optimal || 0) + (regionData.consistent_above_0_7 || 0);
                                         return (
                                           <div key={`pressure-consistent-total-${regionData.region}`} className="px-2 py-2.5 flex items-center justify-center border-r border-orange-200 dark:border-orange-800">
-                                            <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-orange-200 dark:bg-orange-800 text-orange-800 dark:text-orange-200">
+                                            <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-orange-200 dark:bg-orange-800 text-orange-800 dark:text-orange-200" data-testid={`text-pressure-7day-total-${regionData.region}`}>
                                               {consistentTotal}
                                             </span>
                                           </div>
                                         );
                                       })}
                                       <div className="px-2 py-2.5 flex items-center justify-center bg-orange-200/50 dark:bg-orange-800/50">
-                                        <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-orange-300 dark:bg-orange-700 text-orange-900 dark:text-orange-100">
+                                        <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-orange-300 dark:bg-orange-700 text-orange-900 dark:text-orange-100" data-testid="text-pressure-7day-total-all">
                                           {pressureOverallComparison.data.reduce((sum: number, r: any) => sum + (r.consistent_below_0_2 || 0) + (r.consistent_optimal || 0) + (r.consistent_above_0_7 || 0), 0)}
                                         </span>
                                       </div>
