@@ -133,7 +133,7 @@ interface DayWiseBreakdown {
 }
 
 interface DayWiseClickedCell {
-  metric: "offline" | "below_0_2" | "above_0_5" | "optimal_0_2_0_5";
+  metric: "offline" | "below_0_2" | "above_0_5" | "optimal_0_2_0_5" | "above_0_7" | "optimal_0_2_0_7";
   days: number;
   label: string;
 }
@@ -1163,11 +1163,11 @@ const DetailedChlorinePage = () => {
   };
 
   const handlePressureDayWiseCellClick = (
-    metric: "offline" | "below_0_2" | "above_0_5" | "optimal_0_2_0_5" | "below_0_2" | "above_0_7" | "optimal_0_2_0_7",
+    metric: "offline" | "below_0_2" | "above_0_5" | "optimal_0_2_0_5" | "above_0_7" | "optimal_0_2_0_7",
     days: number,
     label: string,
   ) => {
-    setClickedPressureDayWiseCell({ metric: metric as "offline" | "below_0_2" | "above_0_5" | "optimal_0_2_0_5", days, label });
+    setClickedPressureDayWiseCell({ metric, days, label });
   };
 
   const lpcdRegionalTotals = useMemo(() => {
