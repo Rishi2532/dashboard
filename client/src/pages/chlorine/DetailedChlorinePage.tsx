@@ -331,7 +331,7 @@ const DetailedChlorinePage = () => {
   const [clickedPressureCell, setClickedPressureCell] =
     useState<ClickedCell | null>(null);
   const [pressureDayWiseRegion, setPressureDayWiseRegion] =
-    useState<string>("");
+    useState<string>("All Regions");
   const [clickedPressureDayWiseCell, setClickedPressureDayWiseCell] =
     useState<DayWiseClickedCell | null>(null);
   const [pressureDivisionWiseRegion, setPressureDivisionWiseRegion] =
@@ -6491,16 +6491,16 @@ const DetailedChlorinePage = () => {
                                     <TableCell className="!px-3 !py-2.5 text-center !text-[12px]">
                                       <Badge
                                         className={`text-[10px] ${
-                                          sensor.pressure_value_7 !== null && sensor.pressure_value_7 >= 0.2 && sensor.pressure_value_7 <= 0.7
+                                          sensor.latest_pressure_value !== null && sensor.latest_pressure_value >= 0.2 && sensor.latest_pressure_value <= 0.7
                                             ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-400"
-                                            : sensor.pressure_value_7 !== null && sensor.pressure_value_7 < 0.2
+                                            : sensor.latest_pressure_value !== null && sensor.latest_pressure_value < 0.2
                                               ? "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-400"
-                                              : sensor.pressure_value_7 !== null && sensor.pressure_value_7 > 0.7
+                                              : sensor.latest_pressure_value !== null && sensor.latest_pressure_value > 0.7
                                                 ? "bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-400"
                                                 : "bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-400"
                                         }`}
                                       >
-                                        {sensor.pressure_value_7 !== null ? Number(sensor.pressure_value_7).toFixed(2) : "N/A"}
+                                        {sensor.latest_pressure_value !== null ? Number(sensor.latest_pressure_value).toFixed(2) : "N/A"}
                                       </Badge>
                                     </TableCell>
                                   </TableRow>
@@ -7863,16 +7863,16 @@ const DetailedChlorinePage = () => {
                                     <TableCell className="!px-4 !py-3 text-center">
                                       <span
                                         className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold shadow-sm ${
-                                          item.pressure_value_7 !== null && item.pressure_value_7 >= 0.2 && item.pressure_value_7 <= 0.7
+                                          (item.pressure_value !== null && item.pressure_value !== undefined) && item.pressure_value >= 0.2 && item.pressure_value <= 0.7
                                             ? "bg-gradient-to-r from-green-50 to-emerald-50 text-green-700 dark:from-green-900/60 dark:to-emerald-900/60 dark:text-green-300 ring-1 ring-green-200/80 dark:ring-green-700/60"
-                                            : item.pressure_value_7 !== null && item.pressure_value_7 < 0.2
+                                            : (item.pressure_value !== null && item.pressure_value !== undefined) && item.pressure_value < 0.2
                                               ? "bg-gradient-to-r from-red-50 to-rose-50 text-red-700 dark:from-red-900/60 dark:to-rose-900/60 dark:text-red-300 ring-1 ring-red-200/80 dark:ring-red-700/60"
-                                              : item.pressure_value_7 !== null && item.pressure_value_7 > 0.7
+                                              : (item.pressure_value !== null && item.pressure_value !== undefined) && item.pressure_value > 0.7
                                                 ? "bg-gradient-to-r from-purple-50 to-violet-50 text-purple-700 dark:from-purple-900/60 dark:to-violet-900/60 dark:text-purple-300 ring-1 ring-purple-200/80 dark:ring-purple-700/60"
                                                 : "bg-gradient-to-r from-gray-50 to-slate-50 text-gray-700 dark:from-gray-800/60 dark:to-slate-800/60 dark:text-gray-300 ring-1 ring-gray-200/80 dark:ring-gray-700/60"
                                         }`}
                                       >
-                                        {item.pressure_value_7 !== null ? Number(item.pressure_value_7).toFixed(2) : "N/A"}
+                                        {item.pressure_value !== null && item.pressure_value !== undefined ? Number(item.pressure_value).toFixed(2) : "N/A"}
                                       </span>
                                     </TableCell>
                                   </TableRow>
