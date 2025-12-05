@@ -4191,9 +4191,6 @@ const DetailedChlorinePage = () => {
                                             </div>
 
                                             <div className="flex items-center gap-2">
-                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
-                                                {row.offline}
-                                              </span>
                                               <div
                                                 className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                                 onClick={() =>
@@ -4213,12 +4210,12 @@ const DetailedChlorinePage = () => {
                                                   }}
                                                 ></div>
                                               </div>
+                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-left tabular-nums">
+                                                {row.offline}
+                                              </span>
                                             </div>
 
                                             <div className="flex items-center gap-2">
-                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
-                                                {row.below_0_2}
-                                              </span>
                                               <div
                                                 className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                                 onClick={() =>
@@ -4238,12 +4235,12 @@ const DetailedChlorinePage = () => {
                                                   }}
                                                 ></div>
                                               </div>
+                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-left tabular-nums">
+                                                {row.below_0_2}
+                                              </span>
                                             </div>
 
                                             <div className="flex items-center gap-2">
-                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
-                                                {row.above_0_5}
-                                              </span>
                                               <div
                                                 className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                                 onClick={() =>
@@ -4263,12 +4260,12 @@ const DetailedChlorinePage = () => {
                                                   }}
                                                 ></div>
                                               </div>
+                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-left tabular-nums">
+                                                {row.above_0_5}
+                                              </span>
                                             </div>
 
                                             <div className="flex items-center gap-2">
-                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
-                                                {row.optimal_0_2_0_5}
-                                              </span>
                                               <div
                                                 className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                                 onClick={() =>
@@ -4288,6 +4285,9 @@ const DetailedChlorinePage = () => {
                                                   }}
                                                 ></div>
                                               </div>
+                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-left tabular-nums">
+                                                {row.optimal_0_2_0_5}
+                                              </span>
                                             </div>
                                           </div>
                                         );
@@ -4742,9 +4742,6 @@ const DetailedChlorinePage = () => {
                                             </div>
 
                                             <div className="flex items-center gap-2">
-                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
-                                                {row.offline}
-                                              </span>
                                               <div
                                                 className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                                 onClick={() =>
@@ -4766,12 +4763,12 @@ const DetailedChlorinePage = () => {
                                                   }}
                                                 ></div>
                                               </div>
+                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-left tabular-nums">
+                                                {row.offline}
+                                              </span>
                                             </div>
 
                                             <div className="flex items-center gap-2">
-                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
-                                                {row.below_0_2}
-                                              </span>
                                               <div
                                                 className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                                 onClick={() =>
@@ -4793,12 +4790,12 @@ const DetailedChlorinePage = () => {
                                                   }}
                                                 ></div>
                                               </div>
+                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-left tabular-nums">
+                                                {row.below_0_2}
+                                              </span>
                                             </div>
 
                                             <div className="flex items-center gap-2">
-                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
-                                                {row.above_0_7}
-                                              </span>
                                               <div
                                                 className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                                 onClick={() =>
@@ -4820,12 +4817,12 @@ const DetailedChlorinePage = () => {
                                                   }}
                                                 ></div>
                                               </div>
+                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-left tabular-nums">
+                                                {row.above_0_7}
+                                              </span>
                                             </div>
 
                                             <div className="flex items-center gap-2">
-                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
-                                                {row.optimal_0_2_0_7}
-                                              </span>
                                               <div
                                                 className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                                 onClick={() =>
@@ -4847,6 +4844,9 @@ const DetailedChlorinePage = () => {
                                                   }}
                                                 ></div>
                                               </div>
+                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-left tabular-nums">
+                                                {row.optimal_0_2_0_7}
+                                              </span>
                                             </div>
                                           </div>
                                         );
