@@ -422,7 +422,7 @@ const DetailedChlorinePage = () => {
   const [clickedSchemeDayWiseCell, setClickedSchemeDayWiseCell] =
     useState<{ metric: string; days: number; region: string; label: string } | null>(null);
   const [clickedSchemeComparisonCell, setClickedSchemeComparisonCell] =
-    useState<{ category: string; day: number; region: string; label: string } | null>(null);
+    useState<{ category: string; region: string; label: string } | null>(null);
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return "N/A";
@@ -1039,7 +1039,7 @@ const DetailedChlorinePage = () => {
   const { data: schemeLpcdDayWiseData, isLoading: isLoadingSchemeLpcdDayWise } =
     useQuery<{
       success: boolean;
-      data: { days: number; schemesBelow55: number; schemesAbove55: number; schemesNoSupply: number }[];
+      data: { days: number; below_55: number; above_55: number; no_water: number; with_water: number }[];
     }>({
       queryKey: ["/api/chlorine/scheme-lpcd/day-wise-breakdown", schemeLpcdDayWiseRegion],
       enabled: mainTab === "lpcd" && lpcdSubTab === "scheme" && categoryTab === "daywise",
@@ -1085,7 +1085,8 @@ const DetailedChlorinePage = () => {
   const { data: schemeLpcdRegionComparison, isLoading: isLoadingSchemeRegionComparison } =
     useQuery<{
       success: boolean;
-      data: { region: string; above_55: number[]; below_55: number[] }[];
+      data: { region: string; total_schemes: number; above_55: number; below_55: number; with_water: number; no_water: number }[];
+      latestDate: string;
     }>({
       queryKey: ["/api/chlorine/scheme-lpcd/region-comparison"],
       enabled: mainTab === "lpcd" && lpcdSubTab === "scheme" && categoryTab === "overall-comparison",
@@ -1106,7 +1107,6 @@ const DetailedChlorinePage = () => {
       queryKey: [
         "/api/chlorine/scheme-lpcd/region-comparison-schemes",
         clickedSchemeComparisonCell?.category,
-        clickedSchemeComparisonCell?.day,
         clickedSchemeComparisonCell?.region,
       ],
       enabled: !!clickedSchemeComparisonCell,
@@ -1116,7 +1116,7 @@ const DetailedChlorinePage = () => {
           params.append("region", clickedSchemeComparisonCell.region);
         }
         const response = await fetch(
-          `/api/chlorine/scheme-lpcd/region-comparison-schemes/${clickedSchemeComparisonCell?.category}/${clickedSchemeComparisonCell?.day}?${params.toString()}`,
+          `/api/chlorine/scheme-lpcd/region-comparison-schemes/${clickedSchemeComparisonCell?.category}?${params.toString()}`,
         );
         if (!response.ok) throw new Error("Failed to fetch Scheme LPCD comparison schemes");
         return response.json();

@@ -1350,7 +1350,7 @@ router.get("/:schemeId/:villageName/:esrName", async (req, res, next) => {
     
     // Skip this route if it matches patterns for other routes
     // Let Express continue to more specific routes
-    if (schemeId === 'overall-region-comparison' || schemeId === 'lpcd' || schemeId === 'day-wise-breakdown' || schemeId === 'day-wise-sensors' || schemeId === 'day-wise-sensors-export' || schemeId === 'regional-stats' || schemeId === 'details' || schemeId === 'dashboard-stats' || schemeId === 'with-water-sensors' || schemeId === 'no-water-sensors' || schemeId === 'division-wise-summary' || schemeId === 'division-sensors' || schemeId === 'division-sensors-export') {
+    if (schemeId === 'overall-region-comparison' || schemeId === 'lpcd' || schemeId === 'day-wise-breakdown' || schemeId === 'day-wise-sensors' || schemeId === 'day-wise-sensors-export' || schemeId === 'regional-stats' || schemeId === 'details' || schemeId === 'dashboard-stats' || schemeId === 'with-water-sensors' || schemeId === 'no-water-sensors' || schemeId === 'division-wise-summary' || schemeId === 'division-sensors' || schemeId === 'division-sensors-export' || schemeId === 'scheme-lpcd') {
       return next();
     }
     
@@ -4410,9 +4410,10 @@ router.get("/scheme-lpcd/day-wise-breakdown", async (req, res) => {
         success: true,
         data: result.rows.map((row: any) => ({
           days: parseInt(row.days),
-          schemesBelow55: parseInt(row.schemes_below_55) || 0,
-          schemesAbove55: parseInt(row.schemes_above_55) || 0,
-          schemesNoSupply: parseInt(row.schemes_no_supply) || 0,
+          below_55: parseInt(row.schemes_below_55) || 0,
+          above_55: parseInt(row.schemes_above_55) || 0,
+          no_water: parseInt(row.schemes_no_supply) || 0,
+          with_water: (parseInt(row.schemes_above_55) || 0) + (parseInt(row.schemes_below_55) || 0),
         }))
       });
     } finally {
@@ -4689,7 +4690,7 @@ router.get("/scheme-lpcd/day-wise-schemes-export/:metric/:days", async (req, res
   }
 });
 
-// Get Scheme LPCD region comparison (all regions with day-wise data)
+// Get Scheme LPCD region comparison (all regions with current day data)
 router.get("/scheme-lpcd/region-comparison", async (req, res) => {
   try {
     console.log("Fetching Scheme LPCD region comparison data");
@@ -4700,72 +4701,57 @@ router.get("/scheme-lpcd/region-comparison", async (req, res) => {
     const client = await pool.connect();
 
     try {
+      // Get latest data date first
+      const latestDateResult = await client.query(`
+        SELECT MAX(data_date) as latest_date FROM scheme_lpcd_data_history
+      `);
+      const latestDate = latestDateResult.rows[0]?.latest_date;
+
       const query = `
-        WITH history_stats AS (
-          SELECT 
-            region,
-            scheme_id,
-            block,
-            COUNT(CASE WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric > 55 THEN 1 END) as days_above_55,
-            COUNT(CASE WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric > 0 AND lpcd_value::numeric <= 55 THEN 1 END) as days_below_55,
-            COUNT(CASE WHEN lpcd_value IS NULL OR lpcd_value::numeric = 0 THEN 1 END) as days_no_supply
-          FROM (
-            SELECT DISTINCT ON (region, scheme_id, block, data_date)
-              region, scheme_id, block, data_date, lpcd_value
-            FROM scheme_lpcd_data_history
-            WHERE region IS NOT NULL
-            ORDER BY region, scheme_id, block, data_date, uploaded_at DESC
-          ) deduplicated
-          GROUP BY region, scheme_id, block
+        WITH latest_scheme_data AS (
+          SELECT DISTINCT ON (region, scheme_id, block)
+            region, scheme_id, block, lpcd_value, water_value, data_date
+          FROM scheme_lpcd_data_history
+          WHERE data_date = $1 AND region IS NOT NULL
+          ORDER BY region, scheme_id, block, uploaded_at DESC
         )
         SELECT 
           region,
-          -- Schemes above 55 for X consecutive days
-          COUNT(CASE WHEN days_above_55 >= 1 THEN 1 END) as above_55_day1,
-          COUNT(CASE WHEN days_above_55 >= 2 THEN 1 END) as above_55_day2,
-          COUNT(CASE WHEN days_above_55 >= 3 THEN 1 END) as above_55_day3,
-          COUNT(CASE WHEN days_above_55 >= 4 THEN 1 END) as above_55_day4,
-          COUNT(CASE WHEN days_above_55 >= 5 THEN 1 END) as above_55_day5,
-          COUNT(CASE WHEN days_above_55 >= 6 THEN 1 END) as above_55_day6,
-          COUNT(CASE WHEN days_above_55 >= 7 THEN 1 END) as above_55_day7,
-          -- Schemes below 55 for X consecutive days
-          COUNT(CASE WHEN days_below_55 >= 1 THEN 1 END) as below_55_day1,
-          COUNT(CASE WHEN days_below_55 >= 2 THEN 1 END) as below_55_day2,
-          COUNT(CASE WHEN days_below_55 >= 3 THEN 1 END) as below_55_day3,
-          COUNT(CASE WHEN days_below_55 >= 4 THEN 1 END) as below_55_day4,
-          COUNT(CASE WHEN days_below_55 >= 5 THEN 1 END) as below_55_day5,
-          COUNT(CASE WHEN days_below_55 >= 6 THEN 1 END) as below_55_day6,
-          COUNT(CASE WHEN days_below_55 >= 7 THEN 1 END) as below_55_day7
-        FROM history_stats
+          COUNT(DISTINCT scheme_id || '-' || COALESCE(block, '')) as total_schemes,
+          COUNT(DISTINCT CASE 
+            WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric > 55 
+            THEN scheme_id || '-' || COALESCE(block, '')
+          END) as above_55,
+          COUNT(DISTINCT CASE 
+            WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric > 0 AND lpcd_value::numeric <= 55 
+            THEN scheme_id || '-' || COALESCE(block, '')
+          END) as below_55,
+          COUNT(DISTINCT CASE 
+            WHEN water_value IS NOT NULL AND water_value::numeric > 0 
+            THEN scheme_id || '-' || COALESCE(block, '')
+          END) as with_water,
+          COUNT(DISTINCT CASE 
+            WHEN water_value IS NULL OR water_value::numeric = 0 
+            THEN scheme_id || '-' || COALESCE(block, '')
+          END) as no_water
+        FROM latest_scheme_data
         GROUP BY region
         ORDER BY region
       `;
 
-      const result = await client.query(query);
+      const result = await client.query(query, [latestDate]);
 
       res.json({
         success: true,
         data: result.rows.map((row: any) => ({
           region: row.region,
-          above_55: [
-            parseInt(row.above_55_day1) || 0,
-            parseInt(row.above_55_day2) || 0,
-            parseInt(row.above_55_day3) || 0,
-            parseInt(row.above_55_day4) || 0,
-            parseInt(row.above_55_day5) || 0,
-            parseInt(row.above_55_day6) || 0,
-            parseInt(row.above_55_day7) || 0,
-          ],
-          below_55: [
-            parseInt(row.below_55_day1) || 0,
-            parseInt(row.below_55_day2) || 0,
-            parseInt(row.below_55_day3) || 0,
-            parseInt(row.below_55_day4) || 0,
-            parseInt(row.below_55_day5) || 0,
-            parseInt(row.below_55_day6) || 0,
-            parseInt(row.below_55_day7) || 0,
-          ],
-        }))
+          total_schemes: parseInt(row.total_schemes) || 0,
+          above_55: parseInt(row.above_55) || 0,
+          below_55: parseInt(row.below_55) || 0,
+          with_water: parseInt(row.with_water) || 0,
+          no_water: parseInt(row.no_water) || 0,
+        })),
+        latestDate
       });
     } finally {
       client.release();
@@ -4781,13 +4767,13 @@ router.get("/scheme-lpcd/region-comparison", async (req, res) => {
   }
 });
 
-// Get Scheme LPCD region comparison schemes list
-router.get("/scheme-lpcd/region-comparison-schemes/:category/:day", async (req, res) => {
+// Get Scheme LPCD region comparison schemes list (current day data)
+router.get("/scheme-lpcd/region-comparison-schemes/:category", async (req, res) => {
   try {
-    const { category, day } = req.params;
+    const { category } = req.params;
     const { region } = req.query;
 
-    console.log(`Fetching Scheme LPCD region comparison schemes for category: ${category}, day: ${day}, region: ${region || 'all'}`);
+    console.log(`Fetching Scheme LPCD region comparison schemes for category: ${category}, region: ${region || 'all'}`);
 
     const pool = new pg.Pool({
       connectionString: process.env.DATABASE_URL,
@@ -4795,8 +4781,13 @@ router.get("/scheme-lpcd/region-comparison-schemes/:category/:day", async (req, 
     const client = await pool.connect();
 
     try {
-      const dayNum = parseInt(day);
-      const params: any[] = [dayNum];
+      // Get latest data date first
+      const latestDateResult = await client.query(`
+        SELECT MAX(data_date) as latest_date FROM scheme_lpcd_data_history
+      `);
+      const latestDate = latestDateResult.rows[0]?.latest_date;
+
+      const params: any[] = [latestDate];
       let paramIndex = 2;
       const regionFilter = region && region !== 'All Regions' 
         ? `AND region = $${paramIndex++}` 
@@ -4805,53 +4796,32 @@ router.get("/scheme-lpcd/region-comparison-schemes/:category/:day", async (req, 
 
       let metricCondition = '';
       switch (category) {
-        case 'above55':
-          metricCondition = 'lpcd_value IS NOT NULL AND lpcd_value::numeric > 55';
+        case 'above_55':
+          metricCondition = 'AND lpcd_value IS NOT NULL AND lpcd_value::numeric > 55';
           break;
-        case 'below55':
-          metricCondition = 'lpcd_value IS NOT NULL AND lpcd_value::numeric > 0 AND lpcd_value::numeric <= 55';
+        case 'below_55':
+          metricCondition = 'AND lpcd_value IS NOT NULL AND lpcd_value::numeric > 0 AND lpcd_value::numeric <= 55';
+          break;
+        case 'with_water':
+          metricCondition = 'AND water_value IS NOT NULL AND water_value::numeric > 0';
+          break;
+        case 'no_water':
+          metricCondition = 'AND (water_value IS NULL OR water_value::numeric = 0)';
           break;
         default:
-          metricCondition = 'TRUE';
+          metricCondition = '';
       }
 
       const query = `
-        WITH history_stats AS (
-          SELECT 
-            region, circle, division, sub_division, block,
-            scheme_id, scheme_name, total_population, total_villages,
-            COUNT(CASE WHEN ${metricCondition} THEN 1 END) as consecutive_days
-          FROM (
-            SELECT DISTINCT ON (region, scheme_id, block, data_date)
-              region, circle, division, sub_division, block,
-              scheme_id, scheme_name, total_population, total_villages, data_date, lpcd_value
-            FROM scheme_lpcd_data_history
-            WHERE region IS NOT NULL
-              ${regionFilter}
-            ORDER BY region, scheme_id, block, data_date, uploaded_at DESC
-          ) deduplicated
-          GROUP BY region, circle, division, sub_division, block, scheme_id, scheme_name, total_population, total_villages
-        ),
-        latest_values AS (
-          SELECT DISTINCT ON (region, scheme_id, block)
-            region, scheme_id, block, lpcd_value, water_value, data_date, dashboard_url
-          FROM scheme_lpcd_data_history
-          WHERE region IS NOT NULL
-            ${regionFilter}
-          ORDER BY region, scheme_id, block, uploaded_at DESC
-        )
-        SELECT 
-          hs.region, hs.circle, hs.division, hs.sub_division, hs.block,
-          hs.scheme_id, hs.scheme_name, hs.total_population, hs.total_villages,
-          hs.consecutive_days,
-          lv.lpcd_value as latest_lpcd_value,
-          lv.water_value as latest_water_value,
-          lv.data_date as latest_date,
-          lv.dashboard_url
-        FROM history_stats hs
-        LEFT JOIN latest_values lv ON hs.scheme_id = lv.scheme_id AND COALESCE(hs.block, '') = COALESCE(lv.block, '')
-        WHERE hs.consecutive_days >= $1
-        ORDER BY hs.consecutive_days DESC, hs.region, hs.scheme_name
+        SELECT DISTINCT ON (region, scheme_id, block)
+          region, circle, division, sub_division, block,
+          scheme_id, scheme_name, total_population, total_villages,
+          lpcd_value, water_value, data_date, dashboard_url
+        FROM scheme_lpcd_data_history
+        WHERE data_date = $1 AND region IS NOT NULL
+          ${regionFilter}
+          ${metricCondition}
+        ORDER BY region, scheme_id, block, uploaded_at DESC
       `;
 
       const result = await client.query(query, params);
@@ -4868,10 +4838,9 @@ router.get("/scheme-lpcd/region-comparison-schemes/:category/:day", async (req, 
           scheme_name: row.scheme_name,
           total_population: parseInt(row.total_population) || 0,
           total_villages: parseInt(row.total_villages) || 0,
-          consecutive_days: parseInt(row.consecutive_days) || 0,
-          latest_lpcd_value: row.latest_lpcd_value ? parseFloat(row.latest_lpcd_value) : null,
-          latest_water_value: row.latest_water_value ? parseFloat(row.latest_water_value) : null,
-          latest_date: row.latest_date,
+          lpcd_value: row.lpcd_value ? parseFloat(row.lpcd_value) : null,
+          water_value: row.water_value ? parseFloat(row.water_value) : null,
+          data_date: row.data_date,
           dashboard_url: row.dashboard_url
         })),
         count: result.rows.length
