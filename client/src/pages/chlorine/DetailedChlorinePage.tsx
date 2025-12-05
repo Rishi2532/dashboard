@@ -285,6 +285,62 @@ interface ClickedLPCDCell {
   label: string;
 }
 
+interface SchemeLPCDRegionalStats {
+  region: string;
+  totalSchemes: number;
+  totalPopulation: number;
+  totalVillages: number;
+  schemesAbove55: number;
+  schemesBelow55: number;
+  schemesNoSupply: number;
+  below55For3Days: number;
+  below55For7Days: number;
+  below55For30Days: number;
+}
+
+interface SchemeLPCDDetailItem {
+  region: string;
+  circle: string;
+  division: string;
+  sub_division: string;
+  block: string;
+  scheme_id: string;
+  scheme_name: string;
+  total_population: number;
+  total_villages: number;
+  villages_below_55: number;
+  villages_above_55: number;
+  villages_zero_supply: number;
+  water_value: number | null;
+  lpcd_value: number | null;
+  data_date: string;
+  dashboard_url?: string;
+  consecutive_days?: number;
+}
+
+interface ClickedSchemeLPCDCell {
+  statisticType: string;
+  region: string;
+  label: string;
+}
+
+interface SchemeLPCDDivisionSummary {
+  region: string;
+  division: string;
+  totalSchemes: number;
+  schemesWithWater: number;
+  schemesNoWater: number;
+  schemesAbove55: number;
+  schemesBelow55: number;
+}
+
+interface ClickedSchemeDivisionCell {
+  division: string;
+  region: string;
+  metric: "withWater" | "noWater" | "above55" | "below55";
+  label: string;
+}
+
 interface ComparisonDetailItem {
   region: string;
   circle: string;
@@ -348,6 +404,25 @@ const DetailedChlorinePage = () => {
     useState<ClickedDivisionCell | null>(null);
   const [clickedPressureComparisonCell, setClickedPressureComparisonCell] =
     useState<ClickedComparisonCell | null>(null);
+
+  // LPCD sub-tab: Village or Scheme (within LPCD main tab)
+  const [lpcdSubTab, setLpcdSubTab] = useState<"village" | "scheme">("village");
+  
+  // Scheme LPCD state variables
+  const [schemeLpcdRegionalRegion, setSchemeLpcdRegionalRegion] =
+    useState<string>("All Regions");
+  const [clickedSchemeLPCDCell, setClickedSchemeLPCDCell] =
+    useState<ClickedSchemeLPCDCell | null>(null);
+  const [schemeLpcdDivisionWiseRegion, setSchemeLpcdDivisionWiseRegion] =
+    useState<string>("All Regions");
+  const [clickedSchemeDivisionCell, setClickedSchemeDivisionCell] =
+    useState<ClickedSchemeDivisionCell | null>(null);
+  const [schemeLpcdDayWiseRegion, setSchemeLpcdDayWiseRegion] =
+    useState<string>("All Regions");
+  const [clickedSchemeDayWiseCell, setClickedSchemeDayWiseCell] =
+    useState<{ metric: string; days: number; region: string; label: string } | null>(null);
+  const [clickedSchemeComparisonCell, setClickedSchemeComparisonCell] =
+    useState<{ category: string; day: number; region: string; label: string } | null>(null);
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return "N/A";
@@ -869,6 +944,184 @@ const DetailedChlorinePage = () => {
       return response.json();
     },
   });
+
+  // Scheme LPCD Regional Stats Query
+  const { data: schemeLpcdRegionalStats, isLoading: isLoadingSchemeLPCDRegional } =
+    useQuery<{
+      success: boolean;
+      data: SchemeLPCDRegionalStats[];
+      latestDate: string;
+    }>({
+      queryKey: ["/api/chlorine/scheme-lpcd/regional-stats"],
+      enabled: mainTab === "lpcd" && lpcdSubTab === "scheme",
+      queryFn: async () => {
+        const response = await fetch("/api/chlorine/scheme-lpcd/regional-stats");
+        if (!response.ok)
+          throw new Error("Failed to fetch Scheme LPCD regional statistics");
+        return response.json();
+      },
+    });
+
+  // Scheme LPCD Details Query
+  const { data: schemeLpcdDetails, isLoading: isLoadingSchemeLPCDDetails } = useQuery<{
+    success: boolean;
+    data: SchemeLPCDDetailItem[];
+    count: number;
+  }>({
+    queryKey: [
+      "/api/chlorine/scheme-lpcd/details",
+      clickedSchemeLPCDCell?.statisticType,
+      clickedSchemeLPCDCell?.region,
+    ],
+    enabled: !!clickedSchemeLPCDCell,
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (clickedSchemeLPCDCell?.region && clickedSchemeLPCDCell.region !== "All Regions") {
+        params.append("region", clickedSchemeLPCDCell.region);
+      }
+
+      const response = await fetch(
+        `/api/chlorine/scheme-lpcd/details/${clickedSchemeLPCDCell?.statisticType}?${params.toString()}`,
+      );
+
+      if (!response.ok) throw new Error("Failed to fetch Scheme LPCD details");
+      return response.json();
+    },
+  });
+
+  // Scheme LPCD Division Summary Query
+  const { data: schemeLpcdDivisionSummary, isLoading: isLoadingSchemeLpcdDivision } =
+    useQuery<{
+      success: boolean;
+      data: SchemeLPCDDivisionSummary[];
+    }>({
+      queryKey: ["/api/chlorine/scheme-lpcd/division-summary", schemeLpcdDivisionWiseRegion],
+      enabled: mainTab === "lpcd" && lpcdSubTab === "scheme" && categoryTab === "divisionwise",
+      queryFn: async () => {
+        const params = new URLSearchParams();
+        if (schemeLpcdDivisionWiseRegion && schemeLpcdDivisionWiseRegion !== "All Regions") {
+          params.append("region", schemeLpcdDivisionWiseRegion);
+        }
+        const response = await fetch(`/api/chlorine/scheme-lpcd/division-summary?${params.toString()}`);
+        if (!response.ok) throw new Error("Failed to fetch Scheme LPCD division summary");
+        return response.json();
+      },
+    });
+
+  // Scheme LPCD Division Details Query
+  const { data: schemeLpcdDivisionDetails, isLoading: isLoadingSchemeDivisionDetails } =
+    useQuery<{
+      success: boolean;
+      data: SchemeLPCDDetailItem[];
+      count: number;
+    }>({
+      queryKey: [
+        "/api/chlorine/scheme-lpcd/division-details",
+        clickedSchemeDivisionCell?.division,
+        clickedSchemeDivisionCell?.metric,
+        clickedSchemeDivisionCell?.region,
+      ],
+      enabled: !!clickedSchemeDivisionCell,
+      queryFn: async () => {
+        const params = new URLSearchParams();
+        if (clickedSchemeDivisionCell?.region && clickedSchemeDivisionCell.region !== "All Regions") {
+          params.append("region", clickedSchemeDivisionCell.region);
+        }
+        const response = await fetch(
+          `/api/chlorine/scheme-lpcd/division-details/${encodeURIComponent(clickedSchemeDivisionCell?.division || '')}/${clickedSchemeDivisionCell?.metric}?${params.toString()}`,
+        );
+        if (!response.ok) throw new Error("Failed to fetch Scheme LPCD division details");
+        return response.json();
+      },
+    });
+
+  // Scheme LPCD Day-Wise Breakdown Query
+  const { data: schemeLpcdDayWiseData, isLoading: isLoadingSchemeLpcdDayWise } =
+    useQuery<{
+      success: boolean;
+      data: { days: number; schemesBelow55: number; schemesAbove55: number; schemesNoSupply: number }[];
+    }>({
+      queryKey: ["/api/chlorine/scheme-lpcd/day-wise-breakdown", schemeLpcdDayWiseRegion],
+      enabled: mainTab === "lpcd" && lpcdSubTab === "scheme" && categoryTab === "daywise",
+      queryFn: async () => {
+        const params = new URLSearchParams();
+        if (schemeLpcdDayWiseRegion && schemeLpcdDayWiseRegion !== "All Regions") {
+          params.append("region", schemeLpcdDayWiseRegion);
+        }
+        const response = await fetch(`/api/chlorine/scheme-lpcd/day-wise-breakdown?${params.toString()}`);
+        if (!response.ok) throw new Error("Failed to fetch Scheme LPCD day-wise breakdown");
+        return response.json();
+      },
+    });
+
+  // Scheme LPCD Day-Wise Schemes List Query
+  const { data: schemeLpcdDayWiseSchemes, isLoading: isLoadingSchemeDayWiseSchemes } =
+    useQuery<{
+      success: boolean;
+      data: SchemeLPCDDetailItem[];
+      count: number;
+    }>({
+      queryKey: [
+        "/api/chlorine/scheme-lpcd/day-wise-schemes",
+        clickedSchemeDayWiseCell?.metric,
+        clickedSchemeDayWiseCell?.days,
+        clickedSchemeDayWiseCell?.region,
+      ],
+      enabled: !!clickedSchemeDayWiseCell,
+      queryFn: async () => {
+        const params = new URLSearchParams();
+        if (clickedSchemeDayWiseCell?.region && clickedSchemeDayWiseCell.region !== "All Regions") {
+          params.append("region", clickedSchemeDayWiseCell.region);
+        }
+        const response = await fetch(
+          `/api/chlorine/scheme-lpcd/day-wise-schemes/${clickedSchemeDayWiseCell?.metric}/${clickedSchemeDayWiseCell?.days}?${params.toString()}`,
+        );
+        if (!response.ok) throw new Error("Failed to fetch Scheme LPCD day-wise schemes");
+        return response.json();
+      },
+    });
+
+  // Scheme LPCD Region Comparison Query
+  const { data: schemeLpcdRegionComparison, isLoading: isLoadingSchemeRegionComparison } =
+    useQuery<{
+      success: boolean;
+      data: { region: string; above_55: number[]; below_55: number[] }[];
+    }>({
+      queryKey: ["/api/chlorine/scheme-lpcd/region-comparison"],
+      enabled: mainTab === "lpcd" && lpcdSubTab === "scheme" && categoryTab === "overall-comparison",
+      queryFn: async () => {
+        const response = await fetch("/api/chlorine/scheme-lpcd/region-comparison");
+        if (!response.ok) throw new Error("Failed to fetch Scheme LPCD region comparison");
+        return response.json();
+      },
+    });
+
+  // Scheme LPCD Region Comparison Schemes List Query
+  const { data: schemeLpcdComparisonSchemes, isLoading: isLoadingSchemeComparisonSchemes } =
+    useQuery<{
+      success: boolean;
+      data: SchemeLPCDDetailItem[];
+      count: number;
+    }>({
+      queryKey: [
+        "/api/chlorine/scheme-lpcd/region-comparison-schemes",
+        clickedSchemeComparisonCell?.category,
+        clickedSchemeComparisonCell?.day,
+        clickedSchemeComparisonCell?.region,
+      ],
+      enabled: !!clickedSchemeComparisonCell,
+      queryFn: async () => {
+        const params = new URLSearchParams();
+        if (clickedSchemeComparisonCell?.region && clickedSchemeComparisonCell.region !== "All Regions") {
+          params.append("region", clickedSchemeComparisonCell.region);
+        }
+        const response = await fetch(
+          `/api/chlorine/scheme-lpcd/region-comparison-schemes/${clickedSchemeComparisonCell?.category}/${clickedSchemeComparisonCell?.day}?${params.toString()}`,
+        );
+        if (!response.ok) throw new Error("Failed to fetch Scheme LPCD comparison schemes");
+        return response.json();
+      },
+    });
 
   // Pressure Regional Stats Query
   interface PressureRegionalStats {
@@ -2171,6 +2424,46 @@ const DetailedChlorinePage = () => {
               </button>
             </div>
 
+            {/* Village/Scheme Toggle for LPCD Tab */}
+            {mainTab === "lpcd" && (
+              <div className="flex items-center gap-2 mb-4 bg-white dark:bg-gray-800 p-2 rounded-lg border border-gray-200 dark:border-gray-700 w-fit">
+                <span className="text-sm font-medium text-gray-600 dark:text-gray-400 mr-2">View:</span>
+                <button
+                  onClick={() => {
+                    setLpcdSubTab("village");
+                    setClickedSchemeLPCDCell(null);
+                    setClickedSchemeDivisionCell(null);
+                    setClickedSchemeDayWiseCell(null);
+                    setClickedSchemeComparisonCell(null);
+                  }}
+                  className={`flex items-center gap-1.5 px-4 py-2 rounded-lg font-medium text-sm transition-all ${
+                    lpcdSubTab === "village"
+                      ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md"
+                      : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
+                  }`}
+                  data-testid="lpcd-sub-tab-village"
+                >
+                  <Home className="h-4 w-4" />
+                  Village LPCD
+                </button>
+                <button
+                  onClick={() => {
+                    setLpcdSubTab("scheme");
+                    setClickedLPCDCell(null);
+                  }}
+                  className={`flex items-center gap-1.5 px-4 py-2 rounded-lg font-medium text-sm transition-all ${
+                    lpcdSubTab === "scheme"
+                      ? "bg-gradient-to-r from-purple-500 to-indigo-500 text-white shadow-md"
+                      : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
+                  }`}
+                  data-testid="lpcd-sub-tab-scheme"
+                >
+                  <Building2 className="h-4 w-4" />
+                  Scheme LPCD
+                </button>
+              </div>
+            )}
+
             {/* Category Sub-Tabs */}
             <Tabs
               value={categoryTab}
@@ -2517,7 +2810,7 @@ const DetailedChlorinePage = () => {
                 )}
 
                 {/* LPCD Regional Statistics Section */}
-                {mainTab === "lpcd" && (
+                {mainTab === "lpcd" && lpcdSubTab === "village" && (
                   <>
                     <Card
                       data-testid="card-lpcd-regional-stats"
@@ -2531,7 +2824,7 @@ const DetailedChlorinePage = () => {
                             </div>
                             <div>
                               <div className="text-base font-bold text-gray-900 dark:text-white">
-                                LPCD Regional Statistics
+                                Village LPCD Regional Statistics
                               </div>
                               <div className="!text-[12px] font-normal text-gray-600 dark:text-gray-400">
                                 Click on the numbers to display the list
@@ -3582,6 +3875,578 @@ const DetailedChlorinePage = () => {
                               <AlertCircle className="h-10 w-10 text-gray-300 mx-auto mb-2" />
                               <p className="text-sm text-gray-500 dark:text-gray-400">
                                 No villages found for this category
+                              </p>
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    )}
+                  </>
+                )}
+
+                {/* Scheme LPCD Regional Statistics Section */}
+                {mainTab === "lpcd" && lpcdSubTab === "scheme" && (
+                  <>
+                    <Card
+                      data-testid="card-scheme-lpcd-regional-stats"
+                      className="border-0 shadow-lg rounded-xl overflow-hidden"
+                    >
+                      <CardHeader className="bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-950 dark:to-indigo-950 border-b border-purple-200 dark:border-purple-800 py-3">
+                        <CardTitle className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <div className="p-1.5 bg-gradient-to-br from-purple-500 to-indigo-700 rounded-lg shadow-sm">
+                              <Building2 className="h-4 w-4 text-white" />
+                            </div>
+                            <div>
+                              <div className="text-base font-bold text-gray-900 dark:text-white">
+                                Scheme LPCD Regional Statistics
+                              </div>
+                              <div className="!text-[12px] font-normal text-gray-600 dark:text-gray-400">
+                                Click on the numbers to display the list
+                              </div>
+                            </div>
+                          </div>
+                          <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-purple-50 dark:bg-purple-950/50 border border-purple-200 dark:border-purple-800 rounded-lg">
+                            <Building2 className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400" />
+                            <span className="!text-[12px] font-medium text-purple-700 dark:text-purple-300">
+                              Numbers represent{" "}
+                              <span className="font-bold">Schemes</span>
+                            </span>
+                          </div>
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="p-4">
+                        {isLoadingSchemeLPCDRegional ? (
+                          <div className="space-y-3">
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                              <Skeleton className="h-20 w-full rounded-lg" />
+                              <Skeleton className="h-20 w-full rounded-lg" />
+                              <Skeleton className="h-20 w-full rounded-lg" />
+                              <Skeleton className="h-20 w-full rounded-lg" />
+                            </div>
+                            <Skeleton className="h-72 w-full rounded-lg" />
+                          </div>
+                        ) : (
+                          <Tabs
+                            value={schemeLpcdRegionalRegion}
+                            onValueChange={(val) => {
+                              setSchemeLpcdRegionalRegion(val);
+                              setClickedSchemeLPCDCell(null);
+                            }}
+                          >
+                            <TabsList className="mb-4 bg-gray-100 dark:bg-gray-800 p-1 rounded-lg flex flex-wrap h-auto gap-1">
+                              <TabsTrigger
+                                key="All Regions"
+                                value="All Regions"
+                                data-testid="scheme-lpcd-tab-all-regions"
+                                className="data-[state=active]:bg-white data-[state=active]:shadow-sm dark:data-[state=active]:bg-gray-700 rounded-md px-3 py-1.5 text-xs font-medium transition-all"
+                              >
+                                <MapPin className="h-3 w-3 mr-1" />
+                                All Regions
+                              </TabsTrigger>
+                              {schemeLpcdRegionalStats?.data?.map((stat) => (
+                                <TabsTrigger
+                                  key={stat.region}
+                                  value={stat.region}
+                                  data-testid={`scheme-lpcd-tab-${stat.region}`}
+                                  className="data-[state=active]:bg-white data-[state=active]:shadow-sm dark:data-[state=active]:bg-gray-700 rounded-md px-3 py-1.5 text-xs font-medium transition-all"
+                                >
+                                  {stat.region}
+                                </TabsTrigger>
+                              ))}
+                            </TabsList>
+
+                            {/* All Regions content */}
+                            <TabsContent key="All Regions" value="All Regions">
+                              <div className="space-y-4">
+                                {/* Summary Cards */}
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                  <div
+                                    className="relative overflow-hidden bg-gradient-to-br from-purple-500 via-purple-600 to-purple-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                    onClick={() =>
+                                      setClickedSchemeLPCDCell({
+                                        statisticType: "totalSchemes",
+                                        region: "All Regions",
+                                        label: "Total Schemes",
+                                      })
+                                    }
+                                    data-testid="scheme-lpcd-stat-card-total-all"
+                                  >
+                                    <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                    <div className="relative z-10">
+                                      <div className="flex items-center gap-1.5 mb-1.5">
+                                        <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                          <Building2 className="h-3.5 w-3.5 text-white" />
+                                        </div>
+                                        <span className="!text-[12px] font-medium text-purple-100">
+                                          Total Schemes
+                                        </span>
+                                      </div>
+                                      <div className="text-2xl font-bold text-white">
+                                        {schemeLpcdRegionalStats?.data?.reduce((acc, s) => acc + s.totalSchemes, 0).toLocaleString() || 0}
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  <div
+                                    className="relative overflow-hidden bg-gradient-to-br from-emerald-500 via-emerald-600 to-emerald-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                    onClick={() =>
+                                      setClickedSchemeLPCDCell({
+                                        statisticType: "schemesAbove55",
+                                        region: "All Regions",
+                                        label: "Schemes >55 LPCD",
+                                      })
+                                    }
+                                    data-testid="scheme-lpcd-stat-card-above55-all"
+                                  >
+                                    <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                    <div className="relative z-10">
+                                      <div className="flex items-center gap-1.5 mb-1.5">
+                                        <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                          <TrendingUp className="h-3.5 w-3.5 text-white" />
+                                        </div>
+                                        <span className="!text-[12px] font-medium text-emerald-100">
+                                          Schemes &gt;55 LPCD
+                                        </span>
+                                      </div>
+                                      <div className="text-2xl font-bold text-white">
+                                        {schemeLpcdRegionalStats?.data?.reduce((acc, s) => acc + s.schemesAbove55, 0).toLocaleString() || 0}
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  <div
+                                    className="relative overflow-hidden bg-gradient-to-br from-amber-500 via-amber-600 to-amber-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                    onClick={() =>
+                                      setClickedSchemeLPCDCell({
+                                        statisticType: "schemesBelow55",
+                                        region: "All Regions",
+                                        label: "Schemes <55 LPCD",
+                                      })
+                                    }
+                                    data-testid="scheme-lpcd-stat-card-below55-all"
+                                  >
+                                    <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                    <div className="relative z-10">
+                                      <div className="flex items-center gap-1.5 mb-1.5">
+                                        <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                          <TrendingUp className="h-3.5 w-3.5 text-white rotate-180" />
+                                        </div>
+                                        <span className="!text-[12px] font-medium text-amber-100">
+                                          Schemes &lt;55 LPCD
+                                        </span>
+                                      </div>
+                                      <div className="text-2xl font-bold text-white">
+                                        {schemeLpcdRegionalStats?.data?.reduce((acc, s) => acc + s.schemesBelow55, 0).toLocaleString() || 0}
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  <div
+                                    className="relative overflow-hidden bg-gradient-to-br from-rose-500 via-rose-600 to-rose-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                    onClick={() =>
+                                      setClickedSchemeLPCDCell({
+                                        statisticType: "schemesNoSupply",
+                                        region: "All Regions",
+                                        label: "Schemes No Supply",
+                                      })
+                                    }
+                                    data-testid="scheme-lpcd-stat-card-nosupply-all"
+                                  >
+                                    <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                    <div className="relative z-10">
+                                      <div className="flex items-center gap-1.5 mb-1.5">
+                                        <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                          <AlertCircle className="h-3.5 w-3.5 text-white" />
+                                        </div>
+                                        <span className="!text-[12px] font-medium text-rose-100">
+                                          Schemes No Supply
+                                        </span>
+                                      </div>
+                                      <div className="text-2xl font-bold text-white">
+                                        {schemeLpcdRegionalStats?.data?.reduce((acc, s) => acc + s.schemesNoSupply, 0).toLocaleString() || 0}
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+
+                                {/* Regions Table */}
+                                <div className="overflow-x-auto border border-slate-200/60 dark:border-slate-700/60 rounded-xl shadow-sm">
+                                  <Table className="w-full">
+                                    <TableHeader className="sticky top-0 z-10">
+                                      <TableRow className="bg-gradient-to-r from-purple-600 to-indigo-700 dark:from-purple-800 dark:to-indigo-900">
+                                        <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 border-r border-white/10">
+                                          Region
+                                        </TableHead>
+                                        <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 text-center border-r border-white/10">
+                                          Total Schemes
+                                        </TableHead>
+                                        <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 text-center border-r border-white/10">
+                                          &gt;55 LPCD
+                                        </TableHead>
+                                        <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 text-center border-r border-white/10">
+                                          &lt;55 LPCD
+                                        </TableHead>
+                                        <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 text-center">
+                                          No Supply
+                                        </TableHead>
+                                      </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                      {schemeLpcdRegionalStats?.data?.map((stat, idx) => (
+                                        <TableRow
+                                          key={stat.region}
+                                          className={`${idx % 2 === 0 ? "bg-white dark:bg-slate-900" : "bg-slate-50 dark:bg-slate-800"} hover:bg-purple-50 dark:hover:bg-purple-950/30`}
+                                        >
+                                          <TableCell className="!px-4 !py-3 text-[12px] font-medium text-slate-700 dark:text-slate-300 border-r border-slate-100 dark:border-slate-800">
+                                            {stat.region}
+                                          </TableCell>
+                                          <TableCell
+                                            className="!px-4 !py-3 text-center text-[12px] font-bold text-purple-600 dark:text-purple-400 cursor-pointer hover:underline"
+                                            onClick={() =>
+                                              setClickedSchemeLPCDCell({
+                                                statisticType: "totalSchemes",
+                                                region: stat.region,
+                                                label: `Total Schemes - ${stat.region}`,
+                                              })
+                                            }
+                                          >
+                                            {stat.totalSchemes.toLocaleString()}
+                                          </TableCell>
+                                          <TableCell
+                                            className="!px-4 !py-3 text-center text-[12px] font-bold text-emerald-600 dark:text-emerald-400 cursor-pointer hover:underline"
+                                            onClick={() =>
+                                              setClickedSchemeLPCDCell({
+                                                statisticType: "schemesAbove55",
+                                                region: stat.region,
+                                                label: `Schemes >55 LPCD - ${stat.region}`,
+                                              })
+                                            }
+                                          >
+                                            {stat.schemesAbove55.toLocaleString()}
+                                          </TableCell>
+                                          <TableCell
+                                            className="!px-4 !py-3 text-center text-[12px] font-bold text-amber-600 dark:text-amber-400 cursor-pointer hover:underline"
+                                            onClick={() =>
+                                              setClickedSchemeLPCDCell({
+                                                statisticType: "schemesBelow55",
+                                                region: stat.region,
+                                                label: `Schemes <55 LPCD - ${stat.region}`,
+                                              })
+                                            }
+                                          >
+                                            {stat.schemesBelow55.toLocaleString()}
+                                          </TableCell>
+                                          <TableCell
+                                            className="!px-4 !py-3 text-center text-[12px] font-bold text-rose-600 dark:text-rose-400 cursor-pointer hover:underline"
+                                            onClick={() =>
+                                              setClickedSchemeLPCDCell({
+                                                statisticType: "schemesNoSupply",
+                                                region: stat.region,
+                                                label: `Schemes No Supply - ${stat.region}`,
+                                              })
+                                            }
+                                          >
+                                            {stat.schemesNoSupply.toLocaleString()}
+                                          </TableCell>
+                                        </TableRow>
+                                      ))}
+                                    </TableBody>
+                                  </Table>
+                                </div>
+                              </div>
+                            </TabsContent>
+
+                            {/* Individual Region Views */}
+                            {schemeLpcdRegionalStats?.data?.map((stat) => (
+                              <TabsContent key={stat.region} value={stat.region}>
+                                <div className="space-y-4">
+                                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                    <div
+                                      className="relative overflow-hidden bg-gradient-to-br from-purple-500 via-purple-600 to-purple-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                      onClick={() =>
+                                        setClickedSchemeLPCDCell({
+                                          statisticType: "totalSchemes",
+                                          region: stat.region,
+                                          label: `Total Schemes - ${stat.region}`,
+                                        })
+                                      }
+                                    >
+                                      <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                      <div className="relative z-10">
+                                        <div className="flex items-center gap-1.5 mb-1.5">
+                                          <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                            <Building2 className="h-3.5 w-3.5 text-white" />
+                                          </div>
+                                          <span className="!text-[12px] font-medium text-purple-100">
+                                            Total Schemes
+                                          </span>
+                                        </div>
+                                        <div className="text-2xl font-bold text-white">
+                                          {stat.totalSchemes.toLocaleString()}
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    <div
+                                      className="relative overflow-hidden bg-gradient-to-br from-emerald-500 via-emerald-600 to-emerald-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                      onClick={() =>
+                                        setClickedSchemeLPCDCell({
+                                          statisticType: "schemesAbove55",
+                                          region: stat.region,
+                                          label: `Schemes >55 LPCD - ${stat.region}`,
+                                        })
+                                      }
+                                    >
+                                      <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                      <div className="relative z-10">
+                                        <div className="flex items-center gap-1.5 mb-1.5">
+                                          <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                            <TrendingUp className="h-3.5 w-3.5 text-white" />
+                                          </div>
+                                          <span className="!text-[12px] font-medium text-emerald-100">
+                                            Schemes &gt;55 LPCD
+                                          </span>
+                                        </div>
+                                        <div className="text-2xl font-bold text-white">
+                                          {stat.schemesAbove55.toLocaleString()}
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    <div
+                                      className="relative overflow-hidden bg-gradient-to-br from-amber-500 via-amber-600 to-amber-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                      onClick={() =>
+                                        setClickedSchemeLPCDCell({
+                                          statisticType: "schemesBelow55",
+                                          region: stat.region,
+                                          label: `Schemes <55 LPCD - ${stat.region}`,
+                                        })
+                                      }
+                                    >
+                                      <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                      <div className="relative z-10">
+                                        <div className="flex items-center gap-1.5 mb-1.5">
+                                          <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                            <TrendingUp className="h-3.5 w-3.5 text-white rotate-180" />
+                                          </div>
+                                          <span className="!text-[12px] font-medium text-amber-100">
+                                            Schemes &lt;55 LPCD
+                                          </span>
+                                        </div>
+                                        <div className="text-2xl font-bold text-white">
+                                          {stat.schemesBelow55.toLocaleString()}
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    <div
+                                      className="relative overflow-hidden bg-gradient-to-br from-rose-500 via-rose-600 to-rose-700 rounded-lg p-3 shadow-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
+                                      onClick={() =>
+                                        setClickedSchemeLPCDCell({
+                                          statisticType: "schemesNoSupply",
+                                          region: stat.region,
+                                          label: `Schemes No Supply - ${stat.region}`,
+                                        })
+                                      }
+                                    >
+                                      <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -mr-6 -mt-6"></div>
+                                      <div className="relative z-10">
+                                        <div className="flex items-center gap-1.5 mb-1.5">
+                                          <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-md">
+                                            <AlertCircle className="h-3.5 w-3.5 text-white" />
+                                          </div>
+                                          <span className="!text-[12px] font-medium text-rose-100">
+                                            Schemes No Supply
+                                          </span>
+                                        </div>
+                                        <div className="text-2xl font-bold text-white">
+                                          {stat.schemesNoSupply.toLocaleString()}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </TabsContent>
+                            ))}
+                          </Tabs>
+                        )}
+                      </CardContent>
+                    </Card>
+
+                    {/* Scheme LPCD Details Card */}
+                    {clickedSchemeLPCDCell && (
+                      <Card
+                        className="mt-4 border-0 shadow-lg rounded-xl overflow-hidden"
+                        data-testid="card-scheme-lpcd-details"
+                      >
+                        <CardHeader className="bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-950 dark:to-indigo-950 border-b border-purple-200 dark:border-purple-800 py-2.5">
+                          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                            <CardTitle className="flex items-center gap-2">
+                              <div className="p-1.5 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-lg shadow-sm">
+                                <Building2 className="h-4 w-4 text-white" />
+                              </div>
+                              <div>
+                                <div className="text-sm font-bold text-gray-900 dark:text-white">
+                                  {clickedSchemeLPCDCell.label}
+                                </div>
+                                <div className="flex items-center gap-1.5 mt-0.5">
+                                  <Badge
+                                    variant="secondary"
+                                    className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300 !text-[12px] px-1.5 py-0"
+                                  >
+                                    {clickedSchemeLPCDCell.region || "All Regions"}
+                                  </Badge>
+                                  <Badge className="bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300 !text-[12px] px-1.5 py-0">
+                                    {schemeLpcdDetails?.count || 0} schemes
+                                  </Badge>
+                                </div>
+                              </div>
+                            </CardTitle>
+                            <div className="flex gap-1.5">
+                              <Button
+                                onClick={() => {
+                                  const params = new URLSearchParams();
+                                  if (clickedSchemeLPCDCell.region && clickedSchemeLPCDCell.region !== "All Regions") {
+                                    params.append("region", clickedSchemeLPCDCell.region);
+                                  }
+                                  window.open(
+                                    `/api/chlorine/scheme-lpcd/details-export/${clickedSchemeLPCDCell.statisticType}?${params.toString()}`,
+                                    "_blank"
+                                  );
+                                }}
+                                variant="outline"
+                                size="sm"
+                                className="h-7 text-xs bg-green-50 border-green-200 text-green-700 hover:bg-green-100 dark:bg-green-950 dark:border-green-800 dark:text-green-400"
+                                data-testid="button-scheme-lpcd-download-excel"
+                              >
+                                <Download className="h-3.5 w-3.5 mr-1" />
+                                Export Excel
+                              </Button>
+                              <Button
+                                onClick={() => setClickedSchemeLPCDCell(null)}
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 w-7 p-0 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                                data-testid="button-close-scheme-lpcd-details"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                          </div>
+                        </CardHeader>
+                        <CardContent className="p-0">
+                          {isLoadingSchemeLPCDDetails ? (
+                            <div className="space-y-2 p-4">
+                              <Skeleton className="h-10 w-full" />
+                              <Skeleton className="h-10 w-full" />
+                              <Skeleton className="h-10 w-full" />
+                            </div>
+                          ) : schemeLpcdDetails && schemeLpcdDetails.data.length > 0 ? (
+                            <div className="overflow-x-auto max-h-[450px] overflow-y-auto border border-slate-200/60 dark:border-slate-700/60 rounded-xl m-3 shadow-sm">
+                              <Table className="w-full">
+                                <TableHeader className="sticky top-0 z-10">
+                                  <TableRow className="bg-slate-800 dark:bg-slate-900">
+                                    <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[100px] border-r border-white/10">
+                                      Circle
+                                    </TableHead>
+                                    <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[100px] border-r border-white/10">
+                                      Division
+                                    </TableHead>
+                                    <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[100px] border-r border-white/10">
+                                      Sub Division
+                                    </TableHead>
+                                    <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[90px] border-r border-white/10">
+                                      Scheme ID
+                                    </TableHead>
+                                    <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[140px] border-r border-white/10">
+                                      Scheme Name
+                                    </TableHead>
+                                    <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[80px] text-center border-r border-white/10">
+                                      Population
+                                    </TableHead>
+                                    <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[70px] text-center border-r border-white/10">
+                                      Villages
+                                    </TableHead>
+                                    <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[80px] text-center border-r border-white/10">
+                                      LPCD
+                                    </TableHead>
+                                    <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[80px] text-center">
+                                      Dashboard
+                                    </TableHead>
+                                  </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                  {schemeLpcdDetails.data.map((item, idx) => (
+                                    <TableRow
+                                      key={`${item.scheme_id}-${item.block}-${idx}`}
+                                      className={`transition-all duration-200 hover:bg-purple-50/70 dark:hover:bg-purple-950/40 ${idx % 2 === 0 ? "bg-white dark:bg-slate-900/80" : "bg-slate-50/60 dark:bg-slate-800/40"}`}
+                                      data-testid={`row-scheme-lpcd-${idx}`}
+                                    >
+                                      <TableCell className="!px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-slate-100/80 dark:border-slate-800/60 font-medium">
+                                        {item.circle}
+                                      </TableCell>
+                                      <TableCell className="!px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-slate-100/80 dark:border-slate-800/60">
+                                        {item.division}
+                                      </TableCell>
+                                      <TableCell className="!px-4 !py-3 text-[12px] text-slate-600 dark:text-slate-400 border-r border-slate-100/80 dark:border-slate-800/60">
+                                        {item.sub_division}
+                                      </TableCell>
+                                      <TableCell className="!px-4 !py-3 text-[12px] font-mono font-semibold text-purple-600 dark:text-purple-400 border-r border-slate-100/80 dark:border-slate-800/60">
+                                        {item.scheme_id}
+                                      </TableCell>
+                                      <TableCell className="!px-4 !py-3 text-[12px] font-medium text-slate-800 dark:text-slate-200 border-r border-slate-100/80 dark:border-slate-800/60">
+                                        {item.scheme_name}
+                                      </TableCell>
+                                      <TableCell className="!px-4 !py-3 text-center text-[12px] font-mono font-medium text-slate-700 dark:text-slate-300 border-r border-slate-100/80 dark:border-slate-800/60">
+                                        {item.total_population?.toLocaleString() || "N/A"}
+                                      </TableCell>
+                                      <TableCell className="!px-4 !py-3 text-center text-[12px] font-mono font-medium text-slate-700 dark:text-slate-300 border-r border-slate-100/80 dark:border-slate-800/60">
+                                        {item.total_villages || "N/A"}
+                                      </TableCell>
+                                      <TableCell className="!px-4 !py-3 text-center">
+                                        {item.lpcd_value !== null &&
+                                        item.lpcd_value !== undefined ? (
+                                          <span
+                                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                                              item.lpcd_value > 55
+                                                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300"
+                                                : "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300"
+                                            }`}
+                                          >
+                                            {Number(item.lpcd_value).toFixed(1)}
+                                          </span>
+                                        ) : (
+                                          <span className="text-slate-400">
+                                            N/A
+                                          </span>
+                                        )}
+                                      </TableCell>
+                                      <TableCell className="!px-4 !py-3 text-center">
+                                        {item.dashboard_url ? (
+                                          <a
+                                            href={item.dashboard_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-1 px-2 py-1 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 rounded text-[11px] font-medium"
+                                          >
+                                            <ExternalLink className="h-3 w-3" />
+                                            View
+                                          </a>
+                                        ) : (
+                                          <span className="text-slate-400 text-[11px]">-</span>
+                                        )}
+                                      </TableCell>
+                                    </TableRow>
+                                  ))}
+                                </TableBody>
+                              </Table>
+                            </div>
+                          ) : (
+                            <div className="text-center py-8">
+                              <AlertCircle className="h-10 w-10 text-gray-300 mx-auto mb-2" />
+                              <p className="text-sm text-gray-500 dark:text-gray-400">
+                                No schemes found for this category
                               </p>
                             </div>
                           )}
