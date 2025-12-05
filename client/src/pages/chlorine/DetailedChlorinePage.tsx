@@ -4154,6 +4154,170 @@ const DetailedChlorinePage = () => {
                                     </TableBody>
                                   </Table>
                                 </div>
+
+                                {/* Horizontal Bar Chart */}
+                                <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+                                  <div className="h-72">
+                                    <ResponsiveContainer
+                                      width="100%"
+                                      height="100%"
+                                    >
+                                      <BarChart
+                                        data={[
+                                          {
+                                            name: "Total Schemes",
+                                            value:
+                                              schemeLpcdRegionalStats?.data?.reduce((acc, s) => acc + s.totalSchemes, 0) || 0,
+                                            color: "#a855f7",
+                                            statisticType: "totalSchemes",
+                                            label: "Total Schemes",
+                                          },
+                                          {
+                                            name: ">55 LPCD",
+                                            value:
+                                              schemeLpcdRegionalStats?.data?.reduce((acc, s) => acc + s.schemesAbove55, 0) || 0,
+                                            color: "#10b981",
+                                            statisticType: "schemesAbove55",
+                                            label: "Schemes >55 LPCD",
+                                          },
+                                          {
+                                            name: "<55 LPCD",
+                                            value:
+                                              schemeLpcdRegionalStats?.data?.reduce((acc, s) => acc + s.schemesBelow55, 0) || 0,
+                                            color: "#f59e0b",
+                                            statisticType: "schemesBelow55",
+                                            label: "Schemes <55 LPCD",
+                                          },
+                                          {
+                                            name: "No Supply",
+                                            value:
+                                              schemeLpcdRegionalStats?.data?.reduce((acc, s) => acc + s.schemesNoSupply, 0) || 0,
+                                            color: "#f43f5e",
+                                            statisticType: "schemesNoSupply",
+                                            label: "Schemes No Supply",
+                                          },
+                                          {
+                                            name: "<55 (3d)",
+                                            value:
+                                              schemeLpcdRegionalStats?.data?.reduce((acc, s) => acc + s.below55For3Days, 0) || 0,
+                                            color: "#f97316",
+                                            statisticType: "below55For3Days",
+                                            label: "<55 LPCD for 3+ Days",
+                                          },
+                                          {
+                                            name: "<55 (7d)",
+                                            value:
+                                              schemeLpcdRegionalStats?.data?.reduce((acc, s) => acc + s.below55For7Days, 0) || 0,
+                                            color: "#ef4444",
+                                            statisticType: "below55For7Days",
+                                            label: "<55 LPCD for 7+ Days",
+                                          },
+                                          {
+                                            name: "<55 (30d)",
+                                            value:
+                                              schemeLpcdRegionalStats?.data?.reduce((acc, s) => acc + s.below55For30Days, 0) || 0,
+                                            color: "#ec4899",
+                                            statisticType: "below55For30Days",
+                                            label: "<55 LPCD for 30+ Days",
+                                          },
+                                        ]}
+                                        layout="vertical"
+                                        margin={{
+                                          top: 5,
+                                          right: 30,
+                                          left: 80,
+                                          bottom: 5,
+                                        }}
+                                      >
+                                        <CartesianGrid
+                                          strokeDasharray="3 3"
+                                          stroke="#e5e7eb"
+                                        />
+                                        <XAxis
+                                          type="number"
+                                          tick={{ fontSize: 11 }}
+                                        />
+                                        <YAxis
+                                          dataKey="name"
+                                          type="category"
+                                          tick={{ fontSize: 11 }}
+                                          width={75}
+                                        />
+                                        <Tooltip />
+                                        <Bar
+                                          dataKey="value"
+                                          radius={[0, 4, 4, 0]}
+                                          cursor="pointer"
+                                          onClick={(data: any) => {
+                                            if (data && data.value > 0) {
+                                              setClickedSchemeLPCDCell({
+                                                statisticType: data.statisticType,
+                                                region: "All Regions",
+                                                label: data.label,
+                                              });
+                                            }
+                                          }}
+                                        >
+                                          {[
+                                            {
+                                              name: "Total Schemes",
+                                              value:
+                                                schemeLpcdRegionalStats?.data?.reduce((acc, s) => acc + s.totalSchemes, 0) || 0,
+                                              color: "#a855f7",
+                                            },
+                                            {
+                                              name: ">55 LPCD",
+                                              value:
+                                                schemeLpcdRegionalStats?.data?.reduce((acc, s) => acc + s.schemesAbove55, 0) || 0,
+                                              color: "#10b981",
+                                            },
+                                            {
+                                              name: "<55 LPCD",
+                                              value:
+                                                schemeLpcdRegionalStats?.data?.reduce((acc, s) => acc + s.schemesBelow55, 0) || 0,
+                                              color: "#f59e0b",
+                                            },
+                                            {
+                                              name: "No Supply",
+                                              value:
+                                                schemeLpcdRegionalStats?.data?.reduce((acc, s) => acc + s.schemesNoSupply, 0) || 0,
+                                              color: "#f43f5e",
+                                            },
+                                            {
+                                              name: "<55 (3d)",
+                                              value:
+                                                schemeLpcdRegionalStats?.data?.reduce((acc, s) => acc + s.below55For3Days, 0) || 0,
+                                              color: "#f97316",
+                                            },
+                                            {
+                                              name: "<55 (7d)",
+                                              value:
+                                                schemeLpcdRegionalStats?.data?.reduce((acc, s) => acc + s.below55For7Days, 0) || 0,
+                                              color: "#ef4444",
+                                            },
+                                            {
+                                              name: "<55 (30d)",
+                                              value:
+                                                schemeLpcdRegionalStats?.data?.reduce((acc, s) => acc + s.below55For30Days, 0) || 0,
+                                              color: "#ec4899",
+                                            },
+                                          ].map((entry, index) => (
+                                            <Cell
+                                              key={`cell-${index}`}
+                                              fill={entry.color}
+                                              className="hover:opacity-80 transition-opacity"
+                                            />
+                                          ))}
+                                          <LabelList
+                                            dataKey="value"
+                                            position="right"
+                                            fontSize={11}
+                                          />
+                                        </Bar>
+                                      </BarChart>
+                                    </ResponsiveContainer>
+                                  </div>
+                                </div>
                               </div>
                             </TabsContent>
 
@@ -4264,6 +4428,156 @@ const DetailedChlorinePage = () => {
                                           {stat.schemesNoSupply.toLocaleString()}
                                         </div>
                                       </div>
+                                    </div>
+                                  </div>
+
+                                  {/* Horizontal Bar Chart for Individual Region */}
+                                  <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+                                    <div className="h-72">
+                                      <ResponsiveContainer
+                                        width="100%"
+                                        height="100%"
+                                      >
+                                        <BarChart
+                                          data={[
+                                            {
+                                              name: "Total Schemes",
+                                              value: stat.totalSchemes,
+                                              color: "#a855f7",
+                                              statisticType: "totalSchemes",
+                                              label: `Total Schemes - ${stat.region}`,
+                                            },
+                                            {
+                                              name: ">55 LPCD",
+                                              value: stat.schemesAbove55,
+                                              color: "#10b981",
+                                              statisticType: "schemesAbove55",
+                                              label: `Schemes >55 LPCD - ${stat.region}`,
+                                            },
+                                            {
+                                              name: "<55 LPCD",
+                                              value: stat.schemesBelow55,
+                                              color: "#f59e0b",
+                                              statisticType: "schemesBelow55",
+                                              label: `Schemes <55 LPCD - ${stat.region}`,
+                                            },
+                                            {
+                                              name: "No Supply",
+                                              value: stat.schemesNoSupply,
+                                              color: "#f43f5e",
+                                              statisticType: "schemesNoSupply",
+                                              label: `Schemes No Supply - ${stat.region}`,
+                                            },
+                                            {
+                                              name: "<55 (3d)",
+                                              value: stat.below55For3Days,
+                                              color: "#f97316",
+                                              statisticType: "below55For3Days",
+                                              label: `<55 LPCD for 3+ Days - ${stat.region}`,
+                                            },
+                                            {
+                                              name: "<55 (7d)",
+                                              value: stat.below55For7Days,
+                                              color: "#ef4444",
+                                              statisticType: "below55For7Days",
+                                              label: `<55 LPCD for 7+ Days - ${stat.region}`,
+                                            },
+                                            {
+                                              name: "<55 (30d)",
+                                              value: stat.below55For30Days,
+                                              color: "#ec4899",
+                                              statisticType: "below55For30Days",
+                                              label: `<55 LPCD for 30+ Days - ${stat.region}`,
+                                            },
+                                          ]}
+                                          layout="vertical"
+                                          margin={{
+                                            top: 5,
+                                            right: 30,
+                                            left: 80,
+                                            bottom: 5,
+                                          }}
+                                        >
+                                          <CartesianGrid
+                                            strokeDasharray="3 3"
+                                            stroke="#e5e7eb"
+                                          />
+                                          <XAxis
+                                            type="number"
+                                            tick={{ fontSize: 11 }}
+                                          />
+                                          <YAxis
+                                            dataKey="name"
+                                            type="category"
+                                            tick={{ fontSize: 11 }}
+                                            width={75}
+                                          />
+                                          <Tooltip />
+                                          <Bar
+                                            dataKey="value"
+                                            radius={[0, 4, 4, 0]}
+                                            cursor="pointer"
+                                            onClick={(data: any) => {
+                                              if (data && data.value > 0) {
+                                                setClickedSchemeLPCDCell({
+                                                  statisticType: data.statisticType,
+                                                  region: stat.region,
+                                                  label: data.label,
+                                                });
+                                              }
+                                            }}
+                                          >
+                                            {[
+                                              {
+                                                name: "Total Schemes",
+                                                value: stat.totalSchemes,
+                                                color: "#a855f7",
+                                              },
+                                              {
+                                                name: ">55 LPCD",
+                                                value: stat.schemesAbove55,
+                                                color: "#10b981",
+                                              },
+                                              {
+                                                name: "<55 LPCD",
+                                                value: stat.schemesBelow55,
+                                                color: "#f59e0b",
+                                              },
+                                              {
+                                                name: "No Supply",
+                                                value: stat.schemesNoSupply,
+                                                color: "#f43f5e",
+                                              },
+                                              {
+                                                name: "<55 (3d)",
+                                                value: stat.below55For3Days,
+                                                color: "#f97316",
+                                              },
+                                              {
+                                                name: "<55 (7d)",
+                                                value: stat.below55For7Days,
+                                                color: "#ef4444",
+                                              },
+                                              {
+                                                name: "<55 (30d)",
+                                                value: stat.below55For30Days,
+                                                color: "#ec4899",
+                                              },
+                                            ].map((entry, index) => (
+                                              <Cell
+                                                key={`cell-${index}`}
+                                                fill={entry.color}
+                                                className="hover:opacity-80 transition-opacity"
+                                              />
+                                            ))}
+                                            <LabelList
+                                              dataKey="value"
+                                              position="right"
+                                              fontSize={11}
+                                            />
+                                          </Bar>
+                                        </BarChart>
+                                      </ResponsiveContainer>
                                     </div>
                                   </div>
                                 </div>
