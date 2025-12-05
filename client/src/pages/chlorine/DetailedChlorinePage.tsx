@@ -4070,91 +4070,6 @@ const DetailedChlorinePage = () => {
                                   </div>
                                 </div>
 
-                                {/* Regions Table */}
-                                <div className="overflow-x-auto border border-slate-200/60 dark:border-slate-700/60 rounded-xl shadow-sm">
-                                  <Table className="w-full">
-                                    <TableHeader className="sticky top-0 z-10">
-                                      <TableRow className="bg-gradient-to-r from-purple-600 to-indigo-700 dark:from-purple-800 dark:to-indigo-900">
-                                        <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 border-r border-white/10">
-                                          Region
-                                        </TableHead>
-                                        <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 text-center border-r border-white/10">
-                                          Total Schemes
-                                        </TableHead>
-                                        <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 text-center border-r border-white/10">
-                                          &gt;55 LPCD
-                                        </TableHead>
-                                        <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 text-center border-r border-white/10">
-                                          &lt;55 LPCD
-                                        </TableHead>
-                                        <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-white !px-4 !py-3 text-center">
-                                          No Supply
-                                        </TableHead>
-                                      </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                      {schemeLpcdRegionalStats?.data?.map((stat, idx) => (
-                                        <TableRow
-                                          key={stat.region}
-                                          className={`${idx % 2 === 0 ? "bg-white dark:bg-slate-900" : "bg-slate-50 dark:bg-slate-800"} hover:bg-purple-50 dark:hover:bg-purple-950/30`}
-                                        >
-                                          <TableCell className="!px-4 !py-3 text-[12px] font-medium text-slate-700 dark:text-slate-300 border-r border-slate-100 dark:border-slate-800">
-                                            {stat.region}
-                                          </TableCell>
-                                          <TableCell
-                                            className="!px-4 !py-3 text-center text-[12px] font-bold text-purple-600 dark:text-purple-400 cursor-pointer hover:underline"
-                                            onClick={() =>
-                                              setClickedSchemeLPCDCell({
-                                                statisticType: "totalSchemes",
-                                                region: stat.region,
-                                                label: `Total Schemes - ${stat.region}`,
-                                              })
-                                            }
-                                          >
-                                            {stat.totalSchemes.toLocaleString()}
-                                          </TableCell>
-                                          <TableCell
-                                            className="!px-4 !py-3 text-center text-[12px] font-bold text-emerald-600 dark:text-emerald-400 cursor-pointer hover:underline"
-                                            onClick={() =>
-                                              setClickedSchemeLPCDCell({
-                                                statisticType: "schemesAbove55",
-                                                region: stat.region,
-                                                label: `Schemes >55 LPCD - ${stat.region}`,
-                                              })
-                                            }
-                                          >
-                                            {stat.schemesAbove55.toLocaleString()}
-                                          </TableCell>
-                                          <TableCell
-                                            className="!px-4 !py-3 text-center text-[12px] font-bold text-amber-600 dark:text-amber-400 cursor-pointer hover:underline"
-                                            onClick={() =>
-                                              setClickedSchemeLPCDCell({
-                                                statisticType: "schemesBelow55",
-                                                region: stat.region,
-                                                label: `Schemes <55 LPCD - ${stat.region}`,
-                                              })
-                                            }
-                                          >
-                                            {stat.schemesBelow55.toLocaleString()}
-                                          </TableCell>
-                                          <TableCell
-                                            className="!px-4 !py-3 text-center text-[12px] font-bold text-rose-600 dark:text-rose-400 cursor-pointer hover:underline"
-                                            onClick={() =>
-                                              setClickedSchemeLPCDCell({
-                                                statisticType: "schemesNoSupply",
-                                                region: stat.region,
-                                                label: `Schemes No Supply - ${stat.region}`,
-                                              })
-                                            }
-                                          >
-                                            {stat.schemesNoSupply.toLocaleString()}
-                                          </TableCell>
-                                        </TableRow>
-                                      ))}
-                                    </TableBody>
-                                  </Table>
-                                </div>
-
                                 {/* Horizontal Bar Chart */}
                                 <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
                                   <div className="h-72">
@@ -5900,6 +5815,7 @@ const DetailedChlorinePage = () => {
                                                   setClickedSchemeDayWiseCell({
                                                     metric: "above_55",
                                                     days: row.days,
+                                                    region: schemeLpcdDayWiseRegion,
                                                     label: `Schemes >55 LPCD for ${row.days} day${row.days > 1 ? "s" : ""}`,
                                                   })
                                                 }
@@ -5925,6 +5841,7 @@ const DetailedChlorinePage = () => {
                                                   setClickedSchemeDayWiseCell({
                                                     metric: "below_55",
                                                     days: row.days,
+                                                    region: schemeLpcdDayWiseRegion,
                                                     label: `Schemes <55 LPCD for ${row.days} day${row.days > 1 ? "s" : ""}`,
                                                   })
                                                 }
@@ -5950,6 +5867,7 @@ const DetailedChlorinePage = () => {
                                                   setClickedSchemeDayWiseCell({
                                                     metric: "with_water",
                                                     days: row.days,
+                                                    region: schemeLpcdDayWiseRegion,
                                                     label: `Schemes with water for ${row.days} day${row.days > 1 ? "s" : ""}`,
                                                   })
                                                 }
@@ -5975,6 +5893,7 @@ const DetailedChlorinePage = () => {
                                                   setClickedSchemeDayWiseCell({
                                                     metric: "no_water",
                                                     days: row.days,
+                                                    region: schemeLpcdDayWiseRegion,
                                                     label: `Schemes without water for ${row.days} day${row.days > 1 ? "s" : ""}`,
                                                   })
                                                 }
