@@ -8621,19 +8621,19 @@ export class PostgresStorage implements IStorage {
       village.scheme_id === "20019176" &&
       village.scheme_name.includes("Bargaonpimpri")
     ) {
-      // Base URL parameters
+      // Base URL parameters (UPDATED to use mahajaliot.in)
       const BASE_URL =
-        "https://14.99.99.166:18099/PIVision/#/Displays/10109/CEREBULB_JJM_MAHARASHTRA_VILLAGE_LEVEL_DASHBOARD";
+        "https://mahajaliot.in/PIVision/#/Displays/10109/CEREBULB_JJM_MAHARASHTRA_VILLAGE_LEVEL_DASHBOARD";
       const STANDARD_PARAMS = "hidetoolbar=true&hidesidebar=true&mode=kiosk";
 
-      // Special scheme path with non-breaking space
+      // Special scheme path with non-breaking space (UPDATED to use DemoAF)
       const schemePath =
-        "\\\\WIN-6SIR0BN8BTR\\\\JJM\\\\JJM\\\\Maharashtra\\\\Region-Nashik\\\\Circle-Nashik\\\\Division-Nashik\\\\Sub Division-Sinnar\\\\Block-Sinnar\\\\Scheme-20019176 - Retro. Bargaonpimpri & 6 VRWSS" +
+        "\\\\DemoAF\\JJM\\JJM\\Maharashtra\\Region-Nashik\\Circle-Nashik\\Division-Nashik\\Sub Division-Sinnar\\Block-Sinnar\\Scheme-20019176 - Retro. Bargaonpimpri & 6 VRWSS" +
         String.fromCharCode(160) +
         " Tal Sinnar";
 
       // Append village name to path
-      const path = `${schemePath}\\\\\\\\${village.village_name}`;
+      const path = `${schemePath}\\${village.village_name}`;
 
       // URL encode the path
       const encodedPath = encodeURIComponent(path);
@@ -8659,14 +8659,14 @@ export class PostgresStorage implements IStorage {
       esr.scheme_name &&
       esr.scheme_name.includes("Bargaonpimpri")
     ) {
-      // Base URL parameters for ESR dashboard
+      // Base URL parameters for ESR dashboard (UPDATED to use mahajaliot.in)
       const BASE_URL =
-        "https://14.99.99.166:18099/PIVision/#/Displays/10086/CEREBULB_JJM_MAHARASHTRA_ESR_LEVEL_DASHBOARD";
+        "https://mahajaliot.in/PIVision/#/Displays/10086/CEREBULB_JJM_MAHARASHTRA_ESR_LEVEL_DASHBOARD";
       const STANDARD_PARAMS = "hidetoolbar=true&hidesidebar=true&mode=kiosk";
 
-      // Special scheme path with non-breaking space and double backslashes
+      // Special scheme path with non-breaking space and double backslashes (UPDATED to use DemoAF)
       const schemePath =
-        "\\\\WIN-6SIR0BN8BTR\\JJM\\JJM\\Maharashtra\\Region-Nashik\\Circle-Nashik\\Division-Nashik\\Sub Division-Sinnar\\Block-Sinnar\\Scheme-20019176 - Retro. Bargaonpimpri & 6 VRWSS" +
+        "\\\\DemoAF\\JJM\\JJM\\Maharashtra\\Region-Nashik\\Circle-Nashik\\Division-Nashik\\Sub Division-Sinnar\\Block-Sinnar\\Scheme-20019176 - Retro. Bargaonpimpri & 6 VRWSS" +
         String.fromCharCode(160) +
         " Tal Sinnar";
 
@@ -8715,25 +8715,15 @@ export class PostgresStorage implements IStorage {
       return specialCaseUrl;
     }
 
-    // Base URL and parameters for the ESR dashboard URLs
+    // Base URL and parameters for the ESR dashboard URLs (UPDATED to use mahajaliot.in)
     const BASE_URL =
-      "https://14.99.99.166:18099/PIVision/#/Displays/10086/CEREBULB_JJM_MAHARASHTRA_ESR_LEVEL_DASHBOARD";
+      "https://mahajaliot.in/PIVision/#/Displays/10086/CEREBULB_JJM_MAHARASHTRA_ESR_LEVEL_DASHBOARD";
     const STANDARD_PARAMS = "hidetoolbar=true&hidesidebar=true&mode=kiosk";
+    const SERVER_PATH = "\\\\DemoAF\\JJM\\JJM\\Maharashtra";
 
-    // Handle the special case for Amravati region (change to Amaravati in the URL)
-    const regionDisplay = esr.region === "Amravati" ? "Amaravati" : esr.region;
-
-    // Create the path based on region format
-    let path;
-
-    // Different format for Pune region
-    if (esr.region === "Pune") {
-      // Format for Pune region (no space between scheme_id and hyphen) with double backslashes
-      path = `\\\\WIN-6SIR0BN8BTR\\JJM\\JJM\\Maharashtra\\Region-${regionDisplay}\\Circle-${esr.circle}\\Division-${esr.division}\\Sub Division-${esr.sub_division}\\Block-${esr.block}\\Scheme-${esr.scheme_id}-${esr.scheme_name}\\${esr.village_name}\\${esr.esr_name}`;
-    } else {
-      // Standard format for other regions (space between scheme_id and hyphen) with double backslashes
-      path = `\\\\WIN-6SIR0BN8BTR\\JJM\\JJM\\Maharashtra\\Region-${regionDisplay}\\Circle-${esr.circle}\\Division-${esr.division}\\Sub Division-${esr.sub_division}\\Block-${esr.block}\\Scheme-${esr.scheme_id} - ${esr.scheme_name}\\${esr.village_name}\\${esr.esr_name}`;
-    }
+    // All regions now use the same format (including Amravati which stays as Amravati)
+    // Create the path - standard format: scheme_id - scheme_name (space-hyphen-space)
+    const path = `${SERVER_PATH}\\Region-${esr.region}\\Circle-${esr.circle}\\Division-${esr.division}\\Sub Division-${esr.sub_division}\\Block-${esr.block}\\Scheme-${esr.scheme_id} - ${esr.scheme_name}\\${esr.village_name}\\${esr.esr_name}`;
 
     // Encode the path for use in URL
     const encodedPath = encodeURIComponent(path);
@@ -8766,18 +8756,15 @@ export class PostgresStorage implements IStorage {
       return specialCaseUrl;
     }
 
-    // Base URL and parameters for the dashboard URLs
+    // Base URL and parameters for the dashboard URLs (UPDATED to use mahajaliot.in)
     const BASE_URL =
-      "https://14.99.99.166:18099/PIVision/#/Displays/10109/CEREBULB_JJM_MAHARASHTRA_VILLAGE_LEVEL_DASHBOARD";
+      "https://mahajaliot.in/PIVision/#/Displays/10109/CEREBULB_JJM_MAHARASHTRA_VILLAGE_LEVEL_DASHBOARD";
     const STANDARD_PARAMS = "hidetoolbar=true&hidesidebar=true&mode=kiosk";
+    const SERVER_PATH = "\\\\DemoAF\\JJM\\JJM\\Maharashtra";
 
-    // Handle the special case for Amravati region (change to Amaravati in the URL)
-    const regionDisplay =
-      village.region === "Amravati" ? "Amaravati" : village.region;
-
-    // Create the path with proper block and village information
-    // Important: Use the village's specific block, which may differ from the scheme's primary block
-    const path = `\\\\WIN-6SIR0BN8BTR\\JJM\\JJM\\Maharashtra\\Region-${regionDisplay}\\Circle-${village.circle}\\Division-${village.division}\\Sub Division-${village.sub_division}\\Block-${village.block}\\Scheme-${village.scheme_id} - ${village.scheme_name}\\${village.village_name}`;
+    // All regions now use the same format (including Amravati which stays as Amravati)
+    // Create the path - standard format: scheme_id - scheme_name (space-hyphen-space)
+    const path = `${SERVER_PATH}\\Region-${village.region}\\Circle-${village.circle}\\Division-${village.division}\\Sub Division-${village.sub_division}\\Block-${village.block}\\Scheme-${village.scheme_id} - ${village.scheme_name}\\${village.village_name}`;
 
     // URL encode the path
     const encodedPath = encodeURIComponent(path);
