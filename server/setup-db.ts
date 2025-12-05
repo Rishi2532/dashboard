@@ -700,6 +700,45 @@ export async function initializeTables(db: any) {
       ON "water_scheme_data_history" ("scheme_id", "village_name", "data_date", "uploaded_at" DESC);
     `);
 
+    // Create scheme_lpcd_data_history table for scheme-level LPCD tracking
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS "scheme_lpcd_data_history" (
+        "id" SERIAL PRIMARY KEY,
+        "region" VARCHAR(100),
+        "circle" VARCHAR(100),
+        "division" VARCHAR(100),
+        "sub_division" VARCHAR(100),
+        "block" VARCHAR(100),
+        "scheme_id" VARCHAR(100),
+        "scheme_name" VARCHAR(255),
+        "total_population" INTEGER,
+        "total_villages" INTEGER,
+        "villages_below_55" INTEGER,
+        "villages_above_55" INTEGER,
+        "villages_zero_supply" INTEGER,
+        "data_date" VARCHAR(15) NOT NULL,
+        "water_value" DECIMAL,
+        "lpcd_value" DECIMAL,
+        "uploaded_at" TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        "upload_batch_id" VARCHAR(50),
+        "dashboard_url" TEXT,
+        "mjp_commissioned" TEXT,
+        UNIQUE("scheme_id", "block", "data_date")
+      );
+    `);
+
+    // Create index on scheme_lpcd_data_history for efficient date range queries
+    await db.execute(`
+      CREATE INDEX IF NOT EXISTS "idx_scheme_lpcd_data_history_date_range" 
+      ON "scheme_lpcd_data_history" ("data_date", "scheme_id", "region");
+    `);
+
+    // Create index on scheme_lpcd_data_history for efficient latest record queries
+    await db.execute(`
+      CREATE INDEX IF NOT EXISTS "idx_scheme_lpcd_data_history_latest" 
+      ON "scheme_lpcd_data_history" ("scheme_id", "block", "data_date", "uploaded_at" DESC);
+    `);
+
     // Create water_consumption table with correct field types to avoid CSV import issues
     await db.execute(`
       CREATE TABLE IF NOT EXISTS "water_consumption" (
