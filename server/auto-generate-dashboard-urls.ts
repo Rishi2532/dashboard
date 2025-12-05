@@ -63,20 +63,9 @@ export function generateDashboardUrl(scheme: any): string | null {
   const scheme_id = scheme.scheme_id || `Unknown-${Date.now()}`;
   const scheme_name = scheme.scheme_name || `Unknown Scheme ${scheme_id}`;
   
-  // Handle the special case for Amravati region (change to Amaravati in the URL)
-  const regionDisplay = region === 'Amravati' ? 'Amaravati' : region;
-
   // Create the path - standard format: scheme_id - scheme_name (space-hyphen-space)
-  let path;
-  
-  // Different format for Pune region
-  if (region === 'Pune') {
-    // Pune region has hyphen with no space after scheme_id
-    path = `${SERVER_PATH}\\Region-${regionDisplay}\\Circle-${circle}\\Division-${division}\\Sub Division-${sub_division}\\Block-${block}\\Scheme-${scheme_id}-${scheme_name}`;
-  } else {
-    // Standard format for other regions (space after scheme_id, then hyphen)
-    path = `${SERVER_PATH}\\Region-${regionDisplay}\\Circle-${circle}\\Division-${division}\\Sub Division-${sub_division}\\Block-${block}\\Scheme-${scheme_id} - ${scheme_name}`;
-  }
+  // All regions now use the same format (including Amravati which stays as Amravati)
+  const path = `${SERVER_PATH}\\Region-${region}\\Circle-${circle}\\Division-${division}\\Sub Division-${sub_division}\\Block-${block}\\Scheme-${scheme_id} - ${scheme_name}`;
 
   // Encode the path for the URL
   const encodedPath = encodeURIComponent(path);
@@ -116,20 +105,9 @@ export function generateVillageDashboardUrl(village: any): string | null {
     return specialCaseUrl;
   }
   
-  // Handle the special case for Amravati region (change to Amaravati in the URL)
-  const regionDisplay = village.region === 'Amravati' ? 'Amaravati' : village.region;
-  
-  // Create the path based on region format
-  let path;
-  
-  // Different format for Pune region
-  if (village.region === 'Pune') {
-    // Format for Pune region (no space between scheme_id and hyphen)
-    path = `${SERVER_PATH}\\Region-${regionDisplay}\\Circle-${village.circle}\\Division-${village.division}\\Sub Division-${village.sub_division}\\Block-${village.block}\\Scheme-${village.scheme_id}-${village.scheme_name}\\${village.village_name}`;
-  } else {
-    // Standard format for other regions (space between scheme_id and hyphen)
-    path = `${SERVER_PATH}\\Region-${regionDisplay}\\Circle-${village.circle}\\Division-${village.division}\\Sub Division-${village.sub_division}\\Block-${village.block}\\Scheme-${village.scheme_id} - ${village.scheme_name}\\${village.village_name}`;
-  }
+  // Create the path - all regions use standard format (space-dash-space)
+  // Amravati stays as Amravati (no conversion to Amaravati)
+  const path = `${SERVER_PATH}\\Region-${village.region}\\Circle-${village.circle}\\Division-${village.division}\\Sub Division-${village.sub_division}\\Block-${village.block}\\Scheme-${village.scheme_id} - ${village.scheme_name}\\${village.village_name}`;
   
   // Encode the path for use in URL
   const encodedPath = encodeURIComponent(path);
@@ -169,20 +147,10 @@ export function generateEsrDashboardUrl(esr: any): string | null {
     return specialCaseUrl;
   }
   
-  // Handle the special case for Amravati region (change to Amaravati in the URL)
-  const regionDisplay = esr.region === 'Amravati' ? 'Amaravati' : esr.region;
-  
-  // Create the path based on region format
-  let path;
-  
-  // Different format for Pune region
-  if (esr.region === 'Pune') {
-    // Format for Pune region (no space between scheme_id and hyphen)
-    path = `${SERVER_PATH}\\Region-${regionDisplay}\\Circle-${esr.circle}\\Division-${esr.division}\\Sub Division-${esr.sub_division}\\Block-${esr.block}\\Scheme-${esr.scheme_id}-${esr.scheme_name}\\${esr.village_name}\\${esr.esr_name}`;
-  } else {
-    // Standard format for other regions (space between scheme_id and hyphen)
-    path = `${SERVER_PATH}\\Region-${regionDisplay}\\Circle-${esr.circle}\\Division-${esr.division}\\Sub Division-${esr.sub_division}\\Block-${esr.block}\\Scheme-${esr.scheme_id} - ${esr.scheme_name}\\${esr.village_name}\\${esr.esr_name}`;
-  }
+  // Create the path - all regions use standard format (space-dash-space)
+  // Amravati stays as Amravati (no conversion to Amaravati)
+  // Pune region also uses space-dash-space format for ESR URLs
+  const path = `${SERVER_PATH}\\Region-${esr.region}\\Circle-${esr.circle}\\Division-${esr.division}\\Sub Division-${esr.sub_division}\\Block-${esr.block}\\Scheme-${esr.scheme_id} - ${esr.scheme_name}\\${esr.village_name}\\${esr.esr_name}`;
   
   // Encode the path for use in URL
   const encodedPath = encodeURIComponent(path);
