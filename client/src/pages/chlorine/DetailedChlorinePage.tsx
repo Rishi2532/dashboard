@@ -8067,6 +8067,154 @@ const DetailedChlorinePage = () => {
                     </Card>
                   )}
 
+                  {/* Scheme LPCD Day-Wise Clicked Scheme List */}
+                  {clickedSchemeDayWiseCell && (
+                    <Card className="border-0 shadow-lg rounded-xl overflow-hidden" data-testid="card-scheme-lpcd-daywise-details">
+                      <CardHeader className="bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-950 dark:to-indigo-950 border-b border-purple-200 dark:border-purple-800 py-2.5">
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="flex items-center gap-2">
+                            <div className="p-1.5 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-lg shadow-sm">
+                              <Building2 className="h-4 w-4 text-white" />
+                            </div>
+                            <div>
+                              <div className="!text-[12px] font-bold text-gray-900 dark:text-white">
+                                {clickedSchemeDayWiseCell.label}
+                              </div>
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <Badge className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-400 !text-[12px] px-1.5 py-0">
+                                  {schemeLpcdDayWiseRegion}
+                                </Badge>
+                                <Badge
+                                  variant="secondary"
+                                  className="!text-[12px] px-1.5 py-0"
+                                >
+                                  {schemeLpcdDayWiseSchemes?.count || 0} schemes
+                                </Badge>
+                              </div>
+                            </div>
+                          </CardTitle>
+                          <div className="flex gap-1.5">
+                            <button
+                              onClick={() => {
+                                const params = new URLSearchParams();
+                                if (schemeLpcdDayWiseRegion && schemeLpcdDayWiseRegion !== "All Regions") {
+                                  params.append("region", schemeLpcdDayWiseRegion);
+                                }
+                                window.open(
+                                  `/api/chlorine/scheme-lpcd/day-wise-schemes-export/${clickedSchemeDayWiseCell.metric}/${clickedSchemeDayWiseCell.days}?${params.toString()}`,
+                                  "_blank",
+                                );
+                              }}
+                              className="flex items-center gap-1.5 px-2 py-1 bg-green-600 hover:bg-green-700 text-white rounded-md transition-colors !text-[12px] font-medium shadow-sm"
+                              data-testid="button-export-scheme-daywise-excel"
+                            >
+                              <FileDown className="h-3 w-3" />
+                              Excel
+                            </button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setClickedSchemeDayWiseCell(null)}
+                              className="h-7 w-7 p-0 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                              data-testid="button-close-scheme-daywise-details"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="p-0">
+                        {isLoadingSchemeDayWiseSchemes ? (
+                          <div className="space-y-2 p-5">
+                            <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-10 w-full" />
+                          </div>
+                        ) : schemeLpcdDayWiseSchemes &&
+                          schemeLpcdDayWiseSchemes.data?.length > 0 ? (
+                          <div className="overflow-x-auto max-h-[450px] overflow-y-auto border border-purple-200/60 dark:border-purple-800/60 rounded-xl m-3 shadow-sm">
+                            <Table className="w-full">
+                              <TableHeader className="sticky top-0 z-10">
+                                <TableRow className="bg-purple-800 dark:bg-purple-900">
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-purple-50 !px-4 !py-3.5 w-[100px] border-r border-white/10">
+                                    Region
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-purple-50 !px-4 !py-3.5 w-[100px] border-r border-white/10">
+                                    Division
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-purple-50 !px-4 !py-3.5 w-[90px] border-r border-white/10">
+                                    Scheme ID
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-purple-50 !px-4 !py-3.5 w-[140px] border-r border-white/10">
+                                    Scheme Name
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-purple-50 !px-4 !py-3.5 w-[100px] border-r border-white/10">
+                                    Block
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-purple-50 !px-4 !py-3.5 w-[80px] text-center border-r border-white/10">
+                                    LPCD
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-purple-50 !px-4 !py-3.5 w-[70px] text-center">
+                                    Days
+                                  </TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {schemeLpcdDayWiseSchemes.data.map(
+                                  (scheme: any, idx: number) => (
+                                    <TableRow
+                                      key={`scheme-daywise-${scheme.scheme_id}-${idx}`}
+                                      className={`transition-all duration-200 hover:bg-purple-50/70 dark:hover:bg-purple-950/40 ${idx % 2 === 0 ? "bg-white dark:bg-slate-900/80" : "bg-indigo-50/40 dark:bg-indigo-950/20"}`}
+                                      data-testid={`row-scheme-daywise-${idx}`}
+                                    >
+                                      <TableCell className="!px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-purple-100/80 dark:border-purple-900/60 font-medium">
+                                        {scheme.region}
+                                      </TableCell>
+                                      <TableCell className="!px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-purple-100/80 dark:border-purple-900/60">
+                                        {scheme.division}
+                                      </TableCell>
+                                      <TableCell className="!px-4 !py-3 text-[12px] font-mono font-semibold text-purple-700 dark:text-purple-400 border-r border-purple-100/80 dark:border-purple-900/60">
+                                        {scheme.scheme_id}
+                                      </TableCell>
+                                      <TableCell className="!px-4 !py-3 text-[12px] font-semibold text-slate-800 dark:text-slate-200 border-r border-purple-100/80 dark:border-purple-900/60">
+                                        {scheme.scheme_name}
+                                      </TableCell>
+                                      <TableCell className="!px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-purple-100/80 dark:border-purple-900/60">
+                                        {scheme.block}
+                                      </TableCell>
+                                      <TableCell className="!px-4 !py-3 text-center text-[12px] font-mono font-medium text-slate-700 dark:text-slate-300 border-r border-purple-100/80 dark:border-purple-900/60">
+                                        {scheme.lpcd_value !== null ? (
+                                          Number(scheme.lpcd_value).toFixed(2)
+                                        ) : (
+                                          <span className="text-slate-400">
+                                            N/A
+                                          </span>
+                                        )}
+                                      </TableCell>
+                                      <TableCell className="!px-4 !py-3 text-center">
+                                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold shadow-sm bg-gradient-to-r from-purple-100 to-indigo-100 text-purple-800 dark:from-purple-900/60 dark:to-indigo-900/60 dark:text-purple-300 ring-1 ring-purple-200/80 dark:ring-purple-700/60">
+                                          {scheme.consecutive_days || clickedSchemeDayWiseCell.days} day
+                                          {(scheme.consecutive_days || clickedSchemeDayWiseCell.days) > 1
+                                            ? "s"
+                                            : ""}
+                                        </span>
+                                      </TableCell>
+                                    </TableRow>
+                                  ),
+                                )}
+                              </TableBody>
+                            </Table>
+                          </div>
+                        ) : (
+                          <div className="text-center py-12">
+                            <Building2 className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+                            <p className="text-gray-500">No schemes found</p>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
+
                   {/* LPCD Region Comparison Clicked Sensor List */}
                   {clickedLpcdRegionComparisonCell && (
                     <Card className="border-0 shadow-lg rounded-xl overflow-hidden">
@@ -11654,6 +11802,148 @@ const DetailedChlorinePage = () => {
                                 ? "villages"
                                 : "ESRs"}{" "}
                               found for this category
+                            </p>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {/* Scheme LPCD Region Comparison Details Card */}
+                  {clickedSchemeComparisonCell && (
+                    <Card className="mt-4 border-0 shadow-lg rounded-xl overflow-hidden" data-testid="card-scheme-lpcd-comparison-details">
+                      <CardHeader className="bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-950 dark:to-indigo-950 border-b border-purple-200 dark:border-purple-800 py-2.5">
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="flex items-center gap-2">
+                            <div className="p-1.5 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-lg shadow-sm">
+                              <Building2 className="h-4 w-4 text-white" />
+                            </div>
+                            <div>
+                              <div className="text-sm font-bold text-gray-900 dark:text-white">
+                                {clickedSchemeComparisonCell.label}
+                              </div>
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <Badge className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-400 !text-[12px] px-1.5 py-0">
+                                  {clickedSchemeComparisonCell.region}
+                                </Badge>
+                                <Badge
+                                  variant="secondary"
+                                  className="!text-[12px] px-1.5 py-0"
+                                >
+                                  {schemeLpcdComparisonSchemes?.count || 0} schemes
+                                </Badge>
+                              </div>
+                            </div>
+                          </CardTitle>
+                          <div className="flex gap-1.5">
+                            {schemeLpcdComparisonSchemes &&
+                              schemeLpcdComparisonSchemes.data?.length > 0 && (
+                                <button
+                                  onClick={() => {
+                                    const params = new URLSearchParams();
+                                    if (clickedSchemeComparisonCell.region && clickedSchemeComparisonCell.region !== "All Regions") {
+                                      params.append("region", clickedSchemeComparisonCell.region);
+                                    }
+                                    window.open(
+                                      `/api/chlorine/scheme-lpcd/region-comparison-schemes-export/${clickedSchemeComparisonCell.category}/7?${params.toString()}`,
+                                      "_blank",
+                                    );
+                                  }}
+                                  className="flex items-center gap-1.5 px-2 py-1 bg-green-600 hover:bg-green-700 text-white rounded-md transition-colors text-xs font-medium shadow-sm"
+                                  data-testid="button-export-scheme-comparison-excel"
+                                >
+                                  <FileDown className="h-3 w-3" />
+                                  Excel
+                                </button>
+                              )}
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setClickedSchemeComparisonCell(null)}
+                              className="h-7 w-7 p-0 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                              data-testid="button-close-scheme-comparison-details"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="p-0">
+                        {isLoadingSchemeComparisonSchemes ? (
+                          <div className="space-y-2 p-5">
+                            <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-10 w-full" />
+                          </div>
+                        ) : schemeLpcdComparisonSchemes &&
+                          schemeLpcdComparisonSchemes.data?.length > 0 ? (
+                          <div className="overflow-x-auto max-h-[450px] overflow-y-auto border border-purple-200/60 dark:border-purple-800/60 rounded-xl m-3 shadow-sm">
+                            <Table className="table-fixed w-full">
+                              <TableHeader className="sticky top-0 z-10">
+                                <TableRow className="bg-purple-800 dark:bg-purple-900">
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-purple-50 !px-4 !py-3.5 w-[180px] border-r border-white/10">
+                                    Scheme Name
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-purple-50 !px-4 !py-3.5 w-[100px] border-r border-white/10">
+                                    Region
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-purple-50 !px-4 !py-3.5 w-[100px] border-r border-white/10">
+                                    Division
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-purple-50 !px-4 !py-3.5 w-[100px] border-r border-white/10">
+                                    Block
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-purple-50 !px-4 !py-3.5 text-center w-[100px] border-r border-white/10">
+                                    Population
+                                  </TableHead>
+                                  <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-purple-50 !px-4 !py-3.5 text-center w-[80px]">
+                                    LPCD
+                                  </TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {schemeLpcdComparisonSchemes.data.map((item: any, idx: number) => (
+                                  <TableRow
+                                    key={`scheme-comp-${item.scheme_id}-${idx}`}
+                                    className={`transition-all duration-200 hover:bg-purple-50/70 dark:hover:bg-purple-950/40 ${idx % 2 === 0 ? "bg-white dark:bg-slate-900/80" : "bg-indigo-50/40 dark:bg-indigo-950/20"}`}
+                                    data-testid={`row-scheme-comparison-${idx}`}
+                                  >
+                                    <TableCell className="!px-4 !py-3 text-[12px] font-semibold text-slate-800 dark:text-slate-200 border-r border-purple-100/80 dark:border-purple-900/60 truncate">
+                                      {item.scheme_name}
+                                    </TableCell>
+                                    <TableCell className="!px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-purple-100/80 dark:border-purple-900/60 truncate">
+                                      {item.region}
+                                    </TableCell>
+                                    <TableCell className="!px-4 !py-3 text-[12px] text-slate-600 dark:text-slate-400 border-r border-purple-100/80 dark:border-purple-900/60 truncate">
+                                      {item.division}
+                                    </TableCell>
+                                    <TableCell className="!px-4 !py-3 text-[12px] text-slate-600 dark:text-slate-400 border-r border-purple-100/80 dark:border-purple-900/60 truncate">
+                                      {item.block}
+                                    </TableCell>
+                                    <TableCell className="!px-4 !py-3 text-[12px] font-mono font-medium text-slate-700 dark:text-slate-300 text-center border-r border-purple-100/80 dark:border-purple-900/60">
+                                      {item.total_population?.toLocaleString() || (
+                                        <span className="text-slate-400">N/A</span>
+                                      )}
+                                    </TableCell>
+                                    <TableCell className="!px-4 !py-3 text-center">
+                                      <span
+                                        className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold shadow-sm ${item.lpcd_value !== undefined && item.lpcd_value >= 55 ? "bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 dark:from-blue-900/60 dark:to-indigo-900/60 dark:text-blue-300 ring-1 ring-blue-200/80 dark:ring-blue-700/60" : "bg-gradient-to-r from-orange-50 to-amber-50 text-orange-700 dark:from-orange-900/60 dark:to-amber-900/60 dark:text-orange-300 ring-1 ring-orange-200/80 dark:ring-orange-700/60"}`}
+                                      >
+                                        {item.lpcd_value !== undefined
+                                          ? Number(item.lpcd_value).toFixed(1)
+                                          : "N/A"}
+                                      </span>
+                                    </TableCell>
+                                  </TableRow>
+                                ))}
+                              </TableBody>
+                            </Table>
+                          </div>
+                        ) : (
+                          <div className="text-center py-12">
+                            <Building2 className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+                            <p className="text-gray-500">
+                              No schemes found for this category
                             </p>
                           </div>
                         )}
