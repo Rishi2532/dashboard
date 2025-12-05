@@ -3,6 +3,7 @@ import { storage } from "../../storage";
 import { parse } from "csv-parse/sync";
 import { updateRegionSummaries } from "../../db";
 import { type InsertSchemeStatus, type SchemeStatus } from "@shared/schema";
+import { generateDashboardUrl } from "../../auto-generate-dashboard-urls";
 
 /**
  * Handle CSV import with column mapping and advanced configuration options
@@ -398,7 +399,7 @@ async function updateDatabaseRecords(
             item.fully_completion_scheme_status || undefined,
           mjp_commissioned: item.mjp_commissioned || undefined,
           mjp_fully_completed: item.mjp_fully_completed || undefined,
-          dashboard_url: item.dashboard_url || undefined,
+          dashboard_url: generateDashboardUrl(item) || item.dashboard_url || undefined,
         };
 
         schemesToUpsert.push(schemeData);
