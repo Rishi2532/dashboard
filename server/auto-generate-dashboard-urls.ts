@@ -6,10 +6,30 @@
  * and regenerates them using the proper format.
  * 
  * It also generates ESR-level dashboard URLs for the chlorine and pressure tables.
+ * 
+ * NEW PATTERNS (Updated):
+ * - Base URL: https://mahajaliot.in
+ * - Server Path: \\DemoAF\JJM\JJM\Maharashtra
+ * 
+ * Display IDs:
+ * - Scheme Level: 10108
+ * - Village Level: 10109
+ * - ESR Level: 10086
  */
 
 import { Pool } from 'pg';
 import { getDB } from './db';
+
+// Base URLs for PI Vision dashboards
+const SCHEME_BASE_URL = 'https://mahajaliot.in/PIVision/#/Displays/10108/CEREBULB_JJM_MAHARASHTRA_SCHEME_LEVEL_DASHBOARD';
+const VILLAGE_BASE_URL = 'https://mahajaliot.in/PIVision/#/Displays/10109/CEREBULB_JJM_MAHARASHTRA_VILLAGE_LEVEL_DASHBOARD';
+const ESR_BASE_URL = 'https://mahajaliot.in/PIVision/#/Displays/10086/CEREBULB_JJM_MAHARASHTRA_ESR_LEVEL_DASHBOARD';
+
+// Standard parameters for all dashboards
+const STANDARD_PARAMS = 'hidetoolbar=true&hidesidebar=true&mode=kiosk';
+
+// Server path prefix
+const SERVER_PATH = '\\\\DemoAF\\JJM\\JJM\\Maharashtra';
 
 // Special case for Bargaonpimpri scheme in Nashik region
 function generateSpecialCaseUrl(scheme: any): string | null {
@@ -17,12 +37,10 @@ function generateSpecialCaseUrl(scheme: any): string | null {
   
   // Bargaonpimpri scheme in Nashik region (includes non-breaking space character)
   if (scheme_id === '20019176' && scheme_name.includes('Bargaonpimpri')) {
-    const path = '\\\\WIN-6SIR0BN8BTR\\\\JJM\\\\JJM\\\\Maharashtra\\\\Region-Nashik\\\\Circle-Nashik\\\\Division-Nashik\\\\Sub Division-Sinnar\\\\Block-Sinnar\\\\Scheme-20019176 - Retro. Bargaonpimpri & 6 VRWSS' + String.fromCharCode(160) + ' Tal Sinnar';
+    const path = `${SERVER_PATH}\\Region-Nashik\\Circle-Nashik\\Division-Nashik\\Sub Division-Sinnar\\Block-Sinnar\\Scheme-20019176 - Retro. Bargaonpimpri & 6 VRWSS${String.fromCharCode(160)} Tal Sinnar`;
     const encodedPath = encodeURIComponent(path);
-    const BASE_URL = 'https://14.99.99.166:18099/PIVision/#/Displays/10108/CEREBULB_JJM_MAHARASHTRA_SCHEME_LEVEL_DASHBOARD';
-    const STANDARD_PARAMS = 'hidetoolbar=true&hidesidebar=true&mode=kiosk';
     
-    return `${BASE_URL}?${STANDARD_PARAMS}&rootpath=${encodedPath}`;
+    return `${SCHEME_BASE_URL}?${STANDARD_PARAMS}&rootpath=${encodedPath}`;
   }
   
   return null; // No special case matched
@@ -45,33 +63,26 @@ export function generateDashboardUrl(scheme: any): string | null {
   const scheme_id = scheme.scheme_id || `Unknown-${Date.now()}`;
   const scheme_name = scheme.scheme_name || `Unknown Scheme ${scheme_id}`;
   
-  // Base URL for PI Vision dashboard with the correct display ID (10108)
-  const BASE_URL = 'https://14.99.99.166:18099/PIVision/#/Displays/10108/CEREBULB_JJM_MAHARASHTRA_SCHEME_LEVEL_DASHBOARD';
-  
-  // Standard parameters for the dashboard
-  const STANDARD_PARAMS = 'hidetoolbar=true&hidesidebar=true&mode=kiosk';
-  
   // Handle the special case for Amravati region (change to Amaravati in the URL)
   const regionDisplay = region === 'Amravati' ? 'Amaravati' : region;
 
-  // Create the path without URL encoding
-  // Use different spacing formats based on the region and scheme name
+  // Create the path - standard format: scheme_id - scheme_name (space-hyphen-space)
   let path;
   
   // Different format for Pune region
   if (region === 'Pune') {
     // Pune region has hyphen with no space after scheme_id
-    path = `\\\\WIN-6SIR0BN8BTR\\JJM\\JJM\\Maharashtra\\Region-${regionDisplay}\\Circle-${circle}\\Division-${division}\\Sub Division-${sub_division}\\Block-${block}\\Scheme-${scheme_id}-${scheme_name}`;
+    path = `${SERVER_PATH}\\Region-${regionDisplay}\\Circle-${circle}\\Division-${division}\\Sub Division-${sub_division}\\Block-${block}\\Scheme-${scheme_id}-${scheme_name}`;
   } else {
     // Standard format for other regions (space after scheme_id, then hyphen)
-    path = `\\\\WIN-6SIR0BN8BTR\\JJM\\JJM\\Maharashtra\\Region-${regionDisplay}\\Circle-${circle}\\Division-${division}\\Sub Division-${sub_division}\\Block-${block}\\Scheme-${scheme_id} - ${scheme_name}`;
+    path = `${SERVER_PATH}\\Region-${regionDisplay}\\Circle-${circle}\\Division-${division}\\Sub Division-${sub_division}\\Block-${block}\\Scheme-${scheme_id} - ${scheme_name}`;
   }
 
   // Encode the path for the URL
   const encodedPath = encodeURIComponent(path);
 
   // Return the complete URL with parameters
-  return `${BASE_URL}?${STANDARD_PARAMS}&rootpath=${encodedPath}`;
+  return `${SCHEME_BASE_URL}?${STANDARD_PARAMS}&rootpath=${encodedPath}`;
 }
 
 // Special case for Bargaonpimpri village URLs in Nashik region
@@ -80,13 +91,10 @@ function generateSpecialCaseVillageUrl(village: any): string | null {
   
   // Bargaonpimpri scheme in Nashik region (includes non-breaking space character)
   if (scheme_id === '20019176' && scheme_name.includes('Bargaonpimpri')) {
-    // Insert the non-breaking space character (\u00A0) in the right position
-    const path = `\\\\WIN-6SIR0BN8BTR\\\\JJM\\\\JJM\\\\Maharashtra\\\\Region-Nashik\\\\Circle-Nashik\\\\Division-Nashik\\\\Sub Division-Sinnar\\\\Block-Sinnar\\\\Scheme-20019176 - Retro. Bargaonpimpri & 6 VRWSS${String.fromCharCode(160)} Tal Sinnar\\\\${village_name}`;
+    const path = `${SERVER_PATH}\\Region-Nashik\\Circle-Nashik\\Division-Nashik\\Sub Division-Sinnar\\Block-Sinnar\\Scheme-20019176 - Retro. Bargaonpimpri & 6 VRWSS${String.fromCharCode(160)} Tal Sinnar\\${village_name}`;
     const encodedPath = encodeURIComponent(path);
-    const BASE_URL = 'https://14.99.99.166:18099/PIVision/#/Displays/10109/CEREBULB_JJM_MAHARASHTRA_VILLAGE_LEVEL_DASHBOARD';
-    const STANDARD_PARAMS = 'hidetoolbar=true&hidesidebar=true&mode=kiosk';
     
-    return `${BASE_URL}?${STANDARD_PARAMS}&rootpath=${encodedPath}`;
+    return `${VILLAGE_BASE_URL}?${STANDARD_PARAMS}&rootpath=${encodedPath}`;
   }
   
   return null; // No special case matched
@@ -108,10 +116,6 @@ export function generateVillageDashboardUrl(village: any): string | null {
     return specialCaseUrl;
   }
   
-  // Base URL and parameters for the dashboard URLs
-  const BASE_URL = 'https://14.99.99.166:18099/PIVision/#/Displays/10109/CEREBULB_JJM_MAHARASHTRA_VILLAGE_LEVEL_DASHBOARD';
-  const STANDARD_PARAMS = 'hidetoolbar=true&hidesidebar=true&mode=kiosk';
-  
   // Handle the special case for Amravati region (change to Amaravati in the URL)
   const regionDisplay = village.region === 'Amravati' ? 'Amaravati' : village.region;
   
@@ -121,17 +125,17 @@ export function generateVillageDashboardUrl(village: any): string | null {
   // Different format for Pune region
   if (village.region === 'Pune') {
     // Format for Pune region (no space between scheme_id and hyphen)
-    path = `\\\\WIN-6SIR0BN8BTR\\JJM\\JJM\\Maharashtra\\Region-${regionDisplay}\\Circle-${village.circle}\\Division-${village.division}\\Sub Division-${village.sub_division}\\Block-${village.block}\\Scheme-${village.scheme_id}-${village.scheme_name}\\${village.village_name}`;
+    path = `${SERVER_PATH}\\Region-${regionDisplay}\\Circle-${village.circle}\\Division-${village.division}\\Sub Division-${village.sub_division}\\Block-${village.block}\\Scheme-${village.scheme_id}-${village.scheme_name}\\${village.village_name}`;
   } else {
     // Standard format for other regions (space between scheme_id and hyphen)
-    path = `\\\\WIN-6SIR0BN8BTR\\JJM\\JJM\\Maharashtra\\Region-${regionDisplay}\\Circle-${village.circle}\\Division-${village.division}\\Sub Division-${village.sub_division}\\Block-${village.block}\\Scheme-${village.scheme_id} - ${village.scheme_name}\\${village.village_name}`;
+    path = `${SERVER_PATH}\\Region-${regionDisplay}\\Circle-${village.circle}\\Division-${village.division}\\Sub Division-${village.sub_division}\\Block-${village.block}\\Scheme-${village.scheme_id} - ${village.scheme_name}\\${village.village_name}`;
   }
   
   // Encode the path for use in URL
   const encodedPath = encodeURIComponent(path);
   
   // Return the complete URL
-  return `${BASE_URL}?${STANDARD_PARAMS}&rootpath=${encodedPath}`;
+  return `${VILLAGE_BASE_URL}?${STANDARD_PARAMS}&rootpath=${encodedPath}`;
 }
 
 // Special case for Bargaonpimpri ESR URLs in Nashik region
@@ -140,13 +144,10 @@ function generateSpecialCaseEsrUrl(esr: any): string | null {
   
   // Bargaonpimpri scheme in Nashik region (includes non-breaking space character)
   if (scheme_id === '20019176' && scheme_name && scheme_name.includes('Bargaonpimpri')) {
-    // Insert the non-breaking space character (\u00A0) in the right position with new server name
-    const path = `\\\\WIN-6SIR0BN8BTR\\JJM\\JJM\\Maharashtra\\Region-Nashik\\Circle-Nashik\\Division-Nashik\\Sub Division-Sinnar\\Block-Sinnar\\Scheme-20019176 - Retro. Bargaonpimpri & 6 VRWSS${String.fromCharCode(160)} Tal Sinnar\\${village_name}\\${esr_name}`;
+    const path = `${SERVER_PATH}\\Region-Nashik\\Circle-Nashik\\Division-Nashik\\Sub Division-Sinnar\\Block-Sinnar\\Scheme-20019176 - Retro. Bargaonpimpri & 6 VRWSS${String.fromCharCode(160)} Tal Sinnar\\${village_name}\\${esr_name}`;
     const encodedPath = encodeURIComponent(path);
-    const BASE_URL = 'https://14.99.99.166:18099/PIVision/#/Displays/10086/CEREBULB_JJM_MAHARASHTRA_ESR_LEVEL_DASHBOARD';
-    const STANDARD_PARAMS = 'hidetoolbar=true&hidesidebar=true&mode=kiosk';
     
-    return `${BASE_URL}?${STANDARD_PARAMS}&asset=${encodedPath}`;
+    return `${ESR_BASE_URL}?${STANDARD_PARAMS}&asset=${encodedPath}`;
   }
   
   return null; // No special case matched
@@ -168,10 +169,6 @@ export function generateEsrDashboardUrl(esr: any): string | null {
     return specialCaseUrl;
   }
   
-  // Base URL and parameters for the ESR dashboard URLs
-  const BASE_URL = 'https://14.99.99.166:18099/PIVision/#/Displays/10086/CEREBULB_JJM_MAHARASHTRA_ESR_LEVEL_DASHBOARD';
-  const STANDARD_PARAMS = 'hidetoolbar=true&hidesidebar=true&mode=kiosk';
-  
   // Handle the special case for Amravati region (change to Amaravati in the URL)
   const regionDisplay = esr.region === 'Amravati' ? 'Amaravati' : esr.region;
   
@@ -180,24 +177,24 @@ export function generateEsrDashboardUrl(esr: any): string | null {
   
   // Different format for Pune region
   if (esr.region === 'Pune') {
-    // Format for Pune region (no space between scheme_id and hyphen) with new server name
-    path = `\\\\WIN-6SIR0BN8BTR\\JJM\\JJM\\Maharashtra\\Region-${regionDisplay}\\Circle-${esr.circle}\\Division-${esr.division}\\Sub Division-${esr.sub_division}\\Block-${esr.block}\\Scheme-${esr.scheme_id}-${esr.scheme_name}\\${esr.village_name}\\${esr.esr_name}`;
+    // Format for Pune region (no space between scheme_id and hyphen)
+    path = `${SERVER_PATH}\\Region-${regionDisplay}\\Circle-${esr.circle}\\Division-${esr.division}\\Sub Division-${esr.sub_division}\\Block-${esr.block}\\Scheme-${esr.scheme_id}-${esr.scheme_name}\\${esr.village_name}\\${esr.esr_name}`;
   } else {
-    // Standard format for other regions (space between scheme_id and hyphen) with new server name
-    path = `\\\\WIN-6SIR0BN8BTR\\JJM\\JJM\\Maharashtra\\Region-${regionDisplay}\\Circle-${esr.circle}\\Division-${esr.division}\\Sub Division-${esr.sub_division}\\Block-${esr.block}\\Scheme-${esr.scheme_id} - ${esr.scheme_name}\\${esr.village_name}\\${esr.esr_name}`;
+    // Standard format for other regions (space between scheme_id and hyphen)
+    path = `${SERVER_PATH}\\Region-${regionDisplay}\\Circle-${esr.circle}\\Division-${esr.division}\\Sub Division-${esr.sub_division}\\Block-${esr.block}\\Scheme-${esr.scheme_id} - ${esr.scheme_name}\\${esr.village_name}\\${esr.esr_name}`;
   }
   
   // Encode the path for use in URL
   const encodedPath = encodeURIComponent(path);
   
   // Return the complete URL (note: using asset parameter for ESR instead of rootpath)
-  return `${BASE_URL}?${STANDARD_PARAMS}&asset=${encodedPath}`;
+  return `${ESR_BASE_URL}?${STANDARD_PARAMS}&asset=${encodedPath}`;
 }
 
 // Main function to fix missing dashboard URLs
 export async function autoGenerateDashboardUrls() {
   try {
-    console.log('Auto-generating dashboard URLs during startup...');
+    console.log('Generating any missing dashboard URLs...');
     const db = await getDB();
     
     // Step 1: Check and fix scheme-level dashboard URLs
@@ -308,8 +305,140 @@ export async function autoGenerateDashboardUrls() {
       console.log('No pressure ESRs with missing dashboard URLs found.');
     }
     
+    // Step 5: Check and fix water_consumption dashboard URLs (uses scheme-level pattern)
+    console.log('Checking for water_consumption with missing dashboard URLs...');
+    const waterConsumptionResults = await db.execute(`
+      SELECT * FROM water_consumption WHERE dashboard_url IS NULL OR dashboard_url = '';
+    `);
+    
+    if (waterConsumptionResults.rows.length > 0) {
+      console.log(`Found ${waterConsumptionResults.rows.length} water consumption records with missing dashboard URLs.`);
+      
+      for (const record of waterConsumptionResults.rows) {
+        const dashboardUrl = generateDashboardUrl(record);
+        
+        if (dashboardUrl) {
+          console.log(`Generating URL for water consumption: ${record.scheme_name} in block: ${record.block}`);
+          await db.execute(`
+            UPDATE water_consumption 
+            SET dashboard_url = $1 
+            WHERE scheme_id = $2 AND village_name = $3
+          `, [dashboardUrl, record.scheme_id, record.village_name]);
+        }
+      }
+      
+      console.log('Water consumption dashboard URLs generated successfully!');
+    } else {
+      console.log('No water consumption records with missing dashboard URLs found.');
+    }
+    
     console.log('All dashboard URLs have been generated!');
   } catch (error) {
     console.error('Error generating dashboard URLs:', error);
+  }
+}
+
+// Function to regenerate ALL dashboard URLs (useful for migration to new patterns)
+export async function regenerateAllDashboardUrls() {
+  try {
+    console.log('Regenerating ALL dashboard URLs with new pattern...');
+    const db = await getDB();
+    
+    // Regenerate scheme_status URLs
+    console.log('Regenerating scheme_status dashboard URLs...');
+    const schemeResults = await db.execute(`SELECT * FROM scheme_status`);
+    let schemeCount = 0;
+    for (const scheme of schemeResults.rows) {
+      const dashboardUrl = generateDashboardUrl(scheme);
+      if (dashboardUrl) {
+        await db.execute(`
+          UPDATE scheme_status 
+          SET dashboard_url = $1 
+          WHERE scheme_id = $2 AND scheme_name = $3 AND block = $4
+        `, [dashboardUrl, scheme.scheme_id, scheme.scheme_name, scheme.block]);
+        schemeCount++;
+      }
+    }
+    console.log(`Updated ${schemeCount} scheme_status URLs`);
+    
+    // Regenerate water_scheme_data URLs
+    console.log('Regenerating water_scheme_data dashboard URLs...');
+    const villageResults = await db.execute(`SELECT * FROM water_scheme_data`);
+    let villageCount = 0;
+    for (const village of villageResults.rows) {
+      const dashboardUrl = generateVillageDashboardUrl(village);
+      if (dashboardUrl) {
+        await db.execute(`
+          UPDATE water_scheme_data 
+          SET dashboard_url = $1 
+          WHERE scheme_id = $2 AND village_name = $3
+        `, [dashboardUrl, village.scheme_id, village.village_name]);
+        villageCount++;
+      }
+    }
+    console.log(`Updated ${villageCount} water_scheme_data URLs`);
+    
+    // Regenerate chlorine_data URLs
+    console.log('Regenerating chlorine_data dashboard URLs...');
+    const chlorineResults = await db.execute(`SELECT * FROM chlorine_data`);
+    let chlorineCount = 0;
+    for (const esr of chlorineResults.rows) {
+      const dashboardUrl = generateEsrDashboardUrl(esr);
+      if (dashboardUrl) {
+        await db.execute(`
+          UPDATE chlorine_data 
+          SET dashboard_url = $1 
+          WHERE scheme_id = $2 AND village_name = $3 AND esr_name = $4
+        `, [dashboardUrl, esr.scheme_id, esr.village_name, esr.esr_name]);
+        chlorineCount++;
+      }
+    }
+    console.log(`Updated ${chlorineCount} chlorine_data URLs`);
+    
+    // Regenerate pressure_data URLs
+    console.log('Regenerating pressure_data dashboard URLs...');
+    const pressureResults = await db.execute(`SELECT * FROM pressure_data`);
+    let pressureCount = 0;
+    for (const esr of pressureResults.rows) {
+      const dashboardUrl = generateEsrDashboardUrl(esr);
+      if (dashboardUrl) {
+        await db.execute(`
+          UPDATE pressure_data 
+          SET dashboard_url = $1 
+          WHERE scheme_id = $2 AND village_name = $3 AND esr_name = $4
+        `, [dashboardUrl, esr.scheme_id, esr.village_name, esr.esr_name]);
+        pressureCount++;
+      }
+    }
+    console.log(`Updated ${pressureCount} pressure_data URLs`);
+    
+    // Regenerate water_consumption URLs
+    console.log('Regenerating water_consumption dashboard URLs...');
+    const waterConsumptionResults = await db.execute(`SELECT * FROM water_consumption`);
+    let waterCount = 0;
+    for (const record of waterConsumptionResults.rows) {
+      const dashboardUrl = generateDashboardUrl(record);
+      if (dashboardUrl) {
+        await db.execute(`
+          UPDATE water_consumption 
+          SET dashboard_url = $1 
+          WHERE scheme_id = $2 AND village_name = $3
+        `, [dashboardUrl, record.scheme_id, record.village_name]);
+        waterCount++;
+      }
+    }
+    console.log(`Updated ${waterCount} water_consumption URLs`);
+    
+    console.log('All dashboard URLs have been regenerated with new pattern!');
+    return {
+      scheme_status: schemeCount,
+      water_scheme_data: villageCount,
+      chlorine_data: chlorineCount,
+      pressure_data: pressureCount,
+      water_consumption: waterCount
+    };
+  } catch (error) {
+    console.error('Error regenerating dashboard URLs:', error);
+    throw error;
   }
 }
