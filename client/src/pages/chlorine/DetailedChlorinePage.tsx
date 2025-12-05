@@ -35,6 +35,7 @@ import {
   Home,
   MapPin,
   Gauge,
+  ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
