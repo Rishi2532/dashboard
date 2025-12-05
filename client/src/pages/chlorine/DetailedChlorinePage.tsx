@@ -4880,9 +4880,9 @@ const DetailedChlorinePage = () => {
                         )}
 
                       {dayWiseSubTab === "single-region" &&
-                        mainTab === "lpcd" && (
+                        mainTab === "lpcd" && lpcdSubTab === "village" && (
                           <>
-                            {/* Region selector for single-region LPCD view */}
+                            {/* Region selector for single-region Village LPCD view */}
                             <div className="flex flex-wrap gap-1.5 mb-4">
                               <button
                                 onClick={() => {
@@ -5171,9 +5171,9 @@ const DetailedChlorinePage = () => {
                           </>
                         )}
 
-                      {/* LPCD Single Region View */}
+                      {/* Village LPCD Single Region View */}
                       {dayWiseSubTab === "single-region" &&
-                        mainTab === "lpcd" && (
+                        mainTab === "lpcd" && lpcdSubTab === "village" && (
                           <>
                             {isLoadingLpcdDayWise ? (
                               <div className="space-y-3">
@@ -5419,6 +5419,275 @@ const DetailedChlorinePage = () => {
                                 <Calendar className="h-10 w-10 text-gray-300 mx-auto mb-2" />
                                 <p className="text-sm text-gray-500">
                                   No LPCD day-wise data available
+                                </p>
+                              </div>
+                            )}
+                          </>
+                        )}
+
+                      {/* Scheme LPCD Single Region View - Region Selector */}
+                      {dayWiseSubTab === "single-region" &&
+                        mainTab === "lpcd" && lpcdSubTab === "scheme" && (
+                          <>
+                            <div className="flex flex-wrap gap-1.5 mb-4">
+                              <button
+                                onClick={() => {
+                                  setSchemeLpcdDayWiseRegion("All Regions");
+                                  setClickedSchemeDayWiseCell(null);
+                                }}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
+                                  schemeLpcdDayWiseRegion === "All Regions"
+                                    ? "bg-gradient-to-r from-purple-500 to-indigo-500 text-white shadow-md"
+                                    : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-purple-300 hover:bg-purple-50 dark:hover:bg-purple-950"
+                                }`}
+                                data-testid="tab-daywise-scheme-lpcd-all"
+                              >
+                                All Regions
+                              </button>
+                              {schemeLpcdRegionalStats?.data?.map((stat) => (
+                                <button
+                                  key={stat.region}
+                                  onClick={() => {
+                                    setSchemeLpcdDayWiseRegion(stat.region);
+                                    setClickedSchemeDayWiseCell(null);
+                                  }}
+                                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
+                                    schemeLpcdDayWiseRegion === stat.region
+                                      ? "bg-gradient-to-r from-purple-500 to-indigo-500 text-white shadow-md"
+                                      : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-purple-300 hover:bg-purple-50 dark:hover:bg-purple-950"
+                                  }`}
+                                  data-testid={`tab-daywise-scheme-lpcd-${stat.region}`}
+                                >
+                                  {stat.region}
+                                </button>
+                              ))}
+                            </div>
+                          </>
+                        )}
+
+                      {/* Scheme LPCD Single Region View - Data Display */}
+                      {dayWiseSubTab === "single-region" &&
+                        mainTab === "lpcd" && lpcdSubTab === "scheme" && (
+                          <>
+                            {isLoadingSchemeLpcdDayWise ? (
+                              <div className="space-y-3">
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                  <Skeleton className="h-16 rounded-lg" />
+                                  <Skeleton className="h-16 rounded-lg" />
+                                  <Skeleton className="h-16 rounded-lg" />
+                                  <Skeleton className="h-16 rounded-lg" />
+                                </div>
+                                <Skeleton className="h-56 w-full rounded-lg" />
+                              </div>
+                            ) : schemeLpcdDayWiseData &&
+                              schemeLpcdDayWiseData.data?.length > 0 ? (
+                              <div className="space-y-4">
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                  <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950/50 dark:to-emerald-900/30 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3 shadow-sm">
+                                    <div className="flex items-center gap-1.5 mb-1.5">
+                                      <CheckCircle2 className="h-3 w-3 text-emerald-500" />
+                                      <span className="!text-[12px] font-medium text-emerald-700 dark:text-emerald-400">
+                                        Schemes &gt;55 LPCD
+                                      </span>
+                                    </div>
+                                    <div className="text-xl font-bold text-emerald-700 dark:text-emerald-400">
+                                      {schemeLpcdDayWiseData.data.reduce(
+                                        (sum, row) => sum + (row.above_55 || 0),
+                                        0,
+                                      )}
+                                    </div>
+                                  </div>
+                                  <div className="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950/50 dark:to-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-3 shadow-sm">
+                                    <div className="flex items-center gap-1.5 mb-1.5">
+                                      <AlertCircle className="h-3 w-3 text-red-500" />
+                                      <span className="!text-[12px] font-medium text-red-700 dark:text-red-400">
+                                        Schemes &lt;55 LPCD
+                                      </span>
+                                    </div>
+                                    <div className="text-xl font-bold text-red-700 dark:text-red-400">
+                                      {schemeLpcdDayWiseData.data.reduce(
+                                        (sum, row) => sum + (row.below_55 || 0),
+                                        0,
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  <div className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/50 dark:to-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-3 shadow-sm">
+                                    <div className="flex items-center gap-1.5 mb-1.5">
+                                      <Droplet className="h-3 w-3 text-blue-500" />
+                                      <span className="!text-[12px] font-medium text-blue-700 dark:text-blue-400">
+                                        Schemes with Water
+                                      </span>
+                                    </div>
+                                    <div className="text-xl font-bold text-blue-700 dark:text-blue-400">
+                                      {schemeLpcdDayWiseData.data.reduce(
+                                        (sum, row) => sum + (row.with_water || 0),
+                                        0,
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/30 border border-gray-200 dark:border-gray-800 rounded-lg p-3 shadow-sm">
+                                    <div className="flex items-center gap-1.5 mb-1.5">
+                                      <AlertCircle className="h-3 w-3 text-gray-500" />
+                                      <span className="!text-[12px] font-medium text-gray-700 dark:text-gray-400">
+                                        Schemes No Water
+                                      </span>
+                                    </div>
+                                    <div className="text-xl font-bold text-gray-700 dark:text-gray-400">
+                                      {schemeLpcdDayWiseData.data.reduce(
+                                        (sum, row) => sum + (row.no_water || 0),
+                                        0,
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
+                                  <div className="p-3 border-b border-gray-200 dark:border-gray-700 flex items-center gap-2 bg-gray-50 dark:bg-gray-800">
+                                    <Calendar className="h-4 w-4 text-purple-500" />
+                                    <span className="font-semibold text-sm text-gray-800 dark:text-gray-200">
+                                      Scheme LPCD Day-wise Breakdown
+                                    </span>
+                                    <span className="!text-[12px] text-gray-500">
+                                      ({schemeLpcdDayWiseData.data.length} days of data)
+                                    </span>
+                                  </div>
+                                  <div className="p-3 space-y-1.5 max-h-[400px] overflow-y-auto">
+                                    {schemeLpcdDayWiseData.data
+                                      .sort((a, b) => a.days - b.days)
+                                      .map((row) => {
+                                        const maxValue = Math.max(
+                                          ...schemeLpcdDayWiseData.data.flatMap((d) => [
+                                            d.above_55 || 0,
+                                            d.below_55 || 0,
+                                            d.with_water || 0,
+                                            d.no_water || 0,
+                                          ]),
+                                        );
+
+                                        return (
+                                          <div
+                                            key={`scheme-daywise-${row.days}`}
+                                            className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                                            data-testid={`row-scheme-daywise-${row.days}`}
+                                          >
+                                            <div className="w-24 shrink-0 text-xs font-medium text-gray-700 dark:text-gray-300">
+                                              {row.days === 1
+                                                ? "Today"
+                                                : `${row.days} days ago`}
+                                            </div>
+
+                                            <div className="flex-1 flex items-center gap-2">
+                                              <div
+                                                className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                                onClick={() =>
+                                                  (row.above_55 || 0) > 0 &&
+                                                  setClickedSchemeDayWiseCell({
+                                                    metric: "above_55",
+                                                    days: row.days,
+                                                    label: `Schemes >55 LPCD for ${row.days} day${row.days > 1 ? "s" : ""}`,
+                                                  })
+                                                }
+                                                data-testid={`badge-scheme-above55-${row.days}`}
+                                              >
+                                                <div
+                                                  className="h-full bg-gradient-to-r from-emerald-400 to-emerald-600 rounded-full transition-all"
+                                                  style={{
+                                                    width: `${maxValue > 0 ? ((row.above_55 || 0) / maxValue) * 100 : 0}%`,
+                                                  }}
+                                                ></div>
+                                              </div>
+                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
+                                                {row.above_55 || 0}
+                                              </span>
+                                            </div>
+
+                                            <div className="flex-1 flex items-center gap-2">
+                                              <div
+                                                className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                                onClick={() =>
+                                                  (row.below_55 || 0) > 0 &&
+                                                  setClickedSchemeDayWiseCell({
+                                                    metric: "below_55",
+                                                    days: row.days,
+                                                    label: `Schemes <55 LPCD for ${row.days} day${row.days > 1 ? "s" : ""}`,
+                                                  })
+                                                }
+                                                data-testid={`badge-scheme-below55-${row.days}`}
+                                              >
+                                                <div
+                                                  className="h-full bg-gradient-to-r from-red-400 to-red-600 rounded-full transition-all"
+                                                  style={{
+                                                    width: `${maxValue > 0 ? ((row.below_55 || 0) / maxValue) * 100 : 0}%`,
+                                                  }}
+                                                ></div>
+                                              </div>
+                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
+                                                {row.below_55 || 0}
+                                              </span>
+                                            </div>
+
+                                            <div className="flex-1 flex items-center gap-2">
+                                              <div
+                                                className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                                onClick={() =>
+                                                  (row.with_water || 0) > 0 &&
+                                                  setClickedSchemeDayWiseCell({
+                                                    metric: "with_water",
+                                                    days: row.days,
+                                                    label: `Schemes with water for ${row.days} day${row.days > 1 ? "s" : ""}`,
+                                                  })
+                                                }
+                                                data-testid={`badge-scheme-withwater-${row.days}`}
+                                              >
+                                                <div
+                                                  className="h-full bg-gradient-to-r from-blue-400 to-blue-600 rounded-full transition-all"
+                                                  style={{
+                                                    width: `${maxValue > 0 ? ((row.with_water || 0) / maxValue) * 100 : 0}%`,
+                                                  }}
+                                                ></div>
+                                              </div>
+                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
+                                                {row.with_water || 0}
+                                              </span>
+                                            </div>
+
+                                            <div className="flex-1 flex items-center gap-2">
+                                              <div
+                                                className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                                onClick={() =>
+                                                  (row.no_water || 0) > 0 &&
+                                                  setClickedSchemeDayWiseCell({
+                                                    metric: "no_water",
+                                                    days: row.days,
+                                                    label: `Schemes without water for ${row.days} day${row.days > 1 ? "s" : ""}`,
+                                                  })
+                                                }
+                                                data-testid={`badge-scheme-nowater-${row.days}`}
+                                              >
+                                                <div
+                                                  className="h-full bg-gradient-to-r from-gray-400 to-gray-600 rounded-full transition-all"
+                                                  style={{
+                                                    width: `${maxValue > 0 ? ((row.no_water || 0) / maxValue) * 100 : 0}%`,
+                                                  }}
+                                                ></div>
+                                              </div>
+                                              <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
+                                                {row.no_water || 0}
+                                              </span>
+                                            </div>
+                                          </div>
+                                        );
+                                      })}
+                                  </div>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="text-center py-8">
+                                <Calendar className="h-10 w-10 text-gray-300 mx-auto mb-2" />
+                                <p className="text-sm text-gray-500">
+                                  No scheme LPCD day-wise data available
                                 </p>
                               </div>
                             )}
@@ -7727,7 +7996,7 @@ const DetailedChlorinePage = () => {
                         ))}
                       </div>
 
-                      {mainTab === "lpcd" &&
+                      {mainTab === "lpcd" && lpcdSubTab === "village" &&
                         (isLoadingDivisionSummary ? (
                           <div className="space-y-3">
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -8132,6 +8401,399 @@ const DetailedChlorinePage = () => {
                                 <p className="text-gray-500">
                                   No villages found for this category
                                 </p>
+                              </div>
+                            )}
+                          </CardContent>
+                        </Card>
+                      )}
+
+                      {/* Scheme LPCD Division Summary */}
+                      {mainTab === "lpcd" && lpcdSubTab === "scheme" &&
+                        (isLoadingSchemeLpcdDivision ? (
+                          <div className="space-y-3">
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                              <Skeleton className="h-20 rounded-xl" />
+                              <Skeleton className="h-20 rounded-xl" />
+                              <Skeleton className="h-20 rounded-xl" />
+                              <Skeleton className="h-20 rounded-xl" />
+                            </div>
+                            <Skeleton className="h-64 w-full rounded-xl" />
+                          </div>
+                        ) : schemeLpcdDivisionSummary &&
+                          schemeLpcdDivisionSummary.data?.length > 0 ? (
+                          <div className="space-y-4">
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                              <div className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950/50 dark:to-purple-900/30 border border-purple-200 dark:border-purple-800 rounded-lg p-3 shadow-sm">
+                                <div className="flex items-center gap-1.5 mb-1.5">
+                                  <Building2 className="h-3.5 w-3.5 text-purple-500" />
+                                  <span className="!text-[12px] font-medium text-purple-600 dark:text-purple-400">
+                                    Total Divisions
+                                  </span>
+                                </div>
+                                <div className="text-xl font-bold text-purple-700 dark:text-purple-300">
+                                  {schemeLpcdDivisionSummary.data.length}
+                                </div>
+                              </div>
+
+                              <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950/50 dark:to-emerald-900/30 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3 shadow-sm">
+                                <div className="flex items-center gap-1.5 mb-1.5">
+                                  <Droplet className="h-3.5 w-3.5 text-emerald-500" />
+                                  <span className="!text-[12px] font-medium text-emerald-600 dark:text-emerald-400">
+                                    Schemes With Water
+                                  </span>
+                                </div>
+                                <div className="text-xl font-bold text-emerald-700 dark:text-emerald-400">
+                                  {schemeLpcdDivisionSummary.data
+                                    .reduce((sum, d) => sum + d.schemesWithWater, 0)
+                                    .toLocaleString()}
+                                </div>
+                              </div>
+
+                              <div className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/50 dark:to-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-3 shadow-sm">
+                                <div className="flex items-center gap-1.5 mb-1.5">
+                                  <TrendingUp className="h-3.5 w-3.5 text-blue-500" />
+                                  <span className="!text-[12px] font-medium text-blue-600 dark:text-blue-400">
+                                    Schemes &gt;55 LPCD
+                                  </span>
+                                </div>
+                                <div className="text-xl font-bold text-blue-700 dark:text-blue-400">
+                                  {schemeLpcdDivisionSummary.data
+                                    .reduce((sum, d) => sum + d.schemesAbove55, 0)
+                                    .toLocaleString()}
+                                </div>
+                              </div>
+
+                              <div className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950/50 dark:to-orange-900/30 border border-orange-200 dark:border-orange-800 rounded-lg p-3 shadow-sm">
+                                <div className="flex items-center gap-1.5 mb-1.5">
+                                  <AlertCircle className="h-3.5 w-3.5 text-orange-500" />
+                                  <span className="!text-[12px] font-medium text-orange-600 dark:text-orange-400">
+                                    Schemes &lt;55 LPCD
+                                  </span>
+                                </div>
+                                <div className="text-xl font-bold text-orange-700 dark:text-orange-400">
+                                  {schemeLpcdDivisionSummary.data
+                                    .reduce((sum, d) => sum + d.schemesBelow55, 0)
+                                    .toLocaleString()}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
+                              <div className="grid grid-cols-[180px_1fr_1fr_1fr_1fr] gap-3 px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+                                <div className="!text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
+                                  Division
+                                </div>
+                                <div className="!text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
+                                  With Water
+                                </div>
+                                <div className="!text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                  <div className="w-1.5 h-1.5 rounded-full bg-red-500"></div>
+                                  No Water
+                                </div>
+                                <div className="!text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                  <div className="w-1.5 h-1.5 rounded-full bg-blue-500"></div>
+                                  &gt;55 LPCD
+                                </div>
+                                <div className="!text-[12px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                                  <div className="w-1.5 h-1.5 rounded-full bg-orange-500"></div>
+                                  &lt;55 LPCD
+                                </div>
+                              </div>
+
+                              <div className="max-h-[400px] overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800">
+                                {schemeLpcdDivisionSummary.data.map((division, index) => {
+                                  const maxValue = Math.max(
+                                    ...schemeLpcdDivisionSummary.data.flatMap((d) => [
+                                      d.schemesWithWater,
+                                      d.schemesNoWater,
+                                      d.schemesAbove55,
+                                      d.schemesBelow55,
+                                    ]),
+                                  );
+
+                                  return (
+                                    <div
+                                      key={`scheme-${division.region}-${division.division}-${index}`}
+                                      className={`grid grid-cols-[180px_1fr_1fr_1fr_1fr] gap-3 px-4 py-2 hover:bg-purple-50 dark:hover:bg-purple-950/30 transition-colors ${
+                                        index % 2 === 0
+                                          ? "bg-white dark:bg-gray-900"
+                                          : "bg-gray-50/50 dark:bg-gray-800/20"
+                                      }`}
+                                      data-testid={`row-scheme-division-${index}`}
+                                    >
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="font-medium text-xs text-gray-900 dark:text-white">
+                                          {division.division}
+                                        </span>
+                                        <span className="!text-[12px] text-gray-500 bg-gray-100 dark:bg-gray-700 px-1 py-0.5 rounded">
+                                          {division.totalSchemes}
+                                        </span>
+                                      </div>
+
+                                      <div className="flex items-center gap-2">
+                                        <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                          {division.schemesWithWater}
+                                        </span>
+                                        <div
+                                          className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                          onClick={() =>
+                                            division.schemesWithWater > 0 &&
+                                            setClickedSchemeDivisionCell({
+                                              division: division.division,
+                                              region: division.region,
+                                              metric: "withWater",
+                                              label: `Schemes with Water - ${division.division}`,
+                                            })
+                                          }
+                                          data-testid={`button-scheme-withwater-${index}`}
+                                        >
+                                          <div
+                                            className="h-full bg-gradient-to-r from-emerald-400 to-emerald-600 rounded-full"
+                                            style={{
+                                              width: `${maxValue > 0 ? (division.schemesWithWater / maxValue) * 100 : 0}%`,
+                                            }}
+                                          ></div>
+                                        </div>
+                                      </div>
+
+                                      <div className="flex items-center gap-2">
+                                        <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                          {division.schemesNoWater}
+                                        </span>
+                                        <div
+                                          className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                          onClick={() =>
+                                            division.schemesNoWater > 0 &&
+                                            setClickedSchemeDivisionCell({
+                                              division: division.division,
+                                              region: division.region,
+                                              metric: "noWater",
+                                              label: `Schemes without Water - ${division.division}`,
+                                            })
+                                          }
+                                          data-testid={`button-scheme-nowater-${index}`}
+                                        >
+                                          <div
+                                            className="h-full bg-gradient-to-r from-red-400 to-red-600 rounded-full"
+                                            style={{
+                                              width: `${maxValue > 0 ? (division.schemesNoWater / maxValue) * 100 : 0}%`,
+                                            }}
+                                          ></div>
+                                        </div>
+                                      </div>
+
+                                      <div className="flex items-center gap-2">
+                                        <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                          {division.schemesAbove55}
+                                        </span>
+                                        <div
+                                          className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                          onClick={() =>
+                                            division.schemesAbove55 > 0 &&
+                                            setClickedSchemeDivisionCell({
+                                              division: division.division,
+                                              region: division.region,
+                                              metric: "above55",
+                                              label: `Schemes >55 LPCD - ${division.division}`,
+                                            })
+                                          }
+                                          data-testid={`button-scheme-above55-${index}`}
+                                        >
+                                          <div
+                                            className="h-full bg-gradient-to-r from-blue-400 to-blue-600 rounded-full"
+                                            style={{
+                                              width: `${maxValue > 0 ? (division.schemesAbove55 / maxValue) * 100 : 0}%`,
+                                            }}
+                                          ></div>
+                                        </div>
+                                      </div>
+
+                                      <div className="flex items-center gap-2">
+                                        <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                          {division.schemesBelow55}
+                                        </span>
+                                        <div
+                                          className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
+                                          onClick={() =>
+                                            division.schemesBelow55 > 0 &&
+                                            setClickedSchemeDivisionCell({
+                                              division: division.division,
+                                              region: division.region,
+                                              metric: "below55",
+                                              label: `Schemes <55 LPCD - ${division.division}`,
+                                            })
+                                          }
+                                          data-testid={`button-scheme-below55-${index}`}
+                                        >
+                                          <div
+                                            className="h-full bg-gradient-to-r from-orange-400 to-orange-600 rounded-full"
+                                            style={{
+                                              width: `${maxValue > 0 ? (division.schemesBelow55 / maxValue) * 100 : 0}%`,
+                                            }}
+                                          ></div>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="text-center py-8">
+                            <Building2 className="h-10 w-10 text-gray-300 mx-auto mb-2" />
+                            <p className="text-sm text-gray-500">
+                              No scheme division data available
+                            </p>
+                          </div>
+                        ))}
+
+                      {/* Scheme LPCD Division Details Card */}
+                      {clickedSchemeDivisionCell && (
+                        <Card
+                          className="mt-4 border-0 shadow-lg rounded-xl overflow-hidden"
+                          data-testid="card-scheme-division-details"
+                        >
+                          <CardHeader className="bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-950 dark:to-indigo-950 border-b border-purple-200 dark:border-purple-800 py-2.5">
+                            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                              <CardTitle className="flex items-center gap-2">
+                                <div className="p-1.5 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-lg shadow-sm">
+                                  <Building2 className="h-4 w-4 text-white" />
+                                </div>
+                                <div>
+                                  <div className="text-sm font-bold text-gray-900 dark:text-white">
+                                    {clickedSchemeDivisionCell.label}
+                                  </div>
+                                  <div className="flex items-center gap-1.5 mt-0.5">
+                                    <Badge
+                                      variant="secondary"
+                                      className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300 !text-[12px] px-1.5 py-0"
+                                    >
+                                      {clickedSchemeDivisionCell.division}
+                                    </Badge>
+                                    <Badge className="bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300 !text-[12px] px-1.5 py-0">
+                                      {schemeLpcdDivisionDetails?.count || 0} schemes
+                                    </Badge>
+                                  </div>
+                                </div>
+                              </CardTitle>
+                              <div className="flex gap-1.5">
+                                <Button
+                                  onClick={() => {
+                                    const params = new URLSearchParams();
+                                    if (clickedSchemeDivisionCell.region && clickedSchemeDivisionCell.region !== "All Regions") {
+                                      params.append("region", clickedSchemeDivisionCell.region);
+                                    }
+                                    window.open(
+                                      `/api/chlorine/scheme-lpcd/division-details-export/${encodeURIComponent(clickedSchemeDivisionCell.division)}/${clickedSchemeDivisionCell.metric}?${params.toString()}`,
+                                      "_blank"
+                                    );
+                                  }}
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-7 text-xs bg-green-50 border-green-200 text-green-700 hover:bg-green-100 dark:bg-green-950 dark:border-green-800 dark:text-green-400"
+                                  data-testid="button-scheme-division-download-excel"
+                                >
+                                  <Download className="h-3.5 w-3.5 mr-1" />
+                                  Export Excel
+                                </Button>
+                                <Button
+                                  onClick={() => setClickedSchemeDivisionCell(null)}
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-7 w-7 p-0 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                                  data-testid="button-close-scheme-division-details"
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            </div>
+                          </CardHeader>
+                          <CardContent className="p-0">
+                            {isLoadingSchemeDivisionDetails ? (
+                              <div className="space-y-2 p-4">
+                                <Skeleton className="h-10 w-full" />
+                                <Skeleton className="h-10 w-full" />
+                                <Skeleton className="h-10 w-full" />
+                              </div>
+                            ) : schemeLpcdDivisionDetails && schemeLpcdDivisionDetails.data?.length > 0 ? (
+                              <div className="overflow-x-auto max-h-[450px] overflow-y-auto border border-slate-200/60 dark:border-slate-700/60 rounded-xl m-3 shadow-sm">
+                                <Table className="w-full">
+                                  <TableHeader className="sticky top-0 z-10">
+                                    <TableRow className="bg-slate-800 dark:bg-slate-900">
+                                      <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[100px] border-r border-white/10">
+                                        Circle
+                                      </TableHead>
+                                      <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[100px] border-r border-white/10">
+                                        Sub Division
+                                      </TableHead>
+                                      <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[90px] border-r border-white/10">
+                                        Scheme ID
+                                      </TableHead>
+                                      <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[140px] border-r border-white/10">
+                                        Scheme Name
+                                      </TableHead>
+                                      <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[80px] text-center border-r border-white/10">
+                                        Population
+                                      </TableHead>
+                                      <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[70px] text-center border-r border-white/10">
+                                        Villages
+                                      </TableHead>
+                                      <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-4 !py-3.5 w-[80px] text-center">
+                                        LPCD
+                                      </TableHead>
+                                    </TableRow>
+                                  </TableHeader>
+                                  <TableBody>
+                                    {schemeLpcdDivisionDetails.data.map((item, idx) => (
+                                      <TableRow
+                                        key={`scheme-div-${item.scheme_id}-${item.block}-${idx}`}
+                                        className={`transition-all duration-200 hover:bg-purple-50/70 dark:hover:bg-purple-950/40 ${idx % 2 === 0 ? "bg-white dark:bg-slate-900/80" : "bg-slate-50/60 dark:bg-slate-800/40"}`}
+                                        data-testid={`row-scheme-div-detail-${idx}`}
+                                      >
+                                        <TableCell className="!px-4 !py-3 text-[12px] text-slate-700 dark:text-slate-300 border-r border-slate-100/80 dark:border-slate-800/60 font-medium">
+                                          {item.circle}
+                                        </TableCell>
+                                        <TableCell className="!px-4 !py-3 text-[12px] text-slate-600 dark:text-slate-400 border-r border-slate-100/80 dark:border-slate-800/60">
+                                          {item.sub_division}
+                                        </TableCell>
+                                        <TableCell className="!px-4 !py-3 text-[12px] font-mono font-semibold text-purple-600 dark:text-purple-400 border-r border-slate-100/80 dark:border-slate-800/60">
+                                          {item.scheme_id}
+                                        </TableCell>
+                                        <TableCell className="!px-4 !py-3 text-[12px] font-medium text-slate-800 dark:text-slate-200 border-r border-slate-100/80 dark:border-slate-800/60">
+                                          {item.scheme_name}
+                                        </TableCell>
+                                        <TableCell className="!px-4 !py-3 text-center text-[12px] font-mono font-medium text-slate-700 dark:text-slate-300 border-r border-slate-100/80 dark:border-slate-800/60">
+                                          {item.total_population?.toLocaleString() || "N/A"}
+                                        </TableCell>
+                                        <TableCell className="!px-4 !py-3 text-center text-[12px] font-mono font-medium text-slate-700 dark:text-slate-300 border-r border-slate-100/80 dark:border-slate-800/60">
+                                          {item.total_villages || "N/A"}
+                                        </TableCell>
+                                        <TableCell className="!px-4 !py-3 text-center">
+                                          {item.lpcd_value !== null && item.lpcd_value !== undefined ? (
+                                            <span
+                                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                                                Number(item.lpcd_value) > 55
+                                                  ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300"
+                                                  : "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300"
+                                              }`}
+                                            >
+                                              {Number(item.lpcd_value).toFixed(1)}
+                                            </span>
+                                          ) : (
+                                            <span className="text-slate-400">N/A</span>
+                                          )}
+                                        </TableCell>
+                                      </TableRow>
+                                    ))}
+                                  </TableBody>
+                                </Table>
+                              </div>
+                            ) : (
+                              <div className="text-center py-12">
+                                <Building2 className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+                                <p className="text-gray-500">No schemes found for this category</p>
                               </div>
                             )}
                           </CardContent>
@@ -8978,8 +9640,8 @@ const DetailedChlorinePage = () => {
                       ) : overallComparisonData &&
                         overallComparisonData.data?.length > 0 ? (
                         <div className="overflow-x-auto p-4">
-                          {/* LPCD Statistics Section */}
-                          {mainTab === "lpcd" && (
+                          {/* Village LPCD Statistics Section */}
+                          {mainTab === "lpcd" && lpcdSubTab === "village" && (
                             <div className="rounded-xl border-2 border-violet-200 dark:border-violet-800 overflow-hidden shadow-sm">
                               <div className="bg-gradient-to-r from-violet-600 to-purple-600 px-4 py-2.5 flex items-center gap-2">
                                 <Home className="h-4 w-4 text-white" />
@@ -9285,6 +9947,241 @@ const DetailedChlorinePage = () => {
                                 </div>
                               </div>
                             </div>
+                          )}
+
+                          {/* Scheme LPCD Statistics Section */}
+                          {mainTab === "lpcd" && lpcdSubTab === "scheme" && (
+                            isLoadingSchemeRegionComparison ? (
+                              <div className="p-4">
+                                <Skeleton className="h-48 w-full" />
+                              </div>
+                            ) : schemeLpcdRegionComparison?.data?.length > 0 ? (
+                              <div className="rounded-xl border-2 border-purple-200 dark:border-purple-800 overflow-hidden shadow-sm">
+                                <div className="bg-gradient-to-r from-purple-600 to-indigo-600 px-4 py-2.5 flex items-center gap-2">
+                                  <Building2 className="h-4 w-4 text-white" />
+                                  <span className="text-white font-semibold text-sm tracking-wide">
+                                    SCHEME LPCD STATISTICS
+                                  </span>
+                                </div>
+
+                                {/* Header Row */}
+                                <div
+                                  className="grid border-b-2 border-purple-200 dark:border-purple-800"
+                                  style={{
+                                    gridTemplateColumns: `180px repeat(${schemeLpcdRegionComparison.data.length + 1}, 1fr)`,
+                                  }}
+                                >
+                                  <div className="bg-purple-50 dark:bg-purple-950 px-3 py-3 font-semibold text-xs text-purple-800 dark:text-purple-200 border-r-2 border-purple-200 dark:border-purple-800 flex items-center">
+                                    Metric
+                                  </div>
+                                  {schemeLpcdRegionComparison.data.map((regionData) => (
+                                    <div
+                                      key={`scheme-lpcd-header-${regionData.region}`}
+                                      className="bg-purple-50 dark:bg-purple-950 px-2 py-3 text-center font-bold text-xs text-purple-800 dark:text-purple-200 border-r border-purple-200 dark:border-purple-800"
+                                    >
+                                      {regionData.region}
+                                    </div>
+                                  ))}
+                                  <div className="bg-purple-100 dark:bg-purple-900 px-2 py-3 text-center font-bold text-xs text-purple-900 dark:text-purple-100">
+                                    TOTAL
+                                  </div>
+                                </div>
+
+                                {/* Current Day Metrics */}
+                                <div className="bg-white dark:bg-gray-900">
+                                  {/* Total Schemes Row */}
+                                  <div
+                                    className="grid border-b border-purple-100 dark:border-purple-900 hover:bg-purple-50/50 dark:hover:bg-purple-950/30 transition-colors"
+                                    style={{
+                                      gridTemplateColumns: `180px repeat(${schemeLpcdRegionComparison.data.length + 1}, 1fr)`,
+                                    }}
+                                  >
+                                    <div className="px-3 py-2.5 text-xs font-medium text-gray-700 dark:text-gray-300 border-r-2 border-purple-200 dark:border-purple-800 flex items-center">
+                                      <span className="w-2 h-2 rounded-full bg-purple-500 mr-2"></span>
+                                      Total Schemes
+                                    </div>
+                                    {schemeLpcdRegionComparison.data.map((regionData) => (
+                                      <div
+                                        key={`scheme-total-${regionData.region}`}
+                                        className="px-2 py-2.5 flex items-center justify-center border-r border-purple-100 dark:border-purple-900"
+                                      >
+                                        <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-400">
+                                          {regionData.total_schemes}
+                                        </span>
+                                      </div>
+                                    ))}
+                                    <div className="px-2 py-2.5 flex items-center justify-center bg-purple-50/50 dark:bg-purple-950/30">
+                                      <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-purple-200 dark:bg-purple-800 text-purple-800 dark:text-purple-200">
+                                        {schemeLpcdRegionComparison.data.reduce((sum, r) => sum + r.total_schemes, 0)}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  {/* >55 LPCD (Good) Row */}
+                                  <div
+                                    className="grid border-b border-purple-100 dark:border-purple-900 hover:bg-purple-50/50 dark:hover:bg-purple-950/30 transition-colors"
+                                    style={{
+                                      gridTemplateColumns: `180px repeat(${schemeLpcdRegionComparison.data.length + 1}, 1fr)`,
+                                    }}
+                                  >
+                                    <div className="px-3 py-2.5 text-xs font-medium text-gray-700 dark:text-gray-300 border-r-2 border-purple-200 dark:border-purple-800 flex items-center">
+                                      <span className="w-2 h-2 rounded-full bg-green-500 mr-2"></span>
+                                      &gt;55 LPCD (Good)
+                                    </div>
+                                    {schemeLpcdRegionComparison.data.map((regionData) => (
+                                      <div
+                                        key={`scheme-above55-${regionData.region}`}
+                                        className="px-2 py-2.5 flex items-center justify-center border-r border-purple-100 dark:border-purple-900"
+                                      >
+                                        <button
+                                          onClick={() =>
+                                            regionData.above_55 > 0 &&
+                                            setClickedSchemeComparisonCell({
+                                              category: "above_55",
+                                              region: regionData.region,
+                                              label: `Schemes >55 LPCD - ${regionData.region}`,
+                                            })
+                                          }
+                                          className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${regionData.above_55 > 0 ? "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400 hover:bg-green-200 dark:hover:bg-green-900/60 cursor-pointer shadow-sm" : "text-gray-400 dark:text-gray-600"}`}
+                                          data-testid={`btn-scheme-above55-${regionData.region}`}
+                                        >
+                                          {regionData.above_55}
+                                        </button>
+                                      </div>
+                                    ))}
+                                    <div className="px-2 py-2.5 flex items-center justify-center bg-purple-50/50 dark:bg-purple-950/30">
+                                      <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-green-200 dark:bg-green-800 text-green-800 dark:text-green-200">
+                                        {schemeLpcdRegionComparison.data.reduce((sum, r) => sum + r.above_55, 0)}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  {/* <55 LPCD Row */}
+                                  <div
+                                    className="grid border-b border-purple-100 dark:border-purple-900 hover:bg-purple-50/50 dark:hover:bg-purple-950/30 transition-colors"
+                                    style={{
+                                      gridTemplateColumns: `180px repeat(${schemeLpcdRegionComparison.data.length + 1}, 1fr)`,
+                                    }}
+                                  >
+                                    <div className="px-3 py-2.5 text-xs font-medium text-gray-700 dark:text-gray-300 border-r-2 border-purple-200 dark:border-purple-800 flex items-center">
+                                      <span className="w-2 h-2 rounded-full bg-red-500 mr-2"></span>
+                                      &lt;55 LPCD
+                                    </div>
+                                    {schemeLpcdRegionComparison.data.map((regionData) => (
+                                      <div
+                                        key={`scheme-below55-${regionData.region}`}
+                                        className="px-2 py-2.5 flex items-center justify-center border-r border-purple-100 dark:border-purple-900"
+                                      >
+                                        <button
+                                          onClick={() =>
+                                            regionData.below_55 > 0 &&
+                                            setClickedSchemeComparisonCell({
+                                              category: "below_55",
+                                              region: regionData.region,
+                                              label: `Schemes <55 LPCD - ${regionData.region}`,
+                                            })
+                                          }
+                                          className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${regionData.below_55 > 0 ? "bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-900/60 cursor-pointer shadow-sm" : "text-gray-400 dark:text-gray-600"}`}
+                                          data-testid={`btn-scheme-below55-${regionData.region}`}
+                                        >
+                                          {regionData.below_55}
+                                        </button>
+                                      </div>
+                                    ))}
+                                    <div className="px-2 py-2.5 flex items-center justify-center bg-purple-50/50 dark:bg-purple-950/30">
+                                      <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-red-200 dark:bg-red-800 text-red-800 dark:text-red-200">
+                                        {schemeLpcdRegionComparison.data.reduce((sum, r) => sum + r.below_55, 0)}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  {/* With Water Row */}
+                                  <div
+                                    className="grid border-b border-purple-100 dark:border-purple-900 hover:bg-purple-50/50 dark:hover:bg-purple-950/30 transition-colors"
+                                    style={{
+                                      gridTemplateColumns: `180px repeat(${schemeLpcdRegionComparison.data.length + 1}, 1fr)`,
+                                    }}
+                                  >
+                                    <div className="px-3 py-2.5 text-xs font-medium text-gray-700 dark:text-gray-300 border-r-2 border-purple-200 dark:border-purple-800 flex items-center">
+                                      <span className="w-2 h-2 rounded-full bg-blue-500 mr-2"></span>
+                                      With Water
+                                    </div>
+                                    {schemeLpcdRegionComparison.data.map((regionData) => (
+                                      <div
+                                        key={`scheme-withwater-${regionData.region}`}
+                                        className="px-2 py-2.5 flex items-center justify-center border-r border-purple-100 dark:border-purple-900"
+                                      >
+                                        <button
+                                          onClick={() =>
+                                            regionData.with_water > 0 &&
+                                            setClickedSchemeComparisonCell({
+                                              category: "with_water",
+                                              region: regionData.region,
+                                              label: `Schemes with Water - ${regionData.region}`,
+                                            })
+                                          }
+                                          className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${regionData.with_water > 0 ? "bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900/60 cursor-pointer shadow-sm" : "text-gray-400 dark:text-gray-600"}`}
+                                          data-testid={`btn-scheme-withwater-${regionData.region}`}
+                                        >
+                                          {regionData.with_water}
+                                        </button>
+                                      </div>
+                                    ))}
+                                    <div className="px-2 py-2.5 flex items-center justify-center bg-purple-50/50 dark:bg-purple-950/30">
+                                      <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-blue-200 dark:bg-blue-800 text-blue-800 dark:text-blue-200">
+                                        {schemeLpcdRegionComparison.data.reduce((sum, r) => sum + r.with_water, 0)}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  {/* No Water Row */}
+                                  <div
+                                    className="grid hover:bg-purple-50/50 dark:hover:bg-purple-950/30 transition-colors"
+                                    style={{
+                                      gridTemplateColumns: `180px repeat(${schemeLpcdRegionComparison.data.length + 1}, 1fr)`,
+                                    }}
+                                  >
+                                    <div className="px-3 py-2.5 text-xs font-medium text-gray-700 dark:text-gray-300 border-r-2 border-purple-200 dark:border-purple-800 flex items-center">
+                                      <span className="w-2 h-2 rounded-full bg-gray-500 mr-2"></span>
+                                      No Water
+                                    </div>
+                                    {schemeLpcdRegionComparison.data.map((regionData) => (
+                                      <div
+                                        key={`scheme-nowater-${regionData.region}`}
+                                        className="px-2 py-2.5 flex items-center justify-center border-r border-purple-100 dark:border-purple-900"
+                                      >
+                                        <button
+                                          onClick={() =>
+                                            regionData.no_water > 0 &&
+                                            setClickedSchemeComparisonCell({
+                                              category: "no_water",
+                                              region: regionData.region,
+                                              label: `Schemes without Water - ${regionData.region}`,
+                                            })
+                                          }
+                                          className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${regionData.no_water > 0 ? "bg-gray-100 dark:bg-gray-900/40 text-gray-700 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-900/60 cursor-pointer shadow-sm" : "text-gray-400 dark:text-gray-600"}`}
+                                          data-testid={`btn-scheme-nowater-${regionData.region}`}
+                                        >
+                                          {regionData.no_water}
+                                        </button>
+                                      </div>
+                                    ))}
+                                    <div className="px-2 py-2.5 flex items-center justify-center bg-purple-50/50 dark:bg-purple-950/30">
+                                      <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-gray-200 dark:bg-gray-800 text-gray-800 dark:text-gray-200">
+                                        {schemeLpcdRegionComparison.data.reduce((sum, r) => sum + r.no_water, 0)}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="text-center py-12">
+                                <Building2 className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+                                <p className="text-gray-500">
+                                  No scheme LPCD comparison data available
+                                </p>
+                              </div>
+                            )
                           )}
 
                           {/* Chlorine Statistics Section */}
