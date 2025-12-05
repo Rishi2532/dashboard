@@ -175,7 +175,11 @@ const EnhancedLpcdDashboard = () => {
     const date = new Date();
     return date.toISOString().split("T")[0];
   });
-  const [lastQueriedDates, setLastQueriedDates] = useState<{start: string, end: string, region: string} | null>(null);
+  const [lastQueriedDates, setLastQueriedDates] = useState<{
+    start: string;
+    end: string;
+    region: string;
+  } | null>(null);
   const [historicalRecordCount, setHistoricalRecordCount] = useState<number>(0);
   const [isCountingRecords, setIsCountingRecords] = useState(false);
   const [isExportingHistorical, setIsExportingHistorical] = useState(false);
@@ -466,14 +470,14 @@ const EnhancedLpcdDashboard = () => {
 
       const data = await response.json();
       const count = data.count || 0;
-      
+
       console.log(`✅ Found ${count} historical LPCD records for date range`);
       setHistoricalRecordCount(count);
-      
+
       setLastQueriedDates({
         start: historicalStartDate,
         end: historicalEndDate,
-        region: selectedRegion
+        region: selectedRegion,
       });
 
       toast({
@@ -1218,8 +1222,10 @@ const EnhancedLpcdDashboard = () => {
 
     const start = new Date(historicalStartDate);
     const end = new Date(historicalEndDate);
-    const daysDifference = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-    
+    const daysDifference = Math.floor(
+      (end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24),
+    );
+
     if (daysDifference < 0) {
       toast({
         title: "Invalid Date Range",
@@ -1231,15 +1237,16 @@ const EnhancedLpcdDashboard = () => {
 
     try {
       // If we haven't counted yet OR dates changed, count first
-      const datesChanged = !lastQueriedDates || 
-                          lastQueriedDates.start !== historicalStartDate || 
-                          lastQueriedDates.end !== historicalEndDate ||
-                          lastQueriedDates.region !== selectedRegion;
+      const datesChanged =
+        !lastQueriedDates ||
+        lastQueriedDates.start !== historicalStartDate ||
+        lastQueriedDates.end !== historicalEndDate ||
+        lastQueriedDates.region !== selectedRegion;
 
       if (datesChanged) {
         // Count records first
         setIsCountingRecords(true);
-        
+
         try {
           const params = new URLSearchParams();
           params.append("startDate", historicalStartDate);
@@ -1251,7 +1258,10 @@ const EnhancedLpcdDashboard = () => {
           }
 
           const url = `/api/water-scheme-data/historical?${params.toString()}`;
-          console.log("🔢 Counting historical LPCD records before export:", url);
+          console.log(
+            "🔢 Counting historical LPCD records before export:",
+            url,
+          );
 
           const response = await fetch(url);
           if (!response.ok) {
@@ -1260,20 +1270,20 @@ const EnhancedLpcdDashboard = () => {
 
           const data = await response.json();
           const count = data.count || 0;
-          
+
           console.log(`✅ Found ${count} historical LPCD records`);
           setHistoricalRecordCount(count);
-          
+
           setLastQueriedDates({
             start: historicalStartDate,
             end: historicalEndDate,
-            region: selectedRegion
+            region: selectedRegion,
           });
 
           if (count === 0) {
             toast({
               title: "No Records Found",
-              description: `No historical LPCD records found for the date range ${historicalStartDate} to ${historicalEndDate}${selectedRegion !== 'all' ? ` in ${selectedRegion}` : ''}. Try selecting a different date range or region - the system will export whatever data is available for any selected period.`,
+              description: `No historical LPCD records found for the date range ${historicalStartDate} to ${historicalEndDate}${selectedRegion !== "all" ? ` in ${selectedRegion}` : ""}. Try selecting a different date range or region - the system will export whatever data is available for any selected period.`,
               variant: "destructive",
               duration: 5000,
             });
@@ -1290,7 +1300,8 @@ const EnhancedLpcdDashboard = () => {
           console.error("Error counting historical records:", error);
           toast({
             title: "Count Failed",
-            description: "Failed to count historical records. Please try again.",
+            description:
+              "Failed to count historical records. Please try again.",
             variant: "destructive",
           });
           setIsCountingRecords(false);
@@ -1304,7 +1315,8 @@ const EnhancedLpcdDashboard = () => {
       if (historicalRecordCount === 0 || !lastQueriedDates) {
         toast({
           title: "No Records to Export",
-          description: "No historical records found for the selected date range.",
+          description:
+            "No historical records found for the selected date range.",
           variant: "destructive",
         });
         return;
@@ -1374,7 +1386,10 @@ const EnhancedLpcdDashboard = () => {
         historicalRecordCount, // Use the count from counting step
         {
           dateRange: `${lastQueriedDates.start} to ${lastQueriedDates.end}`,
-          region: lastQueriedDates.region !== "all" ? lastQueriedDates.region : undefined,
+          region:
+            lastQueriedDates.region !== "all"
+              ? lastQueriedDates.region
+              : undefined,
         },
         {
           exportSource: "lpcd_historical_dashboard",
@@ -1387,11 +1402,13 @@ const EnhancedLpcdDashboard = () => {
       // Calculate number of days in the selected range
       const start = new Date(lastQueriedDates.start);
       const end = new Date(lastQueriedDates.end);
-      const daysDifference = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-      
+      const daysDifference =
+        Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) +
+        1;
+
       toast({
         title: "Export Successful",
-        description: `Successfully exported ${historicalRecordCount.toLocaleString()} historical records from ${lastQueriedDates.start} to ${lastQueriedDates.end} (${daysDifference} day${daysDifference !== 1 ? 's' : ''} range). The Excel file contains all available data for this period.`,
+        description: `Successfully exported ${historicalRecordCount.toLocaleString()} historical records from ${lastQueriedDates.start} to ${lastQueriedDates.end} (${daysDifference} day${daysDifference !== 1 ? "s" : ""} range). The Excel file contains all available data for this period.`,
         duration: 4000,
       });
     } catch (error) {
@@ -1795,7 +1812,7 @@ const EnhancedLpcdDashboard = () => {
                 setSearchQuery(e.target.value);
                 setPage(1);
               }}
-              className="pr-8 border-blue-200 shadow-sm"
+              className="pr-8 border-blue-200 shadow-sm h-10"
             />
             {searchQuery && (
               <button
@@ -1809,7 +1826,7 @@ const EnhancedLpcdDashboard = () => {
 
           {/* Region Filter */}
           <Select value={selectedRegion} onValueChange={setSelectedRegion}>
-            <SelectTrigger className="w-[180px] bg-white border border-blue-200 shadow-sm">
+            <SelectTrigger className="w-[180px] bg-white border border-blue-200 shadow-sm h-10 flex items-center">
               <SelectValue placeholder="All Regions" />
             </SelectTrigger>
             <SelectContent className="border border-blue-100">
@@ -1822,18 +1839,18 @@ const EnhancedLpcdDashboard = () => {
             </SelectContent>
           </Select>
 
-          {/* MJP Civil Status Filter Box */}
-          <div className="border border-blue-200 p-3 rounded-lg shadow-sm bg-white flex flex-col items-center">
-            <span className="text-blue-700 font-semibold mb-2">
+          {/* MJP Civil Status Filter Box - inline layout to match controls */}
+          <div className="border border-blue-200 p-3 rounded-lg shadow-sm bg-white flex items-center space-x-4">
+            <span className="text-blue-700 font-semibold">
               MJP Civil Status
             </span>
-            <div className="flex gap-2">
+            <div className="flex gap-2 items-center">
               {/* Commissioned Status Filter */}
               <Select
                 value={commissionedFilter}
                 onValueChange={handleCommissionedFilterChange}
               >
-                <SelectTrigger className="w-[160px] bg-white border border-blue-200 shadow-sm">
+                <SelectTrigger className="w-[160px] bg-white border border-blue-200 shadow-sm h-10 flex items-center">
                   <SelectValue placeholder="Commissioned Status" />
                 </SelectTrigger>
                 <SelectContent className="border border-blue-100">
@@ -1849,7 +1866,7 @@ const EnhancedLpcdDashboard = () => {
                 onValueChange={handleFullyCompletedFilterChange}
                 disabled={commissionedFilter === "No"}
               >
-                <SelectTrigger className="w-[160px] bg-white border border-blue-200 shadow-sm">
+                <SelectTrigger className="w-[160px] bg-white border border-blue-200 shadow-sm h-10 flex items-center">
                   <SelectValue placeholder="Completion Status" />
                 </SelectTrigger>
                 <SelectContent className="border border-blue-100">
@@ -1955,9 +1972,12 @@ const EnhancedLpcdDashboard = () => {
                   Select Date Range for Historical LPCD Data
                 </span>
               </div>
-              
+
               <div className="text-sm text-blue-600 bg-blue-100 px-3 py-2 rounded border border-blue-300">
-                💡 <span className="font-medium">Quick Tip:</span> Select your date range and click "Export to Excel" to download any range of historical data - the system will automatically query and download the data for you!
+                💡 <span className="font-medium">Quick Tip:</span> Select your
+                date range and click "Export to Excel" to download any range of
+                historical data - the system will automatically query and
+                download the data for you!
               </div>
             </div>
 
@@ -1990,8 +2010,10 @@ const EnhancedLpcdDashboard = () => {
                     // Validate date range
                     const start = new Date(historicalStartDate);
                     const end = new Date(historicalEndDate);
-                    const daysDifference = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-                    
+                    const daysDifference = Math.floor(
+                      (end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24),
+                    );
+
                     if (daysDifference < 0) {
                       toast({
                         title: "Invalid Date Range",
@@ -2028,7 +2050,10 @@ const EnhancedLpcdDashboard = () => {
                       : "bg-blue-600 hover:bg-blue-700"
                   }`}
                   disabled={
-                    isCountingRecords || isExportingHistorical || !historicalStartDate || !historicalEndDate
+                    isCountingRecords ||
+                    isExportingHistorical ||
+                    !historicalStartDate ||
+                    !historicalEndDate
                   }
                   data-testid="button-export-historical"
                 >
@@ -2037,12 +2062,18 @@ const EnhancedLpcdDashboard = () => {
                   ) : (
                     <Download className="h-4 w-4" />
                   )}
-                  {isCountingRecords ? "Counting..." : isExportingHistorical ? "Exporting..." : "Export to Excel"}
-                  {!isCountingRecords && !isExportingHistorical && historicalRecordCount > 0 && (
-                    <span className="ml-1 font-bold text-white">
-                      ({historicalRecordCount.toLocaleString()})
-                    </span>
-                  )}
+                  {isCountingRecords
+                    ? "Counting..."
+                    : isExportingHistorical
+                      ? "Exporting..."
+                      : "Export to Excel"}
+                  {!isCountingRecords &&
+                    !isExportingHistorical &&
+                    historicalRecordCount > 0 && (
+                      <span className="ml-1 font-bold text-white">
+                        ({historicalRecordCount.toLocaleString()})
+                      </span>
+                    )}
                 </Button>
               </div>
             </div>
@@ -2051,39 +2082,48 @@ const EnhancedLpcdDashboard = () => {
               <div className="mt-3 flex items-center gap-2 text-sm text-blue-700 bg-blue-100 p-3 rounded-lg border border-blue-300">
                 <RefreshCw className="h-4 w-4 animate-spin" />
                 <span className="font-medium">
-                  Counting historical records from {historicalStartDate} to {historicalEndDate}... 
+                  Counting historical records from {historicalStartDate} to{" "}
+                  {historicalEndDate}...
                 </span>
               </div>
             )}
 
-            {!isCountingRecords && historicalRecordCount > 0 && lastQueriedDates && (
-              <div className="mt-3 text-sm bg-green-50 p-3 rounded-lg border border-green-300">
-                <span className="text-green-700 font-semibold">
-                  ✅ Ready to export {historicalRecordCount.toLocaleString()} historical records
-                </span>
-                <span className="text-green-600 ml-2">
-                  ({lastQueriedDates.start} to {lastQueriedDates.end})
-                </span>
-                <span className="text-green-600 ml-2 block mt-1">
-                  Click the highlighted "Export to Excel" button to download
-                </span>
-              </div>
-            )}
+            {!isCountingRecords &&
+              historicalRecordCount > 0 &&
+              lastQueriedDates && (
+                <div className="mt-3 text-sm bg-green-50 p-3 rounded-lg border border-green-300">
+                  <span className="text-green-700 font-semibold">
+                    ✅ Ready to export {historicalRecordCount.toLocaleString()}{" "}
+                    historical records
+                  </span>
+                  <span className="text-green-600 ml-2">
+                    ({lastQueriedDates.start} to {lastQueriedDates.end})
+                  </span>
+                  <span className="text-green-600 ml-2 block mt-1">
+                    Click the highlighted "Export to Excel" button to download
+                  </span>
+                </div>
+              )}
 
             {isExportingHistorical && (
               <div className="mt-3 flex items-center gap-2 text-sm text-orange-700 bg-orange-100 p-3 rounded-lg border border-orange-300">
                 <RefreshCw className="h-4 w-4 animate-spin" />
                 <span className="font-medium">
-                  Exporting {historicalRecordCount.toLocaleString()} records... This may take a moment for large datasets.
+                  Exporting {historicalRecordCount.toLocaleString()} records...
+                  This may take a moment for large datasets.
                 </span>
               </div>
             )}
 
-            {!isCountingRecords && historicalRecordCount === 0 && showHistoricalData && lastQueriedDates && (
-              <div className="mt-3 text-sm text-gray-600 bg-gray-50 p-3 rounded-lg border border-gray-300">
-                No historical data available for the selected date range. Try adjusting the dates or click "Count Records" to search again.
-              </div>
-            )}
+            {!isCountingRecords &&
+              historicalRecordCount === 0 &&
+              showHistoricalData &&
+              lastQueriedDates && (
+                <div className="mt-3 text-sm text-gray-600 bg-gray-50 p-3 rounded-lg border border-gray-300">
+                  No historical data available for the selected date range. Try
+                  adjusting the dates or click "Count Records" to search again.
+                </div>
+              )}
           </div>
         )}
       </div>

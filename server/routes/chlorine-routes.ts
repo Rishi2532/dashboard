@@ -3626,4 +3626,1412 @@ router.get("/lpcd/export/:statisticType", async (req, res) => {
   }
 });
 
+// =====================================================
+// SCHEME LPCD ROUTES - Similar to Village LPCD routes
+// =====================================================
+
+// Get Scheme LPCD regional statistics (for Region Comparison and Regional Overview tabs)
+router.get("/scheme-lpcd/regional-stats", async (req, res) => {
+  try {
+    console.log("Fetching Scheme LPCD regional statistics");
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      // Get latest data date first
+      const latestDateResult = await client.query(`
+        SELECT MAX(data_date) as latest_date FROM scheme_lpcd_data_history
+      `);
+      const latestDate = latestDateResult.rows[0]?.latest_date;
+
+      const query = `
+        WITH latest_scheme_data AS (
+          SELECT DISTINCT ON (region, scheme_id, block)
+            region, scheme_id, scheme_name, block, 
+            total_population, total_villages, 
+            villages_below_55, villages_above_55, villages_zero_supply,
+            water_value, lpcd_value, data_date
+          FROM scheme_lpcd_data_history
+          WHERE data_date = $1
+          ORDER BY region, scheme_id, block, uploaded_at DESC
+        ),
+        scheme_stats AS (
+          SELECT 
+            region,
+            COUNT(DISTINCT scheme_id || '-' || COALESCE(block, '')) as total_schemes,
+            SUM(total_population) as total_population,
+            SUM(total_villages) as total_villages,
+            COUNT(DISTINCT CASE 
+              WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric > 55 
+              THEN scheme_id || '-' || COALESCE(block, '')
+            END) as schemes_above_55,
+            COUNT(DISTINCT CASE 
+              WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric > 0 AND lpcd_value::numeric <= 55 
+              THEN scheme_id || '-' || COALESCE(block, '')
+            END) as schemes_below_55,
+            COUNT(DISTINCT CASE 
+              WHEN lpcd_value IS NULL OR lpcd_value::numeric = 0 
+              THEN scheme_id || '-' || COALESCE(block, '')
+            END) as schemes_no_supply
+          FROM latest_scheme_data
+          WHERE region IS NOT NULL
+          GROUP BY region
+        ),
+        history_stats AS (
+          SELECT 
+            region,
+            scheme_id,
+            block,
+            COUNT(CASE WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric < 55 THEN 1 END) as days_below_55
+          FROM (
+            SELECT DISTINCT ON (region, scheme_id, block, data_date)
+              region, scheme_id, block, data_date, lpcd_value
+            FROM scheme_lpcd_data_history
+            WHERE region IS NOT NULL 
+              AND data_date IS NOT NULL
+            ORDER BY region, scheme_id, block, data_date, uploaded_at DESC
+          ) deduplicated
+          GROUP BY region, scheme_id, block
+        ),
+        consecutive_below_55 AS (
+          SELECT 
+            region,
+            COUNT(CASE WHEN days_below_55 >= 3 THEN 1 END) as below_55_3days,
+            COUNT(CASE WHEN days_below_55 >= 7 THEN 1 END) as below_55_7days,
+            COUNT(CASE WHEN days_below_55 >= 30 THEN 1 END) as below_55_30days
+          FROM history_stats
+          GROUP BY region
+        )
+        SELECT 
+          ss.region,
+          COALESCE(ss.total_schemes, 0) as total_schemes,
+          COALESCE(ss.total_population, 0) as total_population,
+          COALESCE(ss.total_villages, 0) as total_villages,
+          COALESCE(ss.schemes_above_55, 0) as schemes_above_55,
+          COALESCE(ss.schemes_below_55, 0) as schemes_below_55,
+          COALESCE(ss.schemes_no_supply, 0) as schemes_no_supply,
+          COALESCE(cb.below_55_3days, 0) as below_55_3days,
+          COALESCE(cb.below_55_7days, 0) as below_55_7days,
+          COALESCE(cb.below_55_30days, 0) as below_55_30days
+        FROM scheme_stats ss
+        LEFT JOIN consecutive_below_55 cb ON ss.region = cb.region
+        WHERE ss.region IS NOT NULL
+        ORDER BY ss.region
+      `;
+
+      const result = await client.query(query, [latestDate]);
+
+      const stats = result.rows.map((row: any) => ({
+        region: row.region,
+        totalSchemes: parseInt(row.total_schemes) || 0,
+        totalPopulation: parseInt(row.total_population) || 0,
+        totalVillages: parseInt(row.total_villages) || 0,
+        schemesAbove55: parseInt(row.schemes_above_55) || 0,
+        schemesBelow55: parseInt(row.schemes_below_55) || 0,
+        schemesNoSupply: parseInt(row.schemes_no_supply) || 0,
+        below55For3Days: parseInt(row.below_55_3days) || 0,
+        below55For7Days: parseInt(row.below_55_7days) || 0,
+        below55For30Days: parseInt(row.below_55_30days) || 0,
+      }));
+
+      res.json({
+        success: true,
+        data: stats,
+        latestDate
+      });
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error fetching Scheme LPCD regional statistics:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch Scheme LPCD regional statistics",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Get Scheme LPCD details by statistic type
+router.get("/scheme-lpcd/details/:statisticType", async (req, res) => {
+  try {
+    const { statisticType } = req.params;
+    const { region } = req.query;
+
+    console.log(`Fetching Scheme LPCD details for type: ${statisticType}, region: ${region || 'all'}`);
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      // Get latest data date first
+      const latestDateResult = await client.query(`
+        SELECT MAX(data_date) as latest_date FROM scheme_lpcd_data_history
+      `);
+      const latestDate = latestDateResult.rows[0]?.latest_date;
+
+      let query = '';
+      const params: any[] = [latestDate];
+      let paramIndex = 2;
+
+      const regionFilter = region && region !== 'All Regions' 
+        ? `AND region = $${paramIndex++}` 
+        : '';
+      if (region && region !== 'All Regions') params.push(region);
+
+      switch (statisticType) {
+        case 'schemesAbove55':
+          query = `
+            SELECT DISTINCT ON (region, scheme_id, block)
+              region, circle, division, sub_division, block,
+              scheme_id, scheme_name, total_population, total_villages,
+              villages_below_55, villages_above_55, villages_zero_supply,
+              water_value, lpcd_value, data_date, dashboard_url
+            FROM scheme_lpcd_data_history
+            WHERE data_date = $1
+              AND lpcd_value IS NOT NULL AND lpcd_value::numeric > 55
+              ${regionFilter}
+            ORDER BY region, scheme_id, block, uploaded_at DESC
+          `;
+          break;
+        case 'schemesBelow55':
+          query = `
+            SELECT DISTINCT ON (region, scheme_id, block)
+              region, circle, division, sub_division, block,
+              scheme_id, scheme_name, total_population, total_villages,
+              villages_below_55, villages_above_55, villages_zero_supply,
+              water_value, lpcd_value, data_date, dashboard_url
+            FROM scheme_lpcd_data_history
+            WHERE data_date = $1
+              AND lpcd_value IS NOT NULL AND lpcd_value::numeric > 0 AND lpcd_value::numeric <= 55
+              ${regionFilter}
+            ORDER BY region, scheme_id, block, uploaded_at DESC
+          `;
+          break;
+        case 'schemesNoSupply':
+          query = `
+            SELECT DISTINCT ON (region, scheme_id, block)
+              region, circle, division, sub_division, block,
+              scheme_id, scheme_name, total_population, total_villages,
+              villages_below_55, villages_above_55, villages_zero_supply,
+              water_value, lpcd_value, data_date, dashboard_url
+            FROM scheme_lpcd_data_history
+            WHERE data_date = $1
+              AND (lpcd_value IS NULL OR lpcd_value::numeric = 0)
+              ${regionFilter}
+            ORDER BY region, scheme_id, block, uploaded_at DESC
+          `;
+          break;
+        default:
+          query = `
+            SELECT DISTINCT ON (region, scheme_id, block)
+              region, circle, division, sub_division, block,
+              scheme_id, scheme_name, total_population, total_villages,
+              villages_below_55, villages_above_55, villages_zero_supply,
+              water_value, lpcd_value, data_date, dashboard_url
+            FROM scheme_lpcd_data_history
+            WHERE data_date = $1
+              ${regionFilter}
+            ORDER BY region, scheme_id, block, uploaded_at DESC
+          `;
+      }
+
+      const result = await client.query(query, params);
+
+      res.json({
+        success: true,
+        data: result.rows.map((row: any) => ({
+          region: row.region,
+          circle: row.circle,
+          division: row.division,
+          sub_division: row.sub_division,
+          block: row.block,
+          scheme_id: row.scheme_id,
+          scheme_name: row.scheme_name,
+          total_population: parseInt(row.total_population) || 0,
+          total_villages: parseInt(row.total_villages) || 0,
+          villages_below_55: parseInt(row.villages_below_55) || 0,
+          villages_above_55: parseInt(row.villages_above_55) || 0,
+          villages_zero_supply: parseInt(row.villages_zero_supply) || 0,
+          water_value: row.water_value ? parseFloat(row.water_value) : null,
+          lpcd_value: row.lpcd_value ? parseFloat(row.lpcd_value) : null,
+          data_date: row.data_date,
+          dashboard_url: row.dashboard_url
+        })),
+        count: result.rows.length
+      });
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error fetching Scheme LPCD details:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch Scheme LPCD details",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Export Scheme LPCD details to Excel
+router.get("/scheme-lpcd/details-export/:statisticType", async (req, res) => {
+  try {
+    const { statisticType } = req.params;
+    const { region } = req.query;
+
+    console.log(`Exporting Scheme LPCD details for type: ${statisticType}, region: ${region || 'all'}`);
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      const latestDateResult = await client.query(`
+        SELECT MAX(data_date) as latest_date FROM scheme_lpcd_data_history
+      `);
+      const latestDate = latestDateResult.rows[0]?.latest_date;
+
+      let query = '';
+      const params: any[] = [latestDate];
+      let paramIndex = 2;
+
+      const regionFilter = region && region !== 'All Regions' 
+        ? `AND region = $${paramIndex++}` 
+        : '';
+      if (region && region !== 'All Regions') params.push(region);
+
+      const statisticLabels: Record<string, string> = {
+        'schemesAbove55': 'Schemes Above 55 LPCD',
+        'schemesBelow55': 'Schemes Below 55 LPCD',
+        'schemesNoSupply': 'Schemes No Supply',
+      };
+
+      switch (statisticType) {
+        case 'schemesAbove55':
+          query = `
+            SELECT DISTINCT ON (region, scheme_id, block)
+              region, circle, division, sub_division, block,
+              scheme_id, scheme_name, total_population, total_villages,
+              villages_below_55, villages_above_55, villages_zero_supply,
+              water_value, lpcd_value, data_date
+            FROM scheme_lpcd_data_history
+            WHERE data_date = $1
+              AND lpcd_value IS NOT NULL AND lpcd_value::numeric > 55
+              ${regionFilter}
+            ORDER BY region, scheme_id, block, uploaded_at DESC
+          `;
+          break;
+        case 'schemesBelow55':
+          query = `
+            SELECT DISTINCT ON (region, scheme_id, block)
+              region, circle, division, sub_division, block,
+              scheme_id, scheme_name, total_population, total_villages,
+              villages_below_55, villages_above_55, villages_zero_supply,
+              water_value, lpcd_value, data_date
+            FROM scheme_lpcd_data_history
+            WHERE data_date = $1
+              AND lpcd_value IS NOT NULL AND lpcd_value::numeric > 0 AND lpcd_value::numeric <= 55
+              ${regionFilter}
+            ORDER BY region, scheme_id, block, uploaded_at DESC
+          `;
+          break;
+        case 'schemesNoSupply':
+          query = `
+            SELECT DISTINCT ON (region, scheme_id, block)
+              region, circle, division, sub_division, block,
+              scheme_id, scheme_name, total_population, total_villages,
+              villages_below_55, villages_above_55, villages_zero_supply,
+              water_value, lpcd_value, data_date
+            FROM scheme_lpcd_data_history
+            WHERE data_date = $1
+              AND (lpcd_value IS NULL OR lpcd_value::numeric = 0)
+              ${regionFilter}
+            ORDER BY region, scheme_id, block, uploaded_at DESC
+          `;
+          break;
+        default:
+          query = `
+            SELECT DISTINCT ON (region, scheme_id, block)
+              region, circle, division, sub_division, block,
+              scheme_id, scheme_name, total_population, total_villages,
+              villages_below_55, villages_above_55, villages_zero_supply,
+              water_value, lpcd_value, data_date
+            FROM scheme_lpcd_data_history
+            WHERE data_date = $1
+              ${regionFilter}
+            ORDER BY region, scheme_id, block, uploaded_at DESC
+          `;
+      }
+
+      const result = await client.query(query, params);
+
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet('Scheme LPCD Data');
+
+      worksheet.columns = [
+        { header: 'Region', key: 'region', width: 20 },
+        { header: 'Circle', key: 'circle', width: 20 },
+        { header: 'Division', key: 'division', width: 20 },
+        { header: 'Sub Division', key: 'sub_division', width: 20 },
+        { header: 'Block', key: 'block', width: 20 },
+        { header: 'Scheme ID', key: 'scheme_id', width: 15 },
+        { header: 'Scheme Name', key: 'scheme_name', width: 30 },
+        { header: 'Total Population', key: 'total_population', width: 15 },
+        { header: 'Total Villages', key: 'total_villages', width: 12 },
+        { header: 'Villages >55', key: 'villages_above_55', width: 12 },
+        { header: 'Villages <55', key: 'villages_below_55', width: 12 },
+        { header: 'Villages Zero Supply', key: 'villages_zero_supply', width: 18 },
+        { header: 'Water Value', key: 'water_value', width: 12 },
+        { header: 'LPCD Value', key: 'lpcd_value', width: 12 },
+        { header: 'Date', key: 'data_date', width: 12 },
+      ];
+
+      worksheet.getRow(1).font = { bold: true };
+      worksheet.getRow(1).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FF10B981' }
+      };
+      worksheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+
+      result.rows.forEach((row: any) => {
+        worksheet.addRow({
+          region: row.region,
+          circle: row.circle,
+          division: row.division,
+          sub_division: row.sub_division,
+          block: row.block,
+          scheme_id: row.scheme_id,
+          scheme_name: row.scheme_name,
+          total_population: row.total_population || 0,
+          total_villages: row.total_villages || 0,
+          villages_above_55: row.villages_above_55 || 0,
+          villages_below_55: row.villages_below_55 || 0,
+          villages_zero_supply: row.villages_zero_supply || 0,
+          water_value: row.water_value !== null ? Number(row.water_value).toFixed(2) : 'N/A',
+          lpcd_value: row.lpcd_value !== null ? Number(row.lpcd_value).toFixed(1) : 'N/A',
+          data_date: row.data_date || 'N/A',
+        });
+      });
+
+      const fileName = `Scheme_LPCD_${statisticLabels[statisticType]?.replace(/\s+/g, '_') || statisticType}_${region || 'All'}_${new Date().toISOString().split('T')[0]}.xlsx`;
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+
+      await workbook.xlsx.write(res);
+      res.end();
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error exporting Scheme LPCD details:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to export Scheme LPCD details",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Get Scheme LPCD division summary
+router.get("/scheme-lpcd/division-summary", async (req, res) => {
+  try {
+    const { region } = req.query;
+
+    console.log(`Fetching Scheme LPCD division summary for region: ${region || 'all'}`);
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      const latestDateResult = await client.query(`
+        SELECT MAX(data_date) as latest_date FROM scheme_lpcd_data_history
+      `);
+      const latestDate = latestDateResult.rows[0]?.latest_date;
+
+      const params: any[] = [latestDate];
+      let paramIndex = 2;
+      const regionFilter = region && region !== 'All Regions' 
+        ? `AND region = $${paramIndex++}` 
+        : '';
+      if (region && region !== 'All Regions') params.push(region);
+
+      const query = `
+        WITH latest_scheme_data AS (
+          SELECT DISTINCT ON (region, scheme_id, block)
+            region, division, scheme_id, block, lpcd_value, water_value
+          FROM scheme_lpcd_data_history
+          WHERE data_date = $1
+            ${regionFilter}
+          ORDER BY region, scheme_id, block, uploaded_at DESC
+        )
+        SELECT 
+          region,
+          division,
+          COUNT(DISTINCT scheme_id || '-' || COALESCE(block, '')) as total_schemes,
+          COUNT(DISTINCT CASE 
+            WHEN water_value IS NOT NULL AND water_value::numeric > 0 
+            THEN scheme_id || '-' || COALESCE(block, '')
+          END) as schemes_with_water,
+          COUNT(DISTINCT CASE 
+            WHEN water_value IS NULL OR water_value::numeric = 0 
+            THEN scheme_id || '-' || COALESCE(block, '')
+          END) as schemes_no_water,
+          COUNT(DISTINCT CASE 
+            WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric > 55 
+            THEN scheme_id || '-' || COALESCE(block, '')
+          END) as schemes_above_55,
+          COUNT(DISTINCT CASE 
+            WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric > 0 AND lpcd_value::numeric <= 55 
+            THEN scheme_id || '-' || COALESCE(block, '')
+          END) as schemes_below_55
+        FROM latest_scheme_data
+        WHERE region IS NOT NULL AND division IS NOT NULL
+        GROUP BY region, division
+        ORDER BY region, division
+      `;
+
+      const result = await client.query(query, params);
+
+      res.json({
+        success: true,
+        data: result.rows.map((row: any) => ({
+          region: row.region,
+          division: row.division,
+          totalSchemes: parseInt(row.total_schemes) || 0,
+          schemesWithWater: parseInt(row.schemes_with_water) || 0,
+          schemesNoWater: parseInt(row.schemes_no_water) || 0,
+          schemesAbove55: parseInt(row.schemes_above_55) || 0,
+          schemesBelow55: parseInt(row.schemes_below_55) || 0,
+        }))
+      });
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error fetching Scheme LPCD division summary:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch Scheme LPCD division summary",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Get Scheme LPCD division details (schemes in a division)
+router.get("/scheme-lpcd/division-details/:division/:metric", async (req, res) => {
+  try {
+    const { division, metric } = req.params;
+    const { region } = req.query;
+
+    console.log(`Fetching Scheme LPCD division details for division: ${division}, metric: ${metric}, region: ${region || 'all'}`);
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      const latestDateResult = await client.query(`
+        SELECT MAX(data_date) as latest_date FROM scheme_lpcd_data_history
+      `);
+      const latestDate = latestDateResult.rows[0]?.latest_date;
+
+      const params: any[] = [latestDate, division];
+      let paramIndex = 3;
+      const regionFilter = region && region !== 'All Regions' 
+        ? `AND region = $${paramIndex++}` 
+        : '';
+      if (region && region !== 'All Regions') params.push(region);
+
+      let metricFilter = '';
+      switch (metric) {
+        case 'withWater':
+          metricFilter = 'AND water_value IS NOT NULL AND water_value::numeric > 0';
+          break;
+        case 'noWater':
+          metricFilter = 'AND (water_value IS NULL OR water_value::numeric = 0)';
+          break;
+        case 'above55':
+          metricFilter = 'AND lpcd_value IS NOT NULL AND lpcd_value::numeric > 55';
+          break;
+        case 'below55':
+          metricFilter = 'AND lpcd_value IS NOT NULL AND lpcd_value::numeric > 0 AND lpcd_value::numeric <= 55';
+          break;
+      }
+
+      const query = `
+        SELECT DISTINCT ON (region, scheme_id, block)
+          region, circle, division, sub_division, block,
+          scheme_id, scheme_name, total_population, total_villages,
+          villages_below_55, villages_above_55, villages_zero_supply,
+          water_value, lpcd_value, data_date, dashboard_url
+        FROM scheme_lpcd_data_history
+        WHERE data_date = $1
+          AND division = $2
+          ${regionFilter}
+          ${metricFilter}
+        ORDER BY region, scheme_id, block, uploaded_at DESC
+      `;
+
+      const result = await client.query(query, params);
+
+      res.json({
+        success: true,
+        data: result.rows.map((row: any) => ({
+          region: row.region,
+          circle: row.circle,
+          division: row.division,
+          sub_division: row.sub_division,
+          block: row.block,
+          scheme_id: row.scheme_id,
+          scheme_name: row.scheme_name,
+          total_population: parseInt(row.total_population) || 0,
+          total_villages: parseInt(row.total_villages) || 0,
+          villages_below_55: parseInt(row.villages_below_55) || 0,
+          villages_above_55: parseInt(row.villages_above_55) || 0,
+          villages_zero_supply: parseInt(row.villages_zero_supply) || 0,
+          water_value: row.water_value ? parseFloat(row.water_value) : null,
+          lpcd_value: row.lpcd_value ? parseFloat(row.lpcd_value) : null,
+          data_date: row.data_date,
+          dashboard_url: row.dashboard_url
+        })),
+        count: result.rows.length
+      });
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error fetching Scheme LPCD division details:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch Scheme LPCD division details",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Export Scheme LPCD division details to Excel
+router.get("/scheme-lpcd/division-details-export/:division/:metric", async (req, res) => {
+  try {
+    const { division, metric } = req.params;
+    const { region } = req.query;
+
+    console.log(`Exporting Scheme LPCD division details for division: ${division}, metric: ${metric}`);
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      const latestDateResult = await client.query(`
+        SELECT MAX(data_date) as latest_date FROM scheme_lpcd_data_history
+      `);
+      const latestDate = latestDateResult.rows[0]?.latest_date;
+
+      const params: any[] = [latestDate, division];
+      let paramIndex = 3;
+      const regionFilter = region && region !== 'All Regions' 
+        ? `AND region = $${paramIndex++}` 
+        : '';
+      if (region && region !== 'All Regions') params.push(region);
+
+      const metricLabels: Record<string, string> = {
+        'withWater': 'With Water',
+        'noWater': 'No Water',
+        'above55': 'Above 55 LPCD',
+        'below55': 'Below 55 LPCD',
+      };
+
+      let metricFilter = '';
+      switch (metric) {
+        case 'withWater':
+          metricFilter = 'AND water_value IS NOT NULL AND water_value::numeric > 0';
+          break;
+        case 'noWater':
+          metricFilter = 'AND (water_value IS NULL OR water_value::numeric = 0)';
+          break;
+        case 'above55':
+          metricFilter = 'AND lpcd_value IS NOT NULL AND lpcd_value::numeric > 55';
+          break;
+        case 'below55':
+          metricFilter = 'AND lpcd_value IS NOT NULL AND lpcd_value::numeric > 0 AND lpcd_value::numeric <= 55';
+          break;
+      }
+
+      const query = `
+        SELECT DISTINCT ON (region, scheme_id, block)
+          region, circle, division, sub_division, block,
+          scheme_id, scheme_name, total_population, total_villages,
+          villages_below_55, villages_above_55, villages_zero_supply,
+          water_value, lpcd_value, data_date
+        FROM scheme_lpcd_data_history
+        WHERE data_date = $1
+          AND division = $2
+          ${regionFilter}
+          ${metricFilter}
+        ORDER BY region, scheme_id, block, uploaded_at DESC
+      `;
+
+      const result = await client.query(query, params);
+
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet('Scheme LPCD Data');
+
+      worksheet.columns = [
+        { header: 'Region', key: 'region', width: 20 },
+        { header: 'Circle', key: 'circle', width: 20 },
+        { header: 'Division', key: 'division', width: 20 },
+        { header: 'Sub Division', key: 'sub_division', width: 20 },
+        { header: 'Block', key: 'block', width: 20 },
+        { header: 'Scheme ID', key: 'scheme_id', width: 15 },
+        { header: 'Scheme Name', key: 'scheme_name', width: 30 },
+        { header: 'Total Population', key: 'total_population', width: 15 },
+        { header: 'Total Villages', key: 'total_villages', width: 12 },
+        { header: 'Villages >55', key: 'villages_above_55', width: 12 },
+        { header: 'Villages <55', key: 'villages_below_55', width: 12 },
+        { header: 'Water Value', key: 'water_value', width: 12 },
+        { header: 'LPCD Value', key: 'lpcd_value', width: 12 },
+        { header: 'Date', key: 'data_date', width: 12 },
+      ];
+
+      worksheet.getRow(1).font = { bold: true };
+      worksheet.getRow(1).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FF10B981' }
+      };
+      worksheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+
+      result.rows.forEach((row: any) => {
+        worksheet.addRow({
+          region: row.region,
+          circle: row.circle,
+          division: row.division,
+          sub_division: row.sub_division,
+          block: row.block,
+          scheme_id: row.scheme_id,
+          scheme_name: row.scheme_name,
+          total_population: row.total_population || 0,
+          total_villages: row.total_villages || 0,
+          villages_above_55: row.villages_above_55 || 0,
+          villages_below_55: row.villages_below_55 || 0,
+          water_value: row.water_value !== null ? Number(row.water_value).toFixed(2) : 'N/A',
+          lpcd_value: row.lpcd_value !== null ? Number(row.lpcd_value).toFixed(1) : 'N/A',
+          data_date: row.data_date || 'N/A',
+        });
+      });
+
+      const fileName = `Scheme_LPCD_${division}_${metricLabels[metric]?.replace(/\s+/g, '_') || metric}_${new Date().toISOString().split('T')[0]}.xlsx`;
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+
+      await workbook.xlsx.write(res);
+      res.end();
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error exporting Scheme LPCD division details:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to export Scheme LPCD division details",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Get Scheme LPCD day-wise breakdown
+router.get("/scheme-lpcd/day-wise-breakdown", async (req, res) => {
+  try {
+    const { region } = req.query;
+
+    console.log(`Fetching Scheme LPCD day-wise breakdown for region: ${region || 'all'}`);
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      const params: any[] = [];
+      let paramIndex = 1;
+      const regionFilter = region && region !== 'All Regions' 
+        ? `WHERE region = $${paramIndex++}` 
+        : '';
+      if (region && region !== 'All Regions') params.push(region);
+
+      const query = `
+        WITH history_stats AS (
+          SELECT 
+            scheme_id,
+            block,
+            COUNT(CASE WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric < 55 THEN 1 END) as days_below_55,
+            COUNT(CASE WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric > 55 THEN 1 END) as days_above_55,
+            COUNT(CASE WHEN lpcd_value IS NULL OR lpcd_value::numeric = 0 THEN 1 END) as days_no_supply
+          FROM (
+            SELECT DISTINCT ON (region, scheme_id, block, data_date)
+              region, scheme_id, block, data_date, lpcd_value
+            FROM scheme_lpcd_data_history
+            ${regionFilter}
+            ORDER BY region, scheme_id, block, data_date, uploaded_at DESC
+          ) deduplicated
+          GROUP BY scheme_id, block
+        )
+        SELECT 
+          days,
+          COUNT(CASE WHEN days_below_55 >= days THEN 1 END) as schemes_below_55,
+          COUNT(CASE WHEN days_above_55 >= days THEN 1 END) as schemes_above_55,
+          COUNT(CASE WHEN days_no_supply >= days THEN 1 END) as schemes_no_supply
+        FROM history_stats
+        CROSS JOIN (SELECT generate_series(1, 7) as days) d
+        GROUP BY days
+        ORDER BY days
+      `;
+
+      const result = await client.query(query, params);
+
+      res.json({
+        success: true,
+        data: result.rows.map((row: any) => ({
+          days: parseInt(row.days),
+          schemesBelow55: parseInt(row.schemes_below_55) || 0,
+          schemesAbove55: parseInt(row.schemes_above_55) || 0,
+          schemesNoSupply: parseInt(row.schemes_no_supply) || 0,
+        }))
+      });
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error fetching Scheme LPCD day-wise breakdown:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch Scheme LPCD day-wise breakdown",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Get Scheme LPCD day-wise schemes list
+router.get("/scheme-lpcd/day-wise-schemes/:metric/:days", async (req, res) => {
+  try {
+    const { metric, days } = req.params;
+    const { region } = req.query;
+
+    console.log(`Fetching Scheme LPCD day-wise schemes for metric: ${metric}, days: ${days}, region: ${region || 'all'}`);
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      const daysNum = parseInt(days);
+      const params: any[] = [daysNum];
+      let paramIndex = 2;
+      const regionFilter = region && region !== 'All Regions' 
+        ? `AND region = $${paramIndex++}` 
+        : '';
+      if (region && region !== 'All Regions') params.push(region);
+
+      let metricCondition = '';
+      switch (metric) {
+        case 'below55':
+          metricCondition = 'lpcd_value IS NOT NULL AND lpcd_value::numeric > 0 AND lpcd_value::numeric < 55';
+          break;
+        case 'above55':
+          metricCondition = 'lpcd_value IS NOT NULL AND lpcd_value::numeric > 55';
+          break;
+        case 'noSupply':
+          metricCondition = 'lpcd_value IS NULL OR lpcd_value::numeric = 0';
+          break;
+        default:
+          metricCondition = 'TRUE';
+      }
+
+      const query = `
+        WITH history_stats AS (
+          SELECT 
+            region, circle, division, sub_division, block,
+            scheme_id, scheme_name, total_population, total_villages,
+            COUNT(CASE WHEN ${metricCondition} THEN 1 END) as consecutive_days
+          FROM (
+            SELECT DISTINCT ON (region, scheme_id, block, data_date)
+              region, circle, division, sub_division, block,
+              scheme_id, scheme_name, total_population, total_villages, data_date, lpcd_value
+            FROM scheme_lpcd_data_history
+            WHERE region IS NOT NULL
+              ${regionFilter}
+            ORDER BY region, scheme_id, block, data_date, uploaded_at DESC
+          ) deduplicated
+          GROUP BY region, circle, division, sub_division, block, scheme_id, scheme_name, total_population, total_villages
+        ),
+        latest_values AS (
+          SELECT DISTINCT ON (region, scheme_id, block)
+            region, scheme_id, block, lpcd_value, water_value, data_date, dashboard_url
+          FROM scheme_lpcd_data_history
+          WHERE region IS NOT NULL
+            ${regionFilter}
+          ORDER BY region, scheme_id, block, uploaded_at DESC
+        )
+        SELECT 
+          hs.region, hs.circle, hs.division, hs.sub_division, hs.block,
+          hs.scheme_id, hs.scheme_name, hs.total_population, hs.total_villages,
+          hs.consecutive_days,
+          lv.lpcd_value as latest_lpcd_value,
+          lv.water_value as latest_water_value,
+          lv.data_date as latest_date,
+          lv.dashboard_url
+        FROM history_stats hs
+        LEFT JOIN latest_values lv ON hs.scheme_id = lv.scheme_id AND COALESCE(hs.block, '') = COALESCE(lv.block, '')
+        WHERE hs.consecutive_days >= $1
+        ORDER BY hs.consecutive_days DESC, hs.region, hs.scheme_name
+      `;
+
+      const result = await client.query(query, params);
+
+      res.json({
+        success: true,
+        data: result.rows.map((row: any) => ({
+          region: row.region,
+          circle: row.circle,
+          division: row.division,
+          sub_division: row.sub_division,
+          block: row.block,
+          scheme_id: row.scheme_id,
+          scheme_name: row.scheme_name,
+          total_population: parseInt(row.total_population) || 0,
+          total_villages: parseInt(row.total_villages) || 0,
+          consecutive_days: parseInt(row.consecutive_days) || 0,
+          latest_lpcd_value: row.latest_lpcd_value ? parseFloat(row.latest_lpcd_value) : null,
+          latest_water_value: row.latest_water_value ? parseFloat(row.latest_water_value) : null,
+          latest_date: row.latest_date,
+          dashboard_url: row.dashboard_url
+        })),
+        count: result.rows.length
+      });
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error fetching Scheme LPCD day-wise schemes:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch Scheme LPCD day-wise schemes",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Export Scheme LPCD day-wise schemes to Excel
+router.get("/scheme-lpcd/day-wise-schemes-export/:metric/:days", async (req, res) => {
+  try {
+    const { metric, days } = req.params;
+    const { region } = req.query;
+
+    console.log(`Exporting Scheme LPCD day-wise schemes for metric: ${metric}, days: ${days}`);
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      const daysNum = parseInt(days);
+      const params: any[] = [daysNum];
+      let paramIndex = 2;
+      const regionFilter = region && region !== 'All Regions' 
+        ? `AND region = $${paramIndex++}` 
+        : '';
+      if (region && region !== 'All Regions') params.push(region);
+
+      const metricLabels: Record<string, string> = {
+        'below55': 'Below 55 LPCD',
+        'above55': 'Above 55 LPCD',
+        'noSupply': 'No Supply',
+      };
+
+      let metricCondition = '';
+      switch (metric) {
+        case 'below55':
+          metricCondition = 'lpcd_value IS NOT NULL AND lpcd_value::numeric > 0 AND lpcd_value::numeric < 55';
+          break;
+        case 'above55':
+          metricCondition = 'lpcd_value IS NOT NULL AND lpcd_value::numeric > 55';
+          break;
+        case 'noSupply':
+          metricCondition = 'lpcd_value IS NULL OR lpcd_value::numeric = 0';
+          break;
+        default:
+          metricCondition = 'TRUE';
+      }
+
+      const query = `
+        WITH history_stats AS (
+          SELECT 
+            region, circle, division, sub_division, block,
+            scheme_id, scheme_name, total_population, total_villages,
+            COUNT(CASE WHEN ${metricCondition} THEN 1 END) as consecutive_days
+          FROM (
+            SELECT DISTINCT ON (region, scheme_id, block, data_date)
+              region, circle, division, sub_division, block,
+              scheme_id, scheme_name, total_population, total_villages, data_date, lpcd_value
+            FROM scheme_lpcd_data_history
+            WHERE region IS NOT NULL
+              ${regionFilter}
+            ORDER BY region, scheme_id, block, data_date, uploaded_at DESC
+          ) deduplicated
+          GROUP BY region, circle, division, sub_division, block, scheme_id, scheme_name, total_population, total_villages
+        ),
+        latest_values AS (
+          SELECT DISTINCT ON (region, scheme_id, block)
+            region, scheme_id, block, lpcd_value, water_value, data_date
+          FROM scheme_lpcd_data_history
+          WHERE region IS NOT NULL
+            ${regionFilter}
+          ORDER BY region, scheme_id, block, uploaded_at DESC
+        )
+        SELECT 
+          hs.region, hs.circle, hs.division, hs.sub_division, hs.block,
+          hs.scheme_id, hs.scheme_name, hs.total_population, hs.total_villages,
+          hs.consecutive_days,
+          lv.lpcd_value as latest_lpcd_value,
+          lv.water_value as latest_water_value,
+          lv.data_date as latest_date
+        FROM history_stats hs
+        LEFT JOIN latest_values lv ON hs.scheme_id = lv.scheme_id AND COALESCE(hs.block, '') = COALESCE(lv.block, '')
+        WHERE hs.consecutive_days >= $1
+        ORDER BY hs.consecutive_days DESC, hs.region, hs.scheme_name
+      `;
+
+      const result = await client.query(query, params);
+
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet('Scheme LPCD Day-Wise');
+
+      worksheet.columns = [
+        { header: 'Region', key: 'region', width: 20 },
+        { header: 'Circle', key: 'circle', width: 20 },
+        { header: 'Division', key: 'division', width: 20 },
+        { header: 'Sub Division', key: 'sub_division', width: 20 },
+        { header: 'Block', key: 'block', width: 20 },
+        { header: 'Scheme ID', key: 'scheme_id', width: 15 },
+        { header: 'Scheme Name', key: 'scheme_name', width: 30 },
+        { header: 'Total Population', key: 'total_population', width: 15 },
+        { header: 'Total Villages', key: 'total_villages', width: 12 },
+        { header: 'Consecutive Days', key: 'consecutive_days', width: 15 },
+        { header: 'Latest LPCD', key: 'latest_lpcd_value', width: 12 },
+        { header: 'Latest Water', key: 'latest_water_value', width: 12 },
+        { header: 'Latest Date', key: 'latest_date', width: 12 },
+      ];
+
+      worksheet.getRow(1).font = { bold: true };
+      worksheet.getRow(1).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FF10B981' }
+      };
+      worksheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+
+      result.rows.forEach((row: any) => {
+        worksheet.addRow({
+          region: row.region,
+          circle: row.circle,
+          division: row.division,
+          sub_division: row.sub_division,
+          block: row.block,
+          scheme_id: row.scheme_id,
+          scheme_name: row.scheme_name,
+          total_population: row.total_population || 0,
+          total_villages: row.total_villages || 0,
+          consecutive_days: row.consecutive_days || 0,
+          latest_lpcd_value: row.latest_lpcd_value !== null ? Number(row.latest_lpcd_value).toFixed(1) : 'N/A',
+          latest_water_value: row.latest_water_value !== null ? Number(row.latest_water_value).toFixed(2) : 'N/A',
+          latest_date: row.latest_date || 'N/A',
+        });
+      });
+
+      const fileName = `Scheme_LPCD_${metricLabels[metric]?.replace(/\s+/g, '_') || metric}_${days}Days_${region || 'All'}_${new Date().toISOString().split('T')[0]}.xlsx`;
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+
+      await workbook.xlsx.write(res);
+      res.end();
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error exporting Scheme LPCD day-wise schemes:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to export Scheme LPCD day-wise schemes",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Get Scheme LPCD region comparison (all regions with day-wise data)
+router.get("/scheme-lpcd/region-comparison", async (req, res) => {
+  try {
+    console.log("Fetching Scheme LPCD region comparison data");
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      const query = `
+        WITH history_stats AS (
+          SELECT 
+            region,
+            scheme_id,
+            block,
+            COUNT(CASE WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric > 55 THEN 1 END) as days_above_55,
+            COUNT(CASE WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric > 0 AND lpcd_value::numeric <= 55 THEN 1 END) as days_below_55,
+            COUNT(CASE WHEN lpcd_value IS NULL OR lpcd_value::numeric = 0 THEN 1 END) as days_no_supply
+          FROM (
+            SELECT DISTINCT ON (region, scheme_id, block, data_date)
+              region, scheme_id, block, data_date, lpcd_value
+            FROM scheme_lpcd_data_history
+            WHERE region IS NOT NULL
+            ORDER BY region, scheme_id, block, data_date, uploaded_at DESC
+          ) deduplicated
+          GROUP BY region, scheme_id, block
+        )
+        SELECT 
+          region,
+          -- Schemes above 55 for X consecutive days
+          COUNT(CASE WHEN days_above_55 >= 1 THEN 1 END) as above_55_day1,
+          COUNT(CASE WHEN days_above_55 >= 2 THEN 1 END) as above_55_day2,
+          COUNT(CASE WHEN days_above_55 >= 3 THEN 1 END) as above_55_day3,
+          COUNT(CASE WHEN days_above_55 >= 4 THEN 1 END) as above_55_day4,
+          COUNT(CASE WHEN days_above_55 >= 5 THEN 1 END) as above_55_day5,
+          COUNT(CASE WHEN days_above_55 >= 6 THEN 1 END) as above_55_day6,
+          COUNT(CASE WHEN days_above_55 >= 7 THEN 1 END) as above_55_day7,
+          -- Schemes below 55 for X consecutive days
+          COUNT(CASE WHEN days_below_55 >= 1 THEN 1 END) as below_55_day1,
+          COUNT(CASE WHEN days_below_55 >= 2 THEN 1 END) as below_55_day2,
+          COUNT(CASE WHEN days_below_55 >= 3 THEN 1 END) as below_55_day3,
+          COUNT(CASE WHEN days_below_55 >= 4 THEN 1 END) as below_55_day4,
+          COUNT(CASE WHEN days_below_55 >= 5 THEN 1 END) as below_55_day5,
+          COUNT(CASE WHEN days_below_55 >= 6 THEN 1 END) as below_55_day6,
+          COUNT(CASE WHEN days_below_55 >= 7 THEN 1 END) as below_55_day7
+        FROM history_stats
+        GROUP BY region
+        ORDER BY region
+      `;
+
+      const result = await client.query(query);
+
+      res.json({
+        success: true,
+        data: result.rows.map((row: any) => ({
+          region: row.region,
+          above_55: [
+            parseInt(row.above_55_day1) || 0,
+            parseInt(row.above_55_day2) || 0,
+            parseInt(row.above_55_day3) || 0,
+            parseInt(row.above_55_day4) || 0,
+            parseInt(row.above_55_day5) || 0,
+            parseInt(row.above_55_day6) || 0,
+            parseInt(row.above_55_day7) || 0,
+          ],
+          below_55: [
+            parseInt(row.below_55_day1) || 0,
+            parseInt(row.below_55_day2) || 0,
+            parseInt(row.below_55_day3) || 0,
+            parseInt(row.below_55_day4) || 0,
+            parseInt(row.below_55_day5) || 0,
+            parseInt(row.below_55_day6) || 0,
+            parseInt(row.below_55_day7) || 0,
+          ],
+        }))
+      });
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error fetching Scheme LPCD region comparison:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch Scheme LPCD region comparison",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Get Scheme LPCD region comparison schemes list
+router.get("/scheme-lpcd/region-comparison-schemes/:category/:day", async (req, res) => {
+  try {
+    const { category, day } = req.params;
+    const { region } = req.query;
+
+    console.log(`Fetching Scheme LPCD region comparison schemes for category: ${category}, day: ${day}, region: ${region || 'all'}`);
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      const dayNum = parseInt(day);
+      const params: any[] = [dayNum];
+      let paramIndex = 2;
+      const regionFilter = region && region !== 'All Regions' 
+        ? `AND region = $${paramIndex++}` 
+        : '';
+      if (region && region !== 'All Regions') params.push(region);
+
+      let metricCondition = '';
+      switch (category) {
+        case 'above55':
+          metricCondition = 'lpcd_value IS NOT NULL AND lpcd_value::numeric > 55';
+          break;
+        case 'below55':
+          metricCondition = 'lpcd_value IS NOT NULL AND lpcd_value::numeric > 0 AND lpcd_value::numeric <= 55';
+          break;
+        default:
+          metricCondition = 'TRUE';
+      }
+
+      const query = `
+        WITH history_stats AS (
+          SELECT 
+            region, circle, division, sub_division, block,
+            scheme_id, scheme_name, total_population, total_villages,
+            COUNT(CASE WHEN ${metricCondition} THEN 1 END) as consecutive_days
+          FROM (
+            SELECT DISTINCT ON (region, scheme_id, block, data_date)
+              region, circle, division, sub_division, block,
+              scheme_id, scheme_name, total_population, total_villages, data_date, lpcd_value
+            FROM scheme_lpcd_data_history
+            WHERE region IS NOT NULL
+              ${regionFilter}
+            ORDER BY region, scheme_id, block, data_date, uploaded_at DESC
+          ) deduplicated
+          GROUP BY region, circle, division, sub_division, block, scheme_id, scheme_name, total_population, total_villages
+        ),
+        latest_values AS (
+          SELECT DISTINCT ON (region, scheme_id, block)
+            region, scheme_id, block, lpcd_value, water_value, data_date, dashboard_url
+          FROM scheme_lpcd_data_history
+          WHERE region IS NOT NULL
+            ${regionFilter}
+          ORDER BY region, scheme_id, block, uploaded_at DESC
+        )
+        SELECT 
+          hs.region, hs.circle, hs.division, hs.sub_division, hs.block,
+          hs.scheme_id, hs.scheme_name, hs.total_population, hs.total_villages,
+          hs.consecutive_days,
+          lv.lpcd_value as latest_lpcd_value,
+          lv.water_value as latest_water_value,
+          lv.data_date as latest_date,
+          lv.dashboard_url
+        FROM history_stats hs
+        LEFT JOIN latest_values lv ON hs.scheme_id = lv.scheme_id AND COALESCE(hs.block, '') = COALESCE(lv.block, '')
+        WHERE hs.consecutive_days >= $1
+        ORDER BY hs.consecutive_days DESC, hs.region, hs.scheme_name
+      `;
+
+      const result = await client.query(query, params);
+
+      res.json({
+        success: true,
+        data: result.rows.map((row: any) => ({
+          region: row.region,
+          circle: row.circle,
+          division: row.division,
+          sub_division: row.sub_division,
+          block: row.block,
+          scheme_id: row.scheme_id,
+          scheme_name: row.scheme_name,
+          total_population: parseInt(row.total_population) || 0,
+          total_villages: parseInt(row.total_villages) || 0,
+          consecutive_days: parseInt(row.consecutive_days) || 0,
+          latest_lpcd_value: row.latest_lpcd_value ? parseFloat(row.latest_lpcd_value) : null,
+          latest_water_value: row.latest_water_value ? parseFloat(row.latest_water_value) : null,
+          latest_date: row.latest_date,
+          dashboard_url: row.dashboard_url
+        })),
+        count: result.rows.length
+      });
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error fetching Scheme LPCD region comparison schemes:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch Scheme LPCD region comparison schemes",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Export Scheme LPCD region comparison schemes to Excel
+router.get("/scheme-lpcd/region-comparison-schemes-export/:category/:day", async (req, res) => {
+  try {
+    const { category, day } = req.params;
+    const { region } = req.query;
+
+    console.log(`Exporting Scheme LPCD region comparison schemes for category: ${category}, day: ${day}`);
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      const dayNum = parseInt(day);
+      const params: any[] = [dayNum];
+      let paramIndex = 2;
+      const regionFilter = region && region !== 'All Regions' 
+        ? `AND region = $${paramIndex++}` 
+        : '';
+      if (region && region !== 'All Regions') params.push(region);
+
+      const categoryLabels: Record<string, string> = {
+        'above55': 'Above 55 LPCD',
+        'below55': 'Below 55 LPCD',
+      };
+
+      let metricCondition = '';
+      switch (category) {
+        case 'above55':
+          metricCondition = 'lpcd_value IS NOT NULL AND lpcd_value::numeric > 55';
+          break;
+        case 'below55':
+          metricCondition = 'lpcd_value IS NOT NULL AND lpcd_value::numeric > 0 AND lpcd_value::numeric <= 55';
+          break;
+        default:
+          metricCondition = 'TRUE';
+      }
+
+      const query = `
+        WITH history_stats AS (
+          SELECT 
+            region, circle, division, sub_division, block,
+            scheme_id, scheme_name, total_population, total_villages,
+            COUNT(CASE WHEN ${metricCondition} THEN 1 END) as consecutive_days
+          FROM (
+            SELECT DISTINCT ON (region, scheme_id, block, data_date)
+              region, circle, division, sub_division, block,
+              scheme_id, scheme_name, total_population, total_villages, data_date, lpcd_value
+            FROM scheme_lpcd_data_history
+            WHERE region IS NOT NULL
+              ${regionFilter}
+            ORDER BY region, scheme_id, block, data_date, uploaded_at DESC
+          ) deduplicated
+          GROUP BY region, circle, division, sub_division, block, scheme_id, scheme_name, total_population, total_villages
+        ),
+        latest_values AS (
+          SELECT DISTINCT ON (region, scheme_id, block)
+            region, scheme_id, block, lpcd_value, water_value, data_date
+          FROM scheme_lpcd_data_history
+          WHERE region IS NOT NULL
+            ${regionFilter}
+          ORDER BY region, scheme_id, block, uploaded_at DESC
+        )
+        SELECT 
+          hs.region, hs.circle, hs.division, hs.sub_division, hs.block,
+          hs.scheme_id, hs.scheme_name, hs.total_population, hs.total_villages,
+          hs.consecutive_days,
+          lv.lpcd_value as latest_lpcd_value,
+          lv.water_value as latest_water_value,
+          lv.data_date as latest_date
+        FROM history_stats hs
+        LEFT JOIN latest_values lv ON hs.scheme_id = lv.scheme_id AND COALESCE(hs.block, '') = COALESCE(lv.block, '')
+        WHERE hs.consecutive_days >= $1
+        ORDER BY hs.consecutive_days DESC, hs.region, hs.scheme_name
+      `;
+
+      const result = await client.query(query, params);
+
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet('Scheme LPCD Region Comparison');
+
+      worksheet.columns = [
+        { header: 'Region', key: 'region', width: 20 },
+        { header: 'Circle', key: 'circle', width: 20 },
+        { header: 'Division', key: 'division', width: 20 },
+        { header: 'Sub Division', key: 'sub_division', width: 20 },
+        { header: 'Block', key: 'block', width: 20 },
+        { header: 'Scheme ID', key: 'scheme_id', width: 15 },
+        { header: 'Scheme Name', key: 'scheme_name', width: 30 },
+        { header: 'Total Population', key: 'total_population', width: 15 },
+        { header: 'Total Villages', key: 'total_villages', width: 12 },
+        { header: 'Consecutive Days', key: 'consecutive_days', width: 15 },
+        { header: 'Latest LPCD', key: 'latest_lpcd_value', width: 12 },
+        { header: 'Latest Water', key: 'latest_water_value', width: 12 },
+        { header: 'Latest Date', key: 'latest_date', width: 12 },
+      ];
+
+      worksheet.getRow(1).font = { bold: true };
+      worksheet.getRow(1).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FF10B981' }
+      };
+      worksheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+
+      result.rows.forEach((row: any) => {
+        worksheet.addRow({
+          region: row.region,
+          circle: row.circle,
+          division: row.division,
+          sub_division: row.sub_division,
+          block: row.block,
+          scheme_id: row.scheme_id,
+          scheme_name: row.scheme_name,
+          total_population: row.total_population || 0,
+          total_villages: row.total_villages || 0,
+          consecutive_days: row.consecutive_days || 0,
+          latest_lpcd_value: row.latest_lpcd_value !== null ? Number(row.latest_lpcd_value).toFixed(1) : 'N/A',
+          latest_water_value: row.latest_water_value !== null ? Number(row.latest_water_value).toFixed(2) : 'N/A',
+          latest_date: row.latest_date || 'N/A',
+        });
+      });
+
+      const fileName = `Scheme_LPCD_Region_${categoryLabels[category]?.replace(/\s+/g, '_') || category}_${day}Days_${region || 'All'}_${new Date().toISOString().split('T')[0]}.xlsx`;
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+
+      await workbook.xlsx.write(res);
+      res.end();
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error exporting Scheme LPCD region comparison schemes:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to export Scheme LPCD region comparison schemes",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
 export default router;
