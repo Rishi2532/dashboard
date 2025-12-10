@@ -183,7 +183,12 @@ type SensorStatusFilter =
 
 const ChlorineDashboard: React.FC = () => {
   const { toast } = useToast();
-  const { trackPageVisit, trackDataExport, trackFilterUsage, trackDashboardAccess } = useComprehensiveActivityTracker();
+  const {
+    trackPageVisit,
+    trackDataExport,
+    trackFilterUsage,
+    trackDashboardAccess,
+  } = useComprehensiveActivityTracker();
 
   // Global filter state (affects both cards and table)
   const [selectedRegion, setSelectedRegion] = useState<string>("all");
@@ -192,17 +197,21 @@ const ChlorineDashboard: React.FC = () => {
   const [fullyCompletedFilter, setFullyCompletedFilter] =
     useState<string>("all");
   const [schemeStatusFilter, setSchemeStatusFilter] = useState<string>("all");
-  
+
   // Card-specific filter state (only affects table data, not card values)
-  const [selectedCardFilter, setSelectedCardFilter] = useState<ChlorineRange>("all");
-  
+  const [selectedCardFilter, setSelectedCardFilter] =
+    useState<ChlorineRange>("all");
+
   // Separate selection states for with water and without water sections
-  const [selectedWithWaterFilter, setSelectedWithWaterFilter] = useState<ChlorineRange>("all");
-  const [selectedWithoutWaterFilter, setSelectedWithoutWaterFilter] = useState<ChlorineRange>("all");
-  
+  const [selectedWithWaterFilter, setSelectedWithWaterFilter] =
+    useState<ChlorineRange>("all");
+  const [selectedWithoutWaterFilter, setSelectedWithoutWaterFilter] =
+    useState<ChlorineRange>("all");
+
   // Sensor status filter state
-  const [sensorStatusFilter, setSensorStatusFilter] = useState<SensorStatusFilter>("all");
-  
+  const [sensorStatusFilter, setSensorStatusFilter] =
+    useState<SensorStatusFilter>("all");
+
   // Remove the old selectedCardFilter state entirely - we'll use selectedCardFilter instead
 
   // Pagination state
@@ -215,10 +224,10 @@ const ChlorineDashboard: React.FC = () => {
   // Historical data state
   const [showHistoricalData, setShowHistoricalData] = useState<boolean>(false);
   const [historicalStartDate, setHistoricalStartDate] = useState<string>(
-    new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] // 30 days ago
+    new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0], // 30 days ago
   );
   const [historicalEndDate, setHistoricalEndDate] = useState<string>(
-    new Date().toISOString().split('T')[0] // Today
+    new Date().toISOString().split("T")[0], // Today
   );
 
   // Track page visit on component mount
@@ -229,22 +238,25 @@ const ChlorineDashboard: React.FC = () => {
   // Parse URL parameters and set initial filters
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
-    const regionParam = urlParams.get('region');
-    const rangeParam = urlParams.get('range');
+    const regionParam = urlParams.get("region");
+    const rangeParam = urlParams.get("range");
 
-    console.log('Chlorine Dashboard: Parsing URL params:', { regionParam, rangeParam });
+    console.log("Chlorine Dashboard: Parsing URL params:", {
+      regionParam,
+      rangeParam,
+    });
 
     // Set region filter if provided
-    if (regionParam && regionParam !== 'all') {
+    if (regionParam && regionParam !== "all") {
       setSelectedRegion(regionParam);
-      console.log('Chlorine Dashboard: Set region filter to:', regionParam);
+      console.log("Chlorine Dashboard: Set region filter to:", regionParam);
     }
 
     // Set range filter if provided
-    if (rangeParam && rangeParam !== 'all') {
+    if (rangeParam && rangeParam !== "all") {
       setSelectedCardFilter(rangeParam as ChlorineRange);
       setSelectedWithWaterFilter(rangeParam as ChlorineRange);
-      console.log('Chlorine Dashboard: Set range filter to:', rangeParam);
+      console.log("Chlorine Dashboard: Set range filter to:", rangeParam);
     }
   }, []); // Only run on component mount
 
@@ -431,7 +443,6 @@ const ChlorineDashboard: React.FC = () => {
     },
   });
 
-
   // Fetch historical chlorine data when dates change
   const {
     data: historicalChlorineData = [],
@@ -439,12 +450,17 @@ const ChlorineDashboard: React.FC = () => {
     error: historicalError,
     refetch: refetchHistorical,
   } = useQuery<HistoricalChlorineData[]>({
-    queryKey: ["/api/chlorine/historical", historicalStartDate, historicalEndDate, selectedRegion],
+    queryKey: [
+      "/api/chlorine/historical",
+      historicalStartDate,
+      historicalEndDate,
+      selectedRegion,
+    ],
     queryFn: async () => {
       const params = new URLSearchParams();
       params.append("startDate", historicalStartDate);
       params.append("endDate", historicalEndDate);
-      
+
       if (selectedRegion && selectedRegion !== "all") {
         params.append("region", selectedRegion);
       }
@@ -483,31 +499,44 @@ const ChlorineDashboard: React.FC = () => {
   // Calculate range statistics for sensors WITH water - use local data for consistency with filtering
   const calculateWithWaterRangeStats = useMemo(() => {
     if (!allChlorineData || !withWaterSensorsData?.withWaterSensors) {
-      return { belowRange: 0, optimal: 0, above: 0, totalCount: 0, noData: 0, regionalBreakdown: {} };
+      return {
+        belowRange: 0,
+        optimal: 0,
+        above: 0,
+        totalCount: 0,
+        noData: 0,
+        regionalBreakdown: {},
+      };
     }
 
     // Get sensor IDs that have water
     const withWaterSensorIds = new Set(
-      withWaterSensorsData.withWaterSensors.map((sensor: any) => 
-        `${sensor.scheme_id}|${sensor.village_name}|${sensor.esr_name}`
-      )
+      withWaterSensorsData.withWaterSensors.map(
+        (sensor: any) =>
+          `${sensor.scheme_id}|${sensor.village_name}|${sensor.esr_name}`,
+      ),
     );
 
-    let belowRange = 0, optimal = 0, above = 0;
-    const regionalBreakdown: Record<string, { belowRange: number, optimal: number, above: number }> = {};
+    let belowRange = 0,
+      optimal = 0,
+      above = 0;
+    const regionalBreakdown: Record<
+      string,
+      { belowRange: number; optimal: number; above: number }
+    > = {};
 
-    allChlorineData.forEach(data => {
+    allChlorineData.forEach((data) => {
       const sensorKey = `${data.scheme_id}|${data.village_name}|${data.esr_name}`;
-      
+
       // Only count sensors that have water
       if (withWaterSensorIds.has(sensorKey)) {
         const currentValue = getCurrentChlorineValue(data);
-        const region = data.region || 'Unknown';
-        
+        const region = data.region || "Unknown";
+
         if (!regionalBreakdown[region]) {
           regionalBreakdown[region] = { belowRange: 0, optimal: 0, above: 0 };
         }
-        
+
         if (currentValue !== null && !isNaN(currentValue)) {
           if (currentValue < 0.2) {
             belowRange++;
@@ -528,8 +557,23 @@ const ChlorineDashboard: React.FC = () => {
     const sumRanges = belowRange + optimal + above;
     const noData = Math.max(totalCount - sumRanges, 0);
 
-    console.log("Chlorine with water range calculations:", { belowRange, optimal, above, totalCount, sumRanges, noData, regionalBreakdown });
-    return { belowRange, optimal, above, totalCount, noData, regionalBreakdown };
+    console.log("Chlorine with water range calculations:", {
+      belowRange,
+      optimal,
+      above,
+      totalCount,
+      sumRanges,
+      noData,
+      regionalBreakdown,
+    });
+    return {
+      belowRange,
+      optimal,
+      above,
+      totalCount,
+      noData,
+      regionalBreakdown,
+    };
   }, [allChlorineData, withWaterSensorsData]);
 
   // Calculate range statistics for sensors WITHOUT water
@@ -540,16 +584,19 @@ const ChlorineDashboard: React.FC = () => {
 
     // Get sensor IDs that have no water
     const noWaterSensorIds = new Set(
-      noWaterSensorsData.noWaterSensors.map((sensor: any) => 
-        `${sensor.region}|${sensor.circle}|${sensor.division}|${sensor.sub_division}|${sensor.block}|${sensor.village_name}|${sensor.esr_name}`
-      )
+      noWaterSensorsData.noWaterSensors.map(
+        (sensor: any) =>
+          `${sensor.region}|${sensor.circle}|${sensor.division}|${sensor.sub_division}|${sensor.block}|${sensor.village_name}|${sensor.esr_name}`,
+      ),
     );
 
-    let belowRange = 0, optimal = 0, above = 0;
+    let belowRange = 0,
+      optimal = 0,
+      above = 0;
 
-    allChlorineData.forEach(data => {
+    allChlorineData.forEach((data) => {
       const sensorKey = `${data.region}|${data.circle}|${data.division}|${data.sub_division}|${data.block}|${data.village_name}|${data.esr_name}`;
-      
+
       // Only count sensors that have no water
       if (noWaterSensorIds.has(sensorKey)) {
         const currentValue = getCurrentChlorineValue(data);
@@ -570,7 +617,14 @@ const ChlorineDashboard: React.FC = () => {
     const sumRanges = belowRange + optimal + above;
     const noData = Math.max(totalCount - sumRanges, 0);
 
-    console.log("Chlorine without water range calculations:", { belowRange, optimal, above, totalCount, sumRanges, noData });
+    console.log("Chlorine without water range calculations:", {
+      belowRange,
+      optimal,
+      above,
+      totalCount,
+      sumRanges,
+      noData,
+    });
     return { belowRange, optimal, above, totalCount, noData };
   }, [allChlorineData, noWaterSensorsData]);
 
@@ -614,7 +668,12 @@ const ChlorineDashboard: React.FC = () => {
 
     // Track filter usage
     if (value !== "all") {
-      trackFilterUsage("commissioned_status", value, filteredData.length, "chlorine_dashboard");
+      trackFilterUsage(
+        "commissioned_status",
+        value,
+        filteredData.length,
+        "chlorine_dashboard",
+      );
     }
 
     // If "Not Commissioned", maintain the fully completed filter value
@@ -630,7 +689,12 @@ const ChlorineDashboard: React.FC = () => {
 
     // Track filter usage
     if (value !== "all") {
-      trackFilterUsage("completion_status", value, filteredData.length, "chlorine_dashboard");
+      trackFilterUsage(
+        "completion_status",
+        value,
+        filteredData.length,
+        "chlorine_dashboard",
+      );
     }
 
     // If "Fully Completed", set "Commissioned" to "Yes" if not already set
@@ -649,7 +713,12 @@ const ChlorineDashboard: React.FC = () => {
 
     // Track filter usage
     if (value !== "all") {
-      trackFilterUsage("iot_status", value, filteredData.length, "chlorine_dashboard");
+      trackFilterUsage(
+        "iot_status",
+        value,
+        filteredData.length,
+        "chlorine_dashboard",
+      );
     }
 
     // Reset page to 1 when filter changes
@@ -665,10 +734,10 @@ const ChlorineDashboard: React.FC = () => {
       // Apply the new filter
       setSensorStatusFilter(status);
     }
-    
+
     // Track filter usage
     trackFilterUsage("sensor_status", status, undefined, "chlorine_dashboard");
-    
+
     // Reset page to 1 when filter changes
     setPage(1);
   };
@@ -713,7 +782,7 @@ const ChlorineDashboard: React.FC = () => {
         return status && status.mjp_commissioned === commissionedFilter;
       });
     }
-    
+
     // Apply fully completed filter
     if (fullyCompletedFilter !== "all") {
       filtered = filtered.filter((item) => {
@@ -722,14 +791,14 @@ const ChlorineDashboard: React.FC = () => {
         return status && status.mjp_fully_completed === fullyCompletedFilter;
       });
     }
-    
+
     // Apply scheme status filter
     if (schemeStatusFilter !== "all") {
       filtered = filtered.filter((item) => {
         // Get scheme status from the map using scheme_id
         const status = schemeStatusMap.get(item.scheme_id);
         if (!status) return false;
-        
+
         if (schemeStatusFilter === "Connected") {
           return status.fully_completion_scheme_status !== "Not-Connected";
         }
@@ -738,9 +807,17 @@ const ChlorineDashboard: React.FC = () => {
     }
 
     // NOTE: Do NOT apply sensor status filter here - this data is for summary cards only
-    
+
     return filtered;
-  }, [allChlorineData, selectedRegion, searchQuery, commissionedFilter, fullyCompletedFilter, schemeStatusFilter, schemeStatusMap]);
+  }, [
+    allChlorineData,
+    selectedRegion,
+    searchQuery,
+    commissionedFilter,
+    fullyCompletedFilter,
+    schemeStatusFilter,
+    schemeStatusMap,
+  ]);
 
   // Calculate dashboard stats locally based on filtered data
   // Apply global filters to data for both cards and table
@@ -768,51 +845,59 @@ const ChlorineDashboard: React.FC = () => {
     if (sensorStatusFilter !== "all") {
       // Create a map of ESR location keys to their communication status
       const commStatusMap = new Map<string, CommunicationStatus>();
-      communicationStatusData?.forEach(status => {
+      communicationStatusData?.forEach((status) => {
         const key = `${status.region}|${status.circle}|${status.division}|${status.sub_division}|${status.block}|${status.village_name}|${status.esr_name}`;
         commStatusMap.set(key, status);
       });
 
-      filtered = filtered.filter(item => {
+      filtered = filtered.filter((item) => {
         const key = `${item.region}|${item.circle}|${item.division}|${item.sub_division}|${item.block}|${item.village_name}|${item.esr_name}`;
         const commStatus = commStatusMap.get(key);
-        
+
         if (!commStatus) return false;
 
         switch (sensorStatusFilter) {
           case "connected":
-            return commStatus.chlorine_connected === 'Connected';
+            return commStatus.chlorine_connected === "Connected";
           case "online":
-            return commStatus.chlorine_connected === 'Connected' && commStatus.chlorine_status === 'Online';
+            return (
+              commStatus.chlorine_connected === "Connected" &&
+              commStatus.chlorine_status === "Online"
+            );
           case "offline":
-            return commStatus.chlorine_connected === 'Connected' && commStatus.chlorine_status === 'Offline';
+            return (
+              commStatus.chlorine_connected === "Connected" &&
+              commStatus.chlorine_status === "Offline"
+            );
           case "noWater":
             // Check if this ESR is in the no-water sensors list
             if (noWaterSensorsData?.noWaterSensors) {
-              return noWaterSensorsData.noWaterSensors.some(sensor => 
-                sensor.region === item.region &&
-                sensor.circle === item.circle &&
-                sensor.division === item.division &&
-                sensor.sub_division === item.sub_division &&
-                sensor.block === item.block &&
-                sensor.scheme_id === item.scheme_id &&
-                sensor.village_name === item.village_name &&
-                sensor.esr_name === item.esr_name
+              return noWaterSensorsData.noWaterSensors.some(
+                (sensor) =>
+                  sensor.region === item.region &&
+                  sensor.circle === item.circle &&
+                  sensor.division === item.division &&
+                  sensor.sub_division === item.sub_division &&
+                  sensor.block === item.block &&
+                  sensor.scheme_id === item.scheme_id &&
+                  sensor.village_name === item.village_name &&
+                  sensor.esr_name === item.esr_name,
               );
             }
             return false;
           case "withWater":
             // Check if this ESR is in the with-water sensors list
             if (withWaterSensorsData?.withWaterSensors) {
-              return withWaterSensorsData.withWaterSensors.some(sensor => 
-                sensor.region === item.region &&
-                sensor.circle === item.circle &&
-                sensor.division === item.division &&
-                sensor.sub_division === item.sub_division &&
-                sensor.block === item.block &&
-                sensor.scheme_id === item.scheme_id &&
-                sensor.village_name === item.village_name &&
-                sensor.esr_name === item.esr_name
+              return withWaterSensorsData.withWaterSensors.some(
+                (sensor) =>
+                  sensor.region === item.region &&
+                  sensor.circle === item.circle &&
+                  sensor.division === item.division &&
+                  sensor.sub_division === item.sub_division &&
+                  sensor.block === item.block &&
+                  sensor.scheme_id === item.scheme_id &&
+                  sensor.village_name === item.village_name &&
+                  sensor.esr_name === item.esr_name,
               );
             }
             return false;
@@ -832,7 +917,7 @@ const ChlorineDashboard: React.FC = () => {
         return status && status.mjp_commissioned === commissionedFilter;
       });
     }
-    
+
     // Apply fully completed filter
     if (fullyCompletedFilter !== "all") {
       filtered = filtered.filter((item) => {
@@ -841,14 +926,14 @@ const ChlorineDashboard: React.FC = () => {
         return status && status.mjp_fully_completed === fullyCompletedFilter;
       });
     }
-    
+
     // Apply scheme status filter
     if (schemeStatusFilter !== "all") {
       filtered = filtered.filter((item) => {
         // Get scheme status from the map using scheme_id
         const status = schemeStatusMap.get(item.scheme_id);
         if (!status) return false;
-        
+
         if (schemeStatusFilter === "Connected") {
           return status.fully_completion_scheme_status !== "Not-Connected";
         }
@@ -857,49 +942,65 @@ const ChlorineDashboard: React.FC = () => {
     }
 
     // No need for additional filtering here as global filters are already applied in globallyFilteredData
-    
+
     return filtered;
-  }, [allChlorineData, selectedRegion, searchQuery, commissionedFilter, fullyCompletedFilter, schemeStatusFilter, schemeStatusData, sensorStatusFilter, communicationStatusData, noWaterSensorsData, withWaterSensorsData]);
-  
+  }, [
+    allChlorineData,
+    selectedRegion,
+    searchQuery,
+    commissionedFilter,
+    fullyCompletedFilter,
+    schemeStatusFilter,
+    schemeStatusData,
+    sensorStatusFilter,
+    communicationStatusData,
+    noWaterSensorsData,
+    withWaterSensorsData,
+  ]);
+
   // Calculate sensor status counts for chlorine sensors using summary stats data (excludes range/sensor filters)
   const calculateChlorineSensorStatus = useMemo((): ChlorineSensorStatus => {
     const status = { connected: 0, online: 0, offline: 0, noWater: 0 };
-    
+
     if (!summaryStatsData || !communicationStatusData) {
       return status;
     }
 
     // Create a map of the full hierarchy from summary filtered chlorine data for exact matching
     const chlorineLocationKeys = new Set(
-      summaryStatsData.map(item => 
-        `${item.region}|${item.circle}|${item.division}|${item.sub_division}|${item.block}|${item.village_name}|${item.esr_name}`
-      )
+      summaryStatsData.map(
+        (item) =>
+          `${item.region}|${item.circle}|${item.division}|${item.sub_division}|${item.block}|${item.village_name}|${item.esr_name}`,
+      ),
     );
-    
+
     // Filter communication status for regions if selected
-    const filteredCommStatus = selectedRegion === "all" 
-      ? communicationStatusData 
-      : communicationStatusData.filter(comm => comm.region === selectedRegion);
+    const filteredCommStatus =
+      selectedRegion === "all"
+        ? communicationStatusData
+        : communicationStatusData.filter(
+            (comm) => comm.region === selectedRegion,
+          );
 
     // Use Sets to track unique ESR names to avoid double counting
     const uniqueConnectedESRs = new Set<string>();
     const uniqueOnlineESRs = new Set<string>();
     const uniqueOfflineESRs = new Set<string>();
 
-    filteredCommStatus.forEach(commStatus => {
+    filteredCommStatus.forEach((commStatus) => {
       // Create the location key for this communication status record
       const commLocationKey = `${commStatus.region}|${commStatus.circle}|${commStatus.division}|${commStatus.sub_division}|${commStatus.block}|${commStatus.village_name}|${commStatus.esr_name}`;
-      
+
       // Only count if this exact location hierarchy has chlorine data
       if (chlorineLocationKeys.has(commLocationKey)) {
         // Count connected sensors (match exact database values)
-        if (commStatus.chlorine_connected === 'Connected') {
+        if (commStatus.chlorine_connected === "Connected") {
           uniqueConnectedESRs.add(commLocationKey);
-          
+
           // Count online/offline status for connected sensors (match exact database values)
-          if (commStatus.chlorine_status === 'Online') {
+          if (commStatus.chlorine_status === "Online") {
             uniqueOnlineESRs.add(commLocationKey);
-          } else if (commStatus.chlorine_status === 'Offline') {
+          } else if (commStatus.chlorine_status === "Offline") {
             uniqueOfflineESRs.add(commLocationKey);
           }
         }
@@ -914,28 +1015,34 @@ const ChlorineDashboard: React.FC = () => {
     // Count sensors from filtered data that appear in the no water sensors list
     if (noWaterSensorsData?.noWaterSensors) {
       const noWaterLocationKeys = new Set(
-        noWaterSensorsData.noWaterSensors.map((sensor: any) => 
-          `${sensor.region}|${sensor.circle}|${sensor.division}|${sensor.sub_division}|${sensor.block}|${sensor.village_name}|${sensor.esr_name}`
-        )
+        noWaterSensorsData.noWaterSensors.map(
+          (sensor: any) =>
+            `${sensor.region}|${sensor.circle}|${sensor.division}|${sensor.sub_division}|${sensor.block}|${sensor.village_name}|${sensor.esr_name}`,
+        ),
       );
-      
+
       // Count how many of our summary filtered chlorine sensors have no water
-      status.noWater = summaryStatsData.filter(item => {
+      status.noWater = summaryStatsData.filter((item) => {
         const locationKey = `${item.region}|${item.circle}|${item.division}|${item.sub_division}|${item.block}|${item.village_name}|${item.esr_name}`;
         return noWaterLocationKeys.has(locationKey);
       }).length;
     }
 
     return status;
-  }, [summaryStatsData, communicationStatusData, selectedRegion, noWaterSensorsData]);
-  
+  }, [
+    summaryStatsData,
+    communicationStatusData,
+    selectedRegion,
+    noWaterSensorsData,
+  ]);
+
   // Calculate card statistics based on the globally filtered data
   const updatedCardStats = useMemo(() => {
     if (!apiDashboardStats) return null;
-    
+
     // Start with a copy of the API stats
-    const stats = {...apiDashboardStats};
-    
+    const stats = { ...apiDashboardStats };
+
     // Count values by category from the globally filtered data (respects all global filters)
     let totalSensors = 0;
     let belowRangeSensors = 0;
@@ -945,13 +1052,13 @@ const ChlorineDashboard: React.FC = () => {
     let consistentBelowRangeSensors = 0;
     let consistentOptimalSensors = 0;
     let consistentAboveRangeSensors = 0;
-    
-    globallyFilteredData.forEach(item => {
+
+    globallyFilteredData.forEach((item) => {
       totalSensors++;
-      
+
       const latestValue = getCurrentChlorineValue(item);
-      
-      // Treat null/blank current values as "below range" 
+
+      // Treat null/blank current values as "below range"
       if (latestValue === null) {
         belowRangeSensors++;
       } else if (latestValue < 0.2 && latestValue >= 0) {
@@ -961,12 +1068,12 @@ const ChlorineDashboard: React.FC = () => {
       } else if (latestValue > 0.5) {
         aboveRangeSensors++;
       }
-      
+
       // Count consistent readings
       if ((item.number_of_consistent_zero_value_in_chlorine || 0) === 7) {
         consistentZeroSensors++;
       }
-      
+
       const values = [
         parseFloat(String(item.chlorine_value_1 || 0)),
         parseFloat(String(item.chlorine_value_2 || 0)),
@@ -976,16 +1083,16 @@ const ChlorineDashboard: React.FC = () => {
         parseFloat(String(item.chlorine_value_6 || 0)),
         parseFloat(String(item.chlorine_value_7 || 0)),
       ];
-      
-      if (values.every(val => val > 0 && val < 0.2)) {
+
+      if (values.every((val) => val > 0 && val < 0.2)) {
         consistentBelowRangeSensors++;
-      } else if (values.every(val => val >= 0.2 && val <= 0.5)) {
+      } else if (values.every((val) => val >= 0.2 && val <= 0.5)) {
         consistentOptimalSensors++;
-      } else if (values.every(val => val > 0.5)) {
+      } else if (values.every((val) => val > 0.5)) {
         consistentAboveRangeSensors++;
       }
     });
-    
+
     return {
       ...stats,
       totalSensors,
@@ -995,7 +1102,7 @@ const ChlorineDashboard: React.FC = () => {
       consistentZeroSensors,
       consistentBelowRangeSensors,
       consistentOptimalSensors,
-      consistentAboveRangeSensors
+      consistentAboveRangeSensors,
     };
   }, [apiDashboardStats, globallyFilteredData]);
 
@@ -1003,7 +1110,7 @@ const ChlorineDashboard: React.FC = () => {
   const filteredData = useMemo(() => {
     // Start with the globally filtered data that affects both cards and table
     let filtered = [...globallyFilteredData];
-    
+
     // Apply card-specific filter if selected (only affects table, not card values)
     if (selectedCardFilter && selectedCardFilter !== "all") {
       filtered = filtered.filter((item) => {
@@ -1012,15 +1119,24 @@ const ChlorineDashboard: React.FC = () => {
         switch (selectedCardFilter) {
           case "below_0.2":
             // Only include sensors with valid values < 0.2 (matching card calculation)
-            return latestValue !== null && !isNaN(latestValue) && latestValue < 0.2;
+            return (
+              latestValue !== null && !isNaN(latestValue) && latestValue < 0.2
+            );
           case "between_0.2_0.5":
             return (
-              latestValue !== null && !isNaN(latestValue) && latestValue >= 0.2 && latestValue <= 0.5
+              latestValue !== null &&
+              !isNaN(latestValue) &&
+              latestValue >= 0.2 &&
+              latestValue <= 0.5
             );
           case "above_0.5":
-            return latestValue !== null && !isNaN(latestValue) && latestValue > 0.5;
+            return (
+              latestValue !== null && !isNaN(latestValue) && latestValue > 0.5
+            );
           case "consistent_zero":
-            return (item.number_of_consistent_zero_value_in_chlorine || 0) === 7;
+            return (
+              (item.number_of_consistent_zero_value_in_chlorine || 0) === 7
+            );
           case "consistent_below":
             const belowValues = [
               parseFloat(String(item.chlorine_value_1 || 0)),
@@ -1031,7 +1147,7 @@ const ChlorineDashboard: React.FC = () => {
               parseFloat(String(item.chlorine_value_6 || 0)),
               parseFloat(String(item.chlorine_value_7 || 0)),
             ];
-            return belowValues.every(val => val > 0 && val < 0.2);
+            return belowValues.every((val) => val > 0 && val < 0.2);
           case "consistent_optimal":
             const optimalValues = [
               parseFloat(String(item.chlorine_value_1 || 0)),
@@ -1042,7 +1158,7 @@ const ChlorineDashboard: React.FC = () => {
               parseFloat(String(item.chlorine_value_6 || 0)),
               parseFloat(String(item.chlorine_value_7 || 0)),
             ];
-            return optimalValues.every(val => val >= 0.2 && val <= 0.5);
+            return optimalValues.every((val) => val >= 0.2 && val <= 0.5);
           case "consistent_above":
             const aboveValues = [
               parseFloat(String(item.chlorine_value_1 || 0)),
@@ -1053,7 +1169,7 @@ const ChlorineDashboard: React.FC = () => {
               parseFloat(String(item.chlorine_value_6 || 0)),
               parseFloat(String(item.chlorine_value_7 || 0)),
             ];
-            return aboveValues.every(val => val > 0.5);
+            return aboveValues.every((val) => val > 0.5);
           default:
             return true;
         }
@@ -1064,63 +1180,80 @@ const ChlorineDashboard: React.FC = () => {
     if (sensorStatusFilter && sensorStatusFilter !== "all") {
       filtered = filtered.filter((item) => {
         const commStatus = communicationStatusData.find(
-          comm => comm.region === item.region &&
-                  comm.circle === item.circle &&
-                  comm.division === item.division &&
-                  comm.sub_division === item.sub_division &&
-                  comm.block === item.block &&
-                  comm.village_name === item.village_name &&
-                  comm.esr_name === item.esr_name
+          (comm) =>
+            comm.region === item.region &&
+            comm.circle === item.circle &&
+            comm.division === item.division &&
+            comm.sub_division === item.sub_division &&
+            comm.block === item.block &&
+            comm.village_name === item.village_name &&
+            comm.esr_name === item.esr_name,
         );
-        
+
         if (!commStatus) return false;
-        
+
         if (sensorStatusFilter === "connected") {
           return commStatus.chlorine_connected === "Connected";
         } else if (sensorStatusFilter === "online") {
-          return commStatus.chlorine_connected === "Connected" && 
-                 commStatus.chlorine_status === "Online";
+          return (
+            commStatus.chlorine_connected === "Connected" &&
+            commStatus.chlorine_status === "Online"
+          );
         } else if (sensorStatusFilter === "offline") {
-          return commStatus.chlorine_connected === "Connected" && 
-                 commStatus.chlorine_status === "Offline";
+          return (
+            commStatus.chlorine_connected === "Connected" &&
+            commStatus.chlorine_status === "Offline"
+          );
         } else if (sensorStatusFilter === "noWater") {
           // Check if this ESR is in the no-water sensors list
           if (noWaterSensorsData?.noWaterSensors) {
-            return noWaterSensorsData.noWaterSensors.some(sensor => 
-              sensor.region === item.region &&
-              sensor.circle === item.circle &&
-              sensor.division === item.division &&
-              sensor.sub_division === item.sub_division &&
-              sensor.block === item.block &&
-              sensor.scheme_id === item.scheme_id &&
-              sensor.village_name === item.village_name &&
-              sensor.esr_name === item.esr_name
+            return noWaterSensorsData.noWaterSensors.some(
+              (sensor) =>
+                sensor.region === item.region &&
+                sensor.circle === item.circle &&
+                sensor.division === item.division &&
+                sensor.sub_division === item.sub_division &&
+                sensor.block === item.block &&
+                sensor.scheme_id === item.scheme_id &&
+                sensor.village_name === item.village_name &&
+                sensor.esr_name === item.esr_name,
             );
           }
           return false;
         } else if (sensorStatusFilter === "withWater") {
           // Check if this ESR is in the with-water sensors list
           if (withWaterSensorsData?.withWaterSensors) {
-            return withWaterSensorsData.withWaterSensors.some(sensor => 
-              sensor.region === item.region &&
-              sensor.circle === item.circle &&
-              sensor.division === item.division &&
-              sensor.sub_division === item.sub_division &&
-              sensor.block === item.block &&
-              sensor.scheme_id === item.scheme_id &&
-              sensor.village_name === item.village_name &&
-              sensor.esr_name === item.esr_name
+            return withWaterSensorsData.withWaterSensors.some(
+              (sensor) =>
+                sensor.region === item.region &&
+                sensor.circle === item.circle &&
+                sensor.division === item.division &&
+                sensor.sub_division === item.sub_division &&
+                sensor.block === item.block &&
+                sensor.scheme_id === item.scheme_id &&
+                sensor.village_name === item.village_name &&
+                sensor.esr_name === item.esr_name,
             );
           }
           return false;
         }
-        
+
         return false;
       });
     }
 
     return filtered;
-  }, [globallyFilteredData, selectedCardFilter, sensorStatusFilter, communicationStatusData, showHistoricalData, historicalChlorineData, searchQuery, noWaterSensorsData, withWaterSensorsData]);
+  }, [
+    globallyFilteredData,
+    selectedCardFilter,
+    sensorStatusFilter,
+    communicationStatusData,
+    showHistoricalData,
+    historicalChlorineData,
+    searchQuery,
+    noWaterSensorsData,
+    withWaterSensorsData,
+  ]);
 
   // Listen for filter changes from chatbot (moved here after filteredData is declared)
   useEffect(() => {
@@ -1132,13 +1265,19 @@ const ChlorineDashboard: React.FC = () => {
 
     const handleMjpCommissionedFilterChange = (event: CustomEvent) => {
       const { mjpCommissioned } = event.detail;
-      console.log("Chlorine Dashboard received MJP commissioned filter:", mjpCommissioned);
+      console.log(
+        "Chlorine Dashboard received MJP commissioned filter:",
+        mjpCommissioned,
+      );
       setCommissionedFilter(mjpCommissioned ? "true" : "all");
     };
 
     const handleMjpFullyCompletedFilterChange = (event: CustomEvent) => {
       const { mjpFullyCompleted } = event.detail;
-      console.log("Chlorine Dashboard received MJP fully completed filter:", mjpFullyCompleted);
+      console.log(
+        "Chlorine Dashboard received MJP fully completed filter:",
+        mjpFullyCompleted,
+      );
       setFullyCompletedFilter(mjpFullyCompleted ? "true" : "all");
     };
 
@@ -1183,7 +1322,7 @@ const ChlorineDashboard: React.FC = () => {
           if (filteredData && filteredData.length > 0) {
             exportToExcel(
               filteredData,
-              `Chlorine_Data_${selectedRegion}_${selectedCardFilter}_${new Date().toISOString().split("T")[0]}`
+              `Chlorine_Data_${selectedRegion}_${selectedCardFilter}_${new Date().toISOString().split("T")[0]}`,
             );
             console.log(
               "Excel export triggered for Chlorine data with",
@@ -1197,32 +1336,68 @@ const ChlorineDashboard: React.FC = () => {
       }
     };
 
-    window.addEventListener('regionFilterChange', handleRegionFilterChange as EventListener);
-    window.addEventListener('mjpCommissionedFilterChange', handleMjpCommissionedFilterChange as EventListener);
-    window.addEventListener('mjpFullyCompletedFilterChange', handleMjpFullyCompletedFilterChange as EventListener);
-    window.addEventListener('statusFilterChange', handleStatusFilterChange as EventListener);
-    window.addEventListener('chatbot-region-filter', handleChatbotRegionFilter as EventListener);
-    window.addEventListener('chatbot-export-excel', handleChatbotExcelExport as EventListener);
+    window.addEventListener(
+      "regionFilterChange",
+      handleRegionFilterChange as EventListener,
+    );
+    window.addEventListener(
+      "mjpCommissionedFilterChange",
+      handleMjpCommissionedFilterChange as EventListener,
+    );
+    window.addEventListener(
+      "mjpFullyCompletedFilterChange",
+      handleMjpFullyCompletedFilterChange as EventListener,
+    );
+    window.addEventListener(
+      "statusFilterChange",
+      handleStatusFilterChange as EventListener,
+    );
+    window.addEventListener(
+      "chatbot-region-filter",
+      handleChatbotRegionFilter as EventListener,
+    );
+    window.addEventListener(
+      "chatbot-export-excel",
+      handleChatbotExcelExport as EventListener,
+    );
 
     // Expose export function globally for chatbot
     (window as any).triggerDashboardExport = () => {
       return new Promise<void>((resolve) => {
         exportToExcel(
           filteredData,
-          `Chlorine_Data_${selectedRegion}_${selectedCardFilter}_${new Date().toISOString().split("T")[0]}`
+          `Chlorine_Data_${selectedRegion}_${selectedCardFilter}_${new Date().toISOString().split("T")[0]}`,
         );
         // Small delay to ensure export starts
         setTimeout(resolve, 100);
       });
     };
-    
+
     return () => {
-      window.removeEventListener('regionFilterChange', handleRegionFilterChange as EventListener);
-      window.removeEventListener('mjpCommissionedFilterChange', handleMjpCommissionedFilterChange as EventListener);
-      window.removeEventListener('mjpFullyCompletedFilterChange', handleMjpFullyCompletedFilterChange as EventListener);
-      window.removeEventListener('statusFilterChange', handleStatusFilterChange as EventListener);
-      window.removeEventListener('chatbot-region-filter', handleChatbotRegionFilter as EventListener);
-      window.removeEventListener('chatbot-export-excel', handleChatbotExcelExport as EventListener);
+      window.removeEventListener(
+        "regionFilterChange",
+        handleRegionFilterChange as EventListener,
+      );
+      window.removeEventListener(
+        "mjpCommissionedFilterChange",
+        handleMjpCommissionedFilterChange as EventListener,
+      );
+      window.removeEventListener(
+        "mjpFullyCompletedFilterChange",
+        handleMjpFullyCompletedFilterChange as EventListener,
+      );
+      window.removeEventListener(
+        "statusFilterChange",
+        handleStatusFilterChange as EventListener,
+      );
+      window.removeEventListener(
+        "chatbot-region-filter",
+        handleChatbotRegionFilter as EventListener,
+      );
+      window.removeEventListener(
+        "chatbot-export-excel",
+        handleChatbotExcelExport as EventListener,
+      );
 
       // Clean up global export function
       if ((window as any).triggerDashboardExport) {
@@ -1263,12 +1438,17 @@ const ChlorineDashboard: React.FC = () => {
   // Handler for dashboard card clicks
   const handleCardClick = (range: ChlorineRange) => {
     setSelectedCardFilter(range);
-    
+
     // Track card filter usage
     if (range !== "all") {
-      trackFilterUsage("chlorine_range", getFilterTitle(range), filteredData.length, "chlorine_dashboard");
+      trackFilterUsage(
+        "chlorine_range",
+        getFilterTitle(range),
+        filteredData.length,
+        "chlorine_dashboard",
+      );
     }
-    
+
     setPage(1); // Reset to first page when filter changes
   };
 
@@ -1284,16 +1464,21 @@ const ChlorineDashboard: React.FC = () => {
       setSelectedWithWaterFilter(range);
       setSelectedWithoutWaterFilter("all"); // Clear selection in other section
       setSelectedCardFilter(range); // Also set the main filter for table filtering
-      
+
       // Set sensor status filter to withWater to show only sensors with water in table
       setSensorStatusFilter("withWater");
-      
+
       // Track card filter usage
       if (range !== "all") {
-        trackFilterUsage("chlorine_range_with_water", getFilterTitle(range), filteredData.length, "chlorine_dashboard");
+        trackFilterUsage(
+          "chlorine_range_with_water",
+          getFilterTitle(range),
+          filteredData.length,
+          "chlorine_dashboard",
+        );
       }
     }
-    
+
     setPage(1); // Reset to first page when filter changes
   };
 
@@ -1309,22 +1494,31 @@ const ChlorineDashboard: React.FC = () => {
       setSelectedWithoutWaterFilter(range);
       setSelectedWithWaterFilter("all"); // Clear selection in other section
       setSelectedCardFilter(range); // Also set the main filter for table filtering
-      
+
       // Set sensor status filter to noWater to show only sensors without water in table
       setSensorStatusFilter("noWater");
-      
+
       // Track card filter usage
       if (range !== "all") {
-        trackFilterUsage("chlorine_range_without_water", getFilterTitle(range), filteredData.length, "chlorine_dashboard");
+        trackFilterUsage(
+          "chlorine_range_without_water",
+          getFilterTitle(range),
+          filteredData.length,
+          "chlorine_dashboard",
+        );
       }
     }
-    
+
     setPage(1); // Reset to first page when filter changes
   };
 
   // Handler for total cards (with water and without water totals)
   const handleTotalCardClick = (waterStatus: "withWater" | "noWater") => {
-    if (sensorStatusFilter === waterStatus && selectedWithWaterFilter === "all" && selectedWithoutWaterFilter === "all") {
+    if (
+      sensorStatusFilter === waterStatus &&
+      selectedWithWaterFilter === "all" &&
+      selectedWithoutWaterFilter === "all"
+    ) {
       // If same filter is clicked and no range selected, clear the filter
       setSensorStatusFilter("all");
       setSelectedCardFilter("all");
@@ -1334,18 +1528,23 @@ const ChlorineDashboard: React.FC = () => {
       setSelectedWithWaterFilter("all");
       setSelectedWithoutWaterFilter("all");
       setSelectedCardFilter("all");
-      
+
       // Set sensor status filter to show only the selected water status
       setSensorStatusFilter(waterStatus);
-      
+
       // Track card filter usage
-      trackFilterUsage("total_sensors", waterStatus === "withWater" ? "Sensors with Water" : "Sensors with No Water", filteredData.length, "chlorine_dashboard");
+      trackFilterUsage(
+        "total_sensors",
+        waterStatus === "withWater"
+          ? "Sensors with Water"
+          : "Sensors with No Water",
+        filteredData.length,
+        "chlorine_dashboard",
+      );
     }
-    
+
     setPage(1); // Reset to first page when filter changes
   };
-
-
 
   // Handler for exporting historical chlorine data
   const exportHistoricalData = async () => {
@@ -1353,7 +1552,7 @@ const ChlorineDashboard: React.FC = () => {
       const params = new URLSearchParams();
       params.append("startDate", historicalStartDate);
       params.append("endDate", historicalEndDate);
-      
+
       if (selectedRegion && selectedRegion !== "all") {
         params.append("region", selectedRegion);
       }
@@ -1362,16 +1561,16 @@ const ChlorineDashboard: React.FC = () => {
       const url = `/api/chlorine/export/historical?${queryString}`;
 
       const response = await fetch(url);
-      
+
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.error || "Failed to export historical data");
       }
 
       // Get the filename from response headers
-      const contentDisposition = response.headers.get('content-disposition');
+      const contentDisposition = response.headers.get("content-disposition");
       let filename = `Chlorine_Historical_Data_${historicalStartDate}_to_${historicalEndDate}.xlsx`;
-      
+
       if (contentDisposition) {
         const filenameMatch = contentDisposition.match(/filename=(.+)/);
         if (filenameMatch) {
@@ -1382,7 +1581,7 @@ const ChlorineDashboard: React.FC = () => {
       // Convert response to blob and trigger download
       const blob = await response.blob();
       const downloadUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = downloadUrl;
       link.download = filename;
       document.body.appendChild(link);
@@ -1395,15 +1594,15 @@ const ChlorineDashboard: React.FC = () => {
         "Chlorine Historical Data",
         filename,
         historicalChlorineData.length,
-        { 
+        {
           dateRange: `${historicalStartDate} to ${historicalEndDate}`,
-          region: selectedRegion !== "all" ? selectedRegion : undefined 
+          region: selectedRegion !== "all" ? selectedRegion : undefined,
         },
         {
           exportSource: "chlorine_historical_dashboard",
           startDate: historicalStartDate,
-          endDate: historicalEndDate
-        }
+          endDate: historicalEndDate,
+        },
       );
 
       toast({
@@ -1415,7 +1614,10 @@ const ChlorineDashboard: React.FC = () => {
       console.error("Export error:", error);
       toast({
         title: "Export Failed",
-        description: error instanceof Error ? error.message : "Failed to export historical data",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Failed to export historical data",
         variant: "destructive",
       });
     }
@@ -1518,7 +1720,8 @@ const ChlorineDashboard: React.FC = () => {
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet("Chlorine Data");
       // Add header row
-      const headerKeys = worksheetData.length > 0 ? Object.keys(worksheetData[0]) : [];
+      const headerKeys =
+        worksheetData.length > 0 ? Object.keys(worksheetData[0]) : [];
       worksheet.addRow(headerKeys);
       // Add data rows
       worksheetData.forEach((row) => {
@@ -1558,16 +1761,22 @@ const ChlorineDashboard: React.FC = () => {
       // Track the data export activity with detailed filter information
       const appliedFilters = {
         region: selectedRegion !== "all" ? selectedRegion : undefined,
-        cardFilter: selectedCardFilter !== "all" ? selectedCardFilter : undefined,
+        cardFilter:
+          selectedCardFilter !== "all" ? selectedCardFilter : undefined,
         searchTerm: searchQuery || undefined,
-        commissionedStatus: commissionedFilter !== "all" ? commissionedFilter : undefined,
-        completionStatus: fullyCompletedFilter !== "all" ? fullyCompletedFilter : undefined,
-        iotStatus: schemeStatusFilter !== "all" ? schemeStatusFilter : undefined
+        commissionedStatus:
+          commissionedFilter !== "all" ? commissionedFilter : undefined,
+        completionStatus:
+          fullyCompletedFilter !== "all" ? fullyCompletedFilter : undefined,
+        iotStatus:
+          schemeStatusFilter !== "all" ? schemeStatusFilter : undefined,
       };
 
       // Clean up undefined values for tracking
       const cleanedFilters = Object.fromEntries(
-        Object.entries(appliedFilters).filter(([_, value]) => value !== undefined)
+        Object.entries(appliedFilters).filter(
+          ([_, value]) => value !== undefined,
+        ),
       );
 
       trackDataExport(
@@ -1578,8 +1787,8 @@ const ChlorineDashboard: React.FC = () => {
         {
           exportSource: "chlorine_dashboard",
           totalRecordsAvailable: allChlorineData.length,
-          filteredRecords: data.length
-        }
+          filteredRecords: data.length,
+        },
       );
 
       toast({
@@ -1638,17 +1847,22 @@ const ChlorineDashboard: React.FC = () => {
           <TranslatedText>Chlorine Dashboard</TranslatedText>
         </h1>
         <p className="text-gray-500 mt-1">
-          <TranslatedText>Monitor residual chlorine levels across water schemes and ESRs</TranslatedText>
+          <TranslatedText>
+            Monitor residual chlorine levels across water schemes and ESRs
+          </TranslatedText>
         </p>
         <p className="text-sm text-blue-600 font-medium mt-2">
-          <TranslatedText>Dashboard Updated</TranslatedText>: {new Date().toLocaleDateString('en-IN', { 
-            weekday: 'long', 
-            year: 'numeric', 
-            month: 'long', 
-            day: 'numeric' 
-          })} <TranslatedText>at</TranslatedText> {new Date().toLocaleTimeString('en-IN', { 
-            hour: '2-digit', 
-            minute: '2-digit' 
+          <TranslatedText>Dashboard Updated</TranslatedText>:{" "}
+          {new Date().toLocaleDateString("en-IN", {
+            weekday: "long",
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+          })}{" "}
+          <TranslatedText>at</TranslatedText>{" "}
+          {new Date().toLocaleTimeString("en-IN", {
+            hour: "2-digit",
+            minute: "2-digit",
           })}
         </p>
       </div>
@@ -1668,7 +1882,12 @@ const ChlorineDashboard: React.FC = () => {
                 setSelectedRegion(value);
                 setPage(1);
                 if (value !== "all") {
-                  trackFilterUsage("region", value, undefined, "chlorine_dashboard");
+                  trackFilterUsage(
+                    "region",
+                    value,
+                    undefined,
+                    "chlorine_dashboard",
+                  );
                 }
               }}
               data-testid="select-region"
@@ -1776,7 +1995,12 @@ const ChlorineDashboard: React.FC = () => {
                   if (newValue.trim().length > 2) {
                     setTimeout(() => {
                       if (searchQuery === newValue) {
-                        trackFilterUsage("search", newValue, filteredData.length, "chlorine_dashboard");
+                        trackFilterUsage(
+                          "search",
+                          newValue,
+                          filteredData.length,
+                          "chlorine_dashboard",
+                        );
                       }
                     }, 1000);
                   }
@@ -1848,7 +2072,7 @@ const ChlorineDashboard: React.FC = () => {
                   Select Date Range for Historical Data
                 </span>
               </div>
-              
+
               <div className="flex flex-col md:flex-row gap-4 items-center">
                 <div className="flex flex-col gap-1">
                   <label className="text-xs text-gray-600">Start Date</label>
@@ -1859,7 +2083,7 @@ const ChlorineDashboard: React.FC = () => {
                     className="w-40"
                   />
                 </div>
-                
+
                 <div className="flex flex-col gap-1">
                   <label className="text-xs text-gray-600">End Date</label>
                   <Input
@@ -1896,8 +2120,8 @@ const ChlorineDashboard: React.FC = () => {
 
             {historicalChlorineData.length > 0 && (
               <div className="mt-3 text-sm text-green-700">
-                Found {historicalChlorineData.length} historical records
-                ({historicalStartDate} to {historicalEndDate})
+                Found {historicalChlorineData.length} historical records (
+                {historicalStartDate} to {historicalEndDate})
               </div>
             )}
 
@@ -1915,7 +2139,9 @@ const ChlorineDashboard: React.FC = () => {
         {/* Connected Sensors Card */}
         <Card
           className={`cursor-pointer hover:shadow-lg transition-all duration-200 ${
-            sensorStatusFilter === "connected" ? "ring-2 ring-blue-500 ring-offset-2" : ""
+            sensorStatusFilter === "connected"
+              ? "ring-2 ring-blue-500 ring-offset-2"
+              : ""
           } transform hover:scale-[1.02]`}
           onClick={() => handleSensorStatusClick("connected")}
         >
@@ -1940,7 +2166,9 @@ const ChlorineDashboard: React.FC = () => {
         {/* Online Sensors Card */}
         <Card
           className={`cursor-pointer hover:shadow-lg transition-all duration-200 ${
-            sensorStatusFilter === "online" ? "ring-2 ring-green-500 ring-offset-2" : ""
+            sensorStatusFilter === "online"
+              ? "ring-2 ring-green-500 ring-offset-2"
+              : ""
           } transform hover:scale-[1.02]`}
           onClick={() => handleSensorStatusClick("online")}
         >
@@ -1965,7 +2193,9 @@ const ChlorineDashboard: React.FC = () => {
         {/* Offline Sensors Card */}
         <Card
           className={`cursor-pointer hover:shadow-lg transition-all duration-200 ${
-            sensorStatusFilter === "offline" ? "ring-2 ring-orange-500 ring-offset-2" : ""
+            sensorStatusFilter === "offline"
+              ? "ring-2 ring-orange-500 ring-offset-2"
+              : ""
           } transform hover:scale-[1.02]`}
           onClick={() => handleSensorStatusClick("offline")}
         >
@@ -1990,7 +2220,9 @@ const ChlorineDashboard: React.FC = () => {
         {/* No Water Sensors Card - Clickable */}
         <Card
           className={`cursor-pointer hover:shadow-lg transition-all duration-200 ${
-            sensorStatusFilter === "noWater" ? "ring-2 ring-red-500 ring-offset-2" : ""
+            sensorStatusFilter === "noWater"
+              ? "ring-2 ring-red-500 ring-offset-2"
+              : ""
           } transform hover:scale-[1.02]`}
           onClick={() => handleSensorStatusClick("noWater")}
         >
@@ -2015,7 +2247,9 @@ const ChlorineDashboard: React.FC = () => {
         {/* Sensors with Water Card - Clickable */}
         <Card
           className={`cursor-pointer hover:shadow-lg transition-all duration-200 ${
-            sensorStatusFilter === "withWater" ? "ring-2 ring-blue-500 ring-offset-2" : ""
+            sensorStatusFilter === "withWater"
+              ? "ring-2 ring-blue-500 ring-offset-2"
+              : ""
           } transform hover:scale-[1.02]`}
           onClick={() => handleSensorStatusClick("withWater")}
         >
@@ -2031,14 +2265,15 @@ const ChlorineDashboard: React.FC = () => {
                 {(() => {
                   // Calculate "with water" count from filtered data
                   if (!withWaterSensorsData?.withWaterSensors) return 0;
-                  
+
                   const withWaterLocationKeys = new Set(
-                    withWaterSensorsData.withWaterSensors.map((sensor: any) => 
-                      `${sensor.region}|${sensor.circle}|${sensor.division}|${sensor.sub_division}|${sensor.block}|${sensor.village_name}|${sensor.esr_name}`
-                    )
+                    withWaterSensorsData.withWaterSensors.map(
+                      (sensor: any) =>
+                        `${sensor.region}|${sensor.circle}|${sensor.division}|${sensor.sub_division}|${sensor.block}|${sensor.village_name}|${sensor.esr_name}`,
+                    ),
                   );
-                  
-                  return globallyFilteredData.filter(item => {
+
+                  return globallyFilteredData.filter((item) => {
                     const locationKey = `${item.region}|${item.circle}|${item.division}|${item.sub_division}|${item.block}|${item.village_name}|${item.esr_name}`;
                     return withWaterLocationKeys.has(locationKey);
                   }).length;
@@ -2064,9 +2299,12 @@ const ChlorineDashboard: React.FC = () => {
             </h3>
             <div className="grid gap-4 mb-4">
               {/* Total With Water - Now Clickable */}
-              <div 
+              <div
                 className={`cursor-pointer text-center p-4 bg-blue-50 rounded-lg border border-blue-200 hover:shadow-lg transition-all duration-200 ${
-                  sensorStatusFilter === "withWater" && selectedWithWaterFilter === "all" ? "ring-2 ring-blue-500 ring-offset-2" : ""
+                  sensorStatusFilter === "withWater" &&
+                  selectedWithWaterFilter === "all"
+                    ? "ring-2 ring-blue-500 ring-offset-2"
+                    : ""
                 } transform hover:scale-[1.01]`}
                 onClick={() => handleTotalCardClick("withWater")}
               >
@@ -2074,14 +2312,15 @@ const ChlorineDashboard: React.FC = () => {
                   {(() => {
                     // Use same calculation as top card for consistency
                     if (!withWaterSensorsData?.withWaterSensors) return 0;
-                    
+
                     const withWaterLocationKeys = new Set(
-                      withWaterSensorsData.withWaterSensors.map((sensor: any) => 
-                        `${sensor.region}|${sensor.circle}|${sensor.division}|${sensor.sub_division}|${sensor.block}|${sensor.village_name}|${sensor.esr_name}`
-                      )
+                      withWaterSensorsData.withWaterSensors.map(
+                        (sensor: any) =>
+                          `${sensor.region}|${sensor.circle}|${sensor.division}|${sensor.sub_division}|${sensor.block}|${sensor.village_name}|${sensor.esr_name}`,
+                      ),
                     );
-                    
-                    return globallyFilteredData.filter(item => {
+
+                    return globallyFilteredData.filter((item) => {
                       const locationKey = `${item.region}|${item.circle}|${item.division}|${item.sub_division}|${item.block}|${item.village_name}|${item.esr_name}`;
                       return withWaterLocationKeys.has(locationKey);
                     }).length;
@@ -2096,7 +2335,9 @@ const ChlorineDashboard: React.FC = () => {
               {/* Below Range Card - With Water */}
               <Card
                 className={`cursor-pointer hover:shadow-lg transition-all duration-200 ${
-                  selectedWithWaterFilter === "below_0.2" ? "ring-2 ring-red-500 ring-offset-2" : ""
+                  selectedWithWaterFilter === "below_0.2"
+                    ? "ring-2 ring-red-500 ring-offset-2"
+                    : ""
                 } transform hover:scale-[1.01]`}
                 onClick={() => handleWithWaterCardClick("below_0.2")}
               >
@@ -2109,7 +2350,9 @@ const ChlorineDashboard: React.FC = () => {
                     <p className="text-2xl font-bold text-red-600">
                       {calculateWithWaterRangeStats.belowRange || 0}
                     </p>
-                    <p className="text-xs text-red-600/70">Chlorine &lt;0.2mg/l</p>
+                    <p className="text-xs text-red-600/70">
+                      Chlorine &lt;0.2mg/l
+                    </p>
                   </div>
                 </CardContent>
               </Card>
@@ -2117,7 +2360,9 @@ const ChlorineDashboard: React.FC = () => {
               {/* Optimal Range Card - With Water */}
               <Card
                 className={`cursor-pointer hover:shadow-lg transition-all duration-200 ${
-                  selectedWithWaterFilter === "between_0.2_0.5" ? "ring-2 ring-green-500 ring-offset-2" : ""
+                  selectedWithWaterFilter === "between_0.2_0.5"
+                    ? "ring-2 ring-green-500 ring-offset-2"
+                    : ""
                 } transform hover:scale-[1.01]`}
                 onClick={() => handleWithWaterCardClick("between_0.2_0.5")}
               >
@@ -2126,11 +2371,15 @@ const ChlorineDashboard: React.FC = () => {
                     <CheckCircle className="h-5 w-5 text-green-700" />
                   </div>
                   <div className="flex-1">
-                    <h4 className="font-semibold text-green-800">Optimal Range</h4>
+                    <h4 className="font-semibold text-green-800">
+                      Optimal Range
+                    </h4>
                     <p className="text-2xl font-bold text-green-600">
                       {calculateWithWaterRangeStats.optimal || 0}
                     </p>
-                    <p className="text-xs text-green-600/70">Chlorine 0.2-0.5mg/l</p>
+                    <p className="text-xs text-green-600/70">
+                      Chlorine 0.2-0.5mg/l
+                    </p>
                   </div>
                 </CardContent>
               </Card>
@@ -2138,7 +2387,9 @@ const ChlorineDashboard: React.FC = () => {
               {/* Above Range Card - With Water */}
               <Card
                 className={`cursor-pointer hover:shadow-lg transition-all duration-200 ${
-                  selectedWithWaterFilter === "above_0.5" ? "ring-2 ring-orange-500 ring-offset-2" : ""
+                  selectedWithWaterFilter === "above_0.5"
+                    ? "ring-2 ring-orange-500 ring-offset-2"
+                    : ""
                 } transform hover:scale-[1.01]`}
                 onClick={() => handleWithWaterCardClick("above_0.5")}
               >
@@ -2147,27 +2398,47 @@ const ChlorineDashboard: React.FC = () => {
                     <AlertCircle className="h-5 w-5 text-orange-700" />
                   </div>
                   <div className="flex-1">
-                    <h4 className="font-semibold text-orange-800">Above Range</h4>
+                    <h4 className="font-semibold text-orange-800">
+                      Above Range
+                    </h4>
                     <p className="text-2xl font-bold text-orange-600">
                       {calculateWithWaterRangeStats.above || 0}
                     </p>
-                    <p className="text-xs text-orange-600/70">Chlorine &gt;0.5mg/l</p>
+                    <p className="text-xs text-orange-600/70">
+                      Chlorine &gt;0.5mg/l
+                    </p>
                   </div>
                 </CardContent>
               </Card>
 
               {/* No Data Info Card */}
               {calculateWithWaterRangeStats.noData > 0 && (
-                <div className="bg-gray-50 border border-gray-300 rounded-lg p-3" data-testid="with-water-no-data-note">
+                <div
+                  className="bg-gray-50 border border-gray-300 rounded-lg p-3"
+                  data-testid="with-water-no-data-note"
+                >
                   <div className="flex items-start gap-2">
                     <div className="text-gray-500 mt-0.5">
-                      <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                      <svg
+                        className="h-4 w-4"
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                          clipRule="evenodd"
+                        />
                       </svg>
                     </div>
                     <div className="flex-1">
                       <p className="text-xs font-medium text-gray-700">
-                        <span className="font-bold">{calculateWithWaterRangeStats.noData}</span> sensor{calculateWithWaterRangeStats.noData !== 1 ? 's' : ''} with no chlorine data
+                        <span className="font-bold">
+                          {calculateWithWaterRangeStats.noData}
+                        </span>{" "}
+                        sensor
+                        {calculateWithWaterRangeStats.noData !== 1 ? "s" : ""}{" "}
+                        with no chlorine data
                       </p>
                       <p className="text-xs text-gray-500 mt-0.5">
                         Numbers above exclude sensors with blank chlorine values
@@ -2176,7 +2447,6 @@ const ChlorineDashboard: React.FC = () => {
                   </div>
                 </div>
               )}
-
             </div>
           </div>
 
@@ -2188,9 +2458,12 @@ const ChlorineDashboard: React.FC = () => {
             </h3>
             <div className="grid gap-4 mb-4">
               {/* Total No Water - Now Clickable */}
-              <div 
+              <div
                 className={`cursor-pointer text-center p-4 bg-red-50 rounded-lg border border-red-200 hover:shadow-lg transition-all duration-200 ${
-                  sensorStatusFilter === "noWater" && selectedWithoutWaterFilter === "all" ? "ring-2 ring-red-500 ring-offset-2" : ""
+                  sensorStatusFilter === "noWater" &&
+                  selectedWithoutWaterFilter === "all"
+                    ? "ring-2 ring-red-500 ring-offset-2"
+                    : ""
                 } transform hover:scale-[1.01]`}
                 onClick={() => handleTotalCardClick("noWater")}
               >
@@ -2206,7 +2479,9 @@ const ChlorineDashboard: React.FC = () => {
               {/* Below Range Card - No Water */}
               <Card
                 className={`cursor-pointer hover:shadow-lg transition-all duration-200 ${
-                  selectedWithoutWaterFilter === "below_0.2" ? "ring-2 ring-red-500 ring-offset-2" : ""
+                  selectedWithoutWaterFilter === "below_0.2"
+                    ? "ring-2 ring-red-500 ring-offset-2"
+                    : ""
                 } transform hover:scale-[1.01]`}
                 onClick={() => handleWithoutWaterCardClick("below_0.2")}
               >
@@ -2219,7 +2494,9 @@ const ChlorineDashboard: React.FC = () => {
                     <p className="text-2xl font-bold text-red-600">
                       {calculateWithoutWaterRangeStats.belowRange || 0}
                     </p>
-                    <p className="text-xs text-red-600/70">Chlorine &lt;0.2mg/l</p>
+                    <p className="text-xs text-red-600/70">
+                      Chlorine &lt;0.2mg/l
+                    </p>
                   </div>
                 </CardContent>
               </Card>
@@ -2227,7 +2504,9 @@ const ChlorineDashboard: React.FC = () => {
               {/* Optimal Range Card - No Water */}
               <Card
                 className={`cursor-pointer hover:shadow-lg transition-all duration-200 ${
-                  selectedWithoutWaterFilter === "between_0.2_0.5" ? "ring-2 ring-green-500 ring-offset-2" : ""
+                  selectedWithoutWaterFilter === "between_0.2_0.5"
+                    ? "ring-2 ring-green-500 ring-offset-2"
+                    : ""
                 } transform hover:scale-[1.01]`}
                 onClick={() => handleWithoutWaterCardClick("between_0.2_0.5")}
               >
@@ -2236,11 +2515,15 @@ const ChlorineDashboard: React.FC = () => {
                     <CheckCircle className="h-5 w-5 text-green-700" />
                   </div>
                   <div className="flex-1">
-                    <h4 className="font-semibold text-green-800">Optimal Range</h4>
+                    <h4 className="font-semibold text-green-800">
+                      Optimal Range
+                    </h4>
                     <p className="text-2xl font-bold text-green-600">
                       {calculateWithoutWaterRangeStats.optimal || 0}
                     </p>
-                    <p className="text-xs text-green-600/70">Chlorine 0.2-0.5mg/l</p>
+                    <p className="text-xs text-green-600/70">
+                      Chlorine 0.2-0.5mg/l
+                    </p>
                   </div>
                 </CardContent>
               </Card>
@@ -2248,7 +2531,9 @@ const ChlorineDashboard: React.FC = () => {
               {/* Above Range Card - No Water */}
               <Card
                 className={`cursor-pointer hover:shadow-lg transition-all duration-200 ${
-                  selectedWithoutWaterFilter === "above_0.5" ? "ring-2 ring-orange-500 ring-offset-2" : ""
+                  selectedWithoutWaterFilter === "above_0.5"
+                    ? "ring-2 ring-orange-500 ring-offset-2"
+                    : ""
                 } transform hover:scale-[1.01]`}
                 onClick={() => handleWithoutWaterCardClick("above_0.5")}
               >
@@ -2257,27 +2542,49 @@ const ChlorineDashboard: React.FC = () => {
                     <AlertCircle className="h-5 w-5 text-orange-700" />
                   </div>
                   <div className="flex-1">
-                    <h4 className="font-semibold text-orange-800">Above Range</h4>
+                    <h4 className="font-semibold text-orange-800">
+                      Above Range
+                    </h4>
                     <p className="text-2xl font-bold text-orange-600">
                       {calculateWithoutWaterRangeStats.above || 0}
                     </p>
-                    <p className="text-xs text-orange-600/70">Chlorine &gt;0.5mg/l</p>
+                    <p className="text-xs text-orange-600/70">
+                      Chlorine &gt;0.5mg/l
+                    </p>
                   </div>
                 </CardContent>
               </Card>
 
               {/* No Data Info Card */}
               {calculateWithoutWaterRangeStats.noData > 0 && (
-                <div className="bg-gray-50 border border-gray-300 rounded-lg p-3" data-testid="no-water-no-data-note">
+                <div
+                  className="bg-gray-50 border border-gray-300 rounded-lg p-3"
+                  data-testid="no-water-no-data-note"
+                >
                   <div className="flex items-start gap-2">
                     <div className="text-gray-500 mt-0.5">
-                      <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                      <svg
+                        className="h-4 w-4"
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                          clipRule="evenodd"
+                        />
                       </svg>
                     </div>
                     <div className="flex-1">
                       <p className="text-xs font-medium text-gray-700">
-                        <span className="font-bold">{calculateWithoutWaterRangeStats.noData}</span> sensor{calculateWithoutWaterRangeStats.noData !== 1 ? 's' : ''} with no chlorine data
+                        <span className="font-bold">
+                          {calculateWithoutWaterRangeStats.noData}
+                        </span>{" "}
+                        sensor
+                        {calculateWithoutWaterRangeStats.noData !== 1
+                          ? "s"
+                          : ""}{" "}
+                        with no chlorine data
                       </p>
                       <p className="text-xs text-gray-500 mt-0.5">
                         Numbers above exclude sensors with blank chlorine values
@@ -2286,7 +2593,6 @@ const ChlorineDashboard: React.FC = () => {
                   </div>
                 </div>
               )}
-
             </div>
           </div>
         </div>
@@ -2301,20 +2607,28 @@ const ChlorineDashboard: React.FC = () => {
             {/* Consistent Zero Card */}
             <Card
               className={`cursor-pointer hover:shadow-lg transition-all duration-200 ${
-                selectedCardFilter === "consistent_zero" ? "ring-2 ring-gray-500 ring-offset-2" : ""
+                selectedCardFilter === "consistent_zero"
+                  ? "ring-2 ring-gray-500 ring-offset-2"
+                  : ""
               } transform hover:scale-[1.01]`}
               onClick={() => handleCardClick("consistent_zero")}
             >
               <CardContent className="p-4 flex items-center">
                 <div className="bg-gray-100 p-3 rounded-full mr-4">
-                  <div className="h-5 w-5 text-gray-700 flex items-center justify-center text-xs font-bold">0</div>
+                  <div className="h-5 w-5 text-gray-700 flex items-center justify-center text-xs font-bold">
+                    0
+                  </div>
                 </div>
                 <div className="flex-1">
-                  <h4 className="font-semibold text-gray-800">Consistent Zero</h4>
+                  <h4 className="font-semibold text-gray-800">
+                    Consistent Zero
+                  </h4>
                   <p className="text-2xl font-bold text-gray-700">
                     {updatedCardStats?.consistentZeroSensors || 0}
                   </p>
-                  <p className="text-xs text-gray-600/70">Zero chlorine 7 days</p>
+                  <p className="text-xs text-gray-600/70">
+                    Zero chlorine 7 days
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -2322,7 +2636,9 @@ const ChlorineDashboard: React.FC = () => {
             {/* Consistent Below Range Card */}
             <Card
               className={`cursor-pointer hover:shadow-lg transition-all duration-200 ${
-                selectedCardFilter === "consistent_below" ? "ring-2 ring-red-500 ring-offset-2" : ""
+                selectedCardFilter === "consistent_below"
+                  ? "ring-2 ring-red-500 ring-offset-2"
+                  : ""
               } transform hover:scale-[1.01]`}
               onClick={() => handleCardClick("consistent_below")}
             >
@@ -2331,11 +2647,15 @@ const ChlorineDashboard: React.FC = () => {
                   <AlertTriangle className="h-5 w-5 text-red-700" />
                 </div>
                 <div className="flex-1">
-                  <h4 className="font-semibold text-red-800">Consistent Below</h4>
+                  <h4 className="font-semibold text-red-800">
+                    Consistent Below
+                  </h4>
                   <p className="text-2xl font-bold text-red-600">
                     {updatedCardStats?.consistentBelowRangeSensors || 0}
                   </p>
-                  <p className="text-xs text-red-600/70">&lt;0.2mg/l for 7 days</p>
+                  <p className="text-xs text-red-600/70">
+                    &lt;0.2mg/l for 7 days
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -2343,7 +2663,9 @@ const ChlorineDashboard: React.FC = () => {
             {/* Consistent Optimal Range Card */}
             <Card
               className={`cursor-pointer hover:shadow-lg transition-all duration-200 ${
-                selectedCardFilter === "consistent_optimal" ? "ring-2 ring-green-500 ring-offset-2" : ""
+                selectedCardFilter === "consistent_optimal"
+                  ? "ring-2 ring-green-500 ring-offset-2"
+                  : ""
               } transform hover:scale-[1.01]`}
               onClick={() => handleCardClick("consistent_optimal")}
             >
@@ -2352,11 +2674,15 @@ const ChlorineDashboard: React.FC = () => {
                   <CheckCircle className="h-5 w-5 text-green-700" />
                 </div>
                 <div className="flex-1">
-                  <h4 className="font-semibold text-green-800">Consistent Optimal</h4>
+                  <h4 className="font-semibold text-green-800">
+                    Consistent Optimal
+                  </h4>
                   <p className="text-2xl font-bold text-green-600">
                     {updatedCardStats?.consistentOptimalSensors || 0}
                   </p>
-                  <p className="text-xs text-green-600/70">0.2-0.5mg/l for 7 days</p>
+                  <p className="text-xs text-green-600/70">
+                    0.2-0.5mg/l for 7 days
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -2364,7 +2690,9 @@ const ChlorineDashboard: React.FC = () => {
             {/* Consistent Above Range Card */}
             <Card
               className={`cursor-pointer hover:shadow-lg transition-all duration-200 ${
-                selectedCardFilter === "consistent_above" ? "ring-2 ring-orange-500 ring-offset-2" : ""
+                selectedCardFilter === "consistent_above"
+                  ? "ring-2 ring-orange-500 ring-offset-2"
+                  : ""
               } transform hover:scale-[1.01]`}
               onClick={() => handleCardClick("consistent_above")}
             >
@@ -2373,11 +2701,15 @@ const ChlorineDashboard: React.FC = () => {
                   <AlertCircle className="h-5 w-5 text-orange-700" />
                 </div>
                 <div className="flex-1">
-                  <h4 className="font-semibold text-orange-800">Consistent Above</h4>
+                  <h4 className="font-semibold text-orange-800">
+                    Consistent Above
+                  </h4>
                   <p className="text-2xl font-bold text-orange-600">
                     {updatedCardStats?.consistentAboveRangeSensors || 0}
                   </p>
-                  <p className="text-xs text-orange-600/70">&gt;0.5mg/l for 7 days</p>
+                  <p className="text-xs text-orange-600/70">
+                    &gt;0.5mg/l for 7 days
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -2385,20 +2717,26 @@ const ChlorineDashboard: React.FC = () => {
             {/* Show All Sensors */}
             <Card
               className={`cursor-pointer hover:shadow-lg transition-all duration-200 ${
-                selectedCardFilter === "all" ? "ring-2 ring-teal-500 ring-offset-2" : ""
+                selectedCardFilter === "all"
+                  ? "ring-2 ring-teal-500 ring-offset-2"
+                  : ""
               } transform hover:scale-[1.01]`}
               onClick={() => handleCardClick("all")}
             >
               <CardContent className="p-4 flex items-center">
                 <div className="bg-teal-100 p-3 rounded-full mr-4">
-                  <div className="h-5 w-5 text-teal-700 flex items-center justify-center text-xs font-bold">All</div>
+                  <div className="h-5 w-5 text-teal-700 flex items-center justify-center text-xs font-bold">
+                    All
+                  </div>
                 </div>
                 <div className="flex-1">
                   <h4 className="font-semibold text-teal-800">All Sensors</h4>
                   <p className="text-2xl font-bold text-teal-600">
                     {updatedCardStats?.totalSensors || 0}
                   </p>
-                  <p className="text-xs text-teal-600/70">Total connected sensors</p>
+                  <p className="text-xs text-teal-600/70">
+                    Total connected sensors
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -2407,69 +2745,73 @@ const ChlorineDashboard: React.FC = () => {
       </div>
 
       {/* Regional Summary Mini-Table - Always Visible */}
-      {(
-        (() => {
-          const summary: Record<string, number> = {};
-          
-          // Use the filtered data to calculate regional summary
-          filteredData.forEach((record) => {
-            const region = record.region || "Unknown";
-            summary[region] = (summary[region] || 0) + 1;
-          });
-          
-          // Define the regional hierarchy order as requested
-          const regionOrder = [
-            "Amravati",
-            "Nashik", 
-            "Nagpur",
-            "Chhatrapati Sambhajinagar",
-            "Pune",
-            "Konkan"
-          ];
+      {(() => {
+        const summary: Record<string, number> = {};
 
-          const regionalSummary = Object.entries(summary)
-            .map(([region, count]) => ({ region, count }))
-            .sort((a, b) => {
-              const aIndex = regionOrder.indexOf(a.region);
-              const bIndex = regionOrder.indexOf(b.region);
-              // If region not found in order, put it at the end
-              if (aIndex === -1) return 1;
-              if (bIndex === -1) return -1;
-              return aIndex - bIndex;
-            });
-            
-          return regionalSummary.length > 0 ? (
-            <div className="mb-6">
-              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-200">
-                <h3 className="text-lg font-semibold text-blue-800 mb-3 flex items-center">
-                  <BarChart3 className="mr-2 h-5 w-5" />
-                  Regional Summary - {selectedCardFilter === "all" ? "All ESR Locations" : getFilterTitle(selectedCardFilter)}
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
-                  {regionalSummary.map(({ region, count }) => (
-                    <div 
-                      key={region}
-                      className="bg-white rounded-lg p-3 border border-blue-100 shadow-sm hover:shadow-md transition-shadow"
-                    >
-                      <div className="text-center">
-                        <div className="text-2xl font-bold text-blue-600 mb-1">
-                          {count.toLocaleString()}
-                        </div>
-                        <div className="text-xs font-medium text-gray-600 uppercase tracking-wide">
-                          {region}
-                        </div>
+        // Use the filtered data to calculate regional summary
+        filteredData.forEach((record) => {
+          const region = record.region || "Unknown";
+          summary[region] = (summary[region] || 0) + 1;
+        });
+
+        // Define the regional hierarchy order as requested
+        const regionOrder = [
+          "Amravati",
+          "Nashik",
+          "Nagpur",
+          "Chhatrapati Sambhajinagar",
+          "Pune",
+          "Konkan",
+        ];
+
+        const regionalSummary = Object.entries(summary)
+          .map(([region, count]) => ({ region, count }))
+          .sort((a, b) => {
+            const aIndex = regionOrder.indexOf(a.region);
+            const bIndex = regionOrder.indexOf(b.region);
+            // If region not found in order, put it at the end
+            if (aIndex === -1) return 1;
+            if (bIndex === -1) return -1;
+            return aIndex - bIndex;
+          });
+
+        return regionalSummary.length > 0 ? (
+          <div className="mb-6">
+            <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-200">
+              <h3 className="text-lg font-semibold text-blue-800 mb-3 flex items-center">
+                <BarChart3 className="mr-2 h-5 w-5" />
+                Regional Summary -{" "}
+                {selectedCardFilter === "all"
+                  ? "All ESR Locations"
+                  : getFilterTitle(selectedCardFilter)}
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
+                {regionalSummary.map(({ region, count }) => (
+                  <div
+                    key={region}
+                    className="bg-white rounded-lg p-3 border border-blue-100 shadow-sm hover:shadow-md transition-shadow"
+                  >
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-blue-600 mb-1">
+                        {count.toLocaleString()}
+                      </div>
+                      <div className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                        {region}
                       </div>
                     </div>
-                  ))}
-                </div>
-                <div className="mt-3 text-sm text-blue-600 font-medium">
-                  Total ESR Count: {regionalSummary.reduce((sum, item) => sum + item.count, 0).toLocaleString()}
-                </div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 text-sm text-blue-600 font-medium">
+                Total ESR Count:{" "}
+                {regionalSummary
+                  .reduce((sum, item) => sum + item.count, 0)
+                  .toLocaleString()}
               </div>
             </div>
-          ) : null;
-        })()
-      )}
+          </div>
+        ) : null;
+      })()}
 
       {/* Data Table */}
       <Card className="mb-6 shadow-md border-0">
@@ -2500,48 +2842,80 @@ const ChlorineDashboard: React.FC = () => {
               )}
               {getFilterTitle(selectedCardFilter)}
               <span className="ml-2 px-2 py-1 bg-blue-100 rounded-full text-blue-800 text-sm font-medium">
-                {filteredData.length} {filteredData.length === 1 ? "ESR" : "ESRs"} found
+                {filteredData.length}{" "}
+                {filteredData.length === 1 ? "ESR" : "ESRs"} found
               </span>
             </CardTitle>
-            
+
             {/* Filter badges row */}
-            {(commissionedFilter !== "all" || fullyCompletedFilter !== "all" || schemeStatusFilter !== "all") && (
+            {(commissionedFilter !== "all" ||
+              fullyCompletedFilter !== "all" ||
+              schemeStatusFilter !== "all") && (
               <div className="flex flex-wrap gap-2 text-sm">
                 {commissionedFilter !== "all" && (
                   <div className="border px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-medium">
-                    {commissionedFilter === "Yes" ? "Commissioned" : "Not Commissioned"}: 
-                    <span className="font-bold ml-1">{
-                      filteredData.filter(item => {
-                        const status = schemeStatusData?.find(s => s.scheme_id === item.scheme_id);
-                        return status && status.mjp_commissioned === commissionedFilter;
-                      }).length
-                    }</span>
+                    {commissionedFilter === "Yes"
+                      ? "Commissioned"
+                      : "Not Commissioned"}
+                    :
+                    <span className="font-bold ml-1">
+                      {
+                        filteredData.filter((item) => {
+                          const status = schemeStatusData?.find(
+                            (s) => s.scheme_id === item.scheme_id,
+                          );
+                          return (
+                            status &&
+                            status.mjp_commissioned === commissionedFilter
+                          );
+                        }).length
+                      }
+                    </span>
                   </div>
                 )}
-                
+
                 {fullyCompletedFilter !== "all" && (
                   <div className="border px-3 py-1 rounded-full bg-green-50 text-green-700 font-medium">
-                    {fullyCompletedFilter}: 
-                    <span className="font-bold ml-1">{
-                      filteredData.filter(item => {
-                        const status = schemeStatusData?.find(s => s.scheme_id === item.scheme_id);
-                        return status && status.mjp_fully_completed === fullyCompletedFilter;
-                      }).length
-                    }</span>
+                    {fullyCompletedFilter}:
+                    <span className="font-bold ml-1">
+                      {
+                        filteredData.filter((item) => {
+                          const status = schemeStatusData?.find(
+                            (s) => s.scheme_id === item.scheme_id,
+                          );
+                          return (
+                            status &&
+                            status.mjp_fully_completed === fullyCompletedFilter
+                          );
+                        }).length
+                      }
+                    </span>
                   </div>
                 )}
-                
+
                 {schemeStatusFilter !== "all" && (
                   <div className="border px-3 py-1 rounded-full bg-purple-50 text-purple-700 font-medium">
-                    {schemeStatusFilter === "Connected" ? "Connected" : schemeStatusFilter}: 
-                    <span className="font-bold ml-1">{
-                      filteredData.filter(item => {
-                        const status = schemeStatusData?.find(s => s.scheme_id === item.scheme_id);
-                        return status && (schemeStatusFilter === "Connected" ? 
-                          status.fully_completion_scheme_status !== "Not-Connected" :
-                          status.fully_completion_scheme_status === schemeStatusFilter);
-                      }).length
-                    }</span>
+                    {schemeStatusFilter === "Connected"
+                      ? "Connected"
+                      : schemeStatusFilter}
+                    :
+                    <span className="font-bold ml-1">
+                      {
+                        filteredData.filter((item) => {
+                          const status = schemeStatusData?.find(
+                            (s) => s.scheme_id === item.scheme_id,
+                          );
+                          return (
+                            status &&
+                            (schemeStatusFilter === "Connected"
+                              ? status.fully_completion_scheme_status !==
+                                "Not-Connected"
+                              : status.fully_completion_scheme_status ===
+                                schemeStatusFilter)
+                          );
+                        }).length
+                      }
+                    </span>
                   </div>
                 )}
               </div>
@@ -2780,7 +3154,10 @@ const ChlorineDashboard: React.FC = () => {
                                 className="py-1 px-2 h-8 text-xs"
                                 onClick={() => {
                                   // Track external dashboard access
-                                  trackDashboardAccess(item.dashboard_url!, "PI Vision Chlorine Dashboard");
+                                  trackDashboardAccess(
+                                    item.dashboard_url!,
+                                    "PI Vision Chlorine Dashboard",
+                                  );
                                   window.open(item.dashboard_url, "_blank");
                                 }}
                               >
@@ -2804,7 +3181,7 @@ const ChlorineDashboard: React.FC = () => {
                                   View
                                 </Button>
                               </DialogTrigger>
-                              <DialogContent className="max-w-4xl bg-white">
+                              <DialogContent className="max-w-4xl h-[90vh] overflow-y-auto bg-white">
                                 {selectedESR && (
                                   <>
                                     <DialogHeader>
@@ -2825,7 +3202,10 @@ const ChlorineDashboard: React.FC = () => {
                                               size="sm"
                                               className="ml-2 text-xs"
                                               onClick={() => {
-                                                trackDashboardAccess(selectedESR.dashboard_url!, "PI Vision Chlorine Dashboard Detail");
+                                                trackDashboardAccess(
+                                                  selectedESR.dashboard_url!,
+                                                  "PI Vision Chlorine Dashboard Detail",
+                                                );
                                                 window.open(
                                                   selectedESR.dashboard_url,
                                                   "_blank",
@@ -3065,7 +3445,7 @@ const ChlorineDashboard: React.FC = () => {
                                           })}
                                         </div>
                                       </div>
-                                      
+
                                       {/* Add 7-Day Analysis section */}
                                       <div className="border-t border-gray-200 pt-6 mt-6">
                                         <h3 className="font-medium text-lg mb-4 text-teal-800 flex items-center gap-2">
@@ -3084,10 +3464,25 @@ const ChlorineDashboard: React.FC = () => {
                                             <div className="font-semibold text-2xl text-red-600">
                                               {(() => {
                                                 let count = 0;
-                                                for (let day = 1; day <= 7; day++) {
-                                                  const value = selectedESR[`chlorine_value_${day}` as keyof ChlorineData];
-                                                  const numValue = value !== undefined && value !== null ? Number(value) : null;
-                                                  if (numValue !== null && numValue >= 0 && numValue < 0.2) {
+                                                for (
+                                                  let day = 1;
+                                                  day <= 7;
+                                                  day++
+                                                ) {
+                                                  const value =
+                                                    selectedESR[
+                                                      `chlorine_value_${day}` as keyof ChlorineData
+                                                    ];
+                                                  const numValue =
+                                                    value !== undefined &&
+                                                    value !== null
+                                                      ? Number(value)
+                                                      : null;
+                                                  if (
+                                                    numValue !== null &&
+                                                    numValue >= 0 &&
+                                                    numValue < 0.2
+                                                  ) {
                                                     count++;
                                                   }
                                                 }
@@ -3095,7 +3490,7 @@ const ChlorineDashboard: React.FC = () => {
                                               })()}
                                             </div>
                                           </div>
-                                          
+
                                           <div className="bg-green-50 p-4 rounded-md border border-green-100 text-center">
                                             <div className="text-sm text-green-700 mb-1">
                                               Optimal Range Days
@@ -3103,10 +3498,25 @@ const ChlorineDashboard: React.FC = () => {
                                             <div className="font-semibold text-2xl text-green-600">
                                               {(() => {
                                                 let count = 0;
-                                                for (let day = 1; day <= 7; day++) {
-                                                  const value = selectedESR[`chlorine_value_${day}` as keyof ChlorineData];
-                                                  const numValue = value !== undefined && value !== null ? Number(value) : null;
-                                                  if (numValue !== null && numValue >= 0.2 && numValue <= 0.5) {
+                                                for (
+                                                  let day = 1;
+                                                  day <= 7;
+                                                  day++
+                                                ) {
+                                                  const value =
+                                                    selectedESR[
+                                                      `chlorine_value_${day}` as keyof ChlorineData
+                                                    ];
+                                                  const numValue =
+                                                    value !== undefined &&
+                                                    value !== null
+                                                      ? Number(value)
+                                                      : null;
+                                                  if (
+                                                    numValue !== null &&
+                                                    numValue >= 0.2 &&
+                                                    numValue <= 0.5
+                                                  ) {
                                                     count++;
                                                   }
                                                 }
@@ -3114,7 +3524,7 @@ const ChlorineDashboard: React.FC = () => {
                                               })()}
                                             </div>
                                           </div>
-                                          
+
                                           <div className="bg-orange-50 p-4 rounded-md border border-orange-100 text-center">
                                             <div className="text-sm text-orange-700 mb-1">
                                               Above Range Days
@@ -3122,10 +3532,24 @@ const ChlorineDashboard: React.FC = () => {
                                             <div className="font-semibold text-2xl text-orange-600">
                                               {(() => {
                                                 let count = 0;
-                                                for (let day = 1; day <= 7; day++) {
-                                                  const value = selectedESR[`chlorine_value_${day}` as keyof ChlorineData];
-                                                  const numValue = value !== undefined && value !== null ? Number(value) : null;
-                                                  if (numValue !== null && numValue > 0.5) {
+                                                for (
+                                                  let day = 1;
+                                                  day <= 7;
+                                                  day++
+                                                ) {
+                                                  const value =
+                                                    selectedESR[
+                                                      `chlorine_value_${day}` as keyof ChlorineData
+                                                    ];
+                                                  const numValue =
+                                                    value !== undefined &&
+                                                    value !== null
+                                                      ? Number(value)
+                                                      : null;
+                                                  if (
+                                                    numValue !== null &&
+                                                    numValue > 0.5
+                                                  ) {
                                                     count++;
                                                   }
                                                 }
@@ -3133,7 +3557,7 @@ const ChlorineDashboard: React.FC = () => {
                                               })()}
                                             </div>
                                           </div>
-                                          
+
                                           <div className="bg-gray-50 p-4 rounded-md border border-gray-200 text-center">
                                             <div className="text-sm text-gray-700 mb-1">
                                               Zero Chlorine Days
@@ -3141,9 +3565,20 @@ const ChlorineDashboard: React.FC = () => {
                                             <div className="font-semibold text-2xl text-gray-600">
                                               {(() => {
                                                 let count = 0;
-                                                for (let day = 1; day <= 7; day++) {
-                                                  const value = selectedESR[`chlorine_value_${day}` as keyof ChlorineData];
-                                                  const numValue = value !== undefined && value !== null ? Number(value) : null;
+                                                for (
+                                                  let day = 1;
+                                                  day <= 7;
+                                                  day++
+                                                ) {
+                                                  const value =
+                                                    selectedESR[
+                                                      `chlorine_value_${day}` as keyof ChlorineData
+                                                    ];
+                                                  const numValue =
+                                                    value !== undefined &&
+                                                    value !== null
+                                                      ? Number(value)
+                                                      : null;
                                                   if (numValue === 0) {
                                                     count++;
                                                   }
@@ -3154,7 +3589,7 @@ const ChlorineDashboard: React.FC = () => {
                                           </div>
                                         </div>
                                       </div>
-                                      
+
                                       {/* Add PI Vision Dashboard section */}
                                       {selectedESR.dashboard_url && (
                                         <div className="border-t border-gray-200 pt-6 mt-6">
@@ -3163,11 +3598,17 @@ const ChlorineDashboard: React.FC = () => {
                                             PI Vision Dashboard
                                           </h3>
                                           <p className="text-sm text-gray-600 mb-4">
-                                            View detailed historical chlorine data in PI Vision
+                                            View detailed historical chlorine
+                                            data in PI Vision
                                           </p>
-                                          <Button 
-                                            variant="outline" 
-                                            onClick={() => window.open(selectedESR.dashboard_url, '_blank')}
+                                          <Button
+                                            variant="outline"
+                                            onClick={() =>
+                                              window.open(
+                                                selectedESR.dashboard_url,
+                                                "_blank",
+                                              )
+                                            }
                                             className="bg-white text-blue-600 border-blue-200 hover:bg-blue-50"
                                           >
                                             <ExternalLink className="h-4 w-4 mr-2" />

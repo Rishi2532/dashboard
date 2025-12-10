@@ -207,22 +207,25 @@ const PressureDashboard: React.FC = () => {
   // Parse URL parameters and set initial filters
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
-    const regionParam = urlParams.get('region');
-    const rangeParam = urlParams.get('range');
+    const regionParam = urlParams.get("region");
+    const rangeParam = urlParams.get("range");
 
-    console.log('Pressure Dashboard: Parsing URL params:', { regionParam, rangeParam });
+    console.log("Pressure Dashboard: Parsing URL params:", {
+      regionParam,
+      rangeParam,
+    });
 
     // Set region filter if provided
-    if (regionParam && regionParam !== 'all') {
+    if (regionParam && regionParam !== "all") {
       setSelectedRegion(regionParam);
-      console.log('Pressure Dashboard: Set region filter to:', regionParam);
+      console.log("Pressure Dashboard: Set region filter to:", regionParam);
     }
 
     // Set range filter if provided
-    if (rangeParam && rangeParam !== 'all') {
+    if (rangeParam && rangeParam !== "all") {
       setSelectedCardFilter(rangeParam as PressureRange);
       setSelectedWithWaterFilter(rangeParam as PressureRange);
-      console.log('Pressure Dashboard: Set range filter to:', rangeParam);
+      console.log("Pressure Dashboard: Set range filter to:", rangeParam);
     }
   }, []); // Only run on component mount
 
@@ -305,7 +308,7 @@ const PressureDashboard: React.FC = () => {
           if (filteredData && filteredData.length > 0) {
             exportToExcel(
               filteredData,
-              `Pressure_Data_${selectedRegion}_${selectedCardFilter}_${new Date().toISOString().split("T")[0]}`
+              `Pressure_Data_${selectedRegion}_${selectedCardFilter}_${new Date().toISOString().split("T")[0]}`,
             );
             console.log(
               "Excel export triggered for Pressure data with",
@@ -337,7 +340,7 @@ const PressureDashboard: React.FC = () => {
       return new Promise<void>((resolve) => {
         exportToExcel(
           filteredData,
-          `Pressure_Data_${selectedRegion}_${new Date().toISOString().split("T")[0]}`
+          `Pressure_Data_${selectedRegion}_${new Date().toISOString().split("T")[0]}`,
         );
         // Small delay to ensure export starts
         setTimeout(resolve, 100);
@@ -1433,7 +1436,7 @@ const PressureDashboard: React.FC = () => {
           if (filteredData && filteredData.length > 0) {
             exportToExcel(
               filteredData,
-              `Pressure_Data_${selectedRegion}_${selectedCardFilter}_${new Date().toISOString().split("T")[0]}`
+              `Pressure_Data_${selectedRegion}_${selectedCardFilter}_${new Date().toISOString().split("T")[0]}`,
             );
             console.log(
               "Excel export triggered for Pressure data with",
@@ -1447,26 +1450,44 @@ const PressureDashboard: React.FC = () => {
       }
     };
 
-    window.addEventListener('regionFilterChange', handleRegionFilterChange as EventListener);
-    window.addEventListener('chatbot-region-filter', handleChatbotRegionFilter as EventListener);
-    window.addEventListener('chatbot-export-excel', handleChatbotExcelExport as EventListener);
+    window.addEventListener(
+      "regionFilterChange",
+      handleRegionFilterChange as EventListener,
+    );
+    window.addEventListener(
+      "chatbot-region-filter",
+      handleChatbotRegionFilter as EventListener,
+    );
+    window.addEventListener(
+      "chatbot-export-excel",
+      handleChatbotExcelExport as EventListener,
+    );
 
     // Expose export function globally for chatbot
     (window as any).triggerDashboardExport = () => {
       return new Promise<void>((resolve) => {
         exportToExcel(
           filteredData,
-          `Pressure_Data_${selectedRegion}_${selectedCardFilter}_${new Date().toISOString().split("T")[0]}`
+          `Pressure_Data_${selectedRegion}_${selectedCardFilter}_${new Date().toISOString().split("T")[0]}`,
         );
         // Small delay to ensure export starts
         setTimeout(resolve, 100);
       });
     };
-    
+
     return () => {
-      window.removeEventListener('regionFilterChange', handleRegionFilterChange as EventListener);
-      window.removeEventListener('chatbot-region-filter', handleChatbotRegionFilter as EventListener);
-      window.removeEventListener('chatbot-export-excel', handleChatbotExcelExport as EventListener);
+      window.removeEventListener(
+        "regionFilterChange",
+        handleRegionFilterChange as EventListener,
+      );
+      window.removeEventListener(
+        "chatbot-region-filter",
+        handleChatbotRegionFilter as EventListener,
+      );
+      window.removeEventListener(
+        "chatbot-export-excel",
+        handleChatbotExcelExport as EventListener,
+      );
 
       // Clean up global export function
       if ((window as any).triggerDashboardExport) {
@@ -1655,7 +1676,7 @@ const PressureDashboard: React.FC = () => {
       });
 
       // Process in web worker-like approach to prevent UI blocking
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       const formatDateForHeader = (dateStr: string | null | undefined) => {
         if (!dateStr) return "N/A";
@@ -1664,7 +1685,7 @@ const PressureDashboard: React.FC = () => {
           return date.toLocaleDateString("en-IN", {
             day: "2-digit",
             month: "short",
-            year: "numeric"
+            year: "numeric",
           });
         } catch {
           return dateStr || "N/A";
@@ -1685,7 +1706,7 @@ const PressureDashboard: React.FC = () => {
       // Get first item to extract date headers
       const firstItem = data[0];
       const dateHeaders: string[] = [];
-      
+
       if (firstItem) {
         for (let day = 1; day <= 7; day++) {
           const dateKey = `pressure_date_day_${day}` as keyof PressureData;
@@ -1696,10 +1717,18 @@ const PressureDashboard: React.FC = () => {
 
       // Define headers with actual dates
       const headers = [
-        "Scheme ID", "Scheme Name", "Region", "Circle", "Division", "Sub Division", "Block",
-        "Village Name", "ESR Name",
+        "Scheme ID",
+        "Scheme Name",
+        "Region",
+        "Circle",
+        "Division",
+        "Sub Division",
+        "Block",
+        "Village Name",
+        "ESR Name",
         ...dateHeaders.map((date, idx) => `Pressure ${date}`),
-        "Latest Pressure Value (bar)", "Status"
+        "Latest Pressure Value (bar)",
+        "Status",
       ];
 
       // Add header row
@@ -1707,22 +1736,22 @@ const PressureDashboard: React.FC = () => {
 
       // Batch process data for better performance
       const batchSize = 500;
-      
+
       for (let i = 0; i < data.length; i += batchSize) {
         const batch = data.slice(i, i + batchSize);
         const rows = batch.map((item) => {
           const latestPressure = getCurrentPressureValue(item);
           const { statusText } = getPressureStatusInfo(latestPressure);
-          
+
           // Get all 7 days of pressure values
           const pressureValues: (string | number)[] = [];
           for (let day = 1; day <= 7; day++) {
             const valueKey = `pressure_value_${day}` as keyof PressureData;
             const value = item[valueKey];
             pressureValues.push(
-              value !== null && value !== undefined && !isNaN(Number(value)) 
-                ? Number(value).toFixed(2) 
-                : "N/A"
+              value !== null && value !== undefined && !isNaN(Number(value))
+                ? Number(value).toFixed(2)
+                : "N/A",
             );
           }
 
@@ -1738,22 +1767,26 @@ const PressureDashboard: React.FC = () => {
             item.esr_name || "N/A",
             ...pressureValues,
             latestPressure !== null ? latestPressure.toFixed(2) : "No data",
-            statusText
+            statusText,
           ];
         });
-        
+
         worksheet.addRows(rows);
-        
+
         // Yield control to prevent UI blocking
         if (i + batchSize < data.length) {
-          await new Promise(resolve => setTimeout(resolve, 10));
+          await new Promise((resolve) => setTimeout(resolve, 10));
         }
       }
 
       // Apply styles efficiently
       const headerRow = worksheet.getRow(1);
       headerRow.eachCell((cell: any) => {
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "0066CC" } };
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "0066CC" },
+        };
         cell.font = { color: { argb: "FFFFFFFF" }, bold: true };
         cell.alignment = { horizontal: "center" };
       });
@@ -1801,32 +1834,33 @@ const PressureDashboard: React.FC = () => {
     try {
       // Build query parameters for the API request
       const params = new URLSearchParams();
-      params.append('startDate', historicalStartDate);
-      params.append('endDate', historicalEndDate);
-      
-      if (selectedRegion && selectedRegion !== 'all') {
-        params.append('region', selectedRegion);
+      params.append("startDate", historicalStartDate);
+      params.append("endDate", historicalEndDate);
+
+      if (selectedRegion && selectedRegion !== "all") {
+        params.append("region", selectedRegion);
       }
-      
+
       const url = `/api/pressure/export/historical?${params.toString()}`;
-      
+
       // Trigger the download
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = url;
       link.download = `Pressure_Historical_Data_${historicalStartDate}_to_${historicalEndDate}.xlsx`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      
+
       toast({
         title: "Export Started",
         description: "Historical pressure data export is being prepared...",
       });
     } catch (error) {
-      console.error('Error exporting historical data:', error);
+      console.error("Error exporting historical data:", error);
       toast({
         title: "Export Failed",
-        description: "There was an error exporting historical data. Please try again.",
+        description:
+          "There was an error exporting historical data. Please try again.",
         variant: "destructive",
       });
     }
@@ -2466,16 +2500,32 @@ const PressureDashboard: React.FC = () => {
 
               {/* No Data Info Card */}
               {calculateWithWaterRangeStats.noData > 0 && (
-                <div className="bg-gray-50 border border-gray-300 rounded-lg p-3" data-testid="with-water-no-data-note">
+                <div
+                  className="bg-gray-50 border border-gray-300 rounded-lg p-3"
+                  data-testid="with-water-no-data-note"
+                >
                   <div className="flex items-start gap-2">
                     <div className="text-gray-500 mt-0.5">
-                      <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                      <svg
+                        className="h-4 w-4"
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                          clipRule="evenodd"
+                        />
                       </svg>
                     </div>
                     <div className="flex-1">
                       <p className="text-xs font-medium text-gray-700">
-                        <span className="font-bold">{calculateWithWaterRangeStats.noData}</span> sensor{calculateWithWaterRangeStats.noData !== 1 ? 's' : ''} with no pressure data
+                        <span className="font-bold">
+                          {calculateWithWaterRangeStats.noData}
+                        </span>{" "}
+                        sensor
+                        {calculateWithWaterRangeStats.noData !== 1 ? "s" : ""}{" "}
+                        with no pressure data
                       </p>
                       <p className="text-xs text-gray-500 mt-0.5">
                         Numbers above exclude sensors with blank pressure values
@@ -2594,16 +2644,34 @@ const PressureDashboard: React.FC = () => {
 
               {/* No Data Info Card */}
               {calculateWithoutWaterRangeStats.noData > 0 && (
-                <div className="bg-gray-50 border border-gray-300 rounded-lg p-3" data-testid="no-water-no-data-note">
+                <div
+                  className="bg-gray-50 border border-gray-300 rounded-lg p-3"
+                  data-testid="no-water-no-data-note"
+                >
                   <div className="flex items-start gap-2">
                     <div className="text-gray-500 mt-0.5">
-                      <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                      <svg
+                        className="h-4 w-4"
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                          clipRule="evenodd"
+                        />
                       </svg>
                     </div>
                     <div className="flex-1">
                       <p className="text-xs font-medium text-gray-700">
-                        <span className="font-bold">{calculateWithoutWaterRangeStats.noData}</span> sensor{calculateWithoutWaterRangeStats.noData !== 1 ? 's' : ''} with no pressure data
+                        <span className="font-bold">
+                          {calculateWithoutWaterRangeStats.noData}
+                        </span>{" "}
+                        sensor
+                        {calculateWithoutWaterRangeStats.noData !== 1
+                          ? "s"
+                          : ""}{" "}
+                        with no pressure data
                       </p>
                       <p className="text-xs text-gray-500 mt-0.5">
                         Numbers above exclude sensors with blank pressure values
@@ -2963,7 +3031,7 @@ const PressureDashboard: React.FC = () => {
                               View Details
                             </Button>
                           </DialogTrigger>
-                          <DialogContent className="max-w-4xl bg-white">
+                          <DialogContent className="max-w-4xl h-[90vh] overflow-y-auto bg-white">
                             {selectedESR && (
                               <>
                                 <DialogHeader>
