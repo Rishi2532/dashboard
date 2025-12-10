@@ -2517,7 +2517,7 @@ router.get("/lpcd/day-wise-breakdown/all-regions", async (req, res) => {
             COALESCE(SUM(CASE WHEN metric = 'above_55' THEN 1 ELSE 0 END), 0)::integer as above_55,
             COALESCE(SUM(CASE WHEN metric = 'with_water' THEN 1 ELSE 0 END), 0)::integer as with_water,
             COALESCE(SUM(CASE WHEN metric = 'no_water' THEN 1 ELSE 0 END), 0)::integer as no_water
-          FROM generate_series(1, 7) gs
+          FROM generate_series(1, 30) gs
           LEFT JOIN day_counts ON day_counts.days_count = gs
           GROUP BY gs
           ORDER BY gs DESC
@@ -2667,7 +2667,7 @@ router.get("/lpcd/day-wise-breakdown", async (req, res) => {
           COALESCE(SUM(CASE WHEN metric = 'above_55' THEN 1 ELSE 0 END), 0)::integer as above_55,
           COALESCE(SUM(CASE WHEN metric = 'with_water' THEN 1 ELSE 0 END), 0)::integer as with_water,
           COALESCE(SUM(CASE WHEN metric = 'no_water' THEN 1 ELSE 0 END), 0)::integer as no_water
-        FROM generate_series(1, 7) gs
+        FROM generate_series(1, 30) gs
         LEFT JOIN day_counts ON day_counts.days_count = gs
         GROUP BY gs
         ORDER BY gs DESC
@@ -4326,14 +4326,14 @@ router.get("/scheme-lpcd/day-wise-breakdown", async (req, res) => {
         unique_dates AS (
           SELECT DISTINCT 
             CASE 
-              WHEN data_date ~ '^[0-9]+-[A-Za-z]+$' THEN TO_DATE(data_date, 'DD-Mon')
+              WHEN data_date ~ '^[0-9]+-[A-Za-z]+$' THEN TO_DATE(data_date || '-2000', 'DD-Mon-YYYY')
               WHEN data_date ~ '^[0-9]+-[A-Za-z]+-[0-9]+$' THEN TO_DATE(data_date, 'DD-Mon-YY')
               ELSE NULL 
             END as parsed_date
           FROM scheme_lpcd_data_history
           WHERE data_date IS NOT NULL
           ORDER BY parsed_date DESC NULLS LAST
-          LIMIT 7
+          LIMIT 30
         ),
         date_ranking AS (
           SELECT parsed_date, ROW_NUMBER() OVER (ORDER BY parsed_date DESC) as day_num
@@ -4348,7 +4348,7 @@ router.get("/scheme-lpcd/day-wise-breakdown", async (req, res) => {
             h.lpcd_value::numeric as lpcd_value
           FROM scheme_lpcd_data_history h
           JOIN date_ranking dr ON dr.parsed_date = CASE 
-            WHEN h.data_date ~ '^[0-9]+-[A-Za-z]+$' THEN TO_DATE(h.data_date, 'DD-Mon')
+            WHEN h.data_date ~ '^[0-9]+-[A-Za-z]+$' THEN TO_DATE(h.data_date || '-2000', 'DD-Mon-YYYY')
             WHEN h.data_date ~ '^[0-9]+-[A-Za-z]+-[0-9]+$' THEN TO_DATE(h.data_date, 'DD-Mon-YY')
             ELSE NULL 
           END
@@ -4449,7 +4449,7 @@ router.get("/scheme-lpcd/day-wise-breakdown", async (req, res) => {
           COALESCE(SUM(CASE WHEN metric = 'above_55' THEN 1 ELSE 0 END), 0)::integer as above_55,
           COALESCE(SUM(CASE WHEN metric = 'with_water' THEN 1 ELSE 0 END), 0)::integer as with_water,
           COALESCE(SUM(CASE WHEN metric = 'no_water' THEN 1 ELSE 0 END), 0)::integer as no_water
-        FROM generate_series(1, 7) gs
+        FROM generate_series(1, 30) gs
         LEFT JOIN day_counts ON day_counts.days_count = gs
         GROUP BY gs
         ORDER BY gs DESC
@@ -4498,18 +4498,18 @@ router.get("/scheme-lpcd/day-wise-breakdown/all-regions", async (req, res) => {
 
       const allRegionData: { [region: string]: any[] } = {};
 
-      // First get the latest 7 dates globally
+      // First get the latest 30 dates globally
       const datesQuery = `
         SELECT DISTINCT 
           CASE 
-            WHEN data_date ~ '^[0-9]+-[A-Za-z]+$' THEN TO_DATE(data_date, 'DD-Mon')
+            WHEN data_date ~ '^[0-9]+-[A-Za-z]+$' THEN TO_DATE(data_date || '-2000', 'DD-Mon-YYYY')
             WHEN data_date ~ '^[0-9]+-[A-Za-z]+-[0-9]+$' THEN TO_DATE(data_date, 'DD-Mon-YY')
             ELSE NULL 
           END as parsed_date
         FROM scheme_lpcd_data_history
         WHERE data_date IS NOT NULL
         ORDER BY parsed_date DESC NULLS LAST
-        LIMIT 7
+        LIMIT 30
       `;
       const datesResult = await client.query(datesQuery);
       const uniqueDates = datesResult.rows.filter((r: any) => r.parsed_date).map((r: any) => r.parsed_date);
@@ -4517,8 +4517,8 @@ router.get("/scheme-lpcd/day-wise-breakdown/all-regions", async (req, res) => {
       if (uniqueDates.length === 0) {
         // Return empty data if no dates found
         for (const regionName of regions) {
-          allRegionData[regionName] = Array.from({length: 7}, (_, i) => ({
-            days: 7 - i,
+          allRegionData[regionName] = Array.from({length: 30}, (_, i) => ({
+            days: 30 - i,
             below_55: 0,
             above_55: 0,
             no_water: 0,
@@ -4545,7 +4545,7 @@ router.get("/scheme-lpcd/day-wise-breakdown/all-regions", async (req, res) => {
               h.lpcd_value::numeric as lpcd_value
             FROM scheme_lpcd_data_history h
             JOIN date_ranking dr ON dr.parsed_date = CASE 
-              WHEN h.data_date ~ '^[0-9]+-[A-Za-z]+$' THEN TO_DATE(h.data_date, 'DD-Mon')
+              WHEN h.data_date ~ '^[0-9]+-[A-Za-z]+$' THEN TO_DATE(h.data_date || '-2000', 'DD-Mon-YYYY')
               WHEN h.data_date ~ '^[0-9]+-[A-Za-z]+-[0-9]+$' THEN TO_DATE(h.data_date, 'DD-Mon-YY')
               ELSE NULL 
             END
@@ -4646,7 +4646,7 @@ router.get("/scheme-lpcd/day-wise-breakdown/all-regions", async (req, res) => {
             COALESCE(SUM(CASE WHEN metric = 'above_55' THEN 1 ELSE 0 END), 0)::integer as above_55,
             COALESCE(SUM(CASE WHEN metric = 'with_water' THEN 1 ELSE 0 END), 0)::integer as with_water,
             COALESCE(SUM(CASE WHEN metric = 'no_water' THEN 1 ELSE 0 END), 0)::integer as no_water
-          FROM generate_series(1, 7) gs
+          FROM generate_series(1, 30) gs
           LEFT JOIN day_counts ON day_counts.days_count = gs
           GROUP BY gs
           ORDER BY gs DESC
