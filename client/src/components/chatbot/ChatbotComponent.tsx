@@ -6360,30 +6360,39 @@ const CustomChatbot = ({
         }
 
         // PRIORITY 1.5: Handle chart queries for villages
-        const hasChartKeyword =
+        // Check for explicit chart/graph keywords first (higher priority)
+        const hasExplicitChartKeyword =
+          lowerText.includes("chart") ||
+          lowerText.includes("graph");
+        
+        // Check for time-based chart keywords
+        const hasTimeBasedChartKeyword =
           lowerText.includes("7 day") ||
           lowerText.includes("7-day") ||
-          lowerText.includes("weekly") ||
-          lowerText.includes("chart") ||
-          lowerText.includes("graph") ||
-          lowerText.includes("analysis");
+          lowerText.includes("weekly");
+        
+        // "analysis" only triggers chart if combined with explicit chart intent or time-based
+        const hasChartKeyword =
+          hasExplicitChartKeyword ||
+          hasTimeBasedChartKeyword ||
+          (lowerText.includes("analysis") && (hasExplicitChartKeyword || hasTimeBasedChartKeyword));
 
         const hasWaterConsumptionKeyword =
           lowerText.includes("water consumption") ||
           lowerText.includes("water analysis") ||
           lowerText.includes("consumption");
 
-        const hasLPCDKeyword =
+        const hasLPCDKeywordForChart =
           lowerText.includes("lpcd") ||
           lowerText.includes("liter per capita") ||
           lowerText.includes("per capita day");
 
-        const hasChlorineKeyword =
+        const hasChlorineKeywordForChart =
           lowerText.includes("chlorine") ||
           lowerText.includes("rca") ||
           lowerText.includes("residual chlorine");
 
-        const hasPressureKeyword =
+        const hasPressureKeywordForChart =
           lowerText.includes("pressure") ||
           lowerText.includes("pt") ||
           lowerText.includes("pressure transmitter");
@@ -6391,6 +6400,7 @@ const CustomChatbot = ({
         const hasVillageKeywordChart =
           lowerText.includes("village") ||
           lowerText.includes("bidgaon") ||
+          lowerText.includes("bidgao") ||
           lowerText.includes("wadi") ||
           lowerText.includes("dhonkhed") ||
           lowerText.includes("pophali") ||
@@ -6403,9 +6413,9 @@ const CustomChatbot = ({
           hasChartKeyword &&
           hasVillageKeywordChart &&
           (hasWaterConsumptionKeyword ||
-            hasLPCDKeyword ||
-            hasChlorineKeyword ||
-            hasPressureKeyword)
+            hasLPCDKeywordForChart ||
+            hasChlorineKeywordForChart ||
+            hasPressureKeywordForChart)
         ) {
           console.log("📊 Village chart query detected:", lowerText);
 
@@ -6413,7 +6423,7 @@ const CustomChatbot = ({
           let villageName = "";
           const villagePatterns = [
             /(?:in|for|from|at|of)\s+(\w+)\s+village/i,
-            /(bidgaon|wadi|dhonkhed|pophali|chawarda|tarodi|borgaon|ambodh|ajni|betkuchi|dhanegaon)/i,
+            /(bidgaon|bidgao|wadi|dhonkhed|pophali|chawarda|tarodi|borgaon|ambodh|ajni|betkuchi|dhanegaon)/i,
             /village\s+(\w+)/i,
             /(\w+)\s+village/i,
           ];
@@ -6443,19 +6453,19 @@ const CustomChatbot = ({
                 apiEndpointForChart = `/api/category-data/village-data?village=${encodeURIComponent(
                   villageName,
                 )}`;
-              } else if (hasLPCDKeyword) {
+              } else if (hasLPCDKeywordForChart) {
                 chartWidget = "lpcdChart";
                 chartType = "7-day LPCD analysis";
                 apiEndpointForChart = `/api/category-data/village-data?village=${encodeURIComponent(
                   villageName,
                 )}`;
-              } else if (hasChlorineKeyword) {
+              } else if (hasChlorineKeywordForChart) {
                 chartWidget = "chlorineAnalysisChart";
                 chartType = "7-day chlorine analysis";
                 apiEndpointForChart = `/api/category-data/villages/${encodeURIComponent(
                   villageName,
                 )}/chlorine-analysis`;
-              } else if (hasPressureKeyword) {
+              } else if (hasPressureKeywordForChart) {
                 chartWidget = "pressureAnalysisChart";
                 chartType = "7-day pressure analysis";
                 apiEndpointForChart = `/api/category-data/villages/${encodeURIComponent(
@@ -6473,11 +6483,11 @@ const CustomChatbot = ({
                   // For water consumption and LPCD, use the first village data
                   // For chlorine and pressure, use the array of ESR data
                   const data =
-                    hasWaterConsumptionKeyword || hasLPCDKeyword
+                    hasWaterConsumptionKeyword || hasLPCDKeywordForChart
                       ? responseData[0]
                       : responseData;
                   const villageName_display =
-                    hasWaterConsumptionKeyword || hasLPCDKeyword
+                    hasWaterConsumptionKeyword || hasLPCDKeywordForChart
                       ? data.village_name
                       : data[0]?.village_name;
 

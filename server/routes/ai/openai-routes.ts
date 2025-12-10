@@ -1129,6 +1129,21 @@ Output: {"widget": "NONE", "regionName": null, "schemeName": null, "schemeId": n
 Input: "7 day water analysis bidgaon"
 Output: {"widget": "NONE", "regionName": null, "schemeName": null, "schemeId": null, "villageName": "bidgaon", "confidence": 0, "reasoning": "Chart request - delegating to chart handler"}
 
+Input: "lpcd graph in bidgaon village"
+Output: {"widget": "NONE", "regionName": null, "schemeName": null, "schemeId": null, "villageName": "bidgaon", "confidence": 0, "reasoning": "Graph request - delegating to chart handler"}
+
+Input: "lpcd graph of bidgao village"
+Output: {"widget": "NONE", "regionName": null, "schemeName": null, "schemeId": null, "villageName": "bidgao", "confidence": 0, "reasoning": "Graph request - delegating to chart handler"}
+
+Input: "chlorine graph in bidgaon village"
+Output: {"widget": "NONE", "regionName": null, "schemeName": null, "schemeId": null, "villageName": "bidgaon", "confidence": 0, "reasoning": "Graph request - delegating to chart handler"}
+
+Input: "pressure graph for bidgaon village"
+Output: {"widget": "NONE", "regionName": null, "schemeName": null, "schemeId": null, "villageName": "bidgaon", "confidence": 0, "reasoning": "Graph request - delegating to chart handler"}
+
+Input: "water consumption graph in bidgaon village"
+Output: {"widget": "NONE", "regionName": null, "schemeName": null, "schemeId": null, "villageName": "bidgaon", "confidence": 0, "reasoning": "Graph request - delegating to chart handler"}
+
 Input: "chlorine data for bidgaon tarodi wss"
 Output: {"widget": "CombineChlorineStatusWidget", "regionName": null, "schemeName": "bidgaon tarodi wss", "schemeId": null, "villageName": null, "confidence": 0.9, "reasoning": "Chlorine data request for scheme"}
 
