@@ -5002,7 +5002,9 @@ const DetailedChlorinePage = () => {
                             </h2>
                             <p className="!text-[12px] text-gray-600 dark:text-gray-400">
                               {mainTab === "lpcd"
-                                ? "Track villages with consecutive days of low LPCD (<55)"
+                                ? lpcdSubTab === "scheme" 
+                                  ? "Track schemes with consecutive days of low LPCD (<55)" 
+                                  : "Track villages with consecutive days of low LPCD (<55)"
                                 : mainTab === "pressure"
                                   ? "Track sensors with consecutive days of pressure outside optimal range (0.2-0.7 bar)"
                                   : "Track sensors with consecutive days of issues (offline or chlorine outside optimal range)"}{" "}
@@ -5022,7 +5024,7 @@ const DetailedChlorinePage = () => {
                             {mainTab === "lpcd" ? (
                               <>
                                 Numbers represent{" "}
-                                <span className="font-bold">Villages</span>
+                                <span className="font-bold">{lpcdSubTab === "scheme" ? "Schemes" : "Villages"}</span>
                               </>
                             ) : mainTab === "pressure" ? (
                               <>
@@ -6995,13 +6997,38 @@ const DetailedChlorinePage = () => {
                                                     ? "from-blue-400 to-blue-600"
                                                     : "from-gray-400 to-gray-600";
 
+                                            const getCategoryLabel = () => {
+                                              if (schemeLpcdComparisonCategory === "below_55") return "<55 LPCD";
+                                              if (schemeLpcdComparisonCategory === "above_55") return "≥55 LPCD";
+                                              if (schemeLpcdComparisonCategory === "with_water") return "With Water";
+                                              return "No Water";
+                                            };
+
+                                            const getMetric = () => {
+                                              if (schemeLpcdComparisonCategory === "below_55") return "below55";
+                                              if (schemeLpcdComparisonCategory === "above_55") return "above55";
+                                              if (schemeLpcdComparisonCategory === "with_water") return "above55";
+                                              return "noSupply";
+                                            };
+
                                             return (
                                               <TableCell
                                                 key={region}
                                                 className="!px-2 !py-1.5"
                                                 data-testid={`cell-scheme-lpcd-comparison-${region}-${day}`}
                                               >
-                                                <div className="flex items-center gap-1.5">
+                                                <div 
+                                                  className="flex items-center gap-1.5 cursor-pointer hover:opacity-80 transition-all"
+                                                  onClick={() =>
+                                                    value > 0 &&
+                                                    setClickedSchemeDayWiseCell({
+                                                      metric: getMetric(),
+                                                      days: day,
+                                                      region: region,
+                                                      label: `Schemes ${getCategoryLabel()} for ${day} day${day > 1 ? "s" : ""} - ${region}`,
+                                                    })
+                                                  }
+                                                >
                                                   <span className="text-xs font-bold text-gray-700 dark:text-gray-300 w-6 text-right tabular-nums">
                                                     {value}
                                                   </span>
@@ -8352,8 +8379,8 @@ const DetailedChlorinePage = () => {
                                         {scheme.block}
                                       </TableCell>
                                       <TableCell className="!px-4 !py-3 text-center text-[12px] font-mono font-medium text-slate-700 dark:text-slate-300 border-r border-purple-100/80 dark:border-purple-900/60">
-                                        {scheme.lpcd_value !== null ? (
-                                          Number(scheme.lpcd_value).toFixed(2)
+                                        {scheme.latest_lpcd_value !== null && scheme.latest_lpcd_value !== undefined ? (
+                                          Number(scheme.latest_lpcd_value).toFixed(2)
                                         ) : (
                                           <span className="text-slate-400">
                                             N/A
