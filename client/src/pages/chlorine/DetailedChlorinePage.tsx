@@ -6465,9 +6465,6 @@ const DetailedChlorinePage = () => {
                                                   }
                                                   data-testid={`cell-comparison-${region}-${day}`}
                                                 >
-                                                  <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
-                                                    {value}
-                                                  </span>
                                                   <div className="flex-1 h-3 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden min-w-[40px]">
                                                     <div
                                                       className={`h-full bg-gradient-to-r ${colorClass} rounded-full transition-all`}
@@ -6476,6 +6473,9 @@ const DetailedChlorinePage = () => {
                                                       }}
                                                     ></div>
                                                   </div>
+                                                  <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
+                                                    {value}
+                                                  </span>
                                                 </div>
                                               </TableCell>
                                             );
@@ -6538,9 +6538,6 @@ const DetailedChlorinePage = () => {
                                             className="!px-3 !py-3"
                                           >
                                             <div className="flex items-center gap-2">
-                                              <span className="text-sm font-bold text-gray-900 dark:text-white w-8 text-right tabular-nums">
-                                                {total}
-                                              </span>
                                               <div className="flex-1 h-4 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden min-w-[40px]">
                                                 <div
                                                   className={`h-full bg-gradient-to-r ${colorClass} rounded-full transition-all`}
@@ -6549,6 +6546,9 @@ const DetailedChlorinePage = () => {
                                                   }}
                                                 ></div>
                                               </div>
+                                              <span className="text-sm font-bold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                                {total}
+                                              </span>
                                             </div>
                                           </TableCell>
                                         );
@@ -6764,9 +6764,6 @@ const DetailedChlorinePage = () => {
                                                   }
                                                   data-testid={`cell-lpcd-comparison-${region}-${day}`}
                                                 >
-                                                  <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
-                                                    {value}
-                                                  </span>
                                                   <div className="flex-1 h-3 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden min-w-[40px]">
                                                     <div
                                                       className={`h-full bg-gradient-to-r ${colorClass} rounded-full transition-all`}
@@ -6775,6 +6772,9 @@ const DetailedChlorinePage = () => {
                                                       }}
                                                     ></div>
                                                   </div>
+                                                  <span className="text-xs font-semibold text-gray-900 dark:text-white w-6 text-right tabular-nums">
+                                                    {value}
+                                                  </span>
                                                 </div>
                                               </TableCell>
                                             );
@@ -6839,9 +6839,6 @@ const DetailedChlorinePage = () => {
                                             className="!px-3 !py-3"
                                           >
                                             <div className="flex items-center gap-2">
-                                              <span className="text-sm font-bold text-gray-900 dark:text-white w-8 text-right tabular-nums">
-                                                {total}
-                                              </span>
                                               <div className="flex-1 h-4 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden min-w-[40px]">
                                                 <div
                                                   className={`h-full bg-gradient-to-r ${colorClass} rounded-full transition-all`}
@@ -6850,6 +6847,9 @@ const DetailedChlorinePage = () => {
                                                   }}
                                                 ></div>
                                               </div>
+                                              <span className="text-sm font-bold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                                {total}
+                                              </span>
                                             </div>
                                           </TableCell>
                                         );
@@ -7029,15 +7029,15 @@ const DetailedChlorinePage = () => {
                                                     })
                                                   }
                                                 >
-                                                  <span className="text-xs font-bold text-gray-700 dark:text-gray-300 w-6 text-right tabular-nums">
-                                                    {value}
-                                                  </span>
                                                   <div className="flex-1 h-3 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden min-w-[30px]">
                                                     <div
                                                       className={`h-full bg-gradient-to-r ${colorClass} rounded-full transition-all`}
                                                       style={{ width: `${barWidth}%` }}
                                                     ></div>
                                                   </div>
+                                                  <span className="text-xs font-bold text-gray-700 dark:text-gray-300 w-6 text-right tabular-nums">
+                                                    {value}
+                                                  </span>
                                                 </div>
                                               </TableCell>
                                             );
@@ -7077,15 +7077,15 @@ const DetailedChlorinePage = () => {
                                         return (
                                           <TableCell key={region} className="!px-3 !py-3">
                                             <div className="flex items-center gap-2">
-                                              <span className="text-sm font-bold text-gray-900 dark:text-white w-8 text-right tabular-nums">
-                                                {total}
-                                              </span>
                                               <div className="flex-1 h-4 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden min-w-[40px]">
                                                 <div
                                                   className={`h-full bg-gradient-to-r ${colorClass} rounded-full transition-all`}
                                                   style={{ width: `${barWidth}%` }}
                                                 ></div>
                                               </div>
+                                              <span className="text-sm font-bold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                                {total}
+                                              </span>
                                             </div>
                                           </TableCell>
                                         );
@@ -7286,9 +7286,6 @@ const DetailedChlorinePage = () => {
                                                 }}
                                               >
                                                 <div className="flex items-center gap-1.5">
-                                                  <span className="text-xs font-bold text-gray-700 dark:text-gray-300 w-6 text-right tabular-nums">
-                                                    {value}
-                                                  </span>
                                                   <div className="flex-1 h-3 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden min-w-[30px]">
                                                     <div
                                                       className={`h-full bg-gradient-to-r ${colorClass} rounded-full transition-all`}
@@ -7297,6 +7294,9 @@ const DetailedChlorinePage = () => {
                                                       }}
                                                     ></div>
                                                   </div>
+                                                  <span className="text-xs font-bold text-gray-700 dark:text-gray-300 w-6 text-right tabular-nums">
+                                                    {value}
+                                                  </span>
                                                 </div>
                                               </TableCell>
                                             );
@@ -7359,9 +7359,6 @@ const DetailedChlorinePage = () => {
                                             className="!px-3 !py-3"
                                           >
                                             <div className="flex items-center gap-2">
-                                              <span className="text-sm font-bold text-gray-900 dark:text-white w-8 text-right tabular-nums">
-                                                {total}
-                                              </span>
                                               <div className="flex-1 h-4 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden min-w-[40px]">
                                                 <div
                                                   className={`h-full bg-gradient-to-r ${colorClass} rounded-full transition-all`}
@@ -7370,6 +7367,9 @@ const DetailedChlorinePage = () => {
                                                   }}
                                                 ></div>
                                               </div>
+                                              <span className="text-sm font-bold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                                {total}
+                                              </span>
                                             </div>
                                           </TableCell>
                                         );
@@ -8790,9 +8790,6 @@ const DetailedChlorinePage = () => {
                                         </div>
 
                                         <div className="flex items-center gap-2">
-                                          <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
-                                            {division.villagesWithWater}
-                                          </span>
                                           <div
                                             className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                             onClick={() =>
@@ -8813,12 +8810,12 @@ const DetailedChlorinePage = () => {
                                               }}
                                             ></div>
                                           </div>
+                                          <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                            {division.villagesWithWater}
+                                          </span>
                                         </div>
 
                                         <div className="flex items-center gap-2">
-                                          <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
-                                            {division.villagesNoWater}
-                                          </span>
                                           <div
                                             className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                             onClick={() =>
@@ -8839,12 +8836,12 @@ const DetailedChlorinePage = () => {
                                               }}
                                             ></div>
                                           </div>
+                                          <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                            {division.villagesNoWater}
+                                          </span>
                                         </div>
 
                                         <div className="flex items-center gap-2">
-                                          <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
-                                            {division.villagesAbove55}
-                                          </span>
                                           <div
                                             className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                             onClick={() =>
@@ -8865,12 +8862,12 @@ const DetailedChlorinePage = () => {
                                               }}
                                             ></div>
                                           </div>
+                                          <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                            {division.villagesAbove55}
+                                          </span>
                                         </div>
 
                                         <div className="flex items-center gap-2">
-                                          <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
-                                            {division.villagesBelow55}
-                                          </span>
                                           <div
                                             className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                             onClick={() =>
@@ -8891,6 +8888,9 @@ const DetailedChlorinePage = () => {
                                               }}
                                             ></div>
                                           </div>
+                                          <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                            {division.villagesBelow55}
+                                          </span>
                                         </div>
                                       </div>
                                     );
@@ -9190,9 +9190,6 @@ const DetailedChlorinePage = () => {
                                       </div>
 
                                       <div className="flex items-center gap-2">
-                                        <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
-                                          {division.schemesWithWater}
-                                        </span>
                                         <div
                                           className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                           onClick={() =>
@@ -9213,12 +9210,12 @@ const DetailedChlorinePage = () => {
                                             }}
                                           ></div>
                                         </div>
+                                        <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                          {division.schemesWithWater}
+                                        </span>
                                       </div>
 
                                       <div className="flex items-center gap-2">
-                                        <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
-                                          {division.schemesNoWater}
-                                        </span>
                                         <div
                                           className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                           onClick={() =>
@@ -9239,12 +9236,12 @@ const DetailedChlorinePage = () => {
                                             }}
                                           ></div>
                                         </div>
+                                        <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                          {division.schemesNoWater}
+                                        </span>
                                       </div>
 
                                       <div className="flex items-center gap-2">
-                                        <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
-                                          {division.schemesAbove55}
-                                        </span>
                                         <div
                                           className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                           onClick={() =>
@@ -9265,12 +9262,12 @@ const DetailedChlorinePage = () => {
                                             }}
                                           ></div>
                                         </div>
+                                        <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                          {division.schemesAbove55}
+                                        </span>
                                       </div>
 
                                       <div className="flex items-center gap-2">
-                                        <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
-                                          {division.schemesBelow55}
-                                        </span>
                                         <div
                                           className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                           onClick={() =>
@@ -9291,6 +9288,9 @@ const DetailedChlorinePage = () => {
                                             }}
                                           ></div>
                                         </div>
+                                        <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                          {division.schemesBelow55}
+                                        </span>
                                       </div>
                                     </div>
                                   );
@@ -9580,9 +9580,6 @@ const DetailedChlorinePage = () => {
                                         </div>
 
                                         <div className="flex items-center gap-2">
-                                          <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
-                                            {division.rcasBelow02}
-                                          </span>
                                           <div
                                             className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                             onClick={() =>
@@ -9603,12 +9600,12 @@ const DetailedChlorinePage = () => {
                                               }}
                                             ></div>
                                           </div>
+                                          <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                            {division.rcasBelow02}
+                                          </span>
                                         </div>
 
                                         <div className="flex items-center gap-2">
-                                          <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
-                                            {division.rcasOptimal}
-                                          </span>
                                           <div
                                             className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                             onClick={() =>
@@ -9629,12 +9626,12 @@ const DetailedChlorinePage = () => {
                                               }}
                                             ></div>
                                           </div>
+                                          <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                            {division.rcasOptimal}
+                                          </span>
                                         </div>
 
                                         <div className="flex items-center gap-2">
-                                          <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
-                                            {division.rcasAbove05}
-                                          </span>
                                           <div
                                             className="flex-1 h-4 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-all"
                                             onClick={() =>
@@ -9655,6 +9652,9 @@ const DetailedChlorinePage = () => {
                                               }}
                                             ></div>
                                           </div>
+                                          <span className="text-xs font-semibold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                            {division.rcasAbove05}
+                                          </span>
                                         </div>
                                       </div>
                                     );
