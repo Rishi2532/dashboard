@@ -5446,28 +5446,22 @@ const DetailedChlorinePage = () => {
                                     <div className="flex items-center gap-1.5 mb-1.5">
                                       <CheckCircle2 className="h-3 w-3 text-emerald-500" />
                                       <span className="!text-[12px] font-medium text-emerald-700 dark:text-emerald-400">
-                                        lpcd achieved
+                                        lpcd achieved (Today)
                                       </span>
                                     </div>
                                     <div className="text-xl font-bold text-emerald-700 dark:text-emerald-400">
-                                      {lpcdDayWiseData.data.reduce(
-                                        (sum, row) => sum + row.above_55,
-                                        0,
-                                      )}
+                                      {lpcdDayWiseData.data.find(row => row.days === 1)?.above_55 || 0}
                                     </div>
                                   </div>
                                   <div className="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950/50 dark:to-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-3 shadow-sm">
                                     <div className="flex items-center gap-1.5 mb-1.5">
                                       <AlertCircle className="h-3 w-3 text-red-500" />
                                       <span className="!text-[12px] font-medium text-red-700 dark:text-red-400">
-                                        lpcd not achieved
+                                        lpcd not achieved (Today)
                                       </span>
                                     </div>
                                     <div className="text-xl font-bold text-red-700 dark:text-red-400">
-                                      {lpcdDayWiseData.data.reduce(
-                                        (sum, row) => sum + row.below_55,
-                                        0,
-                                      )}
+                                      {lpcdDayWiseData.data.find(row => row.days === 1)?.below_55 || 0}
                                     </div>
                                   </div>
 
@@ -5475,14 +5469,11 @@ const DetailedChlorinePage = () => {
                                     <div className="flex items-center gap-1.5 mb-1.5">
                                       <Droplet className="h-3 w-3 text-blue-500" />
                                       <span className="!text-[12px] font-medium text-blue-700 dark:text-blue-400">
-                                        Supply of Water
+                                        Supply of Water (Today)
                                       </span>
                                     </div>
                                     <div className="text-xl font-bold text-blue-700 dark:text-blue-400">
-                                      {lpcdDayWiseData.data.reduce(
-                                        (sum, row) => sum + row.with_water,
-                                        0,
-                                      )}
+                                      {lpcdDayWiseData.data.find(row => row.days === 1)?.with_water || 0}
                                     </div>
                                   </div>
 
@@ -5490,14 +5481,11 @@ const DetailedChlorinePage = () => {
                                     <div className="flex items-center gap-1.5 mb-1.5">
                                       <WifiOff className="h-3 w-3 text-gray-500" />
                                       <span className="!text-[12px] font-medium text-gray-700 dark:text-gray-400">
-                                        No Water Supply
+                                        No Water Supply (Today)
                                       </span>
                                     </div>
                                     <div className="text-xl font-bold text-gray-700 dark:text-gray-400">
-                                      {lpcdDayWiseData.data.reduce(
-                                        (sum, row) => sum + row.no_water,
-                                        0,
-                                      )}
+                                      {lpcdDayWiseData.data.find(row => row.days === 1)?.no_water || 0}
                                     </div>
                                   </div>
                                 </div>
@@ -5740,28 +5728,22 @@ const DetailedChlorinePage = () => {
                                     <div className="flex items-center gap-1.5 mb-1.5">
                                       <CheckCircle2 className="h-3 w-3 text-emerald-500" />
                                       <span className="!text-[12px] font-medium text-emerald-700 dark:text-emerald-400">
-                                        Schemes &gt;55 LPCD
+                                        Schemes &gt;55 LPCD (Today)
                                       </span>
                                     </div>
                                     <div className="text-xl font-bold text-emerald-700 dark:text-emerald-400">
-                                      {schemeLpcdDayWiseData.data.reduce(
-                                        (sum, row) => sum + (row.above_55 || 0),
-                                        0,
-                                      )}
+                                      {schemeLpcdDayWiseData.data.find(row => row.days === 1)?.above_55 || 0}
                                     </div>
                                   </div>
                                   <div className="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-950/50 dark:to-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-3 shadow-sm">
                                     <div className="flex items-center gap-1.5 mb-1.5">
                                       <AlertCircle className="h-3 w-3 text-red-500" />
                                       <span className="!text-[12px] font-medium text-red-700 dark:text-red-400">
-                                        Schemes &lt;55 LPCD
+                                        Schemes &lt;55 LPCD (Today)
                                       </span>
                                     </div>
                                     <div className="text-xl font-bold text-red-700 dark:text-red-400">
-                                      {schemeLpcdDayWiseData.data.reduce(
-                                        (sum, row) => sum + (row.below_55 || 0),
-                                        0,
-                                      )}
+                                      {schemeLpcdDayWiseData.data.find(row => row.days === 1)?.below_55 || 0}
                                     </div>
                                   </div>
 
@@ -5769,14 +5751,11 @@ const DetailedChlorinePage = () => {
                                     <div className="flex items-center gap-1.5 mb-1.5">
                                       <Droplet className="h-3 w-3 text-blue-500" />
                                       <span className="!text-[12px] font-medium text-blue-700 dark:text-blue-400">
-                                        Schemes with Water
+                                        Schemes with Water (Today)
                                       </span>
                                     </div>
                                     <div className="text-xl font-bold text-blue-700 dark:text-blue-400">
-                                      {schemeLpcdDayWiseData.data.reduce(
-                                        (sum, row) => sum + (row.with_water || 0),
-                                        0,
-                                      )}
+                                      {schemeLpcdDayWiseData.data.find(row => row.days === 1)?.with_water || 0}
                                     </div>
                                   </div>
 
@@ -5784,14 +5763,11 @@ const DetailedChlorinePage = () => {
                                     <div className="flex items-center gap-1.5 mb-1.5">
                                       <AlertCircle className="h-3 w-3 text-gray-500" />
                                       <span className="!text-[12px] font-medium text-gray-700 dark:text-gray-400">
-                                        Schemes No Water
+                                        Schemes No Water (Today)
                                       </span>
                                     </div>
                                     <div className="text-xl font-bold text-gray-700 dark:text-gray-400">
-                                      {schemeLpcdDayWiseData.data.reduce(
-                                        (sum, row) => sum + (row.no_water || 0),
-                                        0,
-                                      )}
+                                      {schemeLpcdDayWiseData.data.find(row => row.days === 1)?.no_water || 0}
                                     </div>
                                   </div>
                                 </div>
@@ -8134,7 +8110,7 @@ const DetailedChlorinePage = () => {
                                   variant="secondary"
                                   className="!text-[12px] px-1.5 py-0"
                                 >
-                                  {lpcdDayWiseVillages?.count || 0} villages
+                                  {lpcdDayWiseVillages?.data?.length || 0} villages
                                 </Badge>
                               </div>
                             </div>
@@ -8284,7 +8260,7 @@ const DetailedChlorinePage = () => {
                                   variant="secondary"
                                   className="!text-[12px] px-1.5 py-0"
                                 >
-                                  {schemeLpcdDayWiseSchemes?.count || 0} schemes
+                                  {schemeLpcdDayWiseSchemes?.data?.length || 0} schemes
                                 </Badge>
                               </div>
                             </div>
