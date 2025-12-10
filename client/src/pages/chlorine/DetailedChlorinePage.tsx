@@ -1098,6 +1098,27 @@ const DetailedChlorinePage = () => {
       },
     });
 
+  // Scheme LPCD Day-wise All Regions Query
+  const [schemeLpcdComparisonCategory, setSchemeLpcdComparisonCategory] = useState<
+    "below_55" | "above_55" | "with_water" | "no_water"
+  >("below_55");
+
+  const {
+    data: schemeLpcdDayWiseAllRegions,
+    isLoading: isLoadingSchemeLpcdDayWiseAllRegions,
+  } = useQuery<{
+    success: boolean;
+    data: { [region: string]: { days: number; below_55: number; above_55: number; with_water: number; no_water: number }[] };
+  }>({
+    queryKey: ["/api/chlorine/scheme-lpcd/day-wise-breakdown/all-regions"],
+    enabled: mainTab === "lpcd" && lpcdSubTab === "scheme" && categoryTab === "daywise" && dayWiseSubTab === "region-comparison",
+    queryFn: async () => {
+      const response = await fetch("/api/chlorine/scheme-lpcd/day-wise-breakdown/all-regions");
+      if (!response.ok) throw new Error("Failed to fetch Scheme LPCD day-wise breakdown for all regions");
+      return response.json();
+    },
+  });
+
   // Scheme LPCD Region Comparison Schemes List Query
   const { data: schemeLpcdComparisonSchemes, isLoading: isLoadingSchemeComparisonSchemes } =
     useQuery<{
@@ -5783,6 +5804,23 @@ const DetailedChlorinePage = () => {
                                       ({schemeLpcdDayWiseData.data.length} days of data)
                                     </span>
                                   </div>
+                                  <div className="flex items-center gap-3 px-3 py-2 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
+                                    <div className="w-24 shrink-0 text-xs font-bold text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                                      Days
+                                    </div>
+                                    <div className="flex-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 text-center">
+                                      ≥55 LPCD
+                                    </div>
+                                    <div className="flex-1 text-xs font-bold text-red-600 dark:text-red-400 text-center">
+                                      &lt;55 LPCD
+                                    </div>
+                                    <div className="flex-1 text-xs font-bold text-blue-600 dark:text-blue-400 text-center">
+                                      With Water
+                                    </div>
+                                    <div className="flex-1 text-xs font-bold text-gray-600 dark:text-gray-400 text-center">
+                                      No Water
+                                    </div>
+                                  </div>
                                   <div className="p-3 space-y-1.5 max-h-[400px] overflow-y-auto">
                                     {schemeLpcdDayWiseData.data
                                       .sort((a, b) => a.days - b.days)
@@ -6528,9 +6566,9 @@ const DetailedChlorinePage = () => {
                           </>
                         )}
 
-                      {/* LPCD Region Comparison View */}
+                      {/* LPCD Region Comparison View - Village */}
                       {dayWiseSubTab === "region-comparison" &&
-                        mainTab === "lpcd" && (
+                        mainTab === "lpcd" && lpcdSubTab === "village" && (
                           <>
                             {/* LPCD Category Tabs */}
                             <div className="flex flex-wrap gap-2 mb-4">
@@ -6823,6 +6861,217 @@ const DetailedChlorinePage = () => {
                                 <BarChart3 className="h-10 w-10 text-gray-300 mx-auto mb-2" />
                                 <p className="text-sm text-gray-500">
                                   No LPCD comparison data available
+                                </p>
+                              </div>
+                            )}
+                          </>
+                        )}
+
+                      {/* LPCD Region Comparison View - Scheme */}
+                      {dayWiseSubTab === "region-comparison" &&
+                        mainTab === "lpcd" && lpcdSubTab === "scheme" && (
+                          <>
+                            {/* Scheme LPCD Category Tabs */}
+                            <div className="flex flex-wrap gap-2 mb-4">
+                              <button
+                                onClick={() =>
+                                  setSchemeLpcdComparisonCategory("below_55")
+                                }
+                                className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+                                  schemeLpcdComparisonCategory === "below_55"
+                                    ? "bg-gradient-to-r from-red-500 to-red-600 text-white shadow-md"
+                                    : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-red-300"
+                                }`}
+                                data-testid="tab-scheme-lpcd-comparison-below55"
+                              >
+                                <span className="flex items-center gap-1.5">
+                                  <AlertCircle className="h-3 w-3 text-red-400" />
+                                  &lt;55 LPCD
+                                </span>
+                              </button>
+                              <button
+                                onClick={() =>
+                                  setSchemeLpcdComparisonCategory("above_55")
+                                }
+                                className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+                                  schemeLpcdComparisonCategory === "above_55"
+                                    ? "bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-md"
+                                    : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-emerald-300"
+                                }`}
+                                data-testid="tab-scheme-lpcd-comparison-above55"
+                              >
+                                <span className="flex items-center gap-1.5">
+                                  <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                                  ≥55 LPCD
+                                </span>
+                              </button>
+                              <button
+                                onClick={() =>
+                                  setSchemeLpcdComparisonCategory("with_water")
+                                }
+                                className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+                                  schemeLpcdComparisonCategory === "with_water"
+                                    ? "bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-md"
+                                    : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-blue-300"
+                                }`}
+                                data-testid="tab-scheme-lpcd-comparison-withwater"
+                              >
+                                <span className="flex items-center gap-1.5">
+                                  <Droplet className="h-3 w-3 text-blue-400" />
+                                  With Water
+                                </span>
+                              </button>
+                              <button
+                                onClick={() =>
+                                  setSchemeLpcdComparisonCategory("no_water")
+                                }
+                                className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+                                  schemeLpcdComparisonCategory === "no_water"
+                                    ? "bg-gradient-to-r from-gray-500 to-gray-600 text-white shadow-md"
+                                    : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-gray-400"
+                                }`}
+                                data-testid="tab-scheme-lpcd-comparison-nowater"
+                              >
+                                <span className="flex items-center gap-1.5">
+                                  <WifiOff className="h-3 w-3 text-gray-400" />
+                                  No Water
+                                </span>
+                              </button>
+                            </div>
+
+                            {isLoadingSchemeLpcdDayWiseAllRegions ? (
+                              <div className="space-y-3">
+                                <Skeleton className="h-64 w-full rounded-lg" />
+                              </div>
+                            ) : schemeLpcdDayWiseAllRegions &&
+                              Object.keys(schemeLpcdDayWiseAllRegions.data || {}).length > 0 ? (
+                              <div className="overflow-x-auto rounded-lg border border-purple-200 dark:border-purple-800 shadow-sm">
+                                <Table>
+                                  <TableHeader className="bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-950 dark:to-indigo-950">
+                                    <TableRow>
+                                      <TableHead className="font-bold text-xs uppercase tracking-wide !px-3 !py-2 text-center bg-purple-100 dark:bg-purple-900 min-w-[70px]">
+                                        Days
+                                      </TableHead>
+                                      {Object.keys(schemeLpcdDayWiseAllRegions.data).map((region) => (
+                                        <TableHead
+                                          key={region}
+                                          className="font-bold text-xs uppercase tracking-wide !px-3 !py-2 text-center bg-purple-50 dark:bg-purple-950 min-w-[100px]"
+                                        >
+                                          {region}
+                                        </TableHead>
+                                      ))}
+                                    </TableRow>
+                                  </TableHeader>
+                                  <TableBody>
+                                    {Array.from({ length: 30 }, (_, i) => i + 1).map((day) => {
+                                      const regions = Object.keys(schemeLpcdDayWiseAllRegions.data);
+                                      const maxValueForDay = Math.max(
+                                        ...regions.map((region) => {
+                                          const dayData = schemeLpcdDayWiseAllRegions.data[region]?.find((d) => d.days === day);
+                                          return dayData ? dayData[schemeLpcdComparisonCategory] : 0;
+                                        }),
+                                      );
+
+                                      return (
+                                        <TableRow
+                                          key={day}
+                                          className={day % 2 === 0 ? "bg-gray-50/50 dark:bg-gray-800/50" : ""}
+                                          data-testid={`row-scheme-lpcd-comparison-day-${day}`}
+                                        >
+                                          <TableCell className="font-bold text-center !px-3 !py-2 bg-purple-50/70 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300">
+                                            {day}
+                                          </TableCell>
+                                          {regions.map((region) => {
+                                            const dayData = schemeLpcdDayWiseAllRegions.data[region]?.find((d) => d.days === day);
+                                            const value = dayData ? dayData[schemeLpcdComparisonCategory] : 0;
+                                            const barWidth = maxValueForDay > 0 ? (value / maxValueForDay) * 100 : 0;
+
+                                            const colorClass =
+                                              schemeLpcdComparisonCategory === "below_55"
+                                                ? "from-red-400 to-red-600"
+                                                : schemeLpcdComparisonCategory === "above_55"
+                                                  ? "from-emerald-400 to-emerald-600"
+                                                  : schemeLpcdComparisonCategory === "with_water"
+                                                    ? "from-blue-400 to-blue-600"
+                                                    : "from-gray-400 to-gray-600";
+
+                                            return (
+                                              <TableCell
+                                                key={region}
+                                                className="!px-2 !py-1.5"
+                                                data-testid={`cell-scheme-lpcd-comparison-${region}-${day}`}
+                                              >
+                                                <div className="flex items-center gap-1.5">
+                                                  <span className="text-xs font-bold text-gray-700 dark:text-gray-300 w-6 text-right tabular-nums">
+                                                    {value}
+                                                  </span>
+                                                  <div className="flex-1 h-3 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden min-w-[30px]">
+                                                    <div
+                                                      className={`h-full bg-gradient-to-r ${colorClass} rounded-full transition-all`}
+                                                      style={{ width: `${barWidth}%` }}
+                                                    ></div>
+                                                  </div>
+                                                </div>
+                                              </TableCell>
+                                            );
+                                          })}
+                                        </TableRow>
+                                      );
+                                    })}
+                                    {/* Totals Row */}
+                                    <TableRow className="bg-purple-100 dark:bg-purple-900/50 font-bold border-t-2 border-purple-300 dark:border-purple-700">
+                                      <TableCell className="text-center !px-3 !py-3 text-purple-800 dark:text-purple-200 font-bold">
+                                        Total
+                                      </TableCell>
+                                      {Object.keys(schemeLpcdDayWiseAllRegions.data).map((region) => {
+                                        const total = schemeLpcdDayWiseAllRegions.data[region]?.reduce(
+                                          (sum, d) => sum + d[schemeLpcdComparisonCategory],
+                                          0,
+                                        ) || 0;
+                                        const maxTotal = Math.max(
+                                          ...Object.keys(schemeLpcdDayWiseAllRegions.data).map(
+                                            (r) => schemeLpcdDayWiseAllRegions.data[r]?.reduce(
+                                              (sum, d) => sum + d[schemeLpcdComparisonCategory],
+                                              0,
+                                            ) || 0,
+                                          ),
+                                        );
+                                        const barWidth = maxTotal > 0 ? (total / maxTotal) * 100 : 0;
+
+                                        const colorClass =
+                                          schemeLpcdComparisonCategory === "below_55"
+                                            ? "from-red-500 to-red-700"
+                                            : schemeLpcdComparisonCategory === "above_55"
+                                              ? "from-emerald-500 to-emerald-700"
+                                              : schemeLpcdComparisonCategory === "with_water"
+                                                ? "from-blue-500 to-blue-700"
+                                                : "from-gray-500 to-gray-700";
+
+                                        return (
+                                          <TableCell key={region} className="!px-3 !py-3">
+                                            <div className="flex items-center gap-2">
+                                              <span className="text-sm font-bold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                                {total}
+                                              </span>
+                                              <div className="flex-1 h-4 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden min-w-[40px]">
+                                                <div
+                                                  className={`h-full bg-gradient-to-r ${colorClass} rounded-full transition-all`}
+                                                  style={{ width: `${barWidth}%` }}
+                                                ></div>
+                                              </div>
+                                            </div>
+                                          </TableCell>
+                                        );
+                                      })}
+                                    </TableRow>
+                                  </TableBody>
+                                </Table>
+                              </div>
+                            ) : (
+                              <div className="text-center py-8">
+                                <BarChart3 className="h-10 w-10 text-gray-300 mx-auto mb-2" />
+                                <p className="text-sm text-gray-500">
+                                  No scheme LPCD comparison data available
                                 </p>
                               </div>
                             )}

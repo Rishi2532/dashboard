@@ -4399,7 +4399,7 @@ router.get("/scheme-lpcd/day-wise-breakdown", async (req, res) => {
           COUNT(CASE WHEN days_above_55 >= days THEN 1 END) as schemes_above_55,
           COUNT(CASE WHEN days_no_supply >= days THEN 1 END) as schemes_no_supply
         FROM history_stats
-        CROSS JOIN (SELECT generate_series(1, 7) as days) d
+        CROSS JOIN (SELECT generate_series(1, 30) as days) d
         GROUP BY days
         ORDER BY days
       `;
@@ -4425,6 +4425,81 @@ router.get("/scheme-lpcd/day-wise-breakdown", async (req, res) => {
     res.status(500).json({
       success: false,
       error: "Failed to fetch Scheme LPCD day-wise breakdown",
+      message: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Get Scheme LPCD day-wise breakdown for all regions
+router.get("/scheme-lpcd/day-wise-breakdown/all-regions", async (req, res) => {
+  try {
+    console.log("Fetching Scheme LPCD day-wise breakdown for all regions");
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      // Get distinct regions
+      const regionsQuery = `SELECT DISTINCT region FROM scheme_lpcd_data_history WHERE region IS NOT NULL ORDER BY region`;
+      const regionsResult = await client.query(regionsQuery);
+      const regions = regionsResult.rows.map((r: any) => r.region);
+
+      const allRegionData: { [region: string]: any[] } = {};
+
+      for (const regionName of regions) {
+        const query = `
+          WITH history_stats AS (
+            SELECT 
+              scheme_id,
+              block,
+              COUNT(CASE WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric < 55 THEN 1 END) as days_below_55,
+              COUNT(CASE WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric > 55 THEN 1 END) as days_above_55,
+              COUNT(CASE WHEN lpcd_value IS NULL OR lpcd_value::numeric = 0 THEN 1 END) as days_no_supply
+            FROM (
+              SELECT DISTINCT ON (region, scheme_id, block, data_date)
+                region, scheme_id, block, data_date, lpcd_value
+              FROM scheme_lpcd_data_history
+              WHERE region = $1
+              ORDER BY region, scheme_id, block, data_date, uploaded_at DESC
+            ) deduplicated
+            GROUP BY scheme_id, block
+          )
+          SELECT 
+            days,
+            COUNT(CASE WHEN days_below_55 >= days THEN 1 END) as schemes_below_55,
+            COUNT(CASE WHEN days_above_55 >= days THEN 1 END) as schemes_above_55,
+            COUNT(CASE WHEN days_no_supply >= days THEN 1 END) as schemes_no_supply
+          FROM history_stats
+          CROSS JOIN (SELECT generate_series(1, 30) as days) d
+          GROUP BY days
+          ORDER BY days
+        `;
+
+        const result = await client.query(query, [regionName]);
+        allRegionData[regionName] = result.rows.map((row: any) => ({
+          days: parseInt(row.days),
+          below_55: parseInt(row.schemes_below_55) || 0,
+          above_55: parseInt(row.schemes_above_55) || 0,
+          no_water: parseInt(row.schemes_no_supply) || 0,
+          with_water: (parseInt(row.schemes_above_55) || 0) + (parseInt(row.schemes_below_55) || 0),
+        }));
+      }
+
+      res.json({
+        success: true,
+        data: allRegionData
+      });
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
+    console.error("Error fetching Scheme LPCD day-wise breakdown for all regions:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch Scheme LPCD day-wise breakdown for all regions",
       message: error instanceof Error ? error.message : String(error)
     });
   }
