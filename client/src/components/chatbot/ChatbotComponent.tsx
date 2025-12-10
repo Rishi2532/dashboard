@@ -6397,8 +6397,81 @@ const CustomChatbot = ({
           lowerText.includes("pt") ||
           lowerText.includes("pressure transmitter");
 
+        // Enhanced village name extraction for chart queries
+        // This function extracts village names from queries like "lpcd graph of sawangi meghe"
+        const getVillageNameFromChartQuery = (queryText: string): string => {
+          const lowerQuery = queryText.toLowerCase();
+          
+          // List of known regions to exclude from village matching
+          const knownRegions = ["nagpur", "pune", "nashik", "amravati", "konkan", "mumbai", "aurangabad", "chhatrapati sambhajinagar", "sambhajinagar", "all", "region", "regions"];
+          
+          // List of keywords to remove from extraction
+          const removeKeywords = ["lpcd", "chart", "graph", "water consumption", "consumption", "chlorine", "pressure", "analysis", "7 day", "7-day", "weekly", "rca", "pt", "transmitter", "liter per capita", "per capita day", "show", "me", "the", "display", "get"];
+          
+          // First check for known multi-word village names
+          const knownMultiWordVillages = [
+            "sawangi meghe", "sawangi mehe", "sawang meghe", "sawang mehe",
+            "bidgaon tarodi", "hatedi & 5 villages", "t point"
+          ];
+          
+          for (const village of knownMultiWordVillages) {
+            if (lowerQuery.includes(village)) {
+              console.log(`📊 Found known multi-word village: "${village}"`);
+              return village;
+            }
+          }
+          
+          // Patterns to extract village names (ordered by specificity)
+          const villagePatterns: Array<{pattern: RegExp, name: string}> = [
+            // Pattern 1: "in/for/from/at/of [village name] village" - captures multi-word village names
+            { pattern: /(?:in|for|from|at|of)\s+([a-z][a-z\s]*?)\s+village(?:\s|$)/i, name: "prep_village" },
+            // Pattern 2: "[village name] village" at end
+            { pattern: /([a-z]+(?:\s+[a-z]+)*)\s+village(?:\s|$)/i, name: "name_village" },
+            // Pattern 3: "village [village name]"
+            { pattern: /village\s+([a-z]+(?:\s+[a-z]+)*)(?:\s|$)/i, name: "village_name" },
+            // Pattern 4: Match patterns like "lpcd graph of sawangi meghe" - village name at end after "of"
+            { pattern: /(?:chart|graph)\s+(?:of\s+)?([a-z]+(?:\s+[a-z]+)*)$/i, name: "chart_of_end" },
+            // Pattern 5: "in/for/from/at/of [village name]" without "village" - captures multi-word names after preposition
+            { pattern: /(?:in|for|from|at|of)\s+([a-z]+(?:\s+[a-z]+)*)$/i, name: "prep_end" },
+            // Pattern 6: Known single village names (hardcoded for reliability)
+            { pattern: /(bidgaon|bidgao|wadi|dhonkhed|pophali|chawarda|tarodi|borgaon|ambodh|ajni|betkuchi|dhanegaon|sawangi|meghe|gondapur)/i, name: "known_villages" },
+          ];
+          
+          for (const { pattern, name } of villagePatterns) {
+            const match = lowerQuery.match(pattern);
+            if (match && match[1]) {
+              let candidate = match[1].trim();
+              
+              // Remove any keywords that might have been captured
+              for (const keyword of removeKeywords) {
+                candidate = candidate.replace(new RegExp(`\\b${keyword}\\b`, 'gi'), '').trim();
+              }
+              
+              // Clean up multiple spaces
+              candidate = candidate.replace(/\s+/g, ' ').trim();
+              
+              // Skip if the candidate is a region name
+              if (knownRegions.some(region => candidate.toLowerCase() === region.toLowerCase())) {
+                continue;
+              }
+              
+              // Skip if too short or contains only common words
+              if (candidate.length > 1 && candidate !== "the" && candidate !== "all" && candidate !== "in") {
+                console.log(`📊 Extracted village name using pattern "${name}": "${candidate}"`);
+                return candidate;
+              }
+            }
+          }
+          
+          return "";
+        };
+        
+        // Extract village name first to determine if we have a village chart query
+        const extractedVillageNameForChart = getVillageNameFromChartQuery(lowerText);
+
         const hasVillageKeywordChart =
           lowerText.includes("village") ||
+          extractedVillageNameForChart.length > 0 ||
           lowerText.includes("bidgaon") ||
           lowerText.includes("bidgao") ||
           lowerText.includes("wadi") ||
@@ -6406,7 +6479,10 @@ const CustomChatbot = ({
           lowerText.includes("pophali") ||
           lowerText.includes("chawarda") ||
           lowerText.includes("tarodi") ||
-          lowerText.includes("borgaon");
+          lowerText.includes("borgaon") ||
+          lowerText.includes("sawangi") ||
+          lowerText.includes("meghe") ||
+          lowerText.includes("gondapur");
 
         // Handle chart queries for villages
         if (
@@ -6418,21 +6494,28 @@ const CustomChatbot = ({
             hasPressureKeywordForChart)
         ) {
           console.log("📊 Village chart query detected:", lowerText);
+          console.log("📊 Extracted village name from helper:", extractedVillageNameForChart);
 
-          // Extract village name
-          let villageName = "";
-          const villagePatterns = [
-            /(?:in|for|from|at|of)\s+(\w+)\s+village/i,
-            /(bidgaon|bidgao|wadi|dhonkhed|pophali|chawarda|tarodi|borgaon|ambodh|ajni|betkuchi|dhanegaon)/i,
-            /village\s+(\w+)/i,
-            /(\w+)\s+village/i,
-          ];
+          // Use the extracted village name from the enhanced helper function
+          let villageName = extractedVillageNameForChart;
+          
+          // If still empty, try legacy patterns as fallback
+          if (!villageName) {
+            console.log("📊 No village found from helper, trying legacy patterns...");
+            const villagePatterns = [
+              /(?:in|for|from|at|of)\s+([a-z]+(?:\s+[a-z]+)*)\s+village/i,
+              /(sawangi meghe|bidgaon|bidgao|wadi|dhonkhed|pophali|chawarda|tarodi|borgaon|ambodh|ajni|betkuchi|dhanegaon|sawangi|meghe|gondapur)/i,
+              /village\s+([a-z]+(?:\s+[a-z]+)*)/i,
+              /([a-z]+(?:\s+[a-z]+)*)\s+village/i,
+            ];
 
-          for (const pattern of villagePatterns) {
-            const match = lowerText.match(pattern);
-            if (match && match[1]) {
-              villageName = match[1].trim();
-              break;
+            for (const pattern of villagePatterns) {
+              const match = lowerText.match(pattern);
+              if (match && match[1]) {
+                villageName = match[1].trim();
+                console.log(`📊 Legacy pattern matched: "${villageName}"`);
+                break;
+              }
             }
           }
 
