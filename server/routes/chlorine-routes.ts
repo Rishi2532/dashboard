@@ -2401,7 +2401,7 @@ function getLpcdCondition(category: string): string {
   }
 }
 
-// Get LPCD day-wise breakdown for all regions (for region comparison) - OPTIMIZED
+// Get LPCD day-wise breakdown for all regions (for region comparison) - FAST VERSION
 router.get("/lpcd/day-wise-breakdown/all-regions", async (req, res) => {
   try {
     console.log("Fetching LPCD day-wise breakdown for all regions");
@@ -2412,91 +2412,104 @@ router.get("/lpcd/day-wise-breakdown/all-regions", async (req, res) => {
     const client = await pool.connect();
 
     try {
-      const regionsQuery = `SELECT DISTINCT region FROM water_scheme_data_history WHERE region IS NOT NULL ORDER BY region`;
+      // Get all unique regions from water_scheme_data table
+      const regionsQuery = `SELECT DISTINCT region FROM water_scheme_data WHERE region IS NOT NULL ORDER BY region`;
       const regionsResult = await client.query(regionsQuery);
       const regions = regionsResult.rows.map((r: any) => r.region);
 
       const allRegionData: { [region: string]: any[] } = {};
 
+      // Use the fast query with day1-day7 columns for each region
       for (const regionName of regions) {
         const query = `
-          WITH 
-          parsed_dates AS (
+          WITH village_lpcd AS (
             SELECT 
-              scheme_id, village_name, block, data_date, lpcd_value::numeric as lpcd_value, uploaded_at,
-              CASE 
-                WHEN data_date ~ '^[0-9]+-[A-Za-z]+$' THEN TO_DATE(data_date, 'DD-Mon')
-                WHEN data_date ~ '^[0-9]+-[A-Za-z]+-[0-9]+$' THEN TO_DATE(data_date, 'DD-Mon-YY')
-                ELSE NULL 
-              END as parsed_date
-            FROM water_scheme_data_history
-            WHERE data_date IS NOT NULL AND region = $1
+              scheme_id,
+              village_name,
+              block,
+              lpcd_value_day1::numeric as day1,
+              lpcd_value_day2::numeric as day2,
+              lpcd_value_day3::numeric as day3,
+              lpcd_value_day4::numeric as day4,
+              lpcd_value_day5::numeric as day5,
+              lpcd_value_day6::numeric as day6,
+              lpcd_value_day7::numeric as day7
+            FROM water_scheme_data
+            WHERE region = $1
           ),
-          unique_dates AS (
-            SELECT DISTINCT parsed_date,
-              DENSE_RANK() OVER (ORDER BY parsed_date DESC NULLS LAST) as day_num
-            FROM parsed_dates
-            WHERE parsed_date IS NOT NULL
-          ),
-          deduplicated AS (
-            SELECT DISTINCT ON (pd.scheme_id, pd.village_name, pd.block, pd.parsed_date)
-              pd.scheme_id,
-              pd.village_name,
-              pd.block,
-              pd.parsed_date,
-              pd.lpcd_value
-            FROM parsed_dates pd
-            WHERE pd.parsed_date IS NOT NULL
-            ORDER BY pd.scheme_id, pd.village_name, pd.block, pd.parsed_date, pd.uploaded_at DESC
-          ),
-          ranked AS (
-            SELECT 
-              d.scheme_id,
-              d.village_name,
-              d.block,
-              ud.day_num,
-              d.lpcd_value,
-              CASE WHEN d.lpcd_value IS NOT NULL AND d.lpcd_value < 55 AND d.lpcd_value > 0 THEN 1 ELSE 0 END as is_below_55,
-              CASE WHEN d.lpcd_value IS NOT NULL AND d.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
-              CASE WHEN d.lpcd_value IS NOT NULL AND d.lpcd_value > 0 THEN 1 ELSE 0 END as has_water,
-              CASE WHEN d.lpcd_value IS NULL OR d.lpcd_value = 0 THEN 1 ELSE 0 END as no_water
-            FROM deduplicated d
-            JOIN unique_dates ud ON d.parsed_date = ud.parsed_date
-            WHERE ud.day_num <= 30
-          ),
-          consecutive_streaks AS (
+          consecutive_counts AS (
             SELECT 
               scheme_id, village_name, block,
-              CASE WHEN EXISTS (SELECT 1 FROM ranked r WHERE r.scheme_id = base.scheme_id AND r.village_name = base.village_name AND COALESCE(r.block,'') = COALESCE(base.block,'') AND r.day_num = 1 AND r.is_below_55 = 1)
-                THEN (SELECT COUNT(*) FROM ranked r2 
-                      WHERE r2.scheme_id = base.scheme_id AND r2.village_name = base.village_name AND COALESCE(r2.block,'') = COALESCE(base.block,'')
-                      AND r2.is_below_55 = 1 AND r2.day_num <= COALESCE((SELECT MIN(day_num) FROM ranked r3 WHERE r3.scheme_id = base.scheme_id AND r3.village_name = base.village_name AND COALESCE(r3.block,'') = COALESCE(base.block,'') AND r3.is_below_55 = 0 AND r3.day_num >= 1), 31) - 1)
-                ELSE 0 END as consec_below_55,
-              CASE WHEN EXISTS (SELECT 1 FROM ranked r WHERE r.scheme_id = base.scheme_id AND r.village_name = base.village_name AND COALESCE(r.block,'') = COALESCE(base.block,'') AND r.day_num = 1 AND r.is_above_55 = 1)
-                THEN (SELECT COUNT(*) FROM ranked r2 
-                      WHERE r2.scheme_id = base.scheme_id AND r2.village_name = base.village_name AND COALESCE(r2.block,'') = COALESCE(base.block,'')
-                      AND r2.is_above_55 = 1 AND r2.day_num <= COALESCE((SELECT MIN(day_num) FROM ranked r3 WHERE r3.scheme_id = base.scheme_id AND r3.village_name = base.village_name AND COALESCE(r3.block,'') = COALESCE(base.block,'') AND r3.is_above_55 = 0 AND r3.day_num >= 1), 31) - 1)
-                ELSE 0 END as consec_above_55,
-              CASE WHEN EXISTS (SELECT 1 FROM ranked r WHERE r.scheme_id = base.scheme_id AND r.village_name = base.village_name AND COALESCE(r.block,'') = COALESCE(base.block,'') AND r.day_num = 1 AND r.has_water = 1)
-                THEN (SELECT COUNT(*) FROM ranked r2 
-                      WHERE r2.scheme_id = base.scheme_id AND r2.village_name = base.village_name AND COALESCE(r2.block,'') = COALESCE(base.block,'')
-                      AND r2.has_water = 1 AND r2.day_num <= COALESCE((SELECT MIN(day_num) FROM ranked r3 WHERE r3.scheme_id = base.scheme_id AND r3.village_name = base.village_name AND COALESCE(r3.block,'') = COALESCE(base.block,'') AND r3.has_water = 0 AND r3.day_num >= 1), 31) - 1)
-                ELSE 0 END as consec_with_water,
-              CASE WHEN EXISTS (SELECT 1 FROM ranked r WHERE r.scheme_id = base.scheme_id AND r.village_name = base.village_name AND COALESCE(r.block,'') = COALESCE(base.block,'') AND r.day_num = 1 AND r.no_water = 1)
-                THEN (SELECT COUNT(*) FROM ranked r2 
-                      WHERE r2.scheme_id = base.scheme_id AND r2.village_name = base.village_name AND COALESCE(r2.block,'') = COALESCE(base.block,'')
-                      AND r2.no_water = 1 AND r2.day_num <= COALESCE((SELECT MIN(day_num) FROM ranked r3 WHERE r3.scheme_id = base.scheme_id AND r3.village_name = base.village_name AND COALESCE(r3.block,'') = COALESCE(base.block,'') AND r3.no_water = 0 AND r3.day_num >= 1), 31) - 1)
-                ELSE 0 END as consec_no_water
-            FROM (SELECT DISTINCT scheme_id, village_name, block FROM ranked) base
+              CASE 
+                WHEN day7 IS NOT NULL AND day7 > 0 AND day7 < 55 THEN
+                  1 + CASE WHEN day6 IS NOT NULL AND day6 > 0 AND day6 < 55 THEN 
+                    1 + CASE WHEN day5 IS NOT NULL AND day5 > 0 AND day5 < 55 THEN
+                      1 + CASE WHEN day4 IS NOT NULL AND day4 > 0 AND day4 < 55 THEN
+                        1 + CASE WHEN day3 IS NOT NULL AND day3 > 0 AND day3 < 55 THEN
+                          1 + CASE WHEN day2 IS NOT NULL AND day2 > 0 AND day2 < 55 THEN
+                            1 + CASE WHEN day1 IS NOT NULL AND day1 > 0 AND day1 < 55 THEN 1 ELSE 0 END
+                          ELSE 0 END
+                        ELSE 0 END
+                      ELSE 0 END
+                    ELSE 0 END
+                  ELSE 0 END
+                ELSE 0
+              END as consec_below_55,
+              CASE 
+                WHEN day7 IS NOT NULL AND day7 >= 55 THEN
+                  1 + CASE WHEN day6 IS NOT NULL AND day6 >= 55 THEN 
+                    1 + CASE WHEN day5 IS NOT NULL AND day5 >= 55 THEN
+                      1 + CASE WHEN day4 IS NOT NULL AND day4 >= 55 THEN
+                        1 + CASE WHEN day3 IS NOT NULL AND day3 >= 55 THEN
+                          1 + CASE WHEN day2 IS NOT NULL AND day2 >= 55 THEN
+                            1 + CASE WHEN day1 IS NOT NULL AND day1 >= 55 THEN 1 ELSE 0 END
+                          ELSE 0 END
+                        ELSE 0 END
+                      ELSE 0 END
+                    ELSE 0 END
+                  ELSE 0 END
+                ELSE 0
+              END as consec_above_55,
+              CASE 
+                WHEN day7 IS NOT NULL AND day7 > 0 THEN
+                  1 + CASE WHEN day6 IS NOT NULL AND day6 > 0 THEN 
+                    1 + CASE WHEN day5 IS NOT NULL AND day5 > 0 THEN
+                      1 + CASE WHEN day4 IS NOT NULL AND day4 > 0 THEN
+                        1 + CASE WHEN day3 IS NOT NULL AND day3 > 0 THEN
+                          1 + CASE WHEN day2 IS NOT NULL AND day2 > 0 THEN
+                            1 + CASE WHEN day1 IS NOT NULL AND day1 > 0 THEN 1 ELSE 0 END
+                          ELSE 0 END
+                        ELSE 0 END
+                      ELSE 0 END
+                    ELSE 0 END
+                  ELSE 0 END
+                ELSE 0
+              END as consec_with_water,
+              CASE 
+                WHEN day7 IS NULL OR day7 = 0 THEN
+                  1 + CASE WHEN day6 IS NULL OR day6 = 0 THEN 
+                    1 + CASE WHEN day5 IS NULL OR day5 = 0 THEN
+                      1 + CASE WHEN day4 IS NULL OR day4 = 0 THEN
+                        1 + CASE WHEN day3 IS NULL OR day3 = 0 THEN
+                          1 + CASE WHEN day2 IS NULL OR day2 = 0 THEN
+                            1 + CASE WHEN day1 IS NULL OR day1 = 0 THEN 1 ELSE 0 END
+                          ELSE 0 END
+                        ELSE 0 END
+                      ELSE 0 END
+                    ELSE 0 END
+                  ELSE 0 END
+                ELSE 0
+              END as consec_no_water
+            FROM village_lpcd
           ),
           day_counts AS (
-            SELECT LEAST(consec_below_55, 30) as days_count, 'below_55' as metric FROM consecutive_streaks WHERE consec_below_55 > 0
+            SELECT consec_below_55 as days_count, 'below_55' as metric FROM consecutive_counts WHERE consec_below_55 > 0
             UNION ALL
-            SELECT LEAST(consec_above_55, 30) as days_count, 'above_55' as metric FROM consecutive_streaks WHERE consec_above_55 > 0
+            SELECT consec_above_55 as days_count, 'above_55' as metric FROM consecutive_counts WHERE consec_above_55 > 0
             UNION ALL
-            SELECT LEAST(consec_with_water, 30) as days_count, 'with_water' as metric FROM consecutive_streaks WHERE consec_with_water > 0
+            SELECT consec_with_water as days_count, 'with_water' as metric FROM consecutive_counts WHERE consec_with_water > 0
             UNION ALL
-            SELECT LEAST(consec_no_water, 30) as days_count, 'no_water' as metric FROM consecutive_streaks WHERE consec_no_water > 0
+            SELECT consec_no_water as days_count, 'no_water' as metric FROM consecutive_counts WHERE consec_no_water > 0
           )
           SELECT 
             gs as days,
@@ -2504,7 +2517,7 @@ router.get("/lpcd/day-wise-breakdown/all-regions", async (req, res) => {
             COALESCE(SUM(CASE WHEN metric = 'above_55' THEN 1 ELSE 0 END), 0)::integer as above_55,
             COALESCE(SUM(CASE WHEN metric = 'with_water' THEN 1 ELSE 0 END), 0)::integer as with_water,
             COALESCE(SUM(CASE WHEN metric = 'no_water' THEN 1 ELSE 0 END), 0)::integer as no_water
-          FROM generate_series(1, 30) gs
+          FROM generate_series(1, 7) gs
           LEFT JOIN day_counts ON day_counts.days_count = gs
           GROUP BY gs
           ORDER BY gs DESC
@@ -2538,7 +2551,7 @@ router.get("/lpcd/day-wise-breakdown/all-regions", async (req, res) => {
   }
 });
 
-// Get LPCD day-wise breakdown (1-30 days) using water_scheme_data_history - OPTIMIZED
+// Get LPCD day-wise breakdown (1-30 days) using water_scheme_data table - FAST VERSION
 router.get("/lpcd/day-wise-breakdown", async (req, res) => {
   try {
     const { region } = req.query;
@@ -2550,87 +2563,103 @@ router.get("/lpcd/day-wise-breakdown", async (req, res) => {
     const client = await pool.connect();
 
     try {
-      const regionFilter = region ? `AND region = $1` : '';
-      const params = region ? [region] : [];
+      const regionFilter = region && region !== 'All Regions' ? `WHERE region = $1` : '';
+      const params = region && region !== 'All Regions' ? [region] : [];
 
+      // Use the main water_scheme_data table which has day1-day7 columns for fast access
       const query = `
-        WITH 
-        parsed_dates AS (
+        WITH village_lpcd AS (
           SELECT 
-            scheme_id, village_name, block, data_date, lpcd_value::numeric as lpcd_value, uploaded_at,
-            CASE 
-              WHEN data_date ~ '^[0-9]+-[A-Za-z]+$' THEN TO_DATE(data_date, 'DD-Mon')
-              WHEN data_date ~ '^[0-9]+-[A-Za-z]+-[0-9]+$' THEN TO_DATE(data_date, 'DD-Mon-YY')
-              ELSE NULL 
-            END as parsed_date
-          FROM water_scheme_data_history
-          WHERE data_date IS NOT NULL ${regionFilter}
+            scheme_id,
+            village_name,
+            block,
+            lpcd_value_day1::numeric as day1,
+            lpcd_value_day2::numeric as day2,
+            lpcd_value_day3::numeric as day3,
+            lpcd_value_day4::numeric as day4,
+            lpcd_value_day5::numeric as day5,
+            lpcd_value_day6::numeric as day6,
+            lpcd_value_day7::numeric as day7
+          FROM water_scheme_data
+          ${regionFilter}
         ),
-        unique_dates AS (
-          SELECT DISTINCT parsed_date,
-            DENSE_RANK() OVER (ORDER BY parsed_date DESC NULLS LAST) as day_num
-          FROM parsed_dates
-          WHERE parsed_date IS NOT NULL
-        ),
-        deduplicated AS (
-          SELECT DISTINCT ON (pd.scheme_id, pd.village_name, pd.block, pd.parsed_date)
-            pd.scheme_id,
-            pd.village_name,
-            pd.block,
-            pd.parsed_date,
-            pd.lpcd_value
-          FROM parsed_dates pd
-          WHERE pd.parsed_date IS NOT NULL
-          ORDER BY pd.scheme_id, pd.village_name, pd.block, pd.parsed_date, pd.uploaded_at DESC
-        ),
-        ranked AS (
-          SELECT 
-            d.scheme_id,
-            d.village_name,
-            d.block,
-            ud.day_num,
-            d.lpcd_value,
-            CASE WHEN d.lpcd_value IS NOT NULL AND d.lpcd_value < 55 AND d.lpcd_value > 0 THEN 1 ELSE 0 END as is_below_55,
-            CASE WHEN d.lpcd_value IS NOT NULL AND d.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
-            CASE WHEN d.lpcd_value IS NOT NULL AND d.lpcd_value > 0 THEN 1 ELSE 0 END as has_water,
-            CASE WHEN d.lpcd_value IS NULL OR d.lpcd_value = 0 THEN 1 ELSE 0 END as no_water
-          FROM deduplicated d
-          JOIN unique_dates ud ON d.parsed_date = ud.parsed_date
-          WHERE ud.day_num <= 30
-        ),
-        consecutive_streaks AS (
+        consecutive_counts AS (
           SELECT 
             scheme_id, village_name, block,
-            CASE WHEN EXISTS (SELECT 1 FROM ranked r WHERE r.scheme_id = base.scheme_id AND r.village_name = base.village_name AND COALESCE(r.block,'') = COALESCE(base.block,'') AND r.day_num = 1 AND r.is_below_55 = 1)
-              THEN (SELECT COUNT(*) FROM ranked r2 
-                    WHERE r2.scheme_id = base.scheme_id AND r2.village_name = base.village_name AND COALESCE(r2.block,'') = COALESCE(base.block,'')
-                    AND r2.is_below_55 = 1 AND r2.day_num = (SELECT COUNT(*) FROM ranked r3 WHERE r3.scheme_id = base.scheme_id AND r3.village_name = base.village_name AND COALESCE(r3.block,'') = COALESCE(base.block,'') AND r3.is_below_55 = 1 AND r3.day_num <= r2.day_num AND NOT EXISTS (SELECT 1 FROM ranked r4 WHERE r4.scheme_id = base.scheme_id AND r4.village_name = base.village_name AND COALESCE(r4.block,'') = COALESCE(base.block,'') AND r4.is_below_55 = 0 AND r4.day_num < r2.day_num AND r4.day_num >= 1)))
-              ELSE 0 END as consec_below_55,
-            CASE WHEN EXISTS (SELECT 1 FROM ranked r WHERE r.scheme_id = base.scheme_id AND r.village_name = base.village_name AND COALESCE(r.block,'') = COALESCE(base.block,'') AND r.day_num = 1 AND r.is_above_55 = 1)
-              THEN (SELECT COUNT(*) FROM ranked r2 
-                    WHERE r2.scheme_id = base.scheme_id AND r2.village_name = base.village_name AND COALESCE(r2.block,'') = COALESCE(base.block,'')
-                    AND r2.is_above_55 = 1 AND r2.day_num <= COALESCE((SELECT MIN(day_num) FROM ranked r3 WHERE r3.scheme_id = base.scheme_id AND r3.village_name = base.village_name AND COALESCE(r3.block,'') = COALESCE(base.block,'') AND r3.is_above_55 = 0 AND r3.day_num >= 1), 31) - 1)
-              ELSE 0 END as consec_above_55,
-            CASE WHEN EXISTS (SELECT 1 FROM ranked r WHERE r.scheme_id = base.scheme_id AND r.village_name = base.village_name AND COALESCE(r.block,'') = COALESCE(base.block,'') AND r.day_num = 1 AND r.has_water = 1)
-              THEN (SELECT COUNT(*) FROM ranked r2 
-                    WHERE r2.scheme_id = base.scheme_id AND r2.village_name = base.village_name AND COALESCE(r2.block,'') = COALESCE(base.block,'')
-                    AND r2.has_water = 1 AND r2.day_num <= COALESCE((SELECT MIN(day_num) FROM ranked r3 WHERE r3.scheme_id = base.scheme_id AND r3.village_name = base.village_name AND COALESCE(r3.block,'') = COALESCE(base.block,'') AND r3.has_water = 0 AND r3.day_num >= 1), 31) - 1)
-              ELSE 0 END as consec_with_water,
-            CASE WHEN EXISTS (SELECT 1 FROM ranked r WHERE r.scheme_id = base.scheme_id AND r.village_name = base.village_name AND COALESCE(r.block,'') = COALESCE(base.block,'') AND r.day_num = 1 AND r.no_water = 1)
-              THEN (SELECT COUNT(*) FROM ranked r2 
-                    WHERE r2.scheme_id = base.scheme_id AND r2.village_name = base.village_name AND COALESCE(r2.block,'') = COALESCE(base.block,'')
-                    AND r2.no_water = 1 AND r2.day_num <= COALESCE((SELECT MIN(day_num) FROM ranked r3 WHERE r3.scheme_id = base.scheme_id AND r3.village_name = base.village_name AND COALESCE(r3.block,'') = COALESCE(base.block,'') AND r3.no_water = 0 AND r3.day_num >= 1), 31) - 1)
-              ELSE 0 END as consec_no_water
-          FROM (SELECT DISTINCT scheme_id, village_name, block FROM ranked) base
+            -- Count consecutive days below 55 starting from day7 (most recent)
+            CASE 
+              WHEN day7 IS NOT NULL AND day7 > 0 AND day7 < 55 THEN
+                1 + CASE WHEN day6 IS NOT NULL AND day6 > 0 AND day6 < 55 THEN 
+                  1 + CASE WHEN day5 IS NOT NULL AND day5 > 0 AND day5 < 55 THEN
+                    1 + CASE WHEN day4 IS NOT NULL AND day4 > 0 AND day4 < 55 THEN
+                      1 + CASE WHEN day3 IS NOT NULL AND day3 > 0 AND day3 < 55 THEN
+                        1 + CASE WHEN day2 IS NOT NULL AND day2 > 0 AND day2 < 55 THEN
+                          1 + CASE WHEN day1 IS NOT NULL AND day1 > 0 AND day1 < 55 THEN 1 ELSE 0 END
+                        ELSE 0 END
+                      ELSE 0 END
+                    ELSE 0 END
+                  ELSE 0 END
+                ELSE 0 END
+              ELSE 0
+            END as consec_below_55,
+            -- Count consecutive days above/equal 55 starting from day7
+            CASE 
+              WHEN day7 IS NOT NULL AND day7 >= 55 THEN
+                1 + CASE WHEN day6 IS NOT NULL AND day6 >= 55 THEN 
+                  1 + CASE WHEN day5 IS NOT NULL AND day5 >= 55 THEN
+                    1 + CASE WHEN day4 IS NOT NULL AND day4 >= 55 THEN
+                      1 + CASE WHEN day3 IS NOT NULL AND day3 >= 55 THEN
+                        1 + CASE WHEN day2 IS NOT NULL AND day2 >= 55 THEN
+                          1 + CASE WHEN day1 IS NOT NULL AND day1 >= 55 THEN 1 ELSE 0 END
+                        ELSE 0 END
+                      ELSE 0 END
+                    ELSE 0 END
+                  ELSE 0 END
+                ELSE 0 END
+              ELSE 0
+            END as consec_above_55,
+            -- Count consecutive days with water (lpcd > 0) starting from day7
+            CASE 
+              WHEN day7 IS NOT NULL AND day7 > 0 THEN
+                1 + CASE WHEN day6 IS NOT NULL AND day6 > 0 THEN 
+                  1 + CASE WHEN day5 IS NOT NULL AND day5 > 0 THEN
+                    1 + CASE WHEN day4 IS NOT NULL AND day4 > 0 THEN
+                      1 + CASE WHEN day3 IS NOT NULL AND day3 > 0 THEN
+                        1 + CASE WHEN day2 IS NOT NULL AND day2 > 0 THEN
+                          1 + CASE WHEN day1 IS NOT NULL AND day1 > 0 THEN 1 ELSE 0 END
+                        ELSE 0 END
+                      ELSE 0 END
+                    ELSE 0 END
+                  ELSE 0 END
+                ELSE 0 END
+              ELSE 0
+            END as consec_with_water,
+            -- Count consecutive days without water starting from day7
+            CASE 
+              WHEN day7 IS NULL OR day7 = 0 THEN
+                1 + CASE WHEN day6 IS NULL OR day6 = 0 THEN 
+                  1 + CASE WHEN day5 IS NULL OR day5 = 0 THEN
+                    1 + CASE WHEN day4 IS NULL OR day4 = 0 THEN
+                      1 + CASE WHEN day3 IS NULL OR day3 = 0 THEN
+                        1 + CASE WHEN day2 IS NULL OR day2 = 0 THEN
+                          1 + CASE WHEN day1 IS NULL OR day1 = 0 THEN 1 ELSE 0 END
+                        ELSE 0 END
+                      ELSE 0 END
+                    ELSE 0 END
+                  ELSE 0 END
+                ELSE 0 END
+              ELSE 0
+            END as consec_no_water
+          FROM village_lpcd
         ),
         day_counts AS (
-          SELECT LEAST(consec_below_55, 30) as days_count, 'below_55' as metric FROM consecutive_streaks WHERE consec_below_55 > 0
+          SELECT consec_below_55 as days_count, 'below_55' as metric FROM consecutive_counts WHERE consec_below_55 > 0
           UNION ALL
-          SELECT LEAST(consec_above_55, 30) as days_count, 'above_55' as metric FROM consecutive_streaks WHERE consec_above_55 > 0
+          SELECT consec_above_55 as days_count, 'above_55' as metric FROM consecutive_counts WHERE consec_above_55 > 0
           UNION ALL
-          SELECT LEAST(consec_with_water, 30) as days_count, 'with_water' as metric FROM consecutive_streaks WHERE consec_with_water > 0
+          SELECT consec_with_water as days_count, 'with_water' as metric FROM consecutive_counts WHERE consec_with_water > 0
           UNION ALL
-          SELECT LEAST(consec_no_water, 30) as days_count, 'no_water' as metric FROM consecutive_streaks WHERE consec_no_water > 0
+          SELECT consec_no_water as days_count, 'no_water' as metric FROM consecutive_counts WHERE consec_no_water > 0
         )
         SELECT 
           gs as days,
@@ -2638,7 +2667,7 @@ router.get("/lpcd/day-wise-breakdown", async (req, res) => {
           COALESCE(SUM(CASE WHEN metric = 'above_55' THEN 1 ELSE 0 END), 0)::integer as above_55,
           COALESCE(SUM(CASE WHEN metric = 'with_water' THEN 1 ELSE 0 END), 0)::integer as with_water,
           COALESCE(SUM(CASE WHEN metric = 'no_water' THEN 1 ELSE 0 END), 0)::integer as no_water
-        FROM generate_series(1, 30) gs
+        FROM generate_series(1, 7) gs
         LEFT JOIN day_counts ON day_counts.days_count = gs
         GROUP BY gs
         ORDER BY gs DESC
@@ -4271,7 +4300,7 @@ router.get("/scheme-lpcd/division-details-export/:division/:metric", async (req,
   }
 });
 
-// Get Scheme LPCD day-wise breakdown - OPTIMIZED with consecutive day counting
+// Get Scheme LPCD day-wise breakdown - FAST VERSION using pivot approach
 router.get("/scheme-lpcd/day-wise-breakdown", async (req, res) => {
   try {
     const { region } = req.query;
@@ -4287,86 +4316,132 @@ router.get("/scheme-lpcd/day-wise-breakdown", async (req, res) => {
       const params: any[] = [];
       let paramIndex = 1;
       const regionFilter = region && region !== 'All Regions' 
-        ? `AND region = $${paramIndex++}` 
+        ? `WHERE h.region = $${paramIndex++}` 
         : '';
       if (region && region !== 'All Regions') params.push(region);
 
+      // Optimized query: pivot historical data to day columns, then calculate consecutive days
       const query = `
         WITH 
-        parsed_dates AS (
-          SELECT 
-            scheme_id, block, data_date, lpcd_value::numeric as lpcd_value, uploaded_at,
+        unique_dates AS (
+          SELECT DISTINCT 
             CASE 
               WHEN data_date ~ '^[0-9]+-[A-Za-z]+$' THEN TO_DATE(data_date, 'DD-Mon')
               WHEN data_date ~ '^[0-9]+-[A-Za-z]+-[0-9]+$' THEN TO_DATE(data_date, 'DD-Mon-YY')
               ELSE NULL 
             END as parsed_date
           FROM scheme_lpcd_data_history
-          WHERE data_date IS NOT NULL ${regionFilter}
+          WHERE data_date IS NOT NULL
+          ORDER BY parsed_date DESC NULLS LAST
+          LIMIT 7
         ),
-        unique_dates AS (
-          SELECT DISTINCT parsed_date,
-            DENSE_RANK() OVER (ORDER BY parsed_date DESC NULLS LAST) as day_num
-          FROM parsed_dates
+        date_ranking AS (
+          SELECT parsed_date, ROW_NUMBER() OVER (ORDER BY parsed_date DESC) as day_num
+          FROM unique_dates
           WHERE parsed_date IS NOT NULL
         ),
-        deduplicated AS (
-          SELECT DISTINCT ON (pd.scheme_id, pd.block, pd.parsed_date)
-            pd.scheme_id,
-            pd.block,
-            pd.parsed_date,
-            pd.lpcd_value
-          FROM parsed_dates pd
-          WHERE pd.parsed_date IS NOT NULL
-          ORDER BY pd.scheme_id, pd.block, pd.parsed_date, pd.uploaded_at DESC
+        scheme_daily AS (
+          SELECT DISTINCT ON (h.scheme_id, h.block, dr.day_num)
+            h.scheme_id,
+            h.block,
+            dr.day_num,
+            h.lpcd_value::numeric as lpcd_value
+          FROM scheme_lpcd_data_history h
+          JOIN date_ranking dr ON dr.parsed_date = CASE 
+            WHEN h.data_date ~ '^[0-9]+-[A-Za-z]+$' THEN TO_DATE(h.data_date, 'DD-Mon')
+            WHEN h.data_date ~ '^[0-9]+-[A-Za-z]+-[0-9]+$' THEN TO_DATE(h.data_date, 'DD-Mon-YY')
+            ELSE NULL 
+          END
+          ${regionFilter}
+          ORDER BY h.scheme_id, h.block, dr.day_num, h.uploaded_at DESC
         ),
-        ranked AS (
+        scheme_pivoted AS (
           SELECT 
-            d.scheme_id,
-            d.block,
-            ud.day_num,
-            d.lpcd_value,
-            CASE WHEN d.lpcd_value IS NOT NULL AND d.lpcd_value < 55 AND d.lpcd_value > 0 THEN 1 ELSE 0 END as is_below_55,
-            CASE WHEN d.lpcd_value IS NOT NULL AND d.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
-            CASE WHEN d.lpcd_value IS NOT NULL AND d.lpcd_value > 0 THEN 1 ELSE 0 END as has_water,
-            CASE WHEN d.lpcd_value IS NULL OR d.lpcd_value = 0 THEN 1 ELSE 0 END as no_water
-          FROM deduplicated d
-          JOIN unique_dates ud ON d.parsed_date = ud.parsed_date
-          WHERE ud.day_num <= 30
+            scheme_id,
+            block,
+            MAX(CASE WHEN day_num = 1 THEN lpcd_value END) as day1,
+            MAX(CASE WHEN day_num = 2 THEN lpcd_value END) as day2,
+            MAX(CASE WHEN day_num = 3 THEN lpcd_value END) as day3,
+            MAX(CASE WHEN day_num = 4 THEN lpcd_value END) as day4,
+            MAX(CASE WHEN day_num = 5 THEN lpcd_value END) as day5,
+            MAX(CASE WHEN day_num = 6 THEN lpcd_value END) as day6,
+            MAX(CASE WHEN day_num = 7 THEN lpcd_value END) as day7
+          FROM scheme_daily
+          GROUP BY scheme_id, block
         ),
-        consecutive_streaks AS (
+        consecutive_counts AS (
           SELECT 
             scheme_id, block,
-            CASE WHEN EXISTS (SELECT 1 FROM ranked r WHERE r.scheme_id = base.scheme_id AND COALESCE(r.block,'') = COALESCE(base.block,'') AND r.day_num = 1 AND r.is_below_55 = 1)
-              THEN (SELECT COUNT(*) FROM ranked r2 
-                    WHERE r2.scheme_id = base.scheme_id AND COALESCE(r2.block,'') = COALESCE(base.block,'')
-                    AND r2.is_below_55 = 1 AND r2.day_num <= COALESCE((SELECT MIN(day_num) FROM ranked r3 WHERE r3.scheme_id = base.scheme_id AND COALESCE(r3.block,'') = COALESCE(base.block,'') AND r3.is_below_55 = 0 AND r3.day_num >= 1), 31) - 1)
-              ELSE 0 END as consec_below_55,
-            CASE WHEN EXISTS (SELECT 1 FROM ranked r WHERE r.scheme_id = base.scheme_id AND COALESCE(r.block,'') = COALESCE(base.block,'') AND r.day_num = 1 AND r.is_above_55 = 1)
-              THEN (SELECT COUNT(*) FROM ranked r2 
-                    WHERE r2.scheme_id = base.scheme_id AND COALESCE(r2.block,'') = COALESCE(base.block,'')
-                    AND r2.is_above_55 = 1 AND r2.day_num <= COALESCE((SELECT MIN(day_num) FROM ranked r3 WHERE r3.scheme_id = base.scheme_id AND COALESCE(r3.block,'') = COALESCE(base.block,'') AND r3.is_above_55 = 0 AND r3.day_num >= 1), 31) - 1)
-              ELSE 0 END as consec_above_55,
-            CASE WHEN EXISTS (SELECT 1 FROM ranked r WHERE r.scheme_id = base.scheme_id AND COALESCE(r.block,'') = COALESCE(base.block,'') AND r.day_num = 1 AND r.has_water = 1)
-              THEN (SELECT COUNT(*) FROM ranked r2 
-                    WHERE r2.scheme_id = base.scheme_id AND COALESCE(r2.block,'') = COALESCE(base.block,'')
-                    AND r2.has_water = 1 AND r2.day_num <= COALESCE((SELECT MIN(day_num) FROM ranked r3 WHERE r3.scheme_id = base.scheme_id AND COALESCE(r3.block,'') = COALESCE(base.block,'') AND r3.has_water = 0 AND r3.day_num >= 1), 31) - 1)
-              ELSE 0 END as consec_with_water,
-            CASE WHEN EXISTS (SELECT 1 FROM ranked r WHERE r.scheme_id = base.scheme_id AND COALESCE(r.block,'') = COALESCE(base.block,'') AND r.day_num = 1 AND r.no_water = 1)
-              THEN (SELECT COUNT(*) FROM ranked r2 
-                    WHERE r2.scheme_id = base.scheme_id AND COALESCE(r2.block,'') = COALESCE(base.block,'')
-                    AND r2.no_water = 1 AND r2.day_num <= COALESCE((SELECT MIN(day_num) FROM ranked r3 WHERE r3.scheme_id = base.scheme_id AND COALESCE(r3.block,'') = COALESCE(base.block,'') AND r3.no_water = 0 AND r3.day_num >= 1), 31) - 1)
-              ELSE 0 END as consec_no_water
-          FROM (SELECT DISTINCT scheme_id, block FROM ranked) base
+            CASE 
+              WHEN day1 IS NOT NULL AND day1 > 0 AND day1 < 55 THEN
+                1 + CASE WHEN day2 IS NOT NULL AND day2 > 0 AND day2 < 55 THEN 
+                  1 + CASE WHEN day3 IS NOT NULL AND day3 > 0 AND day3 < 55 THEN
+                    1 + CASE WHEN day4 IS NOT NULL AND day4 > 0 AND day4 < 55 THEN
+                      1 + CASE WHEN day5 IS NOT NULL AND day5 > 0 AND day5 < 55 THEN
+                        1 + CASE WHEN day6 IS NOT NULL AND day6 > 0 AND day6 < 55 THEN
+                          1 + CASE WHEN day7 IS NOT NULL AND day7 > 0 AND day7 < 55 THEN 1 ELSE 0 END
+                        ELSE 0 END
+                      ELSE 0 END
+                    ELSE 0 END
+                  ELSE 0 END
+                ELSE 0 END
+              ELSE 0
+            END as consec_below_55,
+            CASE 
+              WHEN day1 IS NOT NULL AND day1 >= 55 THEN
+                1 + CASE WHEN day2 IS NOT NULL AND day2 >= 55 THEN 
+                  1 + CASE WHEN day3 IS NOT NULL AND day3 >= 55 THEN
+                    1 + CASE WHEN day4 IS NOT NULL AND day4 >= 55 THEN
+                      1 + CASE WHEN day5 IS NOT NULL AND day5 >= 55 THEN
+                        1 + CASE WHEN day6 IS NOT NULL AND day6 >= 55 THEN
+                          1 + CASE WHEN day7 IS NOT NULL AND day7 >= 55 THEN 1 ELSE 0 END
+                        ELSE 0 END
+                      ELSE 0 END
+                    ELSE 0 END
+                  ELSE 0 END
+                ELSE 0 END
+              ELSE 0
+            END as consec_above_55,
+            CASE 
+              WHEN day1 IS NOT NULL AND day1 > 0 THEN
+                1 + CASE WHEN day2 IS NOT NULL AND day2 > 0 THEN 
+                  1 + CASE WHEN day3 IS NOT NULL AND day3 > 0 THEN
+                    1 + CASE WHEN day4 IS NOT NULL AND day4 > 0 THEN
+                      1 + CASE WHEN day5 IS NOT NULL AND day5 > 0 THEN
+                        1 + CASE WHEN day6 IS NOT NULL AND day6 > 0 THEN
+                          1 + CASE WHEN day7 IS NOT NULL AND day7 > 0 THEN 1 ELSE 0 END
+                        ELSE 0 END
+                      ELSE 0 END
+                    ELSE 0 END
+                  ELSE 0 END
+                ELSE 0 END
+              ELSE 0
+            END as consec_with_water,
+            CASE 
+              WHEN day1 IS NULL OR day1 = 0 THEN
+                1 + CASE WHEN day2 IS NULL OR day2 = 0 THEN 
+                  1 + CASE WHEN day3 IS NULL OR day3 = 0 THEN
+                    1 + CASE WHEN day4 IS NULL OR day4 = 0 THEN
+                      1 + CASE WHEN day5 IS NULL OR day5 = 0 THEN
+                        1 + CASE WHEN day6 IS NULL OR day6 = 0 THEN
+                          1 + CASE WHEN day7 IS NULL OR day7 = 0 THEN 1 ELSE 0 END
+                        ELSE 0 END
+                      ELSE 0 END
+                    ELSE 0 END
+                  ELSE 0 END
+                ELSE 0 END
+              ELSE 0
+            END as consec_no_water
+          FROM scheme_pivoted
         ),
         day_counts AS (
-          SELECT LEAST(consec_below_55, 30) as days_count, 'below_55' as metric FROM consecutive_streaks WHERE consec_below_55 > 0
+          SELECT consec_below_55 as days_count, 'below_55' as metric FROM consecutive_counts WHERE consec_below_55 > 0
           UNION ALL
-          SELECT LEAST(consec_above_55, 30) as days_count, 'above_55' as metric FROM consecutive_streaks WHERE consec_above_55 > 0
+          SELECT consec_above_55 as days_count, 'above_55' as metric FROM consecutive_counts WHERE consec_above_55 > 0
           UNION ALL
-          SELECT LEAST(consec_with_water, 30) as days_count, 'with_water' as metric FROM consecutive_streaks WHERE consec_with_water > 0
+          SELECT consec_with_water as days_count, 'with_water' as metric FROM consecutive_counts WHERE consec_with_water > 0
           UNION ALL
-          SELECT LEAST(consec_no_water, 30) as days_count, 'no_water' as metric FROM consecutive_streaks WHERE consec_no_water > 0
+          SELECT consec_no_water as days_count, 'no_water' as metric FROM consecutive_counts WHERE consec_no_water > 0
         )
         SELECT 
           gs as days,
@@ -4374,7 +4449,7 @@ router.get("/scheme-lpcd/day-wise-breakdown", async (req, res) => {
           COALESCE(SUM(CASE WHEN metric = 'above_55' THEN 1 ELSE 0 END), 0)::integer as above_55,
           COALESCE(SUM(CASE WHEN metric = 'with_water' THEN 1 ELSE 0 END), 0)::integer as with_water,
           COALESCE(SUM(CASE WHEN metric = 'no_water' THEN 1 ELSE 0 END), 0)::integer as no_water
-        FROM generate_series(1, 30) gs
+        FROM generate_series(1, 7) gs
         LEFT JOIN day_counts ON day_counts.days_count = gs
         GROUP BY gs
         ORDER BY gs DESC
@@ -4406,7 +4481,7 @@ router.get("/scheme-lpcd/day-wise-breakdown", async (req, res) => {
   }
 });
 
-// Get Scheme LPCD day-wise breakdown for all regions - OPTIMIZED with consecutive day counting
+// Get Scheme LPCD day-wise breakdown for all regions - FAST VERSION using pivot approach
 router.get("/scheme-lpcd/day-wise-breakdown/all-regions", async (req, res) => {
   try {
     console.log("Fetching Scheme LPCD day-wise breakdown for all regions");
@@ -4423,83 +4498,147 @@ router.get("/scheme-lpcd/day-wise-breakdown/all-regions", async (req, res) => {
 
       const allRegionData: { [region: string]: any[] } = {};
 
+      // First get the latest 7 dates globally
+      const datesQuery = `
+        SELECT DISTINCT 
+          CASE 
+            WHEN data_date ~ '^[0-9]+-[A-Za-z]+$' THEN TO_DATE(data_date, 'DD-Mon')
+            WHEN data_date ~ '^[0-9]+-[A-Za-z]+-[0-9]+$' THEN TO_DATE(data_date, 'DD-Mon-YY')
+            ELSE NULL 
+          END as parsed_date
+        FROM scheme_lpcd_data_history
+        WHERE data_date IS NOT NULL
+        ORDER BY parsed_date DESC NULLS LAST
+        LIMIT 7
+      `;
+      const datesResult = await client.query(datesQuery);
+      const uniqueDates = datesResult.rows.filter((r: any) => r.parsed_date).map((r: any) => r.parsed_date);
+
+      if (uniqueDates.length === 0) {
+        // Return empty data if no dates found
+        for (const regionName of regions) {
+          allRegionData[regionName] = Array.from({length: 7}, (_, i) => ({
+            days: 7 - i,
+            below_55: 0,
+            above_55: 0,
+            no_water: 0,
+            with_water: 0,
+          }));
+        }
+        res.json({ success: true, data: allRegionData });
+        return;
+      }
+
       for (const regionName of regions) {
         const query = `
           WITH 
-          parsed_dates AS (
+          date_ranking AS (
+            SELECT parsed_date, day_num FROM (
+              VALUES ${uniqueDates.map((d: Date, i: number) => `('${d.toISOString().split('T')[0]}'::date, ${i + 1})`).join(', ')}
+            ) AS t(parsed_date, day_num)
+          ),
+          scheme_daily AS (
+            SELECT DISTINCT ON (h.scheme_id, h.block, dr.day_num)
+              h.scheme_id,
+              h.block,
+              dr.day_num,
+              h.lpcd_value::numeric as lpcd_value
+            FROM scheme_lpcd_data_history h
+            JOIN date_ranking dr ON dr.parsed_date = CASE 
+              WHEN h.data_date ~ '^[0-9]+-[A-Za-z]+$' THEN TO_DATE(h.data_date, 'DD-Mon')
+              WHEN h.data_date ~ '^[0-9]+-[A-Za-z]+-[0-9]+$' THEN TO_DATE(h.data_date, 'DD-Mon-YY')
+              ELSE NULL 
+            END
+            WHERE h.region = $1
+            ORDER BY h.scheme_id, h.block, dr.day_num, h.uploaded_at DESC
+          ),
+          scheme_pivoted AS (
             SELECT 
-              scheme_id, block, data_date, lpcd_value::numeric as lpcd_value, uploaded_at,
-              CASE 
-                WHEN data_date ~ '^[0-9]+-[A-Za-z]+$' THEN TO_DATE(data_date, 'DD-Mon')
-                WHEN data_date ~ '^[0-9]+-[A-Za-z]+-[0-9]+$' THEN TO_DATE(data_date, 'DD-Mon-YY')
-                ELSE NULL 
-              END as parsed_date
-            FROM scheme_lpcd_data_history
-            WHERE data_date IS NOT NULL AND region = $1
+              scheme_id,
+              block,
+              MAX(CASE WHEN day_num = 1 THEN lpcd_value END) as day1,
+              MAX(CASE WHEN day_num = 2 THEN lpcd_value END) as day2,
+              MAX(CASE WHEN day_num = 3 THEN lpcd_value END) as day3,
+              MAX(CASE WHEN day_num = 4 THEN lpcd_value END) as day4,
+              MAX(CASE WHEN day_num = 5 THEN lpcd_value END) as day5,
+              MAX(CASE WHEN day_num = 6 THEN lpcd_value END) as day6,
+              MAX(CASE WHEN day_num = 7 THEN lpcd_value END) as day7
+            FROM scheme_daily
+            GROUP BY scheme_id, block
           ),
-          unique_dates AS (
-            SELECT DISTINCT parsed_date,
-              DENSE_RANK() OVER (ORDER BY parsed_date DESC NULLS LAST) as day_num
-            FROM parsed_dates
-            WHERE parsed_date IS NOT NULL
-          ),
-          deduplicated AS (
-            SELECT DISTINCT ON (pd.scheme_id, pd.block, pd.parsed_date)
-              pd.scheme_id,
-              pd.block,
-              pd.parsed_date,
-              pd.lpcd_value
-            FROM parsed_dates pd
-            WHERE pd.parsed_date IS NOT NULL
-            ORDER BY pd.scheme_id, pd.block, pd.parsed_date, pd.uploaded_at DESC
-          ),
-          ranked AS (
-            SELECT 
-              d.scheme_id,
-              d.block,
-              ud.day_num,
-              d.lpcd_value,
-              CASE WHEN d.lpcd_value IS NOT NULL AND d.lpcd_value < 55 AND d.lpcd_value > 0 THEN 1 ELSE 0 END as is_below_55,
-              CASE WHEN d.lpcd_value IS NOT NULL AND d.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
-              CASE WHEN d.lpcd_value IS NOT NULL AND d.lpcd_value > 0 THEN 1 ELSE 0 END as has_water,
-              CASE WHEN d.lpcd_value IS NULL OR d.lpcd_value = 0 THEN 1 ELSE 0 END as no_water
-            FROM deduplicated d
-            JOIN unique_dates ud ON d.parsed_date = ud.parsed_date
-            WHERE ud.day_num <= 30
-          ),
-          consecutive_streaks AS (
+          consecutive_counts AS (
             SELECT 
               scheme_id, block,
-              CASE WHEN EXISTS (SELECT 1 FROM ranked r WHERE r.scheme_id = base.scheme_id AND COALESCE(r.block,'') = COALESCE(base.block,'') AND r.day_num = 1 AND r.is_below_55 = 1)
-                THEN (SELECT COUNT(*) FROM ranked r2 
-                      WHERE r2.scheme_id = base.scheme_id AND COALESCE(r2.block,'') = COALESCE(base.block,'')
-                      AND r2.is_below_55 = 1 AND r2.day_num <= COALESCE((SELECT MIN(day_num) FROM ranked r3 WHERE r3.scheme_id = base.scheme_id AND COALESCE(r3.block,'') = COALESCE(base.block,'') AND r3.is_below_55 = 0 AND r3.day_num >= 1), 31) - 1)
-                ELSE 0 END as consec_below_55,
-              CASE WHEN EXISTS (SELECT 1 FROM ranked r WHERE r.scheme_id = base.scheme_id AND COALESCE(r.block,'') = COALESCE(base.block,'') AND r.day_num = 1 AND r.is_above_55 = 1)
-                THEN (SELECT COUNT(*) FROM ranked r2 
-                      WHERE r2.scheme_id = base.scheme_id AND COALESCE(r2.block,'') = COALESCE(base.block,'')
-                      AND r2.is_above_55 = 1 AND r2.day_num <= COALESCE((SELECT MIN(day_num) FROM ranked r3 WHERE r3.scheme_id = base.scheme_id AND COALESCE(r3.block,'') = COALESCE(base.block,'') AND r3.is_above_55 = 0 AND r3.day_num >= 1), 31) - 1)
-                ELSE 0 END as consec_above_55,
-              CASE WHEN EXISTS (SELECT 1 FROM ranked r WHERE r.scheme_id = base.scheme_id AND COALESCE(r.block,'') = COALESCE(base.block,'') AND r.day_num = 1 AND r.has_water = 1)
-                THEN (SELECT COUNT(*) FROM ranked r2 
-                      WHERE r2.scheme_id = base.scheme_id AND COALESCE(r2.block,'') = COALESCE(base.block,'')
-                      AND r2.has_water = 1 AND r2.day_num <= COALESCE((SELECT MIN(day_num) FROM ranked r3 WHERE r3.scheme_id = base.scheme_id AND COALESCE(r3.block,'') = COALESCE(base.block,'') AND r3.has_water = 0 AND r3.day_num >= 1), 31) - 1)
-                ELSE 0 END as consec_with_water,
-              CASE WHEN EXISTS (SELECT 1 FROM ranked r WHERE r.scheme_id = base.scheme_id AND COALESCE(r.block,'') = COALESCE(base.block,'') AND r.day_num = 1 AND r.no_water = 1)
-                THEN (SELECT COUNT(*) FROM ranked r2 
-                      WHERE r2.scheme_id = base.scheme_id AND COALESCE(r2.block,'') = COALESCE(base.block,'')
-                      AND r2.no_water = 1 AND r2.day_num <= COALESCE((SELECT MIN(day_num) FROM ranked r3 WHERE r3.scheme_id = base.scheme_id AND COALESCE(r3.block,'') = COALESCE(base.block,'') AND r3.no_water = 0 AND r3.day_num >= 1), 31) - 1)
-                ELSE 0 END as consec_no_water
-            FROM (SELECT DISTINCT scheme_id, block FROM ranked) base
+              CASE 
+                WHEN day1 IS NOT NULL AND day1 > 0 AND day1 < 55 THEN
+                  1 + CASE WHEN day2 IS NOT NULL AND day2 > 0 AND day2 < 55 THEN 
+                    1 + CASE WHEN day3 IS NOT NULL AND day3 > 0 AND day3 < 55 THEN
+                      1 + CASE WHEN day4 IS NOT NULL AND day4 > 0 AND day4 < 55 THEN
+                        1 + CASE WHEN day5 IS NOT NULL AND day5 > 0 AND day5 < 55 THEN
+                          1 + CASE WHEN day6 IS NOT NULL AND day6 > 0 AND day6 < 55 THEN
+                            1 + CASE WHEN day7 IS NOT NULL AND day7 > 0 AND day7 < 55 THEN 1 ELSE 0 END
+                          ELSE 0 END
+                        ELSE 0 END
+                      ELSE 0 END
+                    ELSE 0 END
+                  ELSE 0 END
+                ELSE 0
+              END as consec_below_55,
+              CASE 
+                WHEN day1 IS NOT NULL AND day1 >= 55 THEN
+                  1 + CASE WHEN day2 IS NOT NULL AND day2 >= 55 THEN 
+                    1 + CASE WHEN day3 IS NOT NULL AND day3 >= 55 THEN
+                      1 + CASE WHEN day4 IS NOT NULL AND day4 >= 55 THEN
+                        1 + CASE WHEN day5 IS NOT NULL AND day5 >= 55 THEN
+                          1 + CASE WHEN day6 IS NOT NULL AND day6 >= 55 THEN
+                            1 + CASE WHEN day7 IS NOT NULL AND day7 >= 55 THEN 1 ELSE 0 END
+                          ELSE 0 END
+                        ELSE 0 END
+                      ELSE 0 END
+                    ELSE 0 END
+                  ELSE 0 END
+                ELSE 0
+              END as consec_above_55,
+              CASE 
+                WHEN day1 IS NOT NULL AND day1 > 0 THEN
+                  1 + CASE WHEN day2 IS NOT NULL AND day2 > 0 THEN 
+                    1 + CASE WHEN day3 IS NOT NULL AND day3 > 0 THEN
+                      1 + CASE WHEN day4 IS NOT NULL AND day4 > 0 THEN
+                        1 + CASE WHEN day5 IS NOT NULL AND day5 > 0 THEN
+                          1 + CASE WHEN day6 IS NOT NULL AND day6 > 0 THEN
+                            1 + CASE WHEN day7 IS NOT NULL AND day7 > 0 THEN 1 ELSE 0 END
+                          ELSE 0 END
+                        ELSE 0 END
+                      ELSE 0 END
+                    ELSE 0 END
+                  ELSE 0 END
+                ELSE 0
+              END as consec_with_water,
+              CASE 
+                WHEN day1 IS NULL OR day1 = 0 THEN
+                  1 + CASE WHEN day2 IS NULL OR day2 = 0 THEN 
+                    1 + CASE WHEN day3 IS NULL OR day3 = 0 THEN
+                      1 + CASE WHEN day4 IS NULL OR day4 = 0 THEN
+                        1 + CASE WHEN day5 IS NULL OR day5 = 0 THEN
+                          1 + CASE WHEN day6 IS NULL OR day6 = 0 THEN
+                            1 + CASE WHEN day7 IS NULL OR day7 = 0 THEN 1 ELSE 0 END
+                          ELSE 0 END
+                        ELSE 0 END
+                      ELSE 0 END
+                    ELSE 0 END
+                  ELSE 0 END
+                ELSE 0
+              END as consec_no_water
+            FROM scheme_pivoted
           ),
           day_counts AS (
-            SELECT LEAST(consec_below_55, 30) as days_count, 'below_55' as metric FROM consecutive_streaks WHERE consec_below_55 > 0
+            SELECT consec_below_55 as days_count, 'below_55' as metric FROM consecutive_counts WHERE consec_below_55 > 0
             UNION ALL
-            SELECT LEAST(consec_above_55, 30) as days_count, 'above_55' as metric FROM consecutive_streaks WHERE consec_above_55 > 0
+            SELECT consec_above_55 as days_count, 'above_55' as metric FROM consecutive_counts WHERE consec_above_55 > 0
             UNION ALL
-            SELECT LEAST(consec_with_water, 30) as days_count, 'with_water' as metric FROM consecutive_streaks WHERE consec_with_water > 0
+            SELECT consec_with_water as days_count, 'with_water' as metric FROM consecutive_counts WHERE consec_with_water > 0
             UNION ALL
-            SELECT LEAST(consec_no_water, 30) as days_count, 'no_water' as metric FROM consecutive_streaks WHERE consec_no_water > 0
+            SELECT consec_no_water as days_count, 'no_water' as metric FROM consecutive_counts WHERE consec_no_water > 0
           )
           SELECT 
             gs as days,
@@ -4507,7 +4646,7 @@ router.get("/scheme-lpcd/day-wise-breakdown/all-regions", async (req, res) => {
             COALESCE(SUM(CASE WHEN metric = 'above_55' THEN 1 ELSE 0 END), 0)::integer as above_55,
             COALESCE(SUM(CASE WHEN metric = 'with_water' THEN 1 ELSE 0 END), 0)::integer as with_water,
             COALESCE(SUM(CASE WHEN metric = 'no_water' THEN 1 ELSE 0 END), 0)::integer as no_water
-          FROM generate_series(1, 30) gs
+          FROM generate_series(1, 7) gs
           LEFT JOIN day_counts ON day_counts.days_count = gs
           GROUP BY gs
           ORDER BY gs DESC
