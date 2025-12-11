@@ -5018,8 +5018,39 @@ const CustomChatbot = ({
               selectedScheme = schemeName;
               filterDescription = `in ${schemeName}`;
             } else if (regionName) {
-              selectedRegion = regionName;
-              filterDescription = `in ${regionName} region`;
+              // Normalize region name using lookup against known valid regions
+              const knownRegions = [
+                "Amravati",
+                "Nagpur", 
+                "Pune",
+                "Nashik",
+                "Konkan",
+                "Chhatrapati Sambhajinagar",
+                "Mumbai"
+              ];
+              
+              const regionLower = regionName.toLowerCase().trim();
+              // Handle common variations and aliases
+              const regionAliases: { [key: string]: string } = {
+                "aurangabad": "Chhatrapati Sambhajinagar",
+                "sambhajinagar": "Chhatrapati Sambhajinagar",
+                "nasik": "Nashik",
+                "poona": "Pune",
+                "bombay": "Mumbai"
+              };
+              
+              // First check aliases
+              let normalizedRegion = regionAliases[regionLower];
+              
+              // If no alias found, try to match against known regions (case-insensitive)
+              if (!normalizedRegion) {
+                normalizedRegion = knownRegions.find(
+                  r => r.toLowerCase() === regionLower
+                ) || regionName; // Fallback to original if no match
+              }
+              
+              selectedRegion = normalizedRegion;
+              filterDescription = `in ${normalizedRegion} region`;
             }
 
             // Fetch data based on widget type
@@ -6626,14 +6657,15 @@ const CustomChatbot = ({
                 if (responseData && responseData.length > 0) {
                   // For water consumption and LPCD, check if multiple villages match
                   if (hasWaterConsumptionKeyword || hasLPCDKeywordForChart) {
-                    // First check for exact match (case-insensitive)
+                    // First check for exact matches (case-insensitive) - find ALL villages with matching name
                     const searchName = villageName.toLowerCase().trim();
-                    const exactMatch = responseData.find(
+                    const exactMatches = responseData.filter(
                       (v: any) => v.village_name?.toLowerCase().trim() === searchName
                     );
                     
-                    if (exactMatch) {
-                      // Exact match found - use it directly
+                    if (exactMatches.length === 1) {
+                      // Single exact match found - use it directly
+                      const exactMatch = exactMatches[0];
                       setChatMessages((prev) => [
                         ...prev,
                         {
@@ -6641,6 +6673,32 @@ const CustomChatbot = ({
                           text: `📊 Here's the ${chartType} chart for ${exactMatch.village_name} village:`,
                           widget: chartWidget,
                           villageData: exactMatch,
+                          autoSpeak: fromVoice,
+                        },
+                      ]);
+                      setLoading(false);
+                      return;
+                    } else if (exactMatches.length > 1) {
+                      // Multiple villages with SAME exact name but different schemes/regions - show disambiguation
+                      const uniqueVillages = exactMatches.map((v: any) => ({
+                        name: v.village_name,
+                        scheme: v.scheme_name,
+                        region: v.region,
+                        block: v.block
+                      }));
+                      
+                      const villageList = uniqueVillages.map((v: any, i: number) => 
+                        `${i + 1}. ${v.name} (${v.scheme}, ${v.block}, ${v.region})`
+                      ).join('\n');
+                      
+                      setChatMessages((prev) => [
+                        ...prev,
+                        {
+                          type: "bot",
+                          text: `🔍 Found ${exactMatches.length} villages named "${villageName}". Please specify which one you want by including the scheme name:\n\n${villageList}\n\nFor example: "lpcd graph of ${uniqueVillages[0].name} in ${uniqueVillages[0].scheme}"`,
+                          widget: "villageSelection",
+                          villageOptions: exactMatches,
+                          chartType: chartWidget,
                           autoSpeak: fromVoice,
                         },
                       ]);
