@@ -1711,32 +1711,57 @@ const CustomChatbot = ({
     excel: "excel",
     export: "export",
     download: "download",
-    // Chart generation keywords
+    // Chart generation keywords (chart AND graph synonyms)
     "7 day water consumption analysis": "7 day water consumption analysis",
     "7-day water consumption analysis": "7-day water consumption analysis",
     "weekly water consumption": "weekly water consumption",
     "weekly water analysis": "weekly water analysis",
     "water consumption chart": "water consumption chart",
-    "water consumption graph": "water consumption graph",
+    "water consumption graph": "water consumption chart",
     "water consumption analysis": "water consumption analysis",
     "7 day lpcd analysis": "7 day lpcd analysis",
     "7-day lpcd analysis": "7-day lpcd analysis",
     "weekly lpcd analysis": "weekly lpcd analysis",
     "lpcd chart": "lpcd chart",
-    "lpcd graph": "lpcd graph",
+    "lpcd graph": "lpcd chart",
     "lpcd analysis": "lpcd analysis",
     "lpcd analysis for the week": "lpcd analysis for the week",
     "weekly lpcd": "weekly lpcd",
     "7 day chart": "7 day chart",
     "7-day chart": "7-day chart",
+    "7 day graph": "7 day chart",
+    "7-day graph": "7-day chart",
     "weekly chart": "weekly chart",
+    "weekly graph": "weekly chart",
     "chart generation": "chart generation",
+    "graph generation": "chart generation",
     "generate chart": "generate chart",
+    "generate graph": "generate chart",
     "show chart": "show chart",
+    "show graph": "show chart",
     "create chart": "create chart",
+    "create graph": "create chart",
     "7 day analysis": "7 day analysis",
     "7-day analysis": "7-day analysis",
     "weekly analysis": "weekly analysis",
+    // Chlorine chart/graph keywords
+    "chlorine chart": "chlorine chart",
+    "chlorine graph": "chlorine chart",
+    "7 day chlorine": "7 day chlorine",
+    "weekly chlorine": "weekly chlorine",
+    // Pressure chart/graph keywords
+    "pressure chart": "pressure chart",
+    "pressure graph": "pressure chart",
+    "7 day pressure": "7 day pressure",
+    "weekly pressure": "weekly pressure",
+    // Scheme LPCD keywords
+    "scheme lpcd": "scheme lpcd",
+    "schemes lpcd": "scheme lpcd",
+    "scheme lpcd status": "scheme lpcd",
+    "lpcd of schemes": "scheme lpcd",
+    "lpcd schemes": "scheme lpcd",
+    "lpcd in all regions": "scheme lpcd",
+    "lpcd all regions": "scheme lpcd",
     // ESR capacity keywords
     "esr capacity": "esr capacity",
     "esrs capacity": "esr capacity",
@@ -6408,10 +6433,12 @@ const CustomChatbot = ({
           // List of keywords to remove from extraction
           const removeKeywords = ["lpcd", "chart", "graph", "water consumption", "consumption", "chlorine", "pressure", "analysis", "7 day", "7-day", "weekly", "rca", "pt", "transmitter", "liter per capita", "per capita day", "show", "me", "the", "display", "get"];
           
-          // First check for known multi-word village names
+          // First check for known multi-word village names (expanded list)
           const knownMultiWordVillages = [
             "sawangi meghe", "sawangi mehe", "sawang meghe", "sawang mehe",
-            "bidgaon tarodi", "hatedi & 5 villages", "t point"
+            "bidgaon tarodi", "hatedi & 5 villages", "t point",
+            "sawangi t point", "borgaon meghe", "borgaon t", "gondapur t",
+            "ambodh t point", "ajni t point", "dhanegaon t point"
           ];
           
           for (const village of knownMultiWordVillages) {
@@ -6431,9 +6458,13 @@ const CustomChatbot = ({
             { pattern: /village\s+([a-z]+(?:\s+[a-z]+)*)(?:\s|$)/i, name: "village_name" },
             // Pattern 4: Match patterns like "lpcd graph of sawangi meghe" - village name at end after "of"
             { pattern: /(?:chart|graph)\s+(?:of\s+)?([a-z]+(?:\s+[a-z]+)*)$/i, name: "chart_of_end" },
-            // Pattern 5: "in/for/from/at/of [village name]" without "village" - captures multi-word names after preposition
+            // Pattern 5: Match patterns like "lpcd graph sawangi meghe" - village name at end after chart/graph keyword
+            { pattern: /(?:lpcd|chlorine|pressure|water consumption|consumption)\s+(?:chart|graph)\s+([a-z]+(?:\s+[a-z]+)*)$/i, name: "metric_chart_end" },
+            // Pattern 6: "in/for/from/at/of [village name]" without "village" - captures multi-word names after preposition
             { pattern: /(?:in|for|from|at|of)\s+([a-z]+(?:\s+[a-z]+)*)$/i, name: "prep_end" },
-            // Pattern 6: Known single village names (hardcoded for reliability)
+            // Pattern 7: Match village name after chart/graph keyword directly (no preposition)
+            { pattern: /(?:chart|graph)\s+([a-z]+(?:\s+[a-z]+)*)$/i, name: "chart_direct_end" },
+            // Pattern 8: Known single village names (hardcoded for reliability)
             { pattern: /(bidgaon|bidgao|wadi|dhonkhed|pophali|chawarda|tarodi|borgaon|ambodh|ajni|betkuchi|dhanegaon|sawangi|meghe|gondapur)/i, name: "known_villages" },
           ];
           
@@ -10758,14 +10789,26 @@ const CustomChatbot = ({
         const hasSchemeKeyword =
           lowerText.includes("scheme") || lowerText.includes("schemes");
         const hasLpcdKeyword = lowerText.includes("lpcd");
+        
+        // Also detect "scheme lpcd" patterns with "all region" or specific regions
+        const hasSchemeLpcdPattern = 
+          hasLpcdKeyword && 
+          (hasSchemeKeyword || 
+           lowerText.includes("all region") || 
+           lowerText.includes("all regions") ||
+           (lowerText.includes("lpcd") && lowerText.includes("region")));
 
         // 1. COMBINED SCHEME LPCD STATUS (schemes + lpcd without above/below)
+        // Triggers on: "scheme lpcd", "lpcd in all regions", "scheme lpcd in amravati", etc.
         if (
-          hasSchemeKeyword &&
-          hasLpcdKeyword &&
-          !lowerText.includes("above") &&
-          !lowerText.includes("below") &&
-          !lowerText.includes("village")
+          (hasSchemeKeyword && hasLpcdKeyword || hasSchemeLpcdPattern) &&
+          !lowerText.includes("above 55") &&
+          !lowerText.includes("below 55") &&
+          !lowerText.includes("over 55") &&
+          !lowerText.includes("under 55") &&
+          !lowerText.includes("village") &&
+          !lowerText.includes("chart") &&
+          !lowerText.includes("graph")
         ) {
           console.log("Combined scheme LPCD status query detected");
 
