@@ -194,6 +194,9 @@ interface ChatMessage {
   combinedPressureCounts?: any;
   // Chart widget data
   villageData?: any;
+  // Village selection for multiple matches
+  villageOptions?: any[];
+  chartType?: string;
   // Chlorine sensor export data
   chlorineSensorExportData?: {
     metric: string;
@@ -6621,29 +6624,88 @@ const CustomChatbot = ({
                 const responseData = await chartResponse.json();
 
                 if (responseData && responseData.length > 0) {
-                  // For water consumption and LPCD, use the first village data
-                  // For chlorine and pressure, use the array of ESR data
-                  const data =
-                    hasWaterConsumptionKeyword || hasLPCDKeywordForChart
-                      ? responseData[0]
-                      : responseData;
-                  const villageName_display =
-                    hasWaterConsumptionKeyword || hasLPCDKeywordForChart
-                      ? data.village_name
-                      : data[0]?.village_name;
+                  // For water consumption and LPCD, check if multiple villages match
+                  if (hasWaterConsumptionKeyword || hasLPCDKeywordForChart) {
+                    // First check for exact match (case-insensitive)
+                    const searchName = villageName.toLowerCase().trim();
+                    const exactMatch = responseData.find(
+                      (v: any) => v.village_name?.toLowerCase().trim() === searchName
+                    );
+                    
+                    if (exactMatch) {
+                      // Exact match found - use it directly
+                      setChatMessages((prev) => [
+                        ...prev,
+                        {
+                          type: "bot",
+                          text: `📊 Here's the ${chartType} chart for ${exactMatch.village_name} village:`,
+                          widget: chartWidget,
+                          villageData: exactMatch,
+                          autoSpeak: fromVoice,
+                        },
+                      ]);
+                      setLoading(false);
+                      return;
+                    } else if (responseData.length > 1) {
+                      // Multiple partial matches - show selection options
+                      const uniqueVillages = responseData.map((v: any) => ({
+                        name: v.village_name,
+                        scheme: v.scheme_name,
+                        region: v.region,
+                        block: v.block
+                      }));
+                      
+                      const villageList = uniqueVillages.map((v: any, i: number) => 
+                        `${i + 1}. ${v.name} (${v.scheme}, ${v.block}, ${v.region})`
+                      ).join('\n');
+                      
+                      setChatMessages((prev) => [
+                        ...prev,
+                        {
+                          type: "bot",
+                          text: `🔍 Found ${responseData.length} villages matching "${villageName}". Please specify which village you want:\n\n${villageList}\n\nType the exact village name (e.g., "lpcd graph of ${uniqueVillages[0].name}")`,
+                          widget: "villageSelection",
+                          villageOptions: responseData,
+                          chartType: chartWidget,
+                          autoSpeak: fromVoice,
+                        },
+                      ]);
+                      setLoading(false);
+                      return;
+                    } else {
+                      // Single match - use it
+                      const data = responseData[0];
+                      setChatMessages((prev) => [
+                        ...prev,
+                        {
+                          type: "bot",
+                          text: `📊 Here's the ${chartType} chart for ${data.village_name} village:`,
+                          widget: chartWidget,
+                          villageData: data,
+                          autoSpeak: fromVoice,
+                        },
+                      ]);
+                      setLoading(false);
+                      return;
+                    }
+                  } else {
+                    // For chlorine and pressure, use the array of ESR data
+                    const data = responseData;
+                    const villageName_display = data[0]?.village_name;
 
-                  setChatMessages((prev) => [
-                    ...prev,
-                    {
-                      type: "bot",
-                      text: `📊 Here's the ${chartType} chart for ${villageName_display} village:`,
-                      widget: chartWidget,
-                      villageData: data,
-                      autoSpeak: fromVoice,
-                    },
-                  ]);
-                  setLoading(false);
-                  return;
+                    setChatMessages((prev) => [
+                      ...prev,
+                      {
+                        type: "bot",
+                        text: `📊 Here's the ${chartType} chart for ${villageName_display} village:`,
+                        widget: chartWidget,
+                        villageData: data,
+                        autoSpeak: fromVoice,
+                      },
+                    ]);
+                    setLoading(false);
+                    return;
+                  }
                 } else {
                   const fallbackText = `❌ No ${chartType.replace(
                     "7-day ",
@@ -18197,6 +18259,37 @@ const CustomChatbot = ({
                       selectedRegion={msg.selectedRegion || "all"}
                       selectedScheme={msg.selectedScheme || "all"}
                     />
+                  </div>
+                )}
+
+                {/* Village Selection Widget for multiple matches */}
+                {msg.widget === "villageSelection" && msg.villageOptions && (
+                  <div className="mt-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                      Click on a village to view its data:
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {msg.villageOptions.map((village: any, idx: number) => (
+                        <button
+                          key={idx}
+                          data-testid={`village-option-${idx}`}
+                          onClick={() => {
+                            const chartType = msg.chartType || "lpcdChart";
+                            const chartLabel = chartType === "lpcdChart" ? "LPCD" : 
+                                              chartType === "waterConsumptionChart" ? "water consumption" : chartType;
+                            handleSendMessage(`${chartLabel} graph of ${village.village_name}`, false);
+                          }}
+                          className="px-3 py-2 text-sm bg-white dark:bg-gray-700 border border-blue-300 dark:border-blue-600 
+                                     rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900 text-blue-700 dark:text-blue-300
+                                     transition-colors duration-200 text-left"
+                        >
+                          <div className="font-medium">{village.village_name}</div>
+                          <div className="text-xs text-gray-500 dark:text-gray-400">
+                            {village.block}, {village.region}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
 

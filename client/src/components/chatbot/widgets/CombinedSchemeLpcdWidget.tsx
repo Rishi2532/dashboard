@@ -13,7 +13,7 @@ const CombinedSchemeLpcdWidget: React.FC<CombinedSchemeLpcdWidgetProps> = ({
   selectedScheme = "all"
 }) => {
   const { data, isLoading, error } = useQuery({
-    queryKey: ['/api/scheme-lpcd/combined-lpcd', selectedRegion, selectedScheme],
+    queryKey: ['/api/scheme-lpcd-data/combined-lpcd', selectedRegion, selectedScheme],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (selectedRegion && selectedRegion !== "all") {
@@ -23,7 +23,7 @@ const CombinedSchemeLpcdWidget: React.FC<CombinedSchemeLpcdWidgetProps> = ({
         params.append("schemeId", selectedScheme);
       }
       
-      const response = await fetch(`/api/scheme-lpcd/combined-lpcd?${params.toString()}`);
+      const response = await fetch(`/api/scheme-lpcd-data/combined-lpcd?${params.toString()}`);
       if (!response.ok) {
         throw new Error(`Failed to fetch combined scheme LPCD status data: ${response.status}`);
       }
