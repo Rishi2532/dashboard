@@ -6050,6 +6050,33 @@ const CustomChatbot = ({
                   );
                 }
               },
+
+              CombinedLpcdStatusWidget: async () => {
+                setChatMessages((prev) => [
+                  ...prev,
+                  {
+                    type: "bot",
+                    text: `📊 **Village LPCD Statistics ${filterDescription}:**\n\nHere's the LPCD status for villages:`,
+                    widget: "combinedLpcdStatus",
+                    selectedRegion: selectedRegion,
+                    selectedScheme: selectedScheme,
+                    autoSpeak: fromVoice,
+                  },
+                ]);
+              },
+
+              CombinedSchemeLpcdWidget: async () => {
+                setChatMessages((prev) => [
+                  ...prev,
+                  {
+                    type: "bot",
+                    text: `📊 **Scheme-Level LPCD Analysis ${filterDescription}:**\n\nHere's the comprehensive LPCD status for all schemes:`,
+                    widget: "combinedSchemeLpcd",
+                    selectedRegion: selectedRegion,
+                    autoSpeak: fromVoice,
+                  },
+                ]);
+              },
             };
 
             // Execute the appropriate widget handler

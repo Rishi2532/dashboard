@@ -977,8 +977,20 @@ Keywords: consistent below 55 lpcd, regular below 55 lpcd, always below 55 lpcd,
 Keywords: current water status, latest water consumption, water consumption statistics, water status report
 ⚠️ **NEVER match if**: query contains weekly/7 day/chart/graph/trend/historical
 
-🔟 **CombinedLpcdStatusWidget** (ONLY use when NO chart keywords present)
-Keywords: current lpcd, latest lpcd, lpcd statistics, lpcd status report, lpcd information
+🔟 **CombinedLpcdStatusWidget** (ONLY use for VILLAGE-level LPCD, when NO chart keywords and NO "scheme" keyword present)
+Keywords: current lpcd, latest lpcd, lpcd statistics, lpcd status report, lpcd information, village lpcd, villages lpcd
+⚠️ **NEVER match if**: query contains weekly/7 day/chart/graph/trend/historical
+⚠️ **NEVER match if**: query contains "scheme" or "schemes" - use CombinedSchemeLpcdWidget instead
+
+🔟.1️⃣ **CombinedSchemeLpcdWidget** (SCHEME-level LPCD - use when "scheme" keyword is present)
+Keywords: scheme lpcd, schemes lpcd, scheme lpcd status, lpcd of schemes, lpcd schemes, lpcd in all regions, lpcd all regions, scheme level lpcd, scheme-level lpcd, scheme lpcd in [region], schemes lpcd in [region]
+⚠️ **MUST match if**: query contains "scheme" or "schemes" combined with "lpcd"
+⚠️ **Examples that MUST use CombinedSchemeLpcdWidget**:
+  - "scheme lpcd in amravati" → CombinedSchemeLpcdWidget
+  - "scheme lpcd in all region" → CombinedSchemeLpcdWidget
+  - "schemes lpcd status" → CombinedSchemeLpcdWidget
+  - "lpcd of schemes in pune" → CombinedSchemeLpcdWidget
+  - "show scheme lpcd" → CombinedSchemeLpcdWidget
 ⚠️ **NEVER match if**: query contains weekly/7 day/chart/graph/trend/historical
 
 1️⃣1️⃣ **AverageAbove55LpcdWidget**
@@ -1433,6 +1445,7 @@ Respond ONLY with valid JSON in this exact format:
       "AverageAbovePressureWidget",
       "CombinedWaterStatusWidget",
       "CombinedLpcdStatusWidget",
+      "CombinedSchemeLpcdWidget",
       "CombineChlorineStatusWidget",
       "CombinePressureStatusWidget",
       "NONE",
