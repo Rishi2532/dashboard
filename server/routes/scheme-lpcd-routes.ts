@@ -1163,10 +1163,15 @@ router.get('/combined-lpcd', async (req, res) => {
             mjp_commissioned
           FROM scheme_aggregation
           WHERE CASE WHEN total_population > 0 THEN (total_water_day7 * 100000) / total_population ELSE 0 END >= 55
-          ${region && region !== 'all' ? 'AND region = $1' : ''}
+          ${region && region !== 'all' ? 'AND LOWER(region) = LOWER($1)' : ''}
           ${schemeId && schemeId !== 'all' ? `AND scheme_id = $${region && region !== 'all' ? '2' : '1'}` : ''}
           ORDER BY lpcd_value_day7 DESC
-        `, region && region !== 'all' ? [region] : []),
+        `, (() => {
+          const params: any[] = [];
+          if (region && region !== 'all') params.push(region);
+          if (schemeId && schemeId !== 'all') params.push(schemeId);
+          return params;
+        })()),
         client.query(`
           WITH village_counts AS (
             SELECT 
@@ -1257,10 +1262,15 @@ router.get('/combined-lpcd', async (req, res) => {
           FROM scheme_aggregation
           WHERE CASE WHEN total_population > 0 THEN (total_water_day7 * 100000) / total_population ELSE 0 END < 55
             AND CASE WHEN total_population > 0 THEN (total_water_day7 * 100000) / total_population ELSE 0 END > 0
-          ${region && region !== 'all' ? 'AND region = $1' : ''}
+          ${region && region !== 'all' ? 'AND LOWER(region) = LOWER($1)' : ''}
           ${schemeId && schemeId !== 'all' ? `AND scheme_id = $${region && region !== 'all' ? '2' : '1'}` : ''}
           ORDER BY lpcd_value_day7 ASC
-        `, region && region !== 'all' ? [region] : [])
+        `, (() => {
+          const params: any[] = [];
+          if (region && region !== 'all') params.push(region);
+          if (schemeId && schemeId !== 'all') params.push(schemeId);
+          return params;
+        })())
       ]);
       
       res.json({

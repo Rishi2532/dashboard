@@ -1903,7 +1903,7 @@ const getESRData = async (region?: string, schemeId?: string) => {
 // Get village data for chart generation - MUST be before catch-all route
 router.get("/village-data", async (req, res) => {
   try {
-    const { village, scheme } = req.query;
+    const { village, scheme, scheme_id } = req.query;
     
     if (!village) {
       return res.status(400).json({ 
@@ -1912,7 +1912,7 @@ router.get("/village-data", async (req, res) => {
     }
     
     const db = await getDB();
-    console.log(`Fetching village data for chart: village=${village}, scheme=${scheme || 'any'}`);
+    console.log(`Fetching village data for chart: village=${village}, scheme=${scheme || 'any'}, scheme_id=${scheme_id || 'any'}`);
     
     // Build base query conditions
     const whereConditions = [
@@ -1921,6 +1921,11 @@ router.get("/village-data", async (req, res) => {
     
     if (scheme) {
       whereConditions.push(ilike(waterSchemeData.scheme_name, `%${scheme}%`));
+    }
+    
+    // Filter by exact scheme_id if provided (for disambiguation)
+    if (scheme_id) {
+      whereConditions.push(eq(waterSchemeData.scheme_id, scheme_id as string));
     }
     
     // Query to get complete village data including 7-day water consumption and LPCD data

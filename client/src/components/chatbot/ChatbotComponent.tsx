@@ -6612,8 +6612,12 @@ const CustomChatbot = ({
           }
 
           if (villageName) {
+            // Extract scheme_id if present in query (e.g., "in scheme 12345678")
+            const schemeIdMatch = lowerText.match(/in\s+scheme\s+(\d{7,8})/i);
+            const querySchemeId = schemeIdMatch ? schemeIdMatch[1] : null;
+            
             console.log(
-              `📊 Processing village chart query: village=${villageName}`,
+              `📊 Processing village chart query: village=${villageName}, schemeId=${querySchemeId || 'none'}`,
             );
 
             try {
@@ -6627,13 +6631,13 @@ const CustomChatbot = ({
                 chartType = "7-day water consumption";
                 apiEndpointForChart = `/api/category-data/village-data?village=${encodeURIComponent(
                   villageName,
-                )}`;
+                )}${querySchemeId ? `&scheme_id=${querySchemeId}` : ''}`;
               } else if (hasLPCDKeywordForChart) {
                 chartWidget = "lpcdChart";
                 chartType = "7-day LPCD analysis";
                 apiEndpointForChart = `/api/category-data/village-data?village=${encodeURIComponent(
                   villageName,
-                )}`;
+                )}${querySchemeId ? `&scheme_id=${querySchemeId}` : ''}`;
               } else if (hasChlorineKeywordForChart) {
                 chartWidget = "chlorineAnalysisChart";
                 chartType = "7-day chlorine analysis";
@@ -18335,7 +18339,7 @@ const CustomChatbot = ({
                             const chartType = msg.chartType || "lpcdChart";
                             const chartLabel = chartType === "lpcdChart" ? "LPCD" : 
                                               chartType === "waterConsumptionChart" ? "water consumption" : chartType;
-                            handleSendMessage(`${chartLabel} graph of ${village.village_name}`, false);
+                            handleSendMessage(`${chartLabel} graph of ${village.village_name} in scheme ${village.scheme_id}`, false);
                           }}
                           className="px-3 py-2 text-sm bg-white dark:bg-gray-700 border border-blue-300 dark:border-blue-600 
                                      rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900 text-blue-700 dark:text-blue-300
@@ -18343,7 +18347,7 @@ const CustomChatbot = ({
                         >
                           <div className="font-medium">{village.village_name}</div>
                           <div className="text-xs text-gray-500 dark:text-gray-400">
-                            {village.block}, {village.region}
+                            {village.scheme_name}, {village.block}
                           </div>
                         </button>
                       ))}
