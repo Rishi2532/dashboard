@@ -77,58 +77,50 @@ export default function Header() {
   };
 
   return (
-    <header className="bg-[#05529c] shadow-2xl sticky top-0 z-[9999]">
-      <div className="absolute inset-0 bg-[url('/images/water-pattern.svg')] opacity-10 bg-repeat"></div>
-      <div
-        className="absolute inset-0 bg-gradient-to-b from-transparent to-blue-900/20"
-        style={{
-          backdropFilter: "blur(1px)",
-          WebkitBackdropFilter: "blur(1px)",
-        }}
-      ></div>
+    <header className="relative z-50 overflow-hidden">
+      <div className="absolute inset-0 bg-gradient-to-r from-[#03396c] via-[#05529c] to-[#0369a1]"></div>
+      <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cg%20fill%3D%22none%22%20fill-rule%3D%22evenodd%22%3E%3Cg%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.05%22%3E%3Cpath%20d%3D%22M36%2034v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6%2034v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6%204V0H4v4H0v2h4v4h2V6h4V4H6z%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E')] opacity-30"></div>
+      <div className="absolute top-0 left-0 w-72 h-72 bg-cyan-400/10 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
+      <div className="absolute bottom-0 right-0 w-96 h-96 bg-blue-400/10 rounded-full blur-3xl translate-x-1/3 translate-y-1/2"></div>
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
 
       <div className="mx-auto px-4 sm:px-6 lg:px-8 relative">
-        {/* Top Header Row - Logo and Title */}
-        <div className="flex justify-between items-center h-16 gap-4">
+        <div className="flex justify-between items-center h-20 gap-4">
           <div className="flex items-center">
             <div className="flex-shrink-0 flex items-center">
-              {/* Show the sidebar menu button */}
-              <div className="mr-3">
+              <div className="mr-4">
                 <Sidebar />
               </div>
 
-              <div className="mr-4 relative">
-                <div className="absolute -inset-0.5 bg-white rounded-full blur-sm opacity-70"></div>
-                <img
-                  src="/images/jal-jeevan-mission-logo.png"
-                  alt="Jal Jeevan Mission"
-                  className="h-10 bg-white/90 rounded-full p-0.5 relative"
-                />
+              <div className="mr-5 relative group">
+                <div className="absolute -inset-1 bg-gradient-to-r from-cyan-400 to-blue-400 rounded-full blur-md opacity-60 group-hover:opacity-80 transition-opacity"></div>
+                <div className="relative bg-white rounded-full p-1 shadow-lg">
+                  <img
+                    src="/images/jal-jeevan-mission-logo.png"
+                    alt="Jal Jeevan Mission"
+                    className="h-12 rounded-full"
+                  />
+                </div>
               </div>
 
-              <div>
-                <h1 className="font-bold text-lg sm:text-xl text-white drop-shadow-md tracking-tight">
+              <div className="space-y-0.5">
+                <h1 className="font-bold text-lg sm:text-xl text-white tracking-wide flex items-center gap-2">
                   <TranslatedText>
                     STATE WATER AND SANITATION MISSION
                   </TranslatedText>
-                  {/* <span className="relative ml-1">
-                    <span className="absolute inset-0 bg-clip-text text-transparent bg-gradient-to-r from-blue-200 to-white blur-sm">
-                      MAHARASHTRA
-                    </span>
-                    <span className="relative bg-clip-text text-transparent bg-gradient-to-r from-blue-100 to-white">
-                      MAHARASHTRA
-                    </span>
-                  </span> */}
+                  <span className="hidden md:inline-flex px-2 py-0.5 bg-gradient-to-r from-cyan-500/30 to-blue-500/30 rounded-full text-[10px] font-semibold text-cyan-200 border border-cyan-400/30">
+                    MAHARASHTRA
+                  </span>
                 </h1>
-                <p className="text-xs text-blue-100 -mt-1 hidden sm:block font-medium">
-                  <span className="text-white flex items-center gap-1">
-                    <DropletIcon className="h-3 w-3" />{" "}
+                <p className="text-xs text-blue-200 hidden sm:flex items-center gap-2">
+                  <span className="flex items-center gap-1.5">
+                    <DropletIcon className="h-3 w-3 text-cyan-300" />
                     <TranslatedText>
-                      Water Supply & Sanitation Dept.,Govt. of Maharashtra
+                      Water Supply & Sanitation Dept., Govt. of Maharashtra
                     </TranslatedText>
-                    <span className="ml-1 bg-pink-800/30 px-1.5 py-0.5 rounded text-[10px] border border-blue-400/30 font-bold">
-                      Developed by CSTECH<sup>Ai</sup>
-                    </span>
+                  </span>
+                  <span className="bg-gradient-to-r from-pink-600/40 to-purple-600/40 px-2 py-0.5 rounded-full text-[10px] border border-pink-400/30 font-semibold text-pink-200">
+                    Developed by CSTECH<sup>Ai</sup>
                   </span>
                 </p>
               </div>
@@ -231,7 +223,7 @@ export default function Header() {
         </div>
 
         {/* Navigation Bar Below Title */}
-        <div className="hidden lg:flex items-center justify-center space-x-1 pb-3 border-b border-white/10">
+        <div className="hidden lg:flex items-center justify-center space-x-1.5 pb-4 pt-1">
           <Link href="/home">
             <Button
               variant="ghost"

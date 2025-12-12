@@ -169,7 +169,7 @@ export default function HomePage() {
 
             <Button
               size="lg"
-              onClick={() => scrollToSection("navigation")}
+              onClick={() => scrollToSection("about")}
               className="bg-white text-blue-900 hover:bg-blue-50 font-semibold px-8 py-5 text-base rounded-xl shadow-xl"
               data-testid="button-explore"
             >
@@ -199,58 +199,6 @@ export default function HomePage() {
               </div>
             ))}
           </motion.div>
-        </div>
-      </section>
-
-      {/* Navigation Cards Section */}
-      <section id="navigation" className="py-16 lg:py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
-            initial="initial"
-            whileInView="animate"
-            viewport={{ once: true }}
-            variants={staggerContainer}
-            className="text-center mb-12"
-          >
-            <motion.div variants={fadeInUp}>
-              <div className="inline-flex items-center gap-2 bg-blue-50 text-blue-700 px-4 py-2 rounded-full text-sm font-medium mb-4">
-                <BarChart3 className="w-4 h-4" />
-                Quick Access
-              </div>
-              <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900 mb-3" data-testid="text-navigation-title">
-                Platform Modules
-              </h2>
-              <p className="text-gray-600 max-w-2xl mx-auto">
-                Access all monitoring dashboards, reports, and analytics from one place.
-              </p>
-            </motion.div>
-          </motion.div>
-
-          <div className="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {navigationCards.map((card, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.05 }}
-              >
-                <Card 
-                  className="h-full cursor-pointer hover:shadow-xl transition-all duration-300 border-0 overflow-hidden group"
-                  onClick={() => setLocation(card.path)}
-                  data-testid={`nav-card-${card.title.toLowerCase().replace(/\s+/g, '-')}`}
-                >
-                  <div className={`bg-gradient-to-br ${card.color} p-4 text-white group-hover:scale-105 transition-transform`}>
-                    <card.icon className="w-8 h-8" />
-                  </div>
-                  <CardContent className="p-4">
-                    <h3 className="font-semibold text-gray-900 mb-1 group-hover:text-blue-600 transition-colors">{card.title}</h3>
-                    <p className="text-xs text-gray-500">{card.description}</p>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            ))}
-          </div>
         </div>
       </section>
 
