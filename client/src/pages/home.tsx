@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { motion } from "framer-motion";
 import Header from "@/components/dashboard/header";
+import { useQuery } from "@tanstack/react-query";
 import {
   Droplets,
   Activity,
@@ -53,13 +54,32 @@ const staggerContainer = {
   }
 };
 
+interface RegionSummary {
+  flow_meter_integrated?: number;
+  rca_integrated?: number;
+  pressure_transmitter_integrated?: number;
+  total_villages_integrated?: number;
+  total_esr_integrated?: number;
+}
+
 export default function HomePage() {
   const [, setLocation] = useLocation();
 
+  const { data: regionSummary } = useQuery<RegionSummary>({
+    queryKey: ["/api/regions/summary"],
+  });
+
+  const flowMeters = regionSummary?.flow_meter_integrated || 0;
+  const chlorineAnalyzers = regionSummary?.rca_integrated || 0;
+  const pressureTransmitters = regionSummary?.pressure_transmitter_integrated || 0;
+  const totalSensors = flowMeters + chlorineAnalyzers + pressureTransmitters;
+  const villages = regionSummary?.total_villages_integrated || 0;
+  const esrs = regionSummary?.total_esr_integrated || 0;
+
   const stats = [
-    { icon: Cpu, value: "3,983", label: "IoT Sensors Deployed", color: "from-blue-500 to-cyan-500" },
-    { icon: Home, value: "1,238", label: "Villages Covered", color: "from-emerald-500 to-teal-500" },
-    { icon: Building2, value: "1,585", label: "ESRs Monitored", color: "from-purple-500 to-pink-500" },
+    { icon: Cpu, value: totalSensors.toLocaleString(), label: "IoT Sensors Deployed", color: "from-blue-500 to-cyan-500" },
+    { icon: Home, value: villages.toLocaleString(), label: "Villages Covered", color: "from-emerald-500 to-teal-500" },
+    { icon: Building2, value: esrs.toLocaleString(), label: "ESRs Monitored", color: "from-purple-500 to-pink-500" },
     { icon: Users, value: "27.9L+", label: "Households Served", color: "from-orange-500 to-amber-500" }
   ];
 
@@ -79,9 +99,9 @@ export default function HomePage() {
   ];
 
   const deviceBreakdown = [
-    { icon: Waves, name: "Flow Meters", count: "1,480", description: "High-precision water flow measurement", color: "bg-blue-500" },
-    { icon: Droplets, name: "Residual Chlorine Analysers", count: "1,445", description: "Water quality monitoring (0.2-0.5 mg/L)", color: "bg-green-500" },
-    { icon: Gauge, name: "Pressure Transmitters", count: "1,058", description: "Network pressure monitoring (0.2-0.7 Bar)", color: "bg-purple-500" }
+    { icon: Waves, name: "Flow Meters", count: flowMeters.toLocaleString(), description: "High-precision water flow measurement", color: "bg-blue-500" },
+    { icon: Droplets, name: "Residual Chlorine Analysers", count: chlorineAnalyzers.toLocaleString(), description: "Water quality monitoring (0.2-0.5 mg/L)", color: "bg-green-500" },
+    { icon: Gauge, name: "Pressure Transmitters", count: pressureTransmitters.toLocaleString(), description: "Network pressure monitoring (0.2-0.7 Bar)", color: "bg-purple-500" }
   ];
 
   const architectureLayers = [
@@ -119,28 +139,13 @@ export default function HomePage() {
 
       {/* Hero Section */}
       <section className="relative py-16 lg:py-24 overflow-hidden">
-        {/* Background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900">
-          <div className="absolute inset-0 opacity-30">
-            <div className="absolute top-0 left-0 w-full h-full bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cg%20fill%3D%22none%22%20fill-rule%3D%22evenodd%22%3E%3Cg%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.08%22%3E%3Cpath%20d%3D%22M36%2034v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6%2034v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6%204V0H4v4H0v2h4v4h2V6h4V4H6z%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E')]"></div>
+        {/* Background - Light gradient with subtle pattern */}
+        <div className="absolute inset-0 bg-gradient-to-br from-slate-100 via-blue-50 to-cyan-50">
+          <div className="absolute inset-0 opacity-40">
+            <div className="absolute top-0 left-0 w-full h-full bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cg%20fill%3D%22none%22%20fill-rule%3D%22evenodd%22%3E%3Cg%20fill%3D%22%230369a1%22%20fill-opacity%3D%220.06%22%3E%3Cpath%20d%3D%22M36%2034v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6%2034v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6%204V0H4v4H0v2h4v4h2V6h4V4H6z%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E')]"></div>
           </div>
-          {/* Animated water droplets */}
-          <div className="absolute inset-0 overflow-hidden">
-            {[...Array(15)].map((_, i) => (
-              <div
-                key={i}
-                className="absolute animate-pulse"
-                style={{
-                  left: `${Math.random() * 100}%`,
-                  top: `${Math.random() * 100}%`,
-                  animationDelay: `${Math.random() * 3}s`,
-                  animationDuration: `${3 + Math.random() * 4}s`
-                }}
-              >
-                <Droplets className="w-4 h-4 text-white/10" />
-              </div>
-            ))}
-          </div>
+          <div className="absolute top-0 right-0 w-96 h-96 bg-cyan-200/30 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4"></div>
+          <div className="absolute bottom-0 left-0 w-80 h-80 bg-blue-200/40 rounded-full blur-3xl translate-y-1/2 -translate-x-1/4"></div>
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -150,19 +155,19 @@ export default function HomePage() {
             transition={{ duration: 0.8 }}
             className="space-y-6"
           >
-            <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-5 py-2.5 rounded-full border border-white/20">
-              <Droplets className="w-5 h-5 text-cyan-400" />
-              <span className="text-white/90 font-medium">Jal Jeevan Mission - Har Ghar Jal</span>
+            <div className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-cyan-600 px-5 py-2.5 rounded-full shadow-lg">
+              <Droplets className="w-5 h-5 text-white" />
+              <span className="text-white font-medium">Jal Jeevan Mission - Har Ghar Jal</span>
             </div>
 
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white leading-tight" data-testid="text-hero-title">
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 leading-tight" data-testid="text-hero-title">
               Smart Water Monitoring
-              <span className="block bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
+              <span className="block bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
                 for Maharashtra
               </span>
             </h1>
 
-            <p className="text-lg text-white/80 max-w-3xl mx-auto leading-relaxed" data-testid="text-hero-subtitle">
+            <p className="text-lg text-gray-600 max-w-3xl mx-auto leading-relaxed" data-testid="text-hero-subtitle">
               State Water and Sanitation Mission's IoT-powered platform ensuring every household 
               receives adequate quantity (55 LPCD) of safe drinking water.
             </p>
@@ -170,7 +175,7 @@ export default function HomePage() {
             <Button
               size="lg"
               onClick={() => scrollToSection("about")}
-              className="bg-white text-blue-900 hover:bg-blue-50 font-semibold px-8 py-5 text-base rounded-xl shadow-xl"
+              className="bg-gradient-to-r from-blue-600 to-cyan-600 text-white hover:from-blue-700 hover:to-cyan-700 font-semibold px-8 py-5 text-base rounded-xl shadow-xl"
               data-testid="button-explore"
             >
               Explore Platform
@@ -188,14 +193,14 @@ export default function HomePage() {
             {stats.map((stat, index) => (
               <div
                 key={index}
-                className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 border border-white/20 hover:bg-white/15 transition-all group"
+                className="bg-white rounded-2xl p-4 border border-gray-100 shadow-lg hover:shadow-xl transition-all group"
                 data-testid={`stat-${stat.label.toLowerCase().replace(/\s+/g, '-')}`}
               >
                 <div className={`inline-flex p-2.5 rounded-xl bg-gradient-to-br ${stat.color} mb-2`}>
                   <stat.icon className="w-5 h-5 text-white" />
                 </div>
-                <div className="text-2xl md:text-3xl font-bold text-white mb-1">{stat.value}</div>
-                <div className="text-xs text-white/70">{stat.label}</div>
+                <div className="text-2xl md:text-3xl font-bold text-gray-900 mb-1">{stat.value}</div>
+                <div className="text-xs text-gray-500">{stat.label}</div>
               </div>
             ))}
           </motion.div>
@@ -407,7 +412,7 @@ export default function HomePage() {
       </section>
 
       {/* Devices Section */}
-      <section id="devices" className="py-16 lg:py-20 bg-gradient-to-b from-slate-50 to-white">
+      <section id="devices" className="py-16 lg:py-20 bg-gradient-to-b from-emerald-50 via-teal-50 to-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             initial="initial"
@@ -417,7 +422,7 @@ export default function HomePage() {
             className="text-center mb-12"
           >
             <motion.div variants={fadeInUp}>
-              <div className="inline-flex items-center gap-2 bg-emerald-50 text-emerald-700 px-4 py-2 rounded-full text-sm font-medium mb-4">
+              <div className="inline-flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500 text-white px-4 py-2 rounded-full text-sm font-medium mb-4 shadow-md">
                 <Cpu className="w-4 h-4" />
                 IoT Devices
               </div>
@@ -425,7 +430,7 @@ export default function HomePage() {
                 Smart Monitoring Devices
               </h2>
               <p className="text-gray-600 max-w-3xl mx-auto">
-                3,983 IoT sensors deployed across Maharashtra, collecting real-time data on 
+                {totalSensors.toLocaleString()} IoT sensors deployed across Maharashtra, collecting real-time data on 
                 water flow, quality, and pressure.
               </p>
             </motion.div>
