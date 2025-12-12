@@ -812,7 +812,7 @@ const WaterConsumptionPage: React.FC = () => {
     if (!dateStr) return "N/A";
     try {
       const date = new Date(dateStr);
-      return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+      return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
     } catch {
       return dateStr;
     }
