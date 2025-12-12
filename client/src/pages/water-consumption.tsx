@@ -807,39 +807,70 @@ const WaterConsumptionPage: React.FC = () => {
     setPage(1);
   };
 
+  // Helper to format date for column header
+  const formatDateHeader = (dateStr: string | undefined): string => {
+    if (!dateStr) return "N/A";
+    try {
+      const date = new Date(dateStr);
+      return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+    } catch {
+      return dateStr;
+    }
+  };
+
   // Export to Excel function
   const exportToExcel = async (
     data: WaterConsumptionRecord[],
     filename: string,
   ) => {
     try {
-      const exportData = data.map((record) => ({
-        Region: record.region || "",
-        Circle: record.circle || "",
-        Division: record.division || "",
-        "Sub Division": record.sub_division || "",
-        Block: record.block || "",
-        "Scheme ID": record.scheme_id || "",
-        "Scheme Name": record.scheme_name || "",
-        "Village Name": record.village_name || "",
-        "ESR Name": record.esr_name || "",
-        "ESR Capacity (LL)": record.esr_capacity || 0,
-        "Flow Rate (LL)": record.flow_rate_m3 || 0,
-        "Online Status": record.online_status || "Offline",
-        "Latest Water Consumption (LL)": formatWaterValue(
-          getLatestWaterValue(record),
-        ),
-        "Consumption Percentage": formatPercentage(
-          calculateConsumptionPercentage(
-            getLatestWaterValue(record),
-            record.esr_capacity || null,
-          ),
-        ),
-        "Consistent Zero Consumption": record.consistent_zero_consumption || 0,
-        "Percentage Change from Previous Day":
-          record.percentage_consumption_previous_day || 0,
-        "Dashboard URL": record.dashboard_url || "",
-      }));
+      // Get dates from first record with valid dates for column headers
+      const sampleRecord = data.find(r => r.water_date_day1 || r.water_date_day2 || r.water_date_day7);
+      const dateHeaders = [
+        formatDateHeader(sampleRecord?.water_date_day1),
+        formatDateHeader(sampleRecord?.water_date_day2),
+        formatDateHeader(sampleRecord?.water_date_day3),
+        formatDateHeader(sampleRecord?.water_date_day4),
+        formatDateHeader(sampleRecord?.water_date_day5),
+        formatDateHeader(sampleRecord?.water_date_day6),
+        formatDateHeader(sampleRecord?.water_date_day7),
+      ];
+
+      const exportData = data.map((record) => {
+        const latestConsumption = getLatestWaterValue(record);
+        const esrCapacityPercentage = calculateConsumptionPercentage(
+          latestConsumption,
+          record.esr_capacity || null,
+        );
+
+        return {
+          Region: record.region || "",
+          Circle: record.circle || "",
+          Division: record.division || "",
+          "Sub Division": record.sub_division || "",
+          Block: record.block || "",
+          "Scheme ID": record.scheme_id || "",
+          "Scheme Name": record.scheme_name || "",
+          "Village Name": record.village_name || "",
+          "ESR Name": record.esr_name || "",
+          "ESR Capacity (LL)": record.esr_capacity || 0,
+          "Flow Rate (LL)": record.flow_rate_m3 || 0,
+          "Online Status": record.online_status || "Offline",
+          [`${dateHeaders[0]} (LL)`]: formatWaterValue(record.water_value_day1),
+          [`${dateHeaders[1]} (LL)`]: formatWaterValue(record.water_value_day2),
+          [`${dateHeaders[2]} (LL)`]: formatWaterValue(record.water_value_day3),
+          [`${dateHeaders[3]} (LL)`]: formatWaterValue(record.water_value_day4),
+          [`${dateHeaders[4]} (LL)`]: formatWaterValue(record.water_value_day5),
+          [`${dateHeaders[5]} (LL)`]: formatWaterValue(record.water_value_day6),
+          [`${dateHeaders[6]} (LL)`]: formatWaterValue(record.water_value_day7),
+          "Consistent Zero Consumption": record.consistent_zero_consumption || 0,
+          "Percentage Change from Previous Day":
+            record.percentage_consumption_previous_day || 0,
+          "% of ESR Capacity (Latest)": esrCapacityPercentage !== null 
+            ? `${esrCapacityPercentage.toFixed(2)}%` 
+            : "N/A",
+        };
+      });
 
       // Create workbook and worksheet
       const workbook = new ExcelJS.Workbook();
