@@ -11,6 +11,7 @@ import LoginLogsPage from "./pages/admin/login-logs";
 import AdminLoginPage from "./pages/admin";
 import ImportDataPage from "./pages/import-data";
 import NotFound from "./pages/not-found";
+import HomePage from "./pages/home";
 import LoginPage from "./pages/login";
 import UserLoginPage from "./pages/user-login";
 import RegisterPage from "./pages/register";
@@ -64,6 +65,7 @@ function App() {
   // These are the pages where we don't want to show the chatbot
   const hideChatbotRoutes = [
     "/",
+    "/home",
     "/login",
     "/user-login",
     "/register",
@@ -124,7 +126,8 @@ function App() {
 
                   <Switch>
                     {/* Public routes */}
-                    <Route path="/" component={LoginPage} />
+                    <Route path="/" component={HomePage} />
+                    <Route path="/home" component={HomePage} />
                     <Route path="/login" component={LoginPage} />
                     <Route path="/user-login" component={UserLoginPage} />
                     <Route path="/register" component={RegisterPage} />
