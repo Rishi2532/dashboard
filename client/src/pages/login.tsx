@@ -36,7 +36,7 @@ export default function LoginPage() {
       if (authStatusQuery.data.isAdmin) {
         setLocation("/admin/dashboard");
       } else {
-        setLocation("/dashboard");
+        setLocation("/home");
       }
     }
   }, [authStatusQuery.data, setLocation]);

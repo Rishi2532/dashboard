@@ -52,9 +52,9 @@ export default function UserLoginPage() {
     refetchOnWindowFocus: false,
   });
   
-  // Redirect to dashboard if already logged in
+  // Redirect to home if already logged in
   if (authStatusQuery.data?.isLoggedIn) {
-    window.location.href = '/dashboard';
+    window.location.href = '/home';
     return null;
   }
 
@@ -101,8 +101,8 @@ export default function UserLoginPage() {
         description: 'You are now logged in',
       });
       setLoginError(null);
-      // Redirect to dashboard
-      window.location.href = '/dashboard';
+      // Redirect to home
+      window.location.href = '/home';
     },
     onError: (error: Error) => {
       setLoginError(error.message);

@@ -232,6 +232,17 @@ export default function Header() {
 
         {/* Navigation Bar Below Title */}
         <div className="hidden lg:flex items-center justify-center space-x-1 pb-3 border-b border-white/10">
+          <Link href="/home">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-blue-100 hover:text-white hover:bg-white/15 backdrop-blur-sm px-2.5 h-8 rounded-md transition-all duration-200 hover:scale-[1.02] border border-white/20 hover:border-white/40 shadow-sm hover:shadow-md"
+              title="Home"
+            >
+              <Home className="h-3.5 w-3.5 mr-1.5" />
+              <span className="text-xs font-medium">Home</span>
+            </Button>
+          </Link>
           <Link href="/dashboard">
             <Button
               variant="ghost"
@@ -239,7 +250,7 @@ export default function Header() {
               className="text-blue-100 hover:text-white hover:bg-white/15 backdrop-blur-sm px-2.5 h-8 rounded-md transition-all duration-200 hover:scale-[1.02] border border-white/20 hover:border-white/40 shadow-sm hover:shadow-md"
               title="Dashboard"
             >
-              <Home className="h-3.5 w-3.5 mr-1.5" />
+              <BarChart2 className="h-3.5 w-3.5 mr-1.5" />
               <span className="text-xs font-medium">Dashboard</span>
             </Button>
           </Link>
@@ -403,13 +414,23 @@ export default function Header() {
       {isMobileMenuOpen && (
         <div className="lg:hidden bg-blue-600 backdrop-blur-md border-t border-blue-400/30 shadow-lg">
           <div className="px-4 py-2 space-y-1">
-            <Link href="/dashboard" onClick={() => setIsMobileMenuOpen(false)}>
+            <Link href="/home" onClick={() => setIsMobileMenuOpen(false)}>
               <Button
                 variant="ghost"
                 size="sm"
                 className="w-full justify-start text-blue-100 hover:text-white hover:bg-blue-700/50 backdrop-blur-sm px-3 h-10"
               >
                 <Home className="h-4 w-4 mr-2" />
+                Home
+              </Button>
+            </Link>
+            <Link href="/dashboard" onClick={() => setIsMobileMenuOpen(false)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start text-blue-100 hover:text-white hover:bg-blue-700/50 backdrop-blur-sm px-3 h-10"
+              >
+                <BarChart2 className="h-4 w-4 mr-2" />
                 Dashboard
               </Button>
             </Link>
