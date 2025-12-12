@@ -131,29 +131,29 @@ export default function HomePage() {
       <Header />
 
       {/* Image Carousel */}
-      <div className="relative w-full h-[250px] md:h-[320px] overflow-hidden bg-gray-800">
+      <div className="relative w-full h-[400px] md:h-[450px] lg:h-[500px] overflow-hidden bg-gradient-to-b from-blue-900 to-blue-800">
         {carouselImages.map((image, index) => (
           <div
             key={index}
             className={`absolute inset-0 transition-opacity duration-700 ${index === currentSlide ? "opacity-100" : "opacity-0"}`}
           >
-            <img src={image.url} alt={image.title} className="w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
-            <div className="absolute bottom-6 left-0 right-0 text-center text-white px-4">
-              <h2 className="text-xl md:text-2xl font-bold mb-1" data-testid="text-carousel-title">{image.title}</h2>
-              <p className="text-sm md:text-base text-white/90">{image.subtitle}</p>
+            <img src={image.url} alt={image.title} className="w-full h-full object-contain" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+            <div className="absolute bottom-12 left-0 right-0 text-center text-white px-4">
+              <h2 className="text-xl md:text-3xl font-bold mb-2" data-testid="text-carousel-title">{image.title}</h2>
+              <p className="text-sm md:text-lg text-white/90">{image.subtitle}</p>
             </div>
           </div>
         ))}
-        <button onClick={prevSlide} className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/40 p-2 rounded-full" data-testid="button-carousel-prev">
-          <ChevronLeft className="w-5 h-5 text-white" />
+        <button onClick={prevSlide} className="absolute left-3 top-1/2 -translate-y-1/2 bg-white/30 hover:bg-white/50 p-3 rounded-full" data-testid="button-carousel-prev">
+          <ChevronLeft className="w-6 h-6 text-white" />
         </button>
-        <button onClick={nextSlide} className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/40 p-2 rounded-full" data-testid="button-carousel-next">
-          <ChevronRight className="w-5 h-5 text-white" />
+        <button onClick={nextSlide} className="absolute right-3 top-1/2 -translate-y-1/2 bg-white/30 hover:bg-white/50 p-3 rounded-full" data-testid="button-carousel-next">
+          <ChevronRight className="w-6 h-6 text-white" />
         </button>
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-2">
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
           {carouselImages.map((_, index) => (
-            <button key={index} onClick={() => setCurrentSlide(index)} className={`w-2 h-2 rounded-full ${index === currentSlide ? "bg-white" : "bg-white/50"}`} data-testid={`button-carousel-dot-${index}`} />
+            <button key={index} onClick={() => setCurrentSlide(index)} className={`w-3 h-3 rounded-full transition-colors ${index === currentSlide ? "bg-white" : "bg-white/50"}`} data-testid={`button-carousel-dot-${index}`} />
           ))}
         </div>
       </div>
