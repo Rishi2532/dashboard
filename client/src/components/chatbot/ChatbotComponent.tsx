@@ -4986,7 +4986,21 @@ const CustomChatbot = ({
         }
 
         // PRIORITY -0.5: Handle 10 widget types with strict filtering using OpenAI
-        const widgetIntentResult = await handleWidgetIntent(text);
+        // BUT skip widget-intent for specific village queries like "lpcd in X" where X is not a region
+        // These should be handled by the village-specific keyword handlers below
+        const knownRegionsForSkip = ["nagpur", "pune", "nashik", "amravati", "konkan", "mumbai", "aurangabad", "chhatrapati sambhajinagar", "sambhajinagar"];
+        const isSpecificVillageQuery = 
+          lowerText.match(/^(lpcd|chlorine|pressure|water consumption|water)\s+(in|for)\s+[a-z]/i) && 
+          !knownRegionsForSkip.some(r => lowerText.includes(r)) &&
+          !lowerText.includes("scheme") && 
+          !lowerText.includes("wss") &&
+          !lowerText.includes("region") &&
+          !lowerText.includes("all");
+          
+        // Skip widget-intent for specific village queries - let keyword handlers process them
+        const widgetIntentResult = isSpecificVillageQuery 
+          ? { widget: "NONE", confidence: 0 }
+          : await handleWidgetIntent(text);
 
         if (
           widgetIntentResult.confidence >= 0.7 &&
@@ -6142,15 +6156,29 @@ const CustomChatbot = ({
           lowerText.includes("chlorine") ||
           lowerText.includes("pressure");
 
-        const hasVillageKeywordPrimary =
-          lowerText.includes("village") ||
+        // Check if this looks like a village query - either has explicit "village" keyword,
+        // OR has pattern like "lpcd in X on date" where X is not a region/scheme
+        const hasExplicitVillageKeyword = lowerText.includes("village");
+        const hasKnownVillage = 
           lowerText.includes("bidgaon") ||
           lowerText.includes("wadi") ||
           lowerText.includes("dhonkhed") ||
           lowerText.includes("pophali") ||
           lowerText.includes("chawarda") ||
           lowerText.includes("tarodi") ||
-          lowerText.includes("borgaon");
+          lowerText.includes("borgaon") ||
+          lowerText.includes("pohi") ||
+          lowerText.includes("gondapur") ||
+          lowerText.includes("sawangi");
+        
+        // Check for pattern like "lpcd in X on date" where X could be a village
+        const villageInPatternMatch = lowerText.match(
+          /(?:lpcd|water|chlorine|pressure)\s+(?:in|for)\s+([a-z]+(?:\s+[a-z]+)?)\s+(?:on|at|from|for|dated?)/i
+        );
+        const hasVillageInPattern = villageInPatternMatch && villageInPatternMatch[1] && 
+          !regions.some(r => villageInPatternMatch[1].toLowerCase().includes(r.toLowerCase()));
+        
+        const hasVillageKeywordPrimary = hasExplicitVillageKeyword || hasKnownVillage || hasVillageInPattern;
 
         const hasDatePatternPrimary =
           /(\d+)(st|nd|rd|th)?\s+(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d+)\s+(\d{4})|(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})|(\d+)\s+(sept?|september)/i.test(
@@ -6168,20 +6196,32 @@ const CustomChatbot = ({
             lowerText,
           );
 
-          // Extract village name
+          // Extract village name - improved patterns to work without requiring "village" keyword
           let villageName = "";
+          
+          // Known regions to exclude from village detection
+          const knownRegions = ["nagpur", "pune", "nashik", "amravati", "konkan", "mumbai", "aurangabad", "chhatrapati sambhajinagar", "sambhajinagar"];
+          
           const villagePatterns = [
             /(?:in|for|from|at)\s+(\w+)\s+village/i,
-            /(bidgaon|wadi|dhonkhed|pophali|chawarda|tarodi|borgaon|ambodh|ajni|betkuchi|dhanegaon)/i,
+            /(bidgaon|wadi|dhonkhed|pophali|chawarda|tarodi|borgaon|ambodh|ajni|betkuchi|dhanegaon|pohi|gondapur|sawangi|wanadongri)/i,
             /village\s+(\w+)/i,
             /(\w+)\s+village/i,
+            // Pattern to extract village from "lpcd in X on date" format without "village" keyword
+            // Captures village name after metric and before date keywords
+            /(?:lpcd|water|chlorine|pressure)\s+(?:in|for)\s+([a-z][a-z0-9\s\-']*?)\s+(?:on|at|from|for|dated?)\s+\d/i,
           ];
 
           for (const pattern of villagePatterns) {
             const match = lowerText.match(pattern);
             if (match && match[1]) {
-              villageName = match[1].trim();
-              break;
+              const candidate = match[1].trim();
+              // Make sure it's not a region name (check against known regions list)
+              const isRegion = knownRegions.some(r => candidate.toLowerCase() === r.toLowerCase() || candidate.toLowerCase().includes(r));
+              if (!isRegion && candidate.length >= 2) {
+                villageName = candidate;
+                break;
+              }
             }
           }
 
@@ -8860,15 +8900,22 @@ const CustomChatbot = ({
         }
 
         // 5. Water consumption in village queries
+        // Also check for direct "water in X" pattern where X is not a region
+        const isDirectWaterVillageQuery = 
+          lowerText.match(/^(water consumption|water)\s+(in|for)\s+[a-z]/i) && 
+          !regions.some(r => lowerText.includes(r.toLowerCase())) &&
+          !lowerText.includes("scheme") && !lowerText.includes("wss");
+          
         if (
           interpretResult.keyword === "water consumption in village" ||
           interpretResult.keyword === "water in village" ||
           interpretResult.keyword === "water value in village" ||
           interpretResult.keyword === "village water consumption" ||
           interpretResult.keyword === "current water in village" ||
-          interpretResult.keyword === "latest water in village"
+          interpretResult.keyword === "latest water in village" ||
+          isDirectWaterVillageQuery
         ) {
-          console.log("Water consumption in village query detected");
+          console.log("Water consumption in village query detected, isDirectWaterVillageQuery:", isDirectWaterVillageQuery);
 
           // Check if this is actually a scheme query (not a village query)
           const isSchemeQuery =
@@ -8890,17 +8937,28 @@ const CustomChatbot = ({
             if (!detectedRegion) {
               // Not a region query - handle as village query
               let villageIdentifier = "";
+              
+              // Known regions to exclude from village detection
+              const knownRegions = ["nagpur", "pune", "nashik", "amravati", "konkan", "mumbai", "aurangabad", "chhatrapati sambhajinagar", "sambhajinagar"];
+              
               const villagePatterns = [
                 /(?:in|for|of)\s+(.+?)\s+village/i,
                 /village\s+(.+)/i,
-                /(bidgaon|tarodi|wadi|dhonkhed|pophali)/i,
+                /(bidgaon|tarodi|wadi|dhonkhed|pophali|pohi|gondapur|sawangi|wanadongri|borgaon|ambodh|ajni|betkuchi|dhanegaon)/i,
+                // Pattern to extract village from "water consumption in X" without "village" keyword
+                /(?:water|water consumption)\s+(?:in|for)\s+([a-z][a-z0-9\s\-']*?)(?:\s+(?:region|district|block|taluka|on|at|from|for|today|yesterday|data|value|status)|$)/i,
               ];
 
               for (const pattern of villagePatterns) {
                 const match = lowerText.match(pattern);
-                if (match && match[1] && !match[1].includes("water")) {
-                  villageIdentifier = match[1].trim();
-                  break;
+                if (match && match[1] && !match[1].includes("water") && !match[1].includes("consumption")) {
+                  const candidate = match[1].trim();
+                  // Make sure it's not a region name (check against known regions list)
+                  const isRegion = knownRegions.some(r => candidate.toLowerCase() === r.toLowerCase() || candidate.toLowerCase().includes(r));
+                  if (!isRegion && candidate.length >= 2) {
+                    villageIdentifier = candidate;
+                    break;
+                  }
                 }
               }
 
@@ -8971,15 +9029,22 @@ const CustomChatbot = ({
         }
 
         // 6. LPCD in village queries
+        // Also check for direct "lpcd in X" pattern where X is not a region
+        const isDirectLpcdVillageQuery = 
+          lowerText.match(/^lpcd\s+(?:in|for)\s+[a-z]/i) && 
+          !regions.some(r => lowerText.includes(r.toLowerCase())) &&
+          !lowerText.includes("scheme") && !lowerText.includes("wss");
+          
         if (
           interpretResult.keyword === "lpcd in village" ||
           interpretResult.keyword === "lpcd for village" ||
           interpretResult.keyword === "lpcd value in village" ||
           interpretResult.keyword === "village lpcd" ||
           interpretResult.keyword === "current lpcd in village" ||
-          interpretResult.keyword === "latest lpcd in village"
+          interpretResult.keyword === "latest lpcd in village" ||
+          isDirectLpcdVillageQuery
         ) {
-          console.log("LPCD in village query detected");
+          console.log("LPCD in village query detected, keyword:", interpretResult.keyword, "isDirectLpcdVillageQuery:", isDirectLpcdVillageQuery);
 
           // Check if this is actually a scheme query (not a village query)
           const isSchemeQuery =
@@ -9001,17 +9066,29 @@ const CustomChatbot = ({
             if (!detectedRegion) {
               // Not a region query - handle as village query
               let villageIdentifier = "";
+              
+              // Known regions to exclude from village detection
+              const knownRegions = ["nagpur", "pune", "nashik", "amravati", "konkan", "mumbai", "aurangabad", "chhatrapati sambhajinagar", "sambhajinagar"];
+              
               const villagePatterns = [
                 /(?:in|for|of)\s+(.+?)\s+village/i,
                 /village\s+(.+)/i,
-                /(bidgaon|tarodi|wadi|dhonkhed|pophali)/i,
+                /(bidgaon|tarodi|wadi|dhonkhed|pophali|pohi|gondapur|sawangi|wanadongri|borgaon|ambodh|ajni|betkuchi|dhanegaon)/i,
+                // Pattern to extract village from "lpcd in X" without "village" keyword
+                // Captures text after "lpcd in/for" until end of string or common stop words
+                /lpcd\s+(?:in|for)\s+([a-z][a-z0-9\s\-']*?)(?:\s+(?:region|district|block|taluka|on|at|from|for|today|yesterday|data|value|status)|$)/i,
               ];
 
               for (const pattern of villagePatterns) {
                 const match = lowerText.match(pattern);
                 if (match && match[1] && !match[1].includes("lpcd")) {
-                  villageIdentifier = match[1].trim();
-                  break;
+                  const candidate = match[1].trim();
+                  // Make sure it's not a region name (check against known regions list)
+                  const isRegion = knownRegions.some(r => candidate.toLowerCase() === r.toLowerCase() || candidate.toLowerCase().includes(r));
+                  if (!isRegion && candidate.length >= 2) {
+                    villageIdentifier = candidate;
+                    break;
+                  }
                 }
               }
 
@@ -9089,6 +9166,12 @@ const CustomChatbot = ({
         }
 
         // 7. Chlorine in village queries
+        // Also check for direct "chlorine in X" pattern where X is not a region
+        const isDirectChlorineVillageQuery = 
+          lowerText.match(/^chlorine\s+(in|for)\s+[a-z]/i) && 
+          !regions.some(r => lowerText.includes(r.toLowerCase())) &&
+          !lowerText.includes("scheme") && !lowerText.includes("wss");
+          
         if (
           interpretResult.keyword === "chlorine in village" ||
           interpretResult.keyword === "chlorine for village" ||
@@ -9096,9 +9179,10 @@ const CustomChatbot = ({
           interpretResult.keyword === "village chlorine" ||
           interpretResult.keyword === "current chlorine in village" ||
           interpretResult.keyword === "latest chlorine in village" ||
-          interpretResult.keyword === "chlorine data in village"
+          interpretResult.keyword === "chlorine data in village" ||
+          isDirectChlorineVillageQuery
         ) {
-          console.log("Chlorine in village query detected");
+          console.log("Chlorine in village query detected, isDirectChlorineVillageQuery:", isDirectChlorineVillageQuery);
 
           // Check if this is actually a scheme query (not a village query)
           const isSchemeQuery =
@@ -9120,17 +9204,28 @@ const CustomChatbot = ({
             if (!detectedRegion) {
               // Not a region query - handle as village query
               let villageIdentifier = "";
+              
+              // Known regions to exclude from village detection
+              const knownRegions = ["nagpur", "pune", "nashik", "amravati", "konkan", "mumbai", "aurangabad", "chhatrapati sambhajinagar", "sambhajinagar"];
+              
               const villagePatterns = [
                 /(?:in|for|of)\s+(.+?)\s+village/i,
                 /village\s+(.+)/i,
-                /(bidgaon|tarodi|wadi|dhonkhed|pophali)/i,
+                /(bidgaon|tarodi|wadi|dhonkhed|pophali|pohi|gondapur|sawangi|wanadongri|borgaon|ambodh|ajni|betkuchi|dhanegaon)/i,
+                // Pattern to extract village from "chlorine in X" without "village" keyword
+                /chlorine\s+(?:in|for)\s+([a-z][a-z0-9\s\-']*?)(?:\s+(?:region|district|block|taluka|on|at|from|for|today|yesterday|data|value|status)|$)/i,
               ];
 
               for (const pattern of villagePatterns) {
                 const match = lowerText.match(pattern);
                 if (match && match[1] && !match[1].includes("chlorine")) {
-                  villageIdentifier = match[1].trim();
-                  break;
+                  const candidate = match[1].trim();
+                  // Make sure it's not a region name (check against known regions list)
+                  const isRegion = knownRegions.some(r => candidate.toLowerCase() === r.toLowerCase() || candidate.toLowerCase().includes(r));
+                  if (!isRegion && candidate.length >= 2) {
+                    villageIdentifier = candidate;
+                    break;
+                  }
                 }
               }
 
@@ -9214,6 +9309,12 @@ const CustomChatbot = ({
         }
 
         // 8. Pressure in village queries
+        // Also check for direct "pressure in X" pattern where X is not a region
+        const isDirectPressureVillageQuery = 
+          lowerText.match(/^pressure\s+(in|for)\s+[a-z]/i) && 
+          !regions.some(r => lowerText.includes(r.toLowerCase())) &&
+          !lowerText.includes("scheme") && !lowerText.includes("wss");
+          
         if (
           interpretResult.keyword === "pressure in village" ||
           interpretResult.keyword === "pressure for village" ||
@@ -9221,9 +9322,10 @@ const CustomChatbot = ({
           interpretResult.keyword === "village pressure" ||
           interpretResult.keyword === "current pressure in village" ||
           interpretResult.keyword === "latest pressure in village" ||
-          interpretResult.keyword === "pressure data in village"
+          interpretResult.keyword === "pressure data in village" ||
+          isDirectPressureVillageQuery
         ) {
-          console.log("Pressure in village query detected");
+          console.log("Pressure in village query detected, isDirectPressureVillageQuery:", isDirectPressureVillageQuery);
 
           // Check if this is actually a scheme query (not a village query)
           const isSchemeQuery =
@@ -9245,17 +9347,28 @@ const CustomChatbot = ({
             if (!detectedRegion) {
               // Not a region query - handle as village query
               let villageIdentifier = "";
+              
+              // Known regions to exclude from village detection
+              const knownRegions = ["nagpur", "pune", "nashik", "amravati", "konkan", "mumbai", "aurangabad", "chhatrapati sambhajinagar", "sambhajinagar"];
+              
               const villagePatterns = [
                 /(?:in|for|of)\s+(.+?)\s+village/i,
                 /village\s+(.+)/i,
-                /(bidgaon|tarodi|wadi|dhonkhed|pophali)/i,
+                /(bidgaon|tarodi|wadi|dhonkhed|pophali|pohi|gondapur|sawangi|wanadongri|borgaon|ambodh|ajni|betkuchi|dhanegaon)/i,
+                // Pattern to extract village from "pressure in X" without "village" keyword
+                /pressure\s+(?:in|for)\s+([a-z][a-z0-9\s\-']*?)(?:\s+(?:region|district|block|taluka|on|at|from|for|today|yesterday|data|value|status)|$)/i,
               ];
 
               for (const pattern of villagePatterns) {
                 const match = lowerText.match(pattern);
                 if (match && match[1] && !match[1].includes("pressure")) {
-                  villageIdentifier = match[1].trim();
-                  break;
+                  const candidate = match[1].trim();
+                  // Make sure it's not a region name (check against known regions list)
+                  const isRegion = knownRegions.some(r => candidate.toLowerCase() === r.toLowerCase() || candidate.toLowerCase().includes(r));
+                  if (!isRegion && candidate.length >= 2) {
+                    villageIdentifier = candidate;
+                    break;
+                  }
                 }
               }
 
