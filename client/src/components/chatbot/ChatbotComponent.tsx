@@ -5022,47 +5022,60 @@ const CustomChatbot = ({
             let selectedVillage = "all";
             let filterDescription = "across all regions";
 
+            // Define known regions for fallback detection
+            const knownRegions = [
+              "Amravati",
+              "Nagpur", 
+              "Pune",
+              "Nashik",
+              "Konkan",
+              "Chhatrapati Sambhajinagar",
+              "Mumbai"
+            ];
+            
+            // Handle common variations and aliases for region normalization
+            const regionAliases: { [key: string]: string } = {
+              "aurangabad": "Chhatrapati Sambhajinagar",
+              "sambhajinagar": "Chhatrapati Sambhajinagar",
+              "nasik": "Nashik",
+              "poona": "Pune",
+              "bombay": "Mumbai"
+            };
+
+            // Helper function to check if a name is a known region
+            const isKnownRegion = (name: string | null): string | null => {
+              if (!name) return null;
+              const nameLower = name.toLowerCase().trim();
+              
+              // Check aliases first
+              if (regionAliases[nameLower]) {
+                return regionAliases[nameLower];
+              }
+              
+              // Check against known regions (case-insensitive)
+              const matchedRegion = knownRegions.find(
+                r => r.toLowerCase() === nameLower
+              );
+              return matchedRegion || null;
+            };
+
+            // FALLBACK: Check if schemeName is actually a region name (common AI misclassification)
+            const schemeNameAsRegion = isKnownRegion(schemeName);
+            const actualRegionName = regionName || (schemeNameAsRegion ? schemeName : null);
+            const actualSchemeName = schemeNameAsRegion ? null : schemeName;
+
             if (villageName) {
               selectedVillage = villageName;
               filterDescription = `in ${villageName} village`;
             } else if (schemeId) {
               selectedScheme = schemeId;
               filterDescription = `for scheme ${schemeId}`;
-            } else if (schemeName) {
-              selectedScheme = schemeName;
-              filterDescription = `in ${schemeName}`;
-            } else if (regionName) {
-              // Normalize region name using lookup against known valid regions
-              const knownRegions = [
-                "Amravati",
-                "Nagpur", 
-                "Pune",
-                "Nashik",
-                "Konkan",
-                "Chhatrapati Sambhajinagar",
-                "Mumbai"
-              ];
-              
-              const regionLower = regionName.toLowerCase().trim();
-              // Handle common variations and aliases
-              const regionAliases: { [key: string]: string } = {
-                "aurangabad": "Chhatrapati Sambhajinagar",
-                "sambhajinagar": "Chhatrapati Sambhajinagar",
-                "nasik": "Nashik",
-                "poona": "Pune",
-                "bombay": "Mumbai"
-              };
-              
-              // First check aliases
-              let normalizedRegion = regionAliases[regionLower];
-              
-              // If no alias found, try to match against known regions (case-insensitive)
-              if (!normalizedRegion) {
-                normalizedRegion = knownRegions.find(
-                  r => r.toLowerCase() === regionLower
-                ) || regionName; // Fallback to original if no match
-              }
-              
+            } else if (actualSchemeName) {
+              selectedScheme = actualSchemeName;
+              filterDescription = `in ${actualSchemeName}`;
+            } else if (actualRegionName) {
+              // Use the isKnownRegion helper to normalize the region name
+              const normalizedRegion = isKnownRegion(actualRegionName) || actualRegionName;
               selectedRegion = normalizedRegion;
               filterDescription = `in ${normalizedRegion} region`;
             }

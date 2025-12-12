@@ -1139,6 +1139,18 @@ Output: {"widget": "CombinedWaterStatusWidget", "regionName": null, "schemeName"
 Input: "lpcd statistics in Pune region"
 Output: {"widget": "CombinedLpcdStatusWidget", "regionName": "Pune", "schemeName": null, "schemeId": null, "villageName": null}
 
+Input: "scheme lpcd in amravati"
+Output: {"widget": "CombinedSchemeLpcdWidget", "regionName": "Amravati", "schemeName": null, "schemeId": null, "villageName": null, "confidence": 0.95, "reasoning": "Scheme-level LPCD query with Amravati region specified"}
+
+Input: "scheme lpcd in nagpur"
+Output: {"widget": "CombinedSchemeLpcdWidget", "regionName": "Nagpur", "schemeName": null, "schemeId": null, "villageName": null, "confidence": 0.95, "reasoning": "Scheme-level LPCD query with Nagpur region specified"}
+
+Input: "scheme lpcd in pune"
+Output: {"widget": "CombinedSchemeLpcdWidget", "regionName": "Pune", "schemeName": null, "schemeId": null, "villageName": null, "confidence": 0.95, "reasoning": "Scheme-level LPCD query with Pune region specified"}
+
+Input: "scheme lpcd"
+Output: {"widget": "CombinedSchemeLpcdWidget", "regionName": null, "schemeName": null, "schemeId": null, "villageName": null, "confidence": 0.95, "reasoning": "Scheme-level LPCD query for all regions"}
+
 Input: "55 पेक्षा जास्त lpcd वाले गावे नागपूर मध्ये"
 Output: {"widget": "Above55LpcdWidget", "regionName": "Nagpur", "schemeName": null, "schemeId": null, "villageName": null}
 
