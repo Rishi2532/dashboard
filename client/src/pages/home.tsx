@@ -99,25 +99,33 @@ export default function HomePage() {
       icon: Cpu,
       value: totalSensors.toLocaleString(),
       label: "IoT Sensors Deployed",
-      color: "bg-blue-600",
+      color: "from-blue-500 to-blue-600",
+      bgColor: "bg-blue-50",
+      textColor: "text-blue-600",
     },
     {
       icon: Home,
       value: villages.toLocaleString(),
       label: "Villages Covered",
-      color: "bg-green-600",
+      color: "from-emerald-500 to-emerald-600",
+      bgColor: "bg-emerald-50",
+      textColor: "text-emerald-600",
     },
     {
       icon: Building2,
       value: esrs.toLocaleString(),
       label: "ESRs Monitored",
-      color: "bg-purple-600",
+      color: "from-violet-500 to-violet-600",
+      bgColor: "bg-violet-50",
+      textColor: "text-violet-600",
     },
     {
       icon: Users,
       value: "27.9L+",
       label: "Households Served",
-      color: "bg-orange-600",
+      color: "from-amber-500 to-amber-600",
+      bgColor: "bg-amber-50",
+      textColor: "text-amber-600",
     },
   ];
 
@@ -128,7 +136,9 @@ export default function HomePage() {
       items: ["Flow Meters", "Residual Chlorine Analysers", "Pressure Sensors"],
       description:
         "Sensor-enabled devices deployed across villages transmitting via MQTT protocol",
-      color: "bg-blue-600",
+      color: "from-blue-500 to-blue-600",
+      lightColor: "bg-blue-50",
+      borderColor: "border-blue-200",
     },
     {
       icon: Radio,
@@ -136,7 +146,9 @@ export default function HomePage() {
       items: ["MQTT Adapters", "Load Balancer", "Cloud Gateway"],
       description:
         "Data routing through MQTT adapters with load balancing for all villages",
-      color: "bg-teal-600",
+      color: "from-teal-500 to-teal-600",
+      lightColor: "bg-teal-50",
+      borderColor: "border-teal-200",
     },
     {
       icon: Server,
@@ -144,7 +156,9 @@ export default function HomePage() {
       items: ["AVEVA PI System", "Data Analytics", "Visualization Tools"],
       description:
         "Integrated Command and Control Centre at State JJM Office, Belapur",
-      color: "bg-purple-600",
+      color: "from-violet-500 to-violet-600",
+      lightColor: "bg-violet-50",
+      borderColor: "border-violet-200",
     },
   ];
 
@@ -154,74 +168,80 @@ export default function HomePage() {
       name: "Flow Meters",
       count: flowMeters.toLocaleString(),
       description: "High-precision water flow measurement",
-      color: "bg-blue-500",
+      color: "from-blue-500 to-cyan-500",
+      lightBg: "bg-gradient-to-br from-blue-50 to-cyan-50",
     },
     {
       icon: Droplets,
       name: "Residual Chlorine Analysers",
       count: chlorineAnalyzers.toLocaleString(),
       description: "Water quality monitoring (0.2-0.5 mg/L)",
-      color: "bg-green-500",
+      color: "from-emerald-500 to-green-500",
+      lightBg: "bg-gradient-to-br from-emerald-50 to-green-50",
     },
     {
       icon: Gauge,
       name: "Pressure Transmitters",
       count: pressureTransmitters.toLocaleString(),
       description: "Network pressure monitoring (0.2-0.7 Bar)",
-      color: "bg-purple-500",
+      color: "from-violet-500 to-purple-500",
+      lightBg: "bg-gradient-to-br from-violet-50 to-purple-50",
     },
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-slate-50">
       <Header />
 
       {/* Image Carousel */}
-      <div className="relative w-full aspect-[16/7] max-h-[350px] overflow-hidden bg-gradient-to-b from-blue-900 to-blue-800">
+      <div className="relative w-full aspect-[16/6] max-h-[400px] overflow-hidden">
         {carouselImages.map((image, index) => (
           <div
             key={index}
-            className={`absolute inset-0 transition-opacity duration-700 ${index === currentSlide ? "opacity-100" : "opacity-0"}`}
+            className={`absolute inset-0 transition-all duration-1000 ${index === currentSlide ? "opacity-100 scale-100" : "opacity-0 scale-105"}`}
           >
             <img
               src={image.url}
               alt={image.title}
               className="w-full h-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-            <div className="absolute bottom-8 left-0 right-0 text-center text-white px-4">
-              <h2
-                className="text-lg md:text-2xl font-bold mb-1"
-                data-testid="text-carousel-title"
-              >
-                {image.title}
-              </h2>
-              <p className="text-xs md:text-sm text-white/90">
-                {image.subtitle}
-              </p>
+            <div className="absolute inset-0 bg-gradient-to-r from-slate-900/80 via-slate-900/40 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent" />
+            <div className="absolute bottom-0 left-0 right-0 p-8 md:p-12">
+              <div className="max-w-7xl mx-auto">
+                <h2
+                  className="text-2xl md:text-4xl font-bold text-white mb-2 drop-shadow-lg"
+                  data-testid="text-carousel-title"
+                >
+                  {image.title}
+                </h2>
+                <p className="text-sm md:text-lg text-white/90 max-w-xl">
+                  {image.subtitle}
+                </p>
+              </div>
             </div>
           </div>
         ))}
         <button
           onClick={prevSlide}
-          className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/30 hover:bg-white/50 p-2 rounded-full"
+          className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/40 backdrop-blur-sm p-3 rounded-full transition-all duration-200 border border-white/30"
           data-testid="button-carousel-prev"
         >
           <ChevronLeft className="w-5 h-5 text-white" />
         </button>
         <button
           onClick={nextSlide}
-          className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/30 hover:bg-white/50 p-2 rounded-full"
+          className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/40 backdrop-blur-sm p-3 rounded-full transition-all duration-200 border border-white/30"
           data-testid="button-carousel-next"
         >
           <ChevronRight className="w-5 h-5 text-white" />
         </button>
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5">
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
           {carouselImages.map((_, index) => (
             <button
               key={index}
               onClick={() => setCurrentSlide(index)}
-              className={`w-2 h-2 rounded-full transition-colors ${index === currentSlide ? "bg-white" : "bg-white/50"}`}
+              className={`h-2 rounded-full transition-all duration-300 ${index === currentSlide ? "bg-white w-8" : "bg-white/50 w-2 hover:bg-white/70"}`}
               data-testid={`button-carousel-dot-${index}`}
             />
           ))}
@@ -229,53 +249,55 @@ export default function HomePage() {
       </div>
 
       {/* Stats Banner */}
-      <div className="bg-gradient-to-r from-blue-700 to-blue-900 py-4">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {stats.map((stat, index) => (
-              <div
-                key={index}
-                className="flex items-center gap-3 text-white"
-                data-testid={`stat-${stat.label.toLowerCase().replace(/\s+/g, "-")}`}
-              >
-                <div className={`${stat.color} p-2 rounded-lg`}>
-                  <stat.icon className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-xl md:text-2xl font-bold">
-                    {stat.value}
+      <div className="relative -mt-12 z-10">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+              {stats.map((stat, index) => (
+                <div
+                  key={index}
+                  className="flex items-center gap-4"
+                  data-testid={`stat-${stat.label.toLowerCase().replace(/\s+/g, "-")}`}
+                >
+                  <div className={`${stat.bgColor} p-3 rounded-xl`}>
+                    <stat.icon className={`w-6 h-6 ${stat.textColor}`} />
                   </div>
-                  <div className="text-xs text-blue-100">{stat.label}</div>
+                  <div>
+                    <div className={`text-2xl md:text-3xl font-bold ${stat.textColor}`}>
+                      {stat.value}
+                    </div>
+                    <div className="text-xs text-slate-500 font-medium">{stat.label}</div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       </div>
 
       {/* About Section */}
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="grid md:grid-cols-2 gap-6">
+      <div className="max-w-7xl mx-auto px-4 py-12">
+        <div className="grid lg:grid-cols-2 gap-8">
           <div>
-            <div className="flex items-center gap-2 text-blue-600 text-sm font-medium mb-2">
+            <div className="inline-flex items-center gap-2 bg-blue-50 text-blue-600 text-sm font-medium px-3 py-1.5 rounded-full mb-4">
               <Activity className="w-4 h-4" />
               About the Initiative
             </div>
             <h2
-              className="text-xl md:text-2xl font-bold text-gray-900 mb-3"
+              className="text-2xl md:text-3xl font-bold text-slate-800 mb-4 leading-tight"
               data-testid="text-about-title"
             >
               Transforming Rural Water Supply with{" "}
               <span className="text-blue-600">Smart Technology</span>
             </h2>
-            <div className="text-sm text-gray-600 space-y-2">
+            <div className="text-slate-600 space-y-3 leading-relaxed">
               <p>
                 Jal Jeevan Mission (JJM) is a flagship initiative by the
                 Government of India, aimed at ensuring{" "}
-                <strong>"Har Ghar Jal"</strong> through Functional Household Tap
+                <strong className="text-slate-800">"Har Ghar Jal"</strong> through Functional Household Tap
                 Connections (FHTCs). The mission envisions every rural household
                 having access to{" "}
-                <strong>55 litres per capita per day (LPCD)</strong> of
+                <strong className="text-slate-800">55 litres per capita per day (LPCD)</strong> of
                 prescribed quality drinking water.
               </p>
               <p>
@@ -284,27 +306,31 @@ export default function HomePage() {
                 Zilla Parishad (ZP) as key implementation agencies.
               </p>
             </div>
-            <div className="grid grid-cols-2 gap-3 mt-4">
-              <div className="bg-blue-50 rounded-lg p-3">
-                <div className="text-xl font-bold text-blue-700">1,006</div>
-                <div className="text-xs text-gray-600">
+            <div className="grid grid-cols-2 gap-4 mt-6">
+              <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-5 border border-blue-100">
+                <div className="text-3xl font-bold text-blue-600">1,006</div>
+                <div className="text-sm text-slate-600 mt-1">
                   Multi Village Schemes
                 </div>
               </div>
-              <div className="bg-green-50 rounded-lg p-3">
-                <div className="text-xl font-bold text-green-700">7,830</div>
-                <div className="text-xs text-gray-600">Villages Under MVS</div>
+              <div className="bg-gradient-to-br from-emerald-50 to-green-50 rounded-xl p-5 border border-emerald-100">
+                <div className="text-3xl font-bold text-emerald-600">7,830</div>
+                <div className="text-sm text-slate-600 mt-1">Villages Under MVS</div>
               </div>
             </div>
           </div>
 
-          <Card className="bg-gradient-to-br from-blue-600 to-indigo-700 text-white">
-            <CardContent className="p-4">
-              <h3 className="font-bold mb-3 flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-cyan-300" />
+          <Card className="bg-gradient-to-br from-slate-800 to-slate-900 border-0 shadow-2xl overflow-hidden">
+            <CardContent className="p-6 relative">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-3xl" />
+              <div className="absolute bottom-0 left-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-3xl" />
+              <h3 className="font-bold text-white text-lg mb-4 flex items-center gap-2 relative">
+                <div className="bg-emerald-500/20 p-2 rounded-lg">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                </div>
                 Primary Goals
               </h3>
-              <ul className="space-y-2 text-sm">
+              <ul className="space-y-3 relative">
                 {[
                   "Monitor water supply schemes effectively",
                   "Ensure adequate quantity and quality",
@@ -312,24 +338,24 @@ export default function HomePage() {
                   "Detect water shortages or contamination",
                   "Enhance efficiency and accountability",
                 ].map((goal, index) => (
-                  <li key={index} className="flex items-start gap-2">
-                    <div className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 text-xs">
+                  <li key={index} className="flex items-start gap-3">
+                    <div className="w-6 h-6 rounded-full bg-gradient-to-r from-blue-500 to-cyan-500 flex items-center justify-center flex-shrink-0 text-xs font-bold text-white shadow-lg">
                       {index + 1}
                     </div>
-                    <span className="text-white/90">{goal}</span>
+                    <span className="text-slate-300 text-sm">{goal}</span>
                   </li>
                 ))}
               </ul>
-              <div className="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-white/20">
-                <div>
-                  <div className="text-xs text-white/60">MJP Coverage</div>
-                  <div className="text-lg font-bold">389 MVS</div>
-                  <div className="text-xs text-cyan-300">6,094 villages</div>
+              <div className="grid grid-cols-2 gap-4 mt-6 pt-4 border-t border-white/10">
+                <div className="bg-white/5 rounded-xl p-4 backdrop-blur-sm">
+                  <div className="text-xs text-slate-400 mb-1">MJP Coverage</div>
+                  <div className="text-xl font-bold text-white">389 MVS</div>
+                  <div className="text-xs text-emerald-400 mt-1">6,094 villages</div>
                 </div>
-                <div>
-                  <div className="text-xs text-white/60">ZP Coverage</div>
-                  <div className="text-lg font-bold">617 MVS</div>
-                  <div className="text-xs text-cyan-300">1,736 villages</div>
+                <div className="bg-white/5 rounded-xl p-4 backdrop-blur-sm">
+                  <div className="text-xs text-slate-400 mb-1">ZP Coverage</div>
+                  <div className="text-xl font-bold text-white">617 MVS</div>
+                  <div className="text-xs text-emerald-400 mt-1">1,736 villages</div>
                 </div>
               </div>
             </CardContent>
@@ -338,45 +364,49 @@ export default function HomePage() {
       </div>
 
       {/* Architecture Section */}
-      <div className="bg-white py-6">
+      <div className="bg-white py-12 border-y border-slate-100">
         <div className="max-w-7xl mx-auto px-4">
-          <div className="flex items-center gap-2 text-purple-600 text-sm font-medium mb-2">
-            <Layers className="w-4 h-4" />
-            System Architecture
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center gap-2 bg-violet-50 text-violet-600 text-sm font-medium px-3 py-1.5 rounded-full mb-4">
+              <Layers className="w-4 h-4" />
+              System Architecture
+            </div>
+            <h2
+              className="text-2xl md:text-3xl font-bold text-slate-800 mb-3"
+              data-testid="text-architecture-title"
+            >
+              IoT System Architecture
+            </h2>
+            <p className="text-slate-600 max-w-2xl mx-auto">
+              SWSM's comprehensive three-layer architecture ensures reliable data
+              collection, transmission, and analysis across the entire water
+              distribution network.
+            </p>
           </div>
-          <h2
-            className="text-xl md:text-2xl font-bold text-gray-900 mb-4"
-            data-testid="text-architecture-title"
-          >
-            IoT System Architecture
-          </h2>
-          <p className="text-sm text-gray-600 mb-4">
-            SWSM's comprehensive three-layer architecture ensures reliable data
-            collection, transmission, and analysis across the entire water
-            distribution network.
-          </p>
 
-          <div className="grid md:grid-cols-3 gap-4 mb-6">
+          <div className="grid md:grid-cols-3 gap-6 mb-8">
             {architectureLayers.map((layer, index) => (
-              <Card key={index} className="overflow-hidden">
-                <div className={`${layer.color} p-3 text-white`}>
-                  <div className="flex items-center gap-2">
-                    <layer.icon className="w-4 h-4" />
-                    <span className="text-xs bg-white/20 px-2 py-0.5 rounded-full">
+              <Card key={index} className={`overflow-hidden border-2 ${layer.borderColor} shadow-lg hover:shadow-xl transition-shadow`}>
+                <div className={`bg-gradient-to-r ${layer.color} p-4`}>
+                  <div className="flex items-center justify-between">
+                    <div className="bg-white/20 p-2 rounded-lg backdrop-blur-sm">
+                      <layer.icon className="w-5 h-5 text-white" />
+                    </div>
+                    <span className="text-xs bg-white/20 px-3 py-1 rounded-full text-white font-medium backdrop-blur-sm">
                       Layer {index + 1}
                     </span>
                   </div>
-                  <h3 className="font-bold mt-1">{layer.title}</h3>
+                  <h3 className="font-bold text-white text-lg mt-3">{layer.title}</h3>
                 </div>
-                <CardContent className="p-3">
-                  <p className="text-xs text-gray-600 mb-2">
+                <CardContent className={`p-4 ${layer.lightColor}`}>
+                  <p className="text-sm text-slate-600 mb-4">
                     {layer.description}
                   </p>
-                  <div className="space-y-1">
+                  <div className="space-y-2">
                     {layer.items.map((item, i) => (
-                      <div key={i} className="flex items-center gap-2 text-xs">
-                        <CheckCircle2 className="w-3 h-3 text-green-500" />
-                        <span className="text-gray-700">{item}</span>
+                      <div key={i} className="flex items-center gap-2 bg-white rounded-lg px-3 py-2 shadow-sm">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                        <span className="text-sm text-slate-700 font-medium">{item}</span>
                       </div>
                     ))}
                   </div>
@@ -386,48 +416,43 @@ export default function HomePage() {
           </div>
 
           {/* ICCC Highlight */}
-          <div className="bg-gradient-to-r from-blue-900 to-indigo-900 rounded-xl p-4 text-white">
-            <div className="grid md:grid-cols-2 gap-4 items-center">
+          <div className="bg-gradient-to-r from-slate-800 via-slate-900 to-slate-800 rounded-2xl p-6 md:p-8 shadow-2xl">
+            <div className="grid md:grid-cols-2 gap-6 items-center">
               <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <Monitor className="w-5 h-5 text-cyan-400" />
-                  <h3 className="text-lg font-bold">ICCC - Belapur</h3>
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="bg-cyan-500/20 p-3 rounded-xl">
+                    <Monitor className="w-6 h-6 text-cyan-400" />
+                  </div>
+                  <h3 className="text-xl font-bold text-white">ICCC - Belapur</h3>
                 </div>
-                <p className="text-sm text-white/80 mb-3">
+                <p className="text-slate-300 mb-4 leading-relaxed">
                   The Integrated Command and Control Centre (ICCC) at the State
                   JJM Office serves as the nerve center for centralized
                   monitoring, equipped with advanced hardware and AVEVA PI
                   visualization software.
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <span className="bg-white/10 px-2 py-1 rounded-full text-xs">
-                    State-wide View
-                  </span>
-                  <span className="bg-white/10 px-2 py-1 rounded-full text-xs">
-                    Real-time Analytics
-                  </span>
-                  <span className="bg-white/10 px-2 py-1 rounded-full text-xs">
-                    24/7 Monitoring
-                  </span>
+                  {["State-wide View", "Real-time Analytics", "24/7 Monitoring"].map((tag, i) => (
+                    <span key={i} className="bg-white/10 px-3 py-1.5 rounded-full text-xs text-white font-medium border border-white/10">
+                      {tag}
+                    </span>
+                  ))}
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="bg-white/10 rounded-lg p-3 text-center">
-                  <Mail className="w-4 h-4 mx-auto mb-1 text-cyan-400" />
-                  <div className="text-xs font-medium">Email Alerts</div>
-                </div>
-                <div className="bg-white/10 rounded-lg p-3 text-center">
-                  <MessageSquare className="w-4 h-4 mx-auto mb-1 text-cyan-400" />
-                  <div className="text-xs font-medium">SMS Notifications</div>
-                </div>
-                <div className="bg-white/10 rounded-lg p-3 text-center">
-                  <Bell className="w-4 h-4 mx-auto mb-1 text-cyan-400" />
-                  <div className="text-xs font-medium">In-App Alerts</div>
-                </div>
-                <div className="bg-white/10 rounded-lg p-3 text-center">
-                  <TrendingUp className="w-4 h-4 mx-auto mb-1 text-cyan-400" />
-                  <div className="text-xs font-medium">Escalation Matrix</div>
-                </div>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { icon: Mail, label: "Email Alerts" },
+                  { icon: MessageSquare, label: "SMS Notifications" },
+                  { icon: Bell, label: "In-App Alerts" },
+                  { icon: TrendingUp, label: "Escalation Matrix" },
+                ].map((item, i) => (
+                  <div key={i} className="bg-white/5 rounded-xl p-4 text-center border border-white/10 hover:bg-white/10 transition-colors">
+                    <div className="bg-cyan-500/20 p-2 rounded-lg inline-block mb-2">
+                      <item.icon className="w-5 h-5 text-cyan-400" />
+                    </div>
+                    <div className="text-sm font-medium text-white">{item.label}</div>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -435,39 +460,41 @@ export default function HomePage() {
       </div>
 
       {/* Devices Section */}
-      <div className="bg-gradient-to-b from-green-50 to-white py-6">
+      <div className="py-12">
         <div className="max-w-7xl mx-auto px-4">
-          <div className="flex items-center gap-2 text-green-600 text-sm font-medium mb-2">
-            <Cpu className="w-4 h-4" />
-            IoT Devices
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center gap-2 bg-emerald-50 text-emerald-600 text-sm font-medium px-3 py-1.5 rounded-full mb-4">
+              <Cpu className="w-4 h-4" />
+              IoT Devices
+            </div>
+            <h2
+              className="text-2xl md:text-3xl font-bold text-slate-800 mb-3"
+              data-testid="text-devices-title"
+            >
+              Smart Monitoring Devices
+            </h2>
+            <p className="text-slate-600 max-w-2xl mx-auto">
+              Our network of IoT devices provides comprehensive monitoring of
+              water supply quality and quantity.
+            </p>
           </div>
-          <h2
-            className="text-xl md:text-2xl font-bold text-gray-900 mb-4"
-            data-testid="text-devices-title"
-          >
-            Smart Monitoring Devices
-          </h2>
-          <p className="text-sm text-gray-600 mb-4">
-            Our network of IoT devices provides comprehensive monitoring of
-            water supply quality and quantity.
-          </p>
 
-          <div className="grid md:grid-cols-3 gap-4">
+          <div className="grid md:grid-cols-3 gap-6">
             {deviceBreakdown.map((device, index) => (
-              <Card key={index}>
-                <CardContent className="p-4">
-                  <div className="flex items-start gap-3">
+              <Card key={index} className={`${device.lightBg} border-0 shadow-lg hover:shadow-xl transition-all hover:-translate-y-1`}>
+                <CardContent className="p-6">
+                  <div className="flex items-start gap-4">
                     <div
-                      className={`${device.color} p-2 rounded-lg text-white`}
+                      className={`bg-gradient-to-br ${device.color} p-3 rounded-xl shadow-lg`}
                     >
-                      <device.icon className="w-5 h-5" />
+                      <device.icon className="w-6 h-6 text-white" />
                     </div>
-                    <div>
-                      <h4 className="font-bold text-gray-900">{device.name}</h4>
-                      <div className="text-2xl font-bold text-gray-900 my-1">
+                    <div className="flex-1">
+                      <h4 className="font-bold text-slate-800 text-lg">{device.name}</h4>
+                      <div className={`text-3xl font-bold bg-gradient-to-r ${device.color} bg-clip-text text-transparent my-2`}>
                         {device.count}
                       </div>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-sm text-slate-500">
                         {device.description}
                       </p>
                     </div>
@@ -479,63 +506,43 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* CTA Section */}
-      {/* <div className="bg-gradient-to-r from-blue-600 to-cyan-600 py-6">
-        <div className="max-w-7xl mx-auto px-4 text-center">
-          <h3 className="text-xl font-bold text-white mb-2">Explore the Dashboard</h3>
-          <p className="text-sm text-white/80 mb-4">Access real-time monitoring data and analytics</p>
-          <Button onClick={() => setLocation("/dashboard")} className="bg-white text-blue-600 hover:bg-gray-100" data-testid="button-goto-dashboard">
-            Go to Dashboard <ArrowRight className="w-4 h-4 ml-1" />
-          </Button>
-        </div>
-      </div> */}
-
       {/* Important Links */}
-      <div className="bg-gray-100 py-4">
+      <div className="bg-slate-100 py-6 border-t border-slate-200">
         <div className="max-w-7xl mx-auto px-4">
-          <h3 className="font-bold text-gray-800 mb-2">Important Links</h3>
+          <h3 className="font-bold text-slate-800 mb-4">Important Links</h3>
           <div className="flex flex-wrap gap-4">
-            <a
-              href="https://jaljeevanmission.gov.in/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1 text-sm text-blue-600 hover:underline"
-            >
-              <ExternalLink className="w-3 h-3" /> JJM Portal
-            </a>
-            <a
-              href="https://ejalshakti.gov.in/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1 text-sm text-blue-600 hover:underline"
-            >
-              <ExternalLink className="w-3 h-3" /> eJalShakti
-            </a>
-            <a
-              href="https://swsm.maharashtra.gov.in/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1 text-sm text-blue-600 hover:underline"
-            >
-              <ExternalLink className="w-3 h-3" /> SWSM Maharashtra
-            </a>
+            {[
+              { href: "https://jaljeevanmission.gov.in/", label: "JJM Portal" },
+              { href: "https://ejalshakti.gov.in/", label: "eJalShakti" },
+              { href: "https://swsm.maharashtra.gov.in/", label: "SWSM Maharashtra" },
+            ].map((link, i) => (
+              <a
+                key={i}
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800 bg-white px-4 py-2 rounded-lg shadow-sm hover:shadow transition-all border border-slate-200"
+              >
+                <ExternalLink className="w-4 h-4" /> {link.label}
+              </a>
+            ))}
           </div>
         </div>
       </div>
 
       {/* Footer */}
-      <footer className="bg-gray-800 text-white py-4">
+      <footer className="bg-slate-800 text-white py-6">
         <div className="max-w-7xl mx-auto px-4">
-          <div className="flex flex-wrap justify-between items-center gap-2">
+          <div className="flex flex-wrap justify-between items-center gap-4">
             <div>
-              <div className="font-semibold">
+              <div className="font-semibold text-lg">
                 State Water and Sanitation Mission
               </div>
-              <div className="text-xs text-gray-400">
+              <div className="text-sm text-slate-400">
                 Water Supply & Sanitation Department, Govt. of Maharashtra
               </div>
             </div>
-            <div className="text-xs text-gray-400">
+            <div className="text-sm text-slate-400">
               Content owned by SWSM, Maharashtra
             </div>
           </div>
