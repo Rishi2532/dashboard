@@ -249,28 +249,28 @@ export default function HomePage() {
       </div>
 
       {/* Stats Banner */}
-      <div className="relative -mt-12 z-10">
+      <div className="relative -mt-16 z-10">
         <div className="max-w-6xl mx-auto px-4">
-          <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-6">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-              {stats.map((stat, index) => (
-                <div
-                  key={index}
-                  className="flex items-center gap-4"
-                  data-testid={`stat-${stat.label.toLowerCase().replace(/\s+/g, "-")}`}
-                >
-                  <div className={`${stat.bgColor} p-3 rounded-xl`}>
-                    <stat.icon className={`w-6 h-6 ${stat.textColor}`} />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {stats.map((stat, index) => (
+              <div
+                key={index}
+                className="group bg-white rounded-2xl shadow-xl border border-slate-100 p-5 hover:shadow-2xl transition-all duration-300 hover:-translate-y-1"
+                data-testid={`stat-${stat.label.toLowerCase().replace(/\s+/g, "-")}`}
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <div className={`bg-gradient-to-br ${stat.color} p-2.5 rounded-xl shadow-lg`}>
+                    <stat.icon className="w-5 h-5 text-white" />
                   </div>
-                  <div>
-                    <div className={`text-2xl md:text-3xl font-bold ${stat.textColor}`}>
-                      {stat.value}
-                    </div>
-                    <div className="text-xs text-slate-500 font-medium">{stat.label}</div>
-                  </div>
+                  <div className={`w-12 h-12 rounded-full ${stat.bgColor} opacity-50 group-hover:opacity-100 transition-opacity`} />
                 </div>
-              ))}
-            </div>
+                <div className={`text-3xl md:text-4xl font-extrabold bg-gradient-to-r ${stat.color} bg-clip-text text-transparent`}>
+                  {stat.value}
+                </div>
+                <div className="text-sm text-slate-500 font-medium mt-1">{stat.label}</div>
+                <div className={`h-1 w-12 rounded-full bg-gradient-to-r ${stat.color} mt-3 group-hover:w-full transition-all duration-500`} />
+              </div>
+            ))}
           </div>
         </div>
       </div>
