@@ -69,17 +69,10 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-[9999] overflow-visible">
-      {/* Top Accent Bar - Elegant Tricolor */}
-      <div className="flex h-1.5">
-        <div className="flex-1 bg-gradient-to-r from-orange-500 to-orange-400"></div>
-        <div className="flex-1 bg-white"></div>
-        <div className="flex-1 bg-gradient-to-r from-green-500 to-green-600"></div>
-      </div>
-
       {/* Main Header */}
-      <div className="bg-gradient-to-r from-indigo-900 via-blue-900 to-indigo-900 shadow-xl border-b border-blue-800/50">
+      <div className="bg-[#1a365d] shadow-lg">
         <div className="mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-18 py-2">
+          <div className="flex justify-between items-center h-16">
             {/* Left Section - Logo & Title */}
             <div className="flex items-center gap-3">
               <div className="lg:hidden">
@@ -89,28 +82,25 @@ export default function Header() {
                 <Sidebar />
               </div>
 
-              <div className="flex items-center gap-4">
-                <div className="relative">
-                  <div className="absolute inset-0 bg-blue-400/20 blur-lg rounded-full"></div>
-                  <div className="relative bg-white rounded-xl p-1.5 shadow-lg ring-2 ring-blue-400/30">
-                    <img
-                      src="/images/jal-jeevan-mission-logo.png"
-                      alt="Jal Jeevan Mission"
-                      className="h-11 w-11 object-contain"
-                    />
-                  </div>
+              <div className="flex items-center gap-3">
+                <div className="bg-white rounded-lg p-1.5 shadow-sm">
+                  <img
+                    src="/images/jal-jeevan-mission-logo.png"
+                    alt="Jal Jeevan Mission"
+                    className="h-10 w-10 object-contain"
+                  />
                 </div>
 
                 <div>
-                  <h1 className="font-bold text-sm sm:text-base text-white tracking-wide flex items-center gap-2">
+                  <h1 className="font-semibold text-sm sm:text-base text-white tracking-wide flex items-center gap-2">
                     <TranslatedText>
                       STATE WATER AND SANITATION MISSION
                     </TranslatedText>
-                    <span className="hidden md:inline-flex px-2.5 py-1 bg-gradient-to-r from-amber-500 to-orange-500 rounded-md text-[10px] font-bold text-white shadow-lg shadow-orange-500/30">
+                    <span className="hidden md:inline-flex px-2 py-0.5 bg-[#2c5282] rounded text-[10px] font-medium text-white/90">
                       MAHARASHTRA
                     </span>
                   </h1>
-                  <p className="text-[10px] sm:text-xs text-blue-200 hidden sm:flex items-center gap-2 mt-0.5">
+                  <p className="text-[10px] sm:text-xs text-slate-300 hidden sm:block">
                     <TranslatedText>
                       Water Supply & Sanitation Dept., Govt. of Maharashtra
                     </TranslatedText>
@@ -126,7 +116,7 @@ export default function Header() {
                   variant="ghost"
                   size="sm"
                   onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                  className="text-blue-200 hover:text-white hover:bg-blue-800/50 h-8 w-8 p-0"
+                  className="text-slate-300 hover:text-white hover:bg-white/10 h-8 w-8 p-0"
                 >
                   <Menu className="h-5 w-5" />
                 </Button>
@@ -136,7 +126,7 @@ export default function Header() {
                 <Link href="/helpdesk/raise-issue">
                   <Button
                     size="sm"
-                    className="hidden sm:flex bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white h-8 text-xs shadow-lg shadow-emerald-500/25 border-0"
+                    className="hidden sm:flex bg-emerald-600 hover:bg-emerald-700 text-white h-8 text-xs"
                   >
                     <HelpCircle className="h-3.5 w-3.5 mr-1" />
                     Help Desk
@@ -149,7 +139,8 @@ export default function Header() {
                   <Link href="/helpdesk/track-tickets">
                     <Button
                       size="sm"
-                      className="hidden sm:flex bg-blue-700/50 hover:bg-blue-700 text-white h-8 text-xs border border-blue-500/50 backdrop-blur-sm"
+                      variant="outline"
+                      className="hidden sm:flex bg-transparent border-slate-500 text-white hover:bg-white/10 h-8 text-xs"
                     >
                       <FileText className="h-3.5 w-3.5 mr-1" />
                       Track Issues
@@ -158,7 +149,7 @@ export default function Header() {
                   <Link href="/admin">
                     <Button
                       size="sm"
-                      className="hidden sm:flex bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white h-8 text-xs shadow-lg shadow-orange-500/25 border-0"
+                      className="hidden sm:flex bg-amber-600 hover:bg-amber-700 text-white h-8 text-xs"
                     >
                       <Settings className="h-3.5 w-3.5 mr-1" />
                       Admin
@@ -169,7 +160,7 @@ export default function Header() {
 
               <Button
                 size="sm"
-                className="bg-gradient-to-r from-rose-500 to-red-500 hover:from-rose-600 hover:to-red-600 text-white h-8 w-8 p-0 shadow-lg shadow-red-500/25 border-0"
+                className="bg-rose-600 hover:bg-rose-700 text-white h-8 w-8 p-0"
                 onClick={handleLogout}
                 title="Logout"
               >
@@ -181,14 +172,14 @@ export default function Header() {
       </div>
 
       {/* Navigation Bar */}
-      <div className="hidden lg:block bg-gradient-to-r from-sky-600 via-blue-600 to-sky-600 shadow-lg">
+      <div className="hidden lg:block bg-[#2563eb]">
         <div className="mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-center gap-0.5 h-11">
+          <div className="flex items-center justify-center gap-0 h-10">
             <Link href="/home">
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-white/90 hover:text-white hover:bg-white/15 h-9 px-3.5 text-xs font-medium transition-all duration-200"
+                className="text-white hover:bg-white/20 h-10 px-4 text-xs font-medium rounded-none border-b-2 border-transparent hover:border-white/50"
               >
                 <Home className="h-3.5 w-3.5 mr-1.5" />
                 Home
@@ -198,7 +189,7 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-white/90 hover:text-white hover:bg-white/15 h-9 px-3.5 text-xs font-medium transition-all duration-200"
+                className="text-white hover:bg-white/20 h-10 px-4 text-xs font-medium rounded-none border-b-2 border-transparent hover:border-white/50"
               >
                 <BarChart2 className="h-3.5 w-3.5 mr-1.5" />
                 Dashboard
@@ -208,7 +199,7 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-white/90 hover:text-white hover:bg-white/15 h-9 px-3.5 text-xs font-medium transition-all duration-200"
+                className="text-white hover:bg-white/20 h-10 px-4 text-xs font-medium rounded-none border-b-2 border-transparent hover:border-white/50"
               >
                 <GitBranchPlus className="h-3.5 w-3.5 mr-1.5" />
                 Schemes
@@ -218,7 +209,7 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-white/90 hover:text-white hover:bg-white/15 h-9 px-3.5 text-xs font-medium transition-all duration-200"
+                className="text-white hover:bg-white/20 h-10 px-4 text-xs font-medium rounded-none border-b-2 border-transparent hover:border-white/50"
               >
                 <MapPin className="h-3.5 w-3.5 mr-1.5" />
                 Regions
@@ -228,7 +219,7 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-white/90 hover:text-white hover:bg-white/15 h-9 px-3.5 text-xs font-medium transition-all duration-200"
+                className="text-white hover:bg-white/20 h-10 px-4 text-xs font-medium rounded-none border-b-2 border-transparent hover:border-white/50"
               >
                 <BarChart2 className="h-3.5 w-3.5 mr-1.5" />
                 Reports
@@ -238,7 +229,7 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-white/90 hover:text-white hover:bg-white/15 h-9 px-3.5 text-xs font-medium transition-all duration-200"
+                className="text-white hover:bg-white/20 h-10 px-4 text-xs font-medium rounded-none border-b-2 border-transparent hover:border-white/50"
               >
                 <PieChart className="h-3.5 w-3.5 mr-1.5" />
                 Heatmap
@@ -250,20 +241,20 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-white/90 hover:text-white hover:bg-white/15 h-9 px-3.5 text-xs font-medium transition-all duration-200"
+                className="text-white hover:bg-white/20 h-10 px-4 text-xs font-medium rounded-none border-b-2 border-transparent hover:border-white/50"
               >
                 <Droplet className="h-3.5 w-3.5 mr-1.5" />
                 LPCD
                 <ChevronDown className="h-3 w-3 ml-1" />
               </Button>
-              <div className="absolute top-full left-0 mt-0 w-40 bg-indigo-900 border border-blue-700/50 rounded-lg shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 overflow-hidden">
+              <div className="absolute top-full left-0 mt-0 w-40 bg-white rounded-b-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 z-50 overflow-hidden border border-slate-200">
                 <Link href="/lpcd">
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="w-full justify-start text-white/90 hover:text-white hover:bg-blue-700/50 px-3 h-10 text-xs rounded-none"
+                    className="w-full justify-start text-slate-700 hover:bg-blue-50 hover:text-blue-700 px-4 h-10 text-xs rounded-none"
                   >
-                    <Droplet className="h-3.5 w-3.5 mr-2" />
+                    <Droplet className="h-3.5 w-3.5 mr-2 text-blue-600" />
                     Village LPCD
                   </Button>
                 </Link>
@@ -271,9 +262,9 @@ export default function Header() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="w-full justify-start text-white/90 hover:text-white hover:bg-blue-700/50 px-3 h-10 text-xs rounded-none"
+                    className="w-full justify-start text-slate-700 hover:bg-blue-50 hover:text-blue-700 px-4 h-10 text-xs rounded-none"
                   >
-                    <GitBranchPlus className="h-3.5 w-3.5 mr-2" />
+                    <GitBranchPlus className="h-3.5 w-3.5 mr-2 text-blue-600" />
                     Scheme LPCD
                   </Button>
                 </Link>
@@ -284,7 +275,7 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-white/90 hover:text-white hover:bg-white/15 h-9 px-3.5 text-xs font-medium transition-all duration-200"
+                className="text-white hover:bg-white/20 h-10 px-4 text-xs font-medium rounded-none border-b-2 border-transparent hover:border-white/50"
               >
                 <Flame className="h-3.5 w-3.5 mr-1.5" />
                 Chlorine
@@ -294,7 +285,7 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-white/90 hover:text-white hover:bg-white/15 h-9 px-3.5 text-xs font-medium transition-all duration-200"
+                className="text-white hover:bg-white/20 h-10 px-4 text-xs font-medium rounded-none border-b-2 border-transparent hover:border-white/50"
               >
                 <Gauge className="h-3.5 w-3.5 mr-1.5" />
                 Pressure
@@ -304,7 +295,7 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-white/90 hover:text-white hover:bg-white/15 h-9 px-3.5 text-xs font-medium transition-all duration-200"
+                className="text-white hover:bg-white/20 h-10 px-4 text-xs font-medium rounded-none border-b-2 border-transparent hover:border-white/50"
               >
                 <Droplet className="h-3.5 w-3.5 mr-1.5" />
                 Water
@@ -314,7 +305,7 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-white/90 hover:text-white hover:bg-white/15 h-9 px-3.5 text-xs font-medium transition-all duration-200"
+                className="text-white hover:bg-white/20 h-10 px-4 text-xs font-medium rounded-none border-b-2 border-transparent hover:border-white/50"
               >
                 <Wifi className="h-3.5 w-3.5 mr-1.5" />
                 Communication
@@ -323,7 +314,7 @@ export default function Header() {
             <Button
               size="sm"
               onClick={openChatbot}
-              className="bg-gradient-to-r from-violet-500 to-purple-500 hover:from-violet-600 hover:to-purple-600 text-white h-9 px-4 text-xs font-medium ml-2 shadow-lg shadow-purple-500/30 border-0"
+              className="bg-emerald-500 hover:bg-emerald-600 text-white h-8 px-4 text-xs font-medium ml-3 rounded-md"
               data-testid="button-header-chatbot"
             >
               <MessageSquare className="h-3.5 w-3.5 mr-1.5" />
@@ -335,13 +326,13 @@ export default function Header() {
 
       {/* Mobile Menu */}
       {isMobileMenuOpen && (
-        <div className="lg:hidden bg-gradient-to-b from-indigo-900 to-blue-900 border-t border-blue-700/50">
-          <div className="px-4 py-3 space-y-1 max-h-[60vh] overflow-y-auto">
+        <div className="lg:hidden bg-[#1e40af] border-t border-blue-600">
+          <div className="px-4 py-2 space-y-0.5 max-h-[60vh] overflow-y-auto">
             <Link href="/home" onClick={() => setIsMobileMenuOpen(false)}>
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full justify-start text-blue-100 hover:bg-blue-700/50 h-10"
+                className="w-full justify-start text-white hover:bg-white/10 h-10"
               >
                 <Home className="h-4 w-4 mr-2" />
                 Home
@@ -351,7 +342,7 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full justify-start text-blue-100 hover:bg-blue-700/50 h-10"
+                className="w-full justify-start text-white hover:bg-white/10 h-10"
               >
                 <BarChart2 className="h-4 w-4 mr-2" />
                 Dashboard
@@ -361,7 +352,7 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full justify-start text-blue-100 hover:bg-blue-700/50 h-10"
+                className="w-full justify-start text-white hover:bg-white/10 h-10"
               >
                 <GitBranchPlus className="h-4 w-4 mr-2" />
                 Schemes
@@ -371,7 +362,7 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full justify-start text-blue-100 hover:bg-blue-700/50 h-10"
+                className="w-full justify-start text-white hover:bg-white/10 h-10"
               >
                 <MapPin className="h-4 w-4 mr-2" />
                 Regions
@@ -381,7 +372,7 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full justify-start text-blue-100 hover:bg-blue-700/50 h-10"
+                className="w-full justify-start text-white hover:bg-white/10 h-10"
               >
                 <BarChart2 className="h-4 w-4 mr-2" />
                 Reports
@@ -391,7 +382,7 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full justify-start text-blue-100 hover:bg-blue-700/50 h-10"
+                className="w-full justify-start text-white hover:bg-white/10 h-10"
               >
                 <PieChart className="h-4 w-4 mr-2" />
                 Heatmap
@@ -401,7 +392,7 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full justify-start text-blue-100 hover:bg-blue-700/50 h-10"
+                className="w-full justify-start text-white hover:bg-white/10 h-10"
               >
                 <Droplet className="h-4 w-4 mr-2" />
                 Village LPCD
@@ -414,7 +405,7 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full justify-start text-blue-100 hover:bg-blue-700/50 h-10"
+                className="w-full justify-start text-white hover:bg-white/10 h-10"
               >
                 <GitBranchPlus className="h-4 w-4 mr-2" />
                 Scheme LPCD
@@ -424,7 +415,7 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full justify-start text-blue-100 hover:bg-blue-700/50 h-10"
+                className="w-full justify-start text-white hover:bg-white/10 h-10"
               >
                 <Flame className="h-4 w-4 mr-2" />
                 Chlorine
@@ -434,7 +425,7 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full justify-start text-blue-100 hover:bg-blue-700/50 h-10"
+                className="w-full justify-start text-white hover:bg-white/10 h-10"
               >
                 <Gauge className="h-4 w-4 mr-2" />
                 Pressure
@@ -447,7 +438,7 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full justify-start text-blue-100 hover:bg-blue-700/50 h-10"
+                className="w-full justify-start text-white hover:bg-white/10 h-10"
               >
                 <Droplet className="h-4 w-4 mr-2" />
                 Water
@@ -460,20 +451,19 @@ export default function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full justify-start text-blue-100 hover:bg-blue-700/50 h-10"
+                className="w-full justify-start text-white hover:bg-white/10 h-10"
               >
                 <Wifi className="h-4 w-4 mr-2" />
                 Communication
               </Button>
             </Link>
             <Button
-              variant="ghost"
               size="sm"
               onClick={() => {
                 openChatbot();
                 setIsMobileMenuOpen(false);
               }}
-              className="w-full justify-start text-purple-300 hover:bg-purple-700/50 h-10"
+              className="w-full justify-start bg-emerald-600 hover:bg-emerald-700 text-white h-10 mt-2"
             >
               <MessageSquare className="h-4 w-4 mr-2" />
               जलमित्र
