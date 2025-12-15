@@ -249,26 +249,27 @@ export default function HomePage() {
       </div>
 
       {/* Stats Banner */}
-      <div className="relative -mt-16 z-10">
-        <div className="max-w-6xl mx-auto px-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="bg-gradient-to-r from-slate-800 via-slate-900 to-slate-800 py-5">
+        <div className="max-w-7xl mx-auto px-4">
+          <div className="flex flex-wrap justify-center md:justify-between items-center gap-6 md:gap-4">
             {stats.map((stat, index) => (
               <div
                 key={index}
-                className="group bg-white rounded-2xl shadow-xl border border-slate-100 p-5 hover:shadow-2xl transition-all duration-300 hover:-translate-y-1"
+                className="flex items-center gap-3 group"
                 data-testid={`stat-${stat.label.toLowerCase().replace(/\s+/g, "-")}`}
               >
-                <div className="flex items-center justify-between mb-3">
-                  <div className={`bg-gradient-to-br ${stat.color} p-2.5 rounded-xl shadow-lg`}>
-                    <stat.icon className="w-5 h-5 text-white" />
+                <div className={`bg-gradient-to-br ${stat.color} p-2 rounded-lg shadow-lg group-hover:scale-110 transition-transform`}>
+                  <stat.icon className="w-4 h-4 text-white" />
+                </div>
+                <div>
+                  <div className="text-2xl font-bold text-white">
+                    {stat.value}
                   </div>
-                  <div className={`w-12 h-12 rounded-full ${stat.bgColor} opacity-50 group-hover:opacity-100 transition-opacity`} />
+                  <div className="text-xs text-slate-400">{stat.label}</div>
                 </div>
-                <div className={`text-3xl md:text-4xl font-extrabold bg-gradient-to-r ${stat.color} bg-clip-text text-transparent`}>
-                  {stat.value}
-                </div>
-                <div className="text-sm text-slate-500 font-medium mt-1">{stat.label}</div>
-                <div className={`h-1 w-12 rounded-full bg-gradient-to-r ${stat.color} mt-3 group-hover:w-full transition-all duration-500`} />
+                {index < stats.length - 1 && (
+                  <div className="hidden md:block w-px h-10 bg-slate-700 ml-4" />
+                )}
               </div>
             ))}
           </div>
