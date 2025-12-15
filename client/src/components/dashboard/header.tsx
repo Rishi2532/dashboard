@@ -71,7 +71,7 @@ export default function Header() {
     <header className="sticky top-0 z-[9999] overflow-visible">
       {/* Top Bar - Government Style */}
       <div className="bg-gradient-to-r from-amber-600 via-orange-500 to-amber-600 h-1"></div>
-      
+
       {/* Main Header */}
       <div className="bg-gradient-to-r from-slate-800 via-slate-900 to-slate-800 shadow-lg">
         <div className="mx-auto px-4 sm:px-6 lg:px-8">
@@ -96,16 +96,20 @@ export default function Header() {
 
                 <div>
                   <h1 className="font-bold text-sm sm:text-base text-white tracking-wide flex items-center gap-2">
-                    <TranslatedText>STATE WATER AND SANITATION MISSION</TranslatedText>
+                    <TranslatedText>
+                      STATE WATER AND SANITATION MISSION
+                    </TranslatedText>
                     <span className="hidden md:inline-flex px-2 py-0.5 bg-orange-500 rounded text-[10px] font-bold text-white">
                       MAHARASHTRA
                     </span>
                   </h1>
                   <p className="text-[10px] sm:text-xs text-slate-300 hidden sm:flex items-center gap-2">
-                    <TranslatedText>Water Supply & Sanitation Dept., Govt. of Maharashtra</TranslatedText>
-                    <span className="bg-teal-600 px-1.5 py-0.5 rounded text-[9px] font-medium text-white">
+                    <TranslatedText>
+                      Water Supply & Sanitation Dept., Govt. of Maharashtra
+                    </TranslatedText>
+                    {/* <span className="bg-teal-600 px-1.5 py-0.5 rounded text-[9px] font-medium text-white">
                       Developed by CSTECH<sup>Ai</sup>
-                    </span>
+                    </span> */}
                   </p>
                 </div>
               </div>
@@ -126,7 +130,10 @@ export default function Header() {
 
               {authData?.isLoggedIn && !authData?.isAdmin && (
                 <Link href="/helpdesk/raise-issue">
-                  <Button size="sm" className="hidden sm:flex bg-teal-600 hover:bg-teal-700 text-white h-8 text-xs">
+                  <Button
+                    size="sm"
+                    className="hidden sm:flex bg-teal-600 hover:bg-teal-700 text-white h-8 text-xs"
+                  >
                     <HelpCircle className="h-3.5 w-3.5 mr-1" />
                     Help Desk
                   </Button>
@@ -136,13 +143,19 @@ export default function Header() {
               {authData?.isAdmin && (
                 <>
                   <Link href="/helpdesk/track-tickets">
-                    <Button size="sm" className="hidden sm:flex bg-slate-700 hover:bg-slate-600 text-white h-8 text-xs border border-slate-600">
+                    <Button
+                      size="sm"
+                      className="hidden sm:flex bg-slate-700 hover:bg-slate-600 text-white h-8 text-xs border border-slate-600"
+                    >
                       <FileText className="h-3.5 w-3.5 mr-1" />
                       Track Issues
                     </Button>
                   </Link>
                   <Link href="/admin">
-                    <Button size="sm" className="hidden sm:flex bg-orange-600 hover:bg-orange-700 text-white h-8 text-xs">
+                    <Button
+                      size="sm"
+                      className="hidden sm:flex bg-orange-600 hover:bg-orange-700 text-white h-8 text-xs"
+                    >
                       <Settings className="h-3.5 w-3.5 mr-1" />
                       Admin
                     </Button>
@@ -168,37 +181,61 @@ export default function Header() {
         <div className="mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-center gap-1 h-10">
             <Link href="/home">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium"
+              >
                 <Home className="h-3.5 w-3.5 mr-1.5" />
                 Home
               </Button>
             </Link>
             <Link href="/dashboard">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium"
+              >
                 <BarChart2 className="h-3.5 w-3.5 mr-1.5" />
                 Dashboard
               </Button>
             </Link>
             <Link href="/schemes">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium"
+              >
                 <GitBranchPlus className="h-3.5 w-3.5 mr-1.5" />
                 Schemes
               </Button>
             </Link>
             <Link href="/regions">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium"
+              >
                 <MapPin className="h-3.5 w-3.5 mr-1.5" />
                 Regions
               </Button>
             </Link>
             <Link href="/reports">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium"
+              >
                 <BarChart2 className="h-3.5 w-3.5 mr-1.5" />
                 Reports
               </Button>
             </Link>
             <Link href="/hierarchy">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium"
+              >
                 <PieChart className="h-3.5 w-3.5 mr-1.5" />
                 Heatmap
               </Button>
@@ -206,20 +243,32 @@ export default function Header() {
 
             {/* LPCD Dropdown */}
             <div className="relative group">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium"
+              >
                 <Droplet className="h-3.5 w-3.5 mr-1.5" />
                 LPCD
                 <ChevronDown className="h-3 w-3 ml-1" />
               </Button>
               <div className="absolute top-full left-0 mt-0 w-36 bg-slate-800 border border-slate-700 rounded-md shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
                 <Link href="/lpcd">
-                  <Button variant="ghost" size="sm" className="w-full justify-start text-white hover:bg-slate-700 px-3 h-9 text-xs rounded-none rounded-t-md">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full justify-start text-white hover:bg-slate-700 px-3 h-9 text-xs rounded-none rounded-t-md"
+                  >
                     <Droplet className="h-3 w-3 mr-2" />
                     Village LPCD
                   </Button>
                 </Link>
                 <Link href="/scheme-lpcd">
-                  <Button variant="ghost" size="sm" className="w-full justify-start text-white hover:bg-slate-700 px-3 h-9 text-xs rounded-none rounded-b-md">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full justify-start text-white hover:bg-slate-700 px-3 h-9 text-xs rounded-none rounded-b-md"
+                  >
                     <GitBranchPlus className="h-3 w-3 mr-2" />
                     Scheme LPCD
                   </Button>
@@ -228,25 +277,41 @@ export default function Header() {
             </div>
 
             <Link href="/chlorine">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium"
+              >
                 <Flame className="h-3.5 w-3.5 mr-1.5" />
                 Chlorine
               </Button>
             </Link>
             <Link href="/pressure">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium"
+              >
                 <Gauge className="h-3.5 w-3.5 mr-1.5" />
                 Pressure
               </Button>
             </Link>
             <Link href="/water-consumption">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium"
+              >
                 <Droplet className="h-3.5 w-3.5 mr-1.5" />
                 Water
               </Button>
             </Link>
             <Link href="/communication-status">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium"
+              >
                 <Wifi className="h-3.5 w-3.5 mr-1.5" />
                 Communication
               </Button>
@@ -269,73 +334,130 @@ export default function Header() {
         <div className="lg:hidden bg-slate-800 border-t border-slate-700">
           <div className="px-4 py-2 space-y-1 max-h-[60vh] overflow-y-auto">
             <Link href="/home" onClick={() => setIsMobileMenuOpen(false)}>
-              <Button variant="ghost" size="sm" className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10"
+              >
                 <Home className="h-4 w-4 mr-2" />
                 Home
               </Button>
             </Link>
             <Link href="/dashboard" onClick={() => setIsMobileMenuOpen(false)}>
-              <Button variant="ghost" size="sm" className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10"
+              >
                 <BarChart2 className="h-4 w-4 mr-2" />
                 Dashboard
               </Button>
             </Link>
             <Link href="/schemes" onClick={() => setIsMobileMenuOpen(false)}>
-              <Button variant="ghost" size="sm" className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10"
+              >
                 <GitBranchPlus className="h-4 w-4 mr-2" />
                 Schemes
               </Button>
             </Link>
             <Link href="/regions" onClick={() => setIsMobileMenuOpen(false)}>
-              <Button variant="ghost" size="sm" className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10"
+              >
                 <MapPin className="h-4 w-4 mr-2" />
                 Regions
               </Button>
             </Link>
             <Link href="/reports" onClick={() => setIsMobileMenuOpen(false)}>
-              <Button variant="ghost" size="sm" className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10"
+              >
                 <BarChart2 className="h-4 w-4 mr-2" />
                 Reports
               </Button>
             </Link>
             <Link href="/hierarchy" onClick={() => setIsMobileMenuOpen(false)}>
-              <Button variant="ghost" size="sm" className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10"
+              >
                 <PieChart className="h-4 w-4 mr-2" />
                 Heatmap
               </Button>
             </Link>
             <Link href="/lpcd" onClick={() => setIsMobileMenuOpen(false)}>
-              <Button variant="ghost" size="sm" className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10"
+              >
                 <Droplet className="h-4 w-4 mr-2" />
                 Village LPCD
               </Button>
             </Link>
-            <Link href="/scheme-lpcd" onClick={() => setIsMobileMenuOpen(false)}>
-              <Button variant="ghost" size="sm" className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10">
+            <Link
+              href="/scheme-lpcd"
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10"
+              >
                 <GitBranchPlus className="h-4 w-4 mr-2" />
                 Scheme LPCD
               </Button>
             </Link>
             <Link href="/chlorine" onClick={() => setIsMobileMenuOpen(false)}>
-              <Button variant="ghost" size="sm" className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10"
+              >
                 <Flame className="h-4 w-4 mr-2" />
                 Chlorine
               </Button>
             </Link>
             <Link href="/pressure" onClick={() => setIsMobileMenuOpen(false)}>
-              <Button variant="ghost" size="sm" className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10"
+              >
                 <Gauge className="h-4 w-4 mr-2" />
                 Pressure
               </Button>
             </Link>
-            <Link href="/water-consumption" onClick={() => setIsMobileMenuOpen(false)}>
-              <Button variant="ghost" size="sm" className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10">
+            <Link
+              href="/water-consumption"
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10"
+              >
                 <Droplet className="h-4 w-4 mr-2" />
                 Water
               </Button>
             </Link>
-            <Link href="/communication-status" onClick={() => setIsMobileMenuOpen(false)}>
-              <Button variant="ghost" size="sm" className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10">
+            <Link
+              href="/communication-status"
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10"
+              >
                 <Wifi className="h-4 w-4 mr-2" />
                 Communication
               </Button>
@@ -343,7 +465,10 @@ export default function Header() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => { openChatbot(); setIsMobileMenuOpen(false); }}
+              onClick={() => {
+                openChatbot();
+                setIsMobileMenuOpen(false);
+              }}
               className="w-full justify-start text-pink-300 hover:bg-slate-700 h-10"
             >
               <MessageSquare className="h-4 w-4 mr-2" />

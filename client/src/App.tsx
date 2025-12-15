@@ -91,7 +91,7 @@ function App() {
                   {/* Floating current date */}
 
                   {!shouldHideChatbot && (
-                    <div className="fixed top-20 right-6 p-2 bg-white shadow-md z-50 text-xs rounded">
+                    <div className="fixed top-28 right-4 px-3 py-1.5 bg-slate-800 text-white shadow-lg z-[100] text-xs rounded-full border border-slate-600">
                       Last Update: <CurrentDate />
                     </div>
                   )}
