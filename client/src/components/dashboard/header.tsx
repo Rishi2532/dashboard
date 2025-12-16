@@ -1,5 +1,9 @@
 import { Button } from "../ui/button";
 import {
+  Activity,
+  LayoutDashboard,
+  TrendingUp,
+  FileBarChart,
   UserCircle,
   Settings,
   Droplet,
@@ -20,6 +24,7 @@ import {
   HelpCircle,
   FileText,
   MessageSquare,
+  MapPinned,
   ChevronDown,
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
@@ -210,6 +215,18 @@ export default function Header() {
                 Schemes
               </Button>
             </Link>
+
+            <Link href="/chlorine/detailed">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-white hover:bg-teal-800 h-8 px-3 text-xs font-medium"
+              >
+                <LayoutDashboard className="h-3.5 w-3.5 mr-1.5" />
+                Detailed Regional Statistics
+              </Button>
+            </Link>
+
             <Link href="/regions">
               <Button
                 variant="ghost"
@@ -230,7 +247,7 @@ export default function Header() {
                 Reports
               </Button>
             </Link>
-            <Link href="/hierarchy">
+            {/* <Link href="/hierarchy">
               <Button
                 variant="ghost"
                 size="sm"
@@ -239,7 +256,7 @@ export default function Header() {
                 <PieChart className="h-3.5 w-3.5 mr-1.5" />
                 Heatmap
               </Button>
-            </Link>
+            </Link> */}
 
             {/* LPCD Dropdown */}
             <div className="relative group">
@@ -353,6 +370,20 @@ export default function Header() {
                 Dashboard
               </Button>
             </Link>
+            <Link
+              href="/chlorine/detailed"
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10"
+              >
+                <LayoutDashboard className="h-4 w-4 mr-2" />
+                Detailed Regional Statistics
+              </Button>
+            </Link>
+
             <Link href="/schemes" onClick={() => setIsMobileMenuOpen(false)}>
               <Button
                 variant="ghost"
@@ -363,6 +394,7 @@ export default function Header() {
                 Schemes
               </Button>
             </Link>
+
             <Link href="/regions" onClick={() => setIsMobileMenuOpen(false)}>
               <Button
                 variant="ghost"
@@ -383,7 +415,7 @@ export default function Header() {
                 Reports
               </Button>
             </Link>
-            <Link href="/hierarchy" onClick={() => setIsMobileMenuOpen(false)}>
+            {/* <Link href="/hierarchy" onClick={() => setIsMobileMenuOpen(false)}>
               <Button
                 variant="ghost"
                 size="sm"
@@ -392,7 +424,7 @@ export default function Header() {
                 <PieChart className="h-4 w-4 mr-2" />
                 Heatmap
               </Button>
-            </Link>
+            </Link> */}
             <Link href="/lpcd" onClick={() => setIsMobileMenuOpen(false)}>
               <Button
                 variant="ghost"
