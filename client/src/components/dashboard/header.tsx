@@ -379,7 +379,7 @@ export default function Header() {
                 size="sm"
                 className="w-full justify-start text-slate-200 hover:bg-slate-700 h-10"
               >
-                <LayoutDashboard className="h-4 w-4 mr-2" />
+                <La className="h-4 w-4 mr-2" />
                 Detailed Regional Statistics
               </Button>
             </Link>
