@@ -575,6 +575,52 @@ router.get('/export/excel/:identifier', async (req, res) => {
     const client = await pool.connect();
 
     try {
+      // First, get statistics for summary sheet matching dashboard calculations
+      const lpcdStatsQuery = `
+        SELECT 
+          COUNT(*) as total_villages,
+          COUNT(CASE WHEN lpcd_value_day7 > 55 THEN 1 END) as villages_above_55_lpcd,
+          COUNT(CASE WHEN lpcd_value_day7 > 0 AND lpcd_value_day7 < 55 THEN 1 END) as villages_below_55_lpcd,
+          COUNT(CASE WHEN lpcd_value_day7 = 0 OR lpcd_value_day7 IS NULL THEN 1 END) as villages_zero_lpcd,
+          COUNT(CASE WHEN lpcd_value_day7 >= 55 AND lpcd_value_day7 < 60 THEN 1 END) as villages_55_to_60_lpcd,
+          COUNT(CASE WHEN lpcd_value_day7 >= 60 AND lpcd_value_day7 < 65 THEN 1 END) as villages_60_to_65_lpcd,
+          COUNT(CASE WHEN lpcd_value_day7 >= 65 AND lpcd_value_day7 < 70 THEN 1 END) as villages_65_to_70_lpcd,
+          COUNT(CASE WHEN lpcd_value_day7 >= 70 THEN 1 END) as villages_above_70_lpcd,
+          SUM(population) as total_population,
+          SUM(CASE WHEN lpcd_value_day7 > 55 THEN population ELSE 0 END) as population_above_55_lpcd,
+          SUM(CASE WHEN lpcd_value_day7 > 0 AND lpcd_value_day7 < 55 THEN population ELSE 0 END) as population_below_55_lpcd
+        FROM water_scheme_data 
+        WHERE scheme_name ILIKE $1 OR scheme_id ILIKE $1
+      `;
+      
+      const chlorineStatsQuery = `
+        SELECT 
+          COUNT(*) as total_esr_with_chlorine,
+          COUNT(CASE WHEN chlorine_value_7 < 0.2 OR chlorine_value_7 IS NULL THEN 1 END) as esr_below_02_chlorine,
+          COUNT(CASE WHEN chlorine_value_7 >= 0.2 AND chlorine_value_7 <= 0.5 THEN 1 END) as esr_optimal_chlorine,
+          COUNT(CASE WHEN chlorine_value_7 > 0.5 THEN 1 END) as esr_above_05_chlorine
+        FROM chlorine_data 
+        WHERE scheme_name ILIKE $1 OR scheme_id ILIKE $1
+      `;
+      
+      const pressureStatsQuery = `
+        SELECT 
+          COUNT(*) as total_esr_with_pressure,
+          COUNT(CASE WHEN pressure_value_7 < 0.2 OR pressure_value_7 IS NULL THEN 1 END) as esr_below_02_pressure,
+          COUNT(CASE WHEN pressure_value_7 >= 0.2 AND pressure_value_7 <= 0.7 THEN 1 END) as esr_optimal_pressure,
+          COUNT(CASE WHEN pressure_value_7 > 0.7 THEN 1 END) as esr_above_07_pressure
+        FROM pressure_data 
+        WHERE scheme_name ILIKE $1 OR scheme_id ILIKE $1
+      `;
+      
+      const lpcdStatsResult = await client.query(lpcdStatsQuery, [`%${identifier}%`]);
+      const chlorineStatsResult = await client.query(chlorineStatsQuery, [`%${identifier}%`]);
+      const pressureStatsResult = await client.query(pressureStatsQuery, [`%${identifier}%`]);
+      
+      const lpcdStats = lpcdStatsResult.rows[0] || {};
+      const chlorineStats = chlorineStatsResult.rows[0] || {};
+      const pressureStats = pressureStatsResult.rows[0] || {};
+
       // Get all the comprehensive data for Excel export
       const queries = {
         scheme_summary: `
@@ -832,6 +878,70 @@ router.get('/export/excel/:identifier', async (req, res) => {
           };
         });
       };
+      
+      // Add Summary Statistics worksheet first (matching dashboard calculations)
+      const summarySheet = workbook.addWorksheet('Dashboard Statistics');
+      
+      // Style helper for summary sheet
+      const addSummarySection = (startRow: number, title: string, data: {label: string, value: any}[]) => {
+        // Add section title
+        summarySheet.getRow(startRow).getCell(1).value = title;
+        summarySheet.getRow(startRow).getCell(1).font = { bold: true, size: 14 };
+        summarySheet.getRow(startRow).getCell(1).fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: '4472C4' }
+        };
+        summarySheet.getRow(startRow).getCell(1).font = { bold: true, size: 14, color: { argb: 'FFFFFFFF' } };
+        summarySheet.mergeCells(startRow, 1, startRow, 2);
+        
+        // Add data rows
+        data.forEach((item, index) => {
+          const row = startRow + index + 1;
+          summarySheet.getRow(row).getCell(1).value = item.label;
+          summarySheet.getRow(row).getCell(2).value = item.value;
+          summarySheet.getRow(row).getCell(1).font = { bold: true };
+        });
+        
+        return startRow + data.length + 2;
+      };
+      
+      // Set column widths
+      summarySheet.getColumn(1).width = 40;
+      summarySheet.getColumn(2).width = 20;
+      
+      let currentRow = 1;
+      
+      // 55 LPCD Village Achievement Section (matching EnhancedLpcdDashboard)
+      currentRow = addSummarySection(currentRow, '55 LPCD Village Achievement', [
+        { label: 'Total Villages', value: parseInt(lpcdStats.total_villages) || 0 },
+        { label: 'Villages Above 55 LPCD (> 55)', value: parseInt(lpcdStats.villages_above_55_lpcd) || 0 },
+        { label: 'Villages Below 55 LPCD (> 0 and < 55)', value: parseInt(lpcdStats.villages_below_55_lpcd) || 0 },
+        { label: 'Villages with Zero/No Data', value: parseInt(lpcdStats.villages_zero_lpcd) || 0 },
+        { label: 'Villages 55-60 LPCD', value: parseInt(lpcdStats.villages_55_to_60_lpcd) || 0 },
+        { label: 'Villages 60-65 LPCD', value: parseInt(lpcdStats.villages_60_to_65_lpcd) || 0 },
+        { label: 'Villages 65-70 LPCD', value: parseInt(lpcdStats.villages_65_to_70_lpcd) || 0 },
+        { label: 'Villages Above 70 LPCD', value: parseInt(lpcdStats.villages_above_70_lpcd) || 0 },
+        { label: 'Total Population Covered', value: parseInt(lpcdStats.total_population) || 0 },
+        { label: 'Population Above 55 LPCD', value: parseInt(lpcdStats.population_above_55_lpcd) || 0 },
+        { label: 'Population Below 55 LPCD', value: parseInt(lpcdStats.population_below_55_lpcd) || 0 },
+      ]);
+      
+      // Chlorine Range Section (matching ChlorineDashboard - zero/null included in below range)
+      currentRow = addSummarySection(currentRow, 'Chlorine Sensor Range (mg/L)', [
+        { label: 'Total ESRs with Chlorine Data', value: parseInt(chlorineStats.total_esr_with_chlorine) || 0 },
+        { label: 'Below Range (< 0.2 mg/L)', value: parseInt(chlorineStats.esr_below_02_chlorine) || 0 },
+        { label: 'Optimal Range (0.2 - 0.5 mg/L)', value: parseInt(chlorineStats.esr_optimal_chlorine) || 0 },
+        { label: 'Above Range (> 0.5 mg/L)', value: parseInt(chlorineStats.esr_above_05_chlorine) || 0 },
+      ]);
+      
+      // Pressure Range Section (matching PressureDashboard - zero/null included in below range)
+      currentRow = addSummarySection(currentRow, 'Pressure Sensor Range (bar)', [
+        { label: 'Total ESRs with Pressure Data', value: parseInt(pressureStats.total_esr_with_pressure) || 0 },
+        { label: 'Below Range (< 0.2 bar)', value: parseInt(pressureStats.esr_below_02_pressure) || 0 },
+        { label: 'Optimal Range (0.2 - 0.7 bar)', value: parseInt(pressureStats.esr_optimal_pressure) || 0 },
+        { label: 'Above Range (> 0.7 bar)', value: parseInt(pressureStats.esr_above_07_pressure) || 0 },
+      ]);
       
       // Add worksheets for each data type with sky blue headers
       Object.entries(results).forEach(([sheetName, data]) => {
