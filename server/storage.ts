@@ -6098,14 +6098,14 @@ export class PostgresStorage implements IStorage {
             }
           }
 
-          // Generate dashboard URL for water consumption record
+          // Generate ESR-level dashboard URL for water consumption record
           if (
             waterConsumptionRecord.scheme_id &&
             waterConsumptionRecord.village_name &&
             waterConsumptionRecord.esr_name
           ) {
-            // Create a scheme-like object for the dashboard URL generator
-            const schemeForUrl = {
+            // Create an ESR-like object for the ESR-level dashboard URL generator
+            const esrForUrl = {
               scheme_id: waterConsumptionRecord.scheme_id,
               scheme_name:
                 waterConsumptionRecord.scheme_name ||
@@ -6115,9 +6115,11 @@ export class PostgresStorage implements IStorage {
               division: waterConsumptionRecord.division,
               sub_division: waterConsumptionRecord.sub_division,
               block: waterConsumptionRecord.block,
+              village_name: waterConsumptionRecord.village_name,
+              esr_name: waterConsumptionRecord.esr_name,
             };
             waterConsumptionRecord.dashboard_url =
-              this.generateDashboardUrl(schemeForUrl);
+              this.generateEsrDashboardUrl(esrForUrl);
           }
 
           // Check if record exists
@@ -6308,14 +6310,14 @@ export class PostgresStorage implements IStorage {
             continue;
           }
 
-          // Generate dashboard URL for water consumption record
+          // Generate ESR-level dashboard URL for water consumption record
           if (
             waterConsumptionRecord.scheme_id &&
             waterConsumptionRecord.village_name &&
             waterConsumptionRecord.esr_name
           ) {
-            // Create a scheme-like object for the dashboard URL generator
-            const schemeForUrl = {
+            // Create an ESR-like object for the ESR-level dashboard URL generator
+            const esrForUrl = {
               scheme_id: waterConsumptionRecord.scheme_id,
               scheme_name:
                 waterConsumptionRecord.scheme_name ||
@@ -6325,9 +6327,11 @@ export class PostgresStorage implements IStorage {
               division: waterConsumptionRecord.division,
               sub_division: waterConsumptionRecord.sub_division,
               block: waterConsumptionRecord.block,
+              village_name: waterConsumptionRecord.village_name,
+              esr_name: waterConsumptionRecord.esr_name,
             };
             waterConsumptionRecord.dashboard_url =
-              this.generateDashboardUrl(schemeForUrl);
+              this.generateEsrDashboardUrl(esrForUrl);
           }
 
           // Try to update first, then insert if not found
