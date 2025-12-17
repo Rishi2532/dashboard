@@ -1810,7 +1810,8 @@ const PressureDashboard: React.FC = () => {
       });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      link.download = filename;
+      // Ensure proper .xlsx extension
+      link.download = filename.endsWith('.xlsx') ? filename : `${filename}.xlsx`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
