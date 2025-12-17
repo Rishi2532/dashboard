@@ -64,7 +64,7 @@ export default function Header() {
       return response.json();
     },
     onSuccess: () => {
-      window.location.href = "/login";
+      window.location.href = "/";
     },
   });
 
@@ -185,7 +185,7 @@ export default function Header() {
       <div className="hidden lg:block bg-gradient-to-r from-teal-700 via-teal-600 to-teal-700 shadow-md">
         <div className="mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-center gap-1 h-10">
-            <Link href="/home">
+            {/* <Link href="/home">
               <Button
                 variant="ghost"
                 size="sm"
@@ -194,7 +194,7 @@ export default function Header() {
                 <Home className="h-3.5 w-3.5 mr-1.5" />
                 Home
               </Button>
-            </Link>
+            </Link> */}
             <Link href="/dashboard">
               <Button
                 variant="ghost"

@@ -66,7 +66,7 @@ const ManageReports = () => {
         description: "You must be an administrator to access this page",
         variant: "destructive",
       });
-      setLocation("/login");
+      setLocation("/");
     }
   }, [authData, isAuthLoading, setLocation]);
 

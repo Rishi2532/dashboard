@@ -518,8 +518,8 @@ export default function AdminDashboard() {
         title: 'Logged out',
         description: 'You have been successfully logged out',
       });
-      // Redirect to the login page
-      window.location.href = '/login';
+      // Redirect to the home page
+      window.location.href = '/';
     },
     onError: (error: Error) => {
       toast({
