@@ -109,25 +109,25 @@ export default function HomePage() {
       icon: Cpu,
       value: totalSensors.toLocaleString(),
       label: "IoT Sensors Deployed",
-      gradient: "from-sky-400 to-blue-600",
+      bgColor: "bg-orange-500",
     },
     {
       icon: Home,
       value: villages.toLocaleString(),
       label: "Villages Covered",
-      gradient: "from-teal-400 to-emerald-600",
+      bgColor: "bg-green-600",
     },
     {
       icon: Building2,
       value: esrs.toLocaleString(),
       label: "ESRs Monitored",
-      gradient: "from-indigo-400 to-purple-600",
+      bgColor: "bg-blue-700",
     },
     {
       icon: Users,
       value: "27.9L+",
       label: "Households Served",
-      gradient: "from-orange-400 to-rose-500",
+      bgColor: "bg-orange-600",
     },
   ];
 
@@ -138,10 +138,8 @@ export default function HomePage() {
       items: ["Flow Meters", "Residual Chlorine Analysers", "Pressure Sensors"],
       description:
         "Sensor-enabled devices deployed across villages transmitting via MQTT protocol",
-      gradient: "from-sky-500 to-blue-600",
-      bgGradient: "from-sky-50 via-blue-50 to-indigo-50",
-      iconBg: "bg-sky-100",
-      iconColor: "text-sky-600",
+      headerBg: "bg-blue-700",
+      bodyBg: "bg-blue-50",
     },
     {
       icon: Radio,
@@ -149,10 +147,8 @@ export default function HomePage() {
       items: ["MQTT Adapters", "Load Balancer", "Cloud Gateway"],
       description:
         "Data routing through MQTT adapters with load balancing for all villages",
-      gradient: "from-teal-500 to-cyan-600",
-      bgGradient: "from-teal-50 via-cyan-50 to-emerald-50",
-      iconBg: "bg-teal-100",
-      iconColor: "text-teal-600",
+      headerBg: "bg-green-700",
+      bodyBg: "bg-green-50",
     },
     {
       icon: Server,
@@ -160,10 +156,8 @@ export default function HomePage() {
       items: ["AVEVA PI System", "Data Analytics", "Visualization Tools"],
       description:
         "Integrated Command and Control Centre at State JJM Office, Belapur",
-      gradient: "from-violet-500 to-purple-600",
-      bgGradient: "from-violet-50 via-purple-50 to-fuchsia-50",
-      iconBg: "bg-violet-100",
-      iconColor: "text-violet-600",
+      headerBg: "bg-orange-600",
+      bodyBg: "bg-orange-50",
     },
   ];
 
@@ -173,34 +167,34 @@ export default function HomePage() {
       name: "Flow Meters",
       count: flowMeters.toLocaleString(),
       description: "High-precision water flow measurement",
-      gradient: "from-sky-500 to-blue-600",
-      bgGradient: "from-sky-50 to-blue-100",
-      ringColor: "ring-sky-200",
+      iconBg: "bg-blue-600",
+      cardBg: "bg-blue-50",
+      borderColor: "border-blue-200",
     },
     {
       icon: Droplets,
       name: "Residual Chlorine Analysers",
       count: chlorineAnalyzers.toLocaleString(),
       description: "Water quality monitoring (0.2-0.5 mg/L)",
-      gradient: "from-teal-500 to-emerald-600",
-      bgGradient: "from-teal-50 to-emerald-100",
-      ringColor: "ring-teal-200",
+      iconBg: "bg-green-600",
+      cardBg: "bg-green-50",
+      borderColor: "border-green-200",
     },
     {
       icon: Gauge,
       name: "Pressure Transmitters",
       count: pressureTransmitters.toLocaleString(),
       description: "Network pressure monitoring (0.2-0.7 Bar)",
-      gradient: "from-violet-500 to-purple-600",
-      bgGradient: "from-violet-50 to-purple-100",
-      ringColor: "ring-violet-200",
+      iconBg: "bg-orange-500",
+      cardBg: "bg-orange-50",
+      borderColor: "border-orange-200",
     },
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50/30">
-      {/* Header with Login Buttons */}
-      <header className="bg-white/80 backdrop-blur-md shadow-sm border-b border-slate-100 sticky top-0 z-50">
+    <div className="min-h-screen bg-gray-50">
+      {/* Header with Login Buttons - Government Style */}
+      <header className="bg-white shadow-sm border-b-4 border-orange-500 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
@@ -211,10 +205,10 @@ export default function HomePage() {
                 data-testid="img-header-logo"
               />
               <div className="hidden md:block">
-                <h1 className="text-lg font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
+                <h1 className="text-lg font-bold text-blue-800">
                   Maharashtra Water Infrastructure
                 </h1>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-gray-600">
                   Jal Jeevan Mission Initiative
                 </p>
               </div>
@@ -222,7 +216,7 @@ export default function HomePage() {
             <div className="flex items-center gap-3">
               <Button
                 variant="outline"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-all duration-200"
+                className="border-blue-700 text-blue-700 hover:bg-blue-50"
                 onClick={() => setLocation("/admin")}
                 data-testid="button-admin-login"
               >
@@ -230,7 +224,7 @@ export default function HomePage() {
                 Admin Login
               </Button>
               <Button
-                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 transition-all duration-200"
+                className="bg-orange-500 hover:bg-orange-600 text-white"
                 onClick={() => setLocation("/user-login")}
                 data-testid="button-user-login"
               >
@@ -254,7 +248,7 @@ export default function HomePage() {
               alt={image.title}
               className="w-full h-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-900/70 via-slate-900/20 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-blue-900/70 via-blue-900/30 to-transparent" />
             <div className="absolute bottom-0 left-0 right-0 p-8 md:p-12">
               <div className="max-w-7xl mx-auto">
                 <h2
@@ -263,7 +257,7 @@ export default function HomePage() {
                 >
                   {image.title}
                 </h2>
-                <p className="text-sm md:text-lg text-white/90 max-w-xl font-light">
+                <p className="text-sm md:text-lg text-white/90 max-w-xl">
                   {image.subtitle}
                 </p>
               </div>
@@ -272,14 +266,14 @@ export default function HomePage() {
         ))}
         <button
           onClick={prevSlide}
-          className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/10 hover:bg-white/25 backdrop-blur-md p-3 rounded-full transition-all duration-300 border border-white/20 hover:scale-110"
+          className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/40 backdrop-blur-sm p-3 rounded-full transition-all duration-300 border border-white/30"
           data-testid="button-carousel-prev"
         >
           <ChevronLeft className="w-5 h-5 text-white" />
         </button>
         <button
           onClick={nextSlide}
-          className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/10 hover:bg-white/25 backdrop-blur-md p-3 rounded-full transition-all duration-300 border border-white/20 hover:scale-110"
+          className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/40 backdrop-blur-sm p-3 rounded-full transition-all duration-300 border border-white/30"
           data-testid="button-carousel-next"
         >
           <ChevronRight className="w-5 h-5 text-white" />
@@ -289,16 +283,16 @@ export default function HomePage() {
             <button
               key={index}
               onClick={() => setCurrentSlide(index)}
-              className={`h-2 rounded-full transition-all duration-500 ${index === currentSlide ? "bg-white w-8 shadow-lg" : "bg-white/40 w-2 hover:bg-white/60"}`}
+              className={`h-2 rounded-full transition-all duration-500 ${index === currentSlide ? "bg-orange-500 w-8" : "bg-white/50 w-2 hover:bg-white/70"}`}
               data-testid={`button-carousel-dot-${index}`}
             />
           ))}
         </div>
       </div>
 
-      {/* Stats Banner */}
-      <div className="relative bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 py-6 overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 relative">
+      {/* Stats Banner - Government Colors */}
+      <div className="bg-blue-800 py-5">
+        <div className="max-w-7xl mx-auto px-4">
           <div className="flex flex-wrap justify-center md:justify-between items-center gap-8 md:gap-4">
             {stats.map((stat, index) => (
               <div
@@ -307,18 +301,18 @@ export default function HomePage() {
                 data-testid={`stat-${stat.label.toLowerCase().replace(/\s+/g, "-")}`}
               >
                 <div
-                  className={`bg-gradient-to-br ${stat.gradient} p-3 rounded-xl shadow-lg group-hover:scale-110 group-hover:shadow-xl transition-all duration-300`}
+                  className={`${stat.bgColor} p-3 rounded-lg shadow-md`}
                 >
                   <stat.icon className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <div className="text-2xl md:text-3xl font-bold text-white tracking-tight">
+                  <div className="text-2xl md:text-3xl font-bold text-white">
                     {stat.value}
                   </div>
-                  <div className="text-xs text-slate-400 font-medium">{stat.label}</div>
+                  <div className="text-xs text-blue-200">{stat.label}</div>
                 </div>
                 {index < stats.length - 1 && (
-                  <div className="hidden md:block w-px h-12 bg-gradient-to-b from-transparent via-slate-600 to-transparent ml-6" />
+                  <div className="hidden md:block w-px h-12 bg-blue-600 ml-6" />
                 )}
               </div>
             ))}
@@ -327,28 +321,28 @@ export default function HomePage() {
       </div>
 
       {/* About Section */}
-      <div className="max-w-7xl mx-auto px-4 py-16">
+      <div className="max-w-7xl mx-auto px-4 py-12">
         <div className="grid lg:grid-cols-2 gap-10 items-start">
           <div>
-            <div className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-600 text-sm font-semibold px-4 py-2 rounded-full mb-6 border border-blue-100">
+            <div className="inline-flex items-center gap-2 bg-orange-100 text-orange-700 text-sm font-semibold px-4 py-2 rounded-full mb-6 border border-orange-200">
               <Activity className="w-4 h-4" />
               About the Initiative
             </div>
             <h2
-              className="text-3xl md:text-4xl font-bold text-slate-800 mb-6 leading-tight"
+              className="text-3xl md:text-4xl font-bold text-blue-800 mb-6 leading-tight"
               data-testid="text-about-title"
             >
               Transforming Rural Water Supply with{" "}
-              <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">Smart Technology</span>
+              <span className="text-orange-600">Smart Technology</span>
             </h2>
-            <div className="text-slate-600 space-y-4 leading-relaxed text-lg">
+            <div className="text-gray-700 space-y-4 leading-relaxed text-lg">
               <p>
                 Jal Jeevan Mission (JJM) is a flagship initiative by the
                 Government of India, aimed at ensuring{" "}
-                <strong className="text-slate-800 font-semibold">"Har Ghar Jal"</strong>{" "}
+                <strong className="text-blue-800">"Har Ghar Jal"</strong>{" "}
                 through Functional Household Tap Connections (FHTCs). The
                 mission envisions every rural household having access to{" "}
-                <strong className="text-slate-800 font-semibold">
+                <strong className="text-blue-800">
                   55 litres per capita per day (LPCD)
                 </strong>{" "}
                 of prescribed quality drinking water.
@@ -360,32 +354,30 @@ export default function HomePage() {
               </p>
             </div>
             <div className="grid grid-cols-2 gap-5 mt-8">
-              <div className="bg-gradient-to-br from-blue-50 via-indigo-50 to-blue-100 rounded-2xl p-6 border border-blue-100/50 shadow-sm hover:shadow-md transition-shadow">
-                <div className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">1,006</div>
-                <div className="text-sm text-slate-600 mt-2 font-medium">
+              <div className="bg-blue-50 rounded-xl p-6 border-2 border-blue-200">
+                <div className="text-4xl font-bold text-blue-700">1,006</div>
+                <div className="text-sm text-gray-600 mt-2 font-medium">
                   Multi Village Schemes
                 </div>
               </div>
-              <div className="bg-gradient-to-br from-emerald-50 via-teal-50 to-emerald-100 rounded-2xl p-6 border border-emerald-100/50 shadow-sm hover:shadow-md transition-shadow">
-                <div className="text-4xl font-bold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">7,830</div>
-                <div className="text-sm text-slate-600 mt-2 font-medium">
+              <div className="bg-green-50 rounded-xl p-6 border-2 border-green-200">
+                <div className="text-4xl font-bold text-green-700">7,830</div>
+                <div className="text-sm text-gray-600 mt-2 font-medium">
                   Villages Under MVS
                 </div>
               </div>
             </div>
           </div>
 
-          <Card className="bg-gradient-to-br from-slate-800 via-slate-900 to-slate-800 border-0 shadow-2xl overflow-hidden rounded-3xl">
-            <CardContent className="p-8 relative">
-              <div className="absolute top-0 right-0 w-40 h-40 bg-blue-500/10 rounded-full blur-3xl" />
-              <div className="absolute bottom-0 left-0 w-40 h-40 bg-emerald-500/10 rounded-full blur-3xl" />
-              <h3 className="font-bold text-white text-xl mb-6 flex items-center gap-3 relative">
-                <div className="bg-gradient-to-br from-emerald-400 to-teal-500 p-2.5 rounded-xl shadow-lg">
+          <Card className="bg-blue-800 border-0 shadow-xl overflow-hidden rounded-xl">
+            <CardContent className="p-8">
+              <h3 className="font-bold text-white text-xl mb-6 flex items-center gap-3">
+                <div className="bg-green-500 p-2.5 rounded-lg">
                   <CheckCircle2 className="w-5 h-5 text-white" />
                 </div>
                 Primary Goals
               </h3>
-              <ul className="space-y-4 relative">
+              <ul className="space-y-4">
                 {[
                   "Monitor water supply schemes effectively",
                   "Ensure adequate quantity and quality",
@@ -393,28 +385,28 @@ export default function HomePage() {
                   "Detect water shortages or contamination",
                   "Enhance efficiency and accountability",
                 ].map((goal, index) => (
-                  <li key={index} className="flex items-start gap-4 group">
-                    <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center flex-shrink-0 text-xs font-bold text-white shadow-lg group-hover:scale-110 transition-transform">
+                  <li key={index} className="flex items-start gap-4">
+                    <div className="w-7 h-7 rounded-lg bg-orange-500 flex items-center justify-center flex-shrink-0 text-xs font-bold text-white">
                       {index + 1}
                     </div>
-                    <span className="text-slate-300 text-sm pt-1">{goal}</span>
+                    <span className="text-blue-100 text-sm pt-1">{goal}</span>
                   </li>
                 ))}
               </ul>
-              <div className="grid grid-cols-2 gap-4 mt-8 pt-6 border-t border-white/10">
-                <div className="bg-white/5 rounded-2xl p-5 backdrop-blur-sm border border-white/5 hover:bg-white/10 transition-colors">
-                  <div className="text-xs text-slate-400 mb-2 font-medium">
+              <div className="grid grid-cols-2 gap-4 mt-8 pt-6 border-t border-blue-700">
+                <div className="bg-blue-700 rounded-xl p-5">
+                  <div className="text-xs text-blue-300 mb-2 font-medium">
                     MJP Coverage
                   </div>
                   <div className="text-2xl font-bold text-white">389 MVS</div>
-                  <div className="text-xs text-emerald-400 mt-1 font-medium">
+                  <div className="text-xs text-green-400 mt-1 font-medium">
                     6,094 villages
                   </div>
                 </div>
-                <div className="bg-white/5 rounded-2xl p-5 backdrop-blur-sm border border-white/5 hover:bg-white/10 transition-colors">
-                  <div className="text-xs text-slate-400 mb-2 font-medium">ZP Coverage</div>
+                <div className="bg-blue-700 rounded-xl p-5">
+                  <div className="text-xs text-blue-300 mb-2 font-medium">ZP Coverage</div>
                   <div className="text-2xl font-bold text-white">617 MVS</div>
-                  <div className="text-xs text-emerald-400 mt-1 font-medium">
+                  <div className="text-xs text-green-400 mt-1 font-medium">
                     1,736 villages
                   </div>
                 </div>
@@ -425,20 +417,20 @@ export default function HomePage() {
       </div>
 
       {/* Architecture Section */}
-      <div className="bg-gradient-to-b from-white via-slate-50/50 to-white py-16 border-y border-slate-100">
+      <div className="bg-white py-12 border-y border-gray-200">
         <div className="max-w-7xl mx-auto px-4">
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 bg-gradient-to-r from-violet-50 to-purple-50 text-violet-600 text-sm font-semibold px-4 py-2 rounded-full mb-6 border border-violet-100">
+          <div className="text-center mb-10">
+            <div className="inline-flex items-center gap-2 bg-blue-100 text-blue-700 text-sm font-semibold px-4 py-2 rounded-full mb-6 border border-blue-200">
               <Layers className="w-4 h-4" />
               System Architecture
             </div>
             <h2
-              className="text-3xl md:text-4xl font-bold text-slate-800 mb-4"
+              className="text-3xl md:text-4xl font-bold text-blue-800 mb-4"
               data-testid="text-architecture-title"
             >
               IoT System Architecture
             </h2>
-            <p className="text-slate-600 max-w-2xl mx-auto text-lg">
+            <p className="text-gray-600 max-w-2xl mx-auto text-lg">
               SWSM's comprehensive three-layer architecture ensures reliable
               data collection, transmission, and analysis across the entire
               water distribution network.
@@ -449,14 +441,14 @@ export default function HomePage() {
             {architectureLayers.map((layer, index) => (
               <Card
                 key={index}
-                className={`overflow-hidden border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 rounded-2xl`}
+                className="overflow-hidden border-2 border-gray-200 shadow-md hover:shadow-lg transition-all duration-300 rounded-xl"
               >
-                <div className={`bg-gradient-to-r ${layer.gradient} p-5`}>
+                <div className={`${layer.headerBg} p-5`}>
                   <div className="flex items-center justify-between">
-                    <div className="bg-white/20 p-2.5 rounded-xl backdrop-blur-sm">
+                    <div className="bg-white/20 p-2.5 rounded-lg">
                       <layer.icon className="w-5 h-5 text-white" />
                     </div>
-                    <span className="text-xs bg-white/20 px-4 py-1.5 rounded-full text-white font-semibold backdrop-blur-sm">
+                    <span className="text-xs bg-white/20 px-4 py-1.5 rounded-full text-white font-semibold">
                       Layer {index + 1}
                     </span>
                   </div>
@@ -464,18 +456,18 @@ export default function HomePage() {
                     {layer.title}
                   </h3>
                 </div>
-                <CardContent className={`p-5 bg-gradient-to-br ${layer.bgGradient}`}>
-                  <p className="text-sm text-slate-600 mb-5 leading-relaxed">
+                <CardContent className={`p-5 ${layer.bodyBg}`}>
+                  <p className="text-sm text-gray-600 mb-5 leading-relaxed">
                     {layer.description}
                   </p>
                   <div className="space-y-2.5">
                     {layer.items.map((item, i) => (
                       <div
                         key={i}
-                        className="flex items-center gap-3 bg-white/80 backdrop-blur-sm rounded-xl px-4 py-3 shadow-sm border border-white"
+                        className="flex items-center gap-3 bg-white rounded-lg px-4 py-3 shadow-sm border border-gray-100"
                       >
-                        <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                        <span className="text-sm text-slate-700 font-medium">
+                        <CheckCircle2 className="w-4 h-4 text-green-600" />
+                        <span className="text-sm text-gray-700 font-medium">
                           {item}
                         </span>
                       </div>
@@ -487,18 +479,18 @@ export default function HomePage() {
           </div>
 
           {/* ICCC Highlight */}
-          <div className="relative bg-gradient-to-r from-slate-800 via-slate-900 to-slate-800 rounded-3xl p-8 md:p-10 shadow-2xl overflow-hidden">
-            <div className="grid md:grid-cols-2 gap-8 items-center relative">
+          <div className="bg-blue-800 rounded-xl p-8 md:p-10 shadow-xl">
+            <div className="grid md:grid-cols-2 gap-8 items-center">
               <div>
                 <div className="flex items-center gap-4 mb-5">
-                  <div className="bg-gradient-to-br from-cyan-400 to-blue-500 p-3.5 rounded-2xl shadow-lg">
+                  <div className="bg-orange-500 p-3.5 rounded-xl shadow-lg">
                     <Monitor className="w-6 h-6 text-white" />
                   </div>
                   <h3 className="text-2xl font-bold text-white">
                     ICCC - Belapur
                   </h3>
                 </div>
-                <p className="text-slate-300 mb-5 leading-relaxed text-lg">
+                <p className="text-blue-100 mb-5 leading-relaxed text-lg">
                   The Integrated Command and Control Centre (ICCC) at the State
                   JJM Office serves as the nerve center for centralized
                   monitoring, equipped with advanced hardware and AVEVA PI
@@ -512,7 +504,7 @@ export default function HomePage() {
                   ].map((tag, i) => (
                     <span
                       key={i}
-                      className="bg-gradient-to-r from-white/10 to-white/5 px-4 py-2 rounded-full text-sm text-white font-medium border border-white/10 backdrop-blur-sm"
+                      className="bg-blue-700 px-4 py-2 rounded-full text-sm text-white font-medium border border-blue-600"
                     >
                       {tag}
                     </span>
@@ -520,33 +512,33 @@ export default function HomePage() {
                 </div>
 
                 {/* ICCC Statistics */}
-                <div className="bg-white/5 rounded-2xl p-5 border border-white/10 backdrop-blur-sm">
-                  <div className="grid grid-cols-2 gap-5 text-sm">
-                    <div className="flex items-center justify-between p-3 bg-white/5 rounded-xl">
-                      <span className="text-slate-400">
+                <div className="bg-blue-700 rounded-xl p-5">
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div className="flex items-center justify-between p-3 bg-blue-600 rounded-lg">
+                      <span className="text-blue-200">
                         Fully Completed Schemes
                       </span>
-                      <span className="text-emerald-400 font-bold text-lg">
+                      <span className="text-green-400 font-bold text-lg">
                         {fullyCompletedSchemes.toLocaleString()}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between p-3 bg-white/5 rounded-xl">
-                      <span className="text-slate-400">Partial Schemes</span>
-                      <span className="text-amber-400 font-bold text-lg">
+                    <div className="flex items-center justify-between p-3 bg-blue-600 rounded-lg">
+                      <span className="text-blue-200">Partial Schemes</span>
+                      <span className="text-orange-400 font-bold text-lg">
                         {partialSchemes.toLocaleString()}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between p-3 bg-white/5 rounded-xl">
-                      <span className="text-slate-400">
+                    <div className="flex items-center justify-between p-3 bg-blue-600 rounded-lg">
+                      <span className="text-blue-200">
                         Fully Completed Villages
                       </span>
-                      <span className="text-blue-400 font-bold text-lg">
+                      <span className="text-green-400 font-bold text-lg">
                         {fullyCompletedVillages.toLocaleString()}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between p-3 bg-white/5 rounded-xl">
-                      <span className="text-slate-400">Partial Villages</span>
-                      <span className="text-violet-400 font-bold text-lg">
+                    <div className="flex items-center justify-between p-3 bg-blue-600 rounded-lg">
+                      <span className="text-blue-200">Partial Villages</span>
+                      <span className="text-orange-400 font-bold text-lg">
                         {partialVillages.toLocaleString()}
                       </span>
                     </div>
@@ -555,16 +547,16 @@ export default function HomePage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 {[
-                  { icon: Mail, label: "Email Alerts", gradient: "from-rose-400 to-pink-500" },
-                  { icon: MessageSquare, label: "SMS Notifications", gradient: "from-violet-400 to-purple-500" },
-                  { icon: Bell, label: "In-App Alerts", gradient: "from-amber-400 to-orange-500" },
-                  { icon: TrendingUp, label: "Escalation Matrix", gradient: "from-emerald-400 to-teal-500" },
+                  { icon: Mail, label: "Email Alerts", bgColor: "bg-orange-500" },
+                  { icon: MessageSquare, label: "SMS Notifications", bgColor: "bg-green-600" },
+                  { icon: Bell, label: "In-App Alerts", bgColor: "bg-blue-600" },
+                  { icon: TrendingUp, label: "Escalation Matrix", bgColor: "bg-orange-600" },
                 ].map((item, i) => (
                   <div
                     key={i}
-                    className="bg-white/5 rounded-2xl p-5 text-center border border-white/10 hover:bg-white/10 transition-all duration-300 hover:-translate-y-1 backdrop-blur-sm group"
+                    className="bg-blue-700 rounded-xl p-5 text-center border border-blue-600 hover:bg-blue-600 transition-all duration-300"
                   >
-                    <div className={`bg-gradient-to-br ${item.gradient} p-3 rounded-xl inline-block mb-3 shadow-lg group-hover:scale-110 transition-transform`}>
+                    <div className={`${item.bgColor} p-3 rounded-lg inline-block mb-3 shadow-md`}>
                       <item.icon className="w-5 h-5 text-white" />
                     </div>
                     <div className="text-sm font-medium text-white">
@@ -579,20 +571,20 @@ export default function HomePage() {
       </div>
 
       {/* Devices Section */}
-      <div className="py-16">
+      <div className="py-12 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4">
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-600 text-sm font-semibold px-4 py-2 rounded-full mb-6 border border-emerald-100">
+          <div className="text-center mb-10">
+            <div className="inline-flex items-center gap-2 bg-green-100 text-green-700 text-sm font-semibold px-4 py-2 rounded-full mb-6 border border-green-200">
               <Cpu className="w-4 h-4" />
               IoT Devices
             </div>
             <h2
-              className="text-3xl md:text-4xl font-bold text-slate-800 mb-4"
+              className="text-3xl md:text-4xl font-bold text-blue-800 mb-4"
               data-testid="text-devices-title"
             >
               Smart Monitoring Devices
             </h2>
-            <p className="text-slate-600 max-w-2xl mx-auto text-lg">
+            <p className="text-gray-600 max-w-2xl mx-auto text-lg">
               Our IoT device network enables comprehensive, real-time monitoring
               of water supply quality and quantity.
             </p>
@@ -602,25 +594,23 @@ export default function HomePage() {
             {deviceBreakdown.map((device, index) => (
               <Card
                 key={index}
-                className={`bg-gradient-to-br ${device.bgGradient} border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 rounded-2xl ring-1 ${device.ringColor}`}
+                className={`${device.cardBg} border-2 ${device.borderColor} shadow-md hover:shadow-lg transition-all duration-300 rounded-xl`}
               >
                 <CardContent className="p-7">
                   <div className="flex items-start gap-5">
                     <div
-                      className={`bg-gradient-to-br ${device.gradient} p-4 rounded-2xl shadow-lg`}
+                      className={`${device.iconBg} p-4 rounded-xl shadow-md`}
                     >
                       <device.icon className="w-7 h-7 text-white" />
                     </div>
                     <div className="flex-1">
-                      <h4 className="font-bold text-slate-800 text-lg leading-tight">
+                      <h4 className="font-bold text-gray-800 text-lg leading-tight">
                         {device.name}
                       </h4>
-                      <div
-                        className={`text-4xl font-bold bg-gradient-to-r ${device.gradient} bg-clip-text text-transparent my-3`}
-                      >
+                      <div className="text-4xl font-bold text-blue-800 my-3">
                         {device.count}
                       </div>
-                      <p className="text-sm text-slate-600 leading-relaxed">
+                      <p className="text-sm text-gray-600 leading-relaxed">
                         {device.description}
                       </p>
                     </div>
@@ -633,9 +623,9 @@ export default function HomePage() {
       </div>
 
       {/* Important Links */}
-      <div className="bg-gradient-to-r from-slate-50 via-slate-100 to-slate-50 py-8 border-t border-slate-200">
+      <div className="bg-orange-50 py-8 border-t-4 border-orange-500">
         <div className="max-w-7xl mx-auto px-4">
-          <h3 className="font-bold text-slate-800 mb-5 text-lg">Important Links</h3>
+          <h3 className="font-bold text-blue-800 mb-5 text-lg">Important Links</h3>
           <div className="flex flex-wrap gap-4">
             {[
               { href: "https://jaljeevanmission.gov.in/", label: "JJM Portal" },
@@ -650,28 +640,28 @@ export default function HomePage() {
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2 text-sm text-slate-700 hover:text-blue-600 bg-white px-5 py-3 rounded-xl shadow-sm hover:shadow-md transition-all duration-200 border border-slate-200 hover:border-blue-200 font-medium group"
+                className="flex items-center gap-2 text-sm text-blue-700 hover:text-blue-900 bg-white px-5 py-3 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 border border-orange-200 font-medium"
               >
-                <ExternalLink className="w-4 h-4 group-hover:scale-110 transition-transform" /> {link.label}
+                <ExternalLink className="w-4 h-4" /> {link.label}
               </a>
             ))}
           </div>
         </div>
       </div>
 
-      {/* Footer */}
-      <footer className="bg-gradient-to-r from-slate-800 via-slate-900 to-slate-800 text-white py-8">
+      {/* Footer - Government Style */}
+      <footer className="bg-blue-900 text-white py-8">
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex flex-wrap justify-between items-center gap-6">
             <div>
               <div className="font-semibold text-xl mb-1">
                 State Water and Sanitation Mission
               </div>
-              <div className="text-sm text-slate-400">
+              <div className="text-sm text-blue-300">
                 Water Supply & Sanitation Department, Govt. of Maharashtra
               </div>
             </div>
-            <div className="text-sm text-slate-400">
+            <div className="text-sm text-blue-300">
               Content owned by SWSM, Maharashtra
             </div>
           </div>
