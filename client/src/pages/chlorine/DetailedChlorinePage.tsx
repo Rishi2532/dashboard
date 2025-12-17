@@ -6326,11 +6326,11 @@ const DetailedChlorinePage = () => {
                             ) : regionComparisonData &&
                               Object.keys(regionComparisonData.data).length >
                                 0 ? (
-                              <div className="overflow-x-auto">
+                              <div className="overflow-x-auto rounded-xl border-2 border-blue-200 dark:border-blue-800 shadow-lg">
                                 <Table>
-                                  <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
-                                    <TableRow>
-                                      <TableHead className="font-bold text-xs uppercase tracking-wide !px-3 !py-2 text-center bg-violet-100 dark:bg-violet-900 min-w-[60px]">
+                                  <TableHeader className="sticky top-0 z-10">
+                                    <TableRow className="bg-gradient-to-r from-blue-600 via-cyan-600 to-blue-700">
+                                      <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center text-white border-r border-blue-500/50 min-w-[70px]">
                                         Days
                                       </TableHead>
                                       {Object.keys(
@@ -6338,7 +6338,7 @@ const DetailedChlorinePage = () => {
                                       ).map((region) => (
                                         <TableHead
                                           key={region}
-                                          className="font-bold text-xs uppercase tracking-wide !px-3 !py-2 text-center bg-violet-50 dark:bg-violet-950 min-w-[100px]"
+                                          className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center text-white border-r border-blue-500/30 last:border-r-0 min-w-[110px]"
                                         >
                                           {region}
                                         </TableHead>
@@ -6368,12 +6368,12 @@ const DetailedChlorinePage = () => {
                                       return (
                                         <TableRow
                                           key={day}
-                                          className={`hover:bg-violet-50/50 dark:hover:bg-violet-900/10 ${day % 2 === 0 ? "bg-gray-50/50 dark:bg-gray-800/20" : ""}`}
+                                          className={`transition-colors hover:bg-blue-50 dark:hover:bg-blue-950/30 ${day % 2 === 0 ? "bg-slate-50 dark:bg-slate-900/50" : "bg-white dark:bg-slate-900"}`}
                                           data-testid={`row-comparison-day-${day}`}
                                         >
-                                          <TableCell className="!px-3 !py-2 text-center">
-                                            <div className="w-7 h-7 mx-auto rounded-full bg-gradient-to-br from-violet-100 to-violet-200 dark:from-violet-800 dark:to-violet-900 flex items-center justify-center shadow-sm">
-                                              <span className="text-xs font-bold text-violet-700 dark:text-violet-300">
+                                          <TableCell className="!px-4 !py-2.5 text-center bg-blue-50 dark:bg-blue-950/40 border-r border-blue-100 dark:border-blue-900">
+                                            <div className="w-8 h-8 mx-auto rounded-lg bg-gradient-to-br from-blue-500 to-cyan-600 flex items-center justify-center shadow-md">
+                                              <span className="text-xs font-bold text-white">
                                                 {day}
                                               </span>
                                             </div>
@@ -6460,10 +6460,10 @@ const DetailedChlorinePage = () => {
                                       );
                                     })}
                                     {/* Totals Row */}
-                                    <TableRow className="bg-gradient-to-r from-violet-100 to-purple-100 dark:from-violet-900/50 dark:to-purple-900/50 font-bold border-t-2 border-violet-300 dark:border-violet-700">
-                                      <TableCell className="!px-3 !py-3 text-center">
-                                        <div className="w-8 h-8 mx-auto rounded-full bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shadow-md">
-                                          <span className="!text-[12px] font-bold text-white">
+                                    <TableRow className="bg-gradient-to-r from-blue-100 via-cyan-100 to-blue-100 dark:from-blue-900/60 dark:via-cyan-900/60 dark:to-blue-900/60 font-bold border-t-2 border-blue-300 dark:border-blue-700">
+                                      <TableCell className="!px-4 !py-3 text-center bg-blue-200/50 dark:bg-blue-900/50 border-r border-blue-200 dark:border-blue-800">
+                                        <div className="w-10 h-8 mx-auto rounded-lg bg-gradient-to-br from-blue-600 to-cyan-700 flex items-center justify-center shadow-md">
+                                          <span className="text-[10px] font-bold text-white uppercase">
                                             Total
                                           </span>
                                         </div>
@@ -6511,18 +6511,18 @@ const DetailedChlorinePage = () => {
                                         return (
                                           <TableCell
                                             key={region}
-                                            className="!px-3 !py-3"
+                                            className="!px-4 !py-3"
                                           >
                                             <div className="flex items-center gap-2">
-                                              <div className="flex-1 h-4 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden min-w-[40px]">
+                                              <div className="flex-1 h-5 bg-blue-100 dark:bg-blue-900/50 rounded-lg overflow-hidden min-w-[50px] border border-blue-200/50 dark:border-blue-800/50">
                                                 <div
-                                                  className={`h-full bg-gradient-to-r ${colorClass} rounded-full transition-all`}
+                                                  className={`h-full bg-gradient-to-r ${colorClass} rounded-lg transition-all shadow-sm`}
                                                   style={{
                                                     width: `${barWidth}%`,
                                                   }}
                                                 ></div>
                                               </div>
-                                              <span className="text-sm font-bold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                              <span className="text-sm font-bold text-blue-900 dark:text-blue-100 w-10 text-right tabular-nums">
                                                 {total}
                                               </span>
                                             </div>
@@ -6623,19 +6623,19 @@ const DetailedChlorinePage = () => {
                             ) : lpcdRegionComparisonData &&
                               Object.keys(lpcdRegionComparisonData.data)
                                 .length > 0 ? (
-                              <div className="overflow-x-auto rounded-lg border border-cyan-200 dark:border-cyan-800 shadow-sm">
+                              <div className="overflow-x-auto rounded-xl border-2 border-teal-200 dark:border-teal-800 shadow-lg">
                                 <Table>
-                                  <TableHeader className="bg-gradient-to-r from-cyan-50 to-teal-50 dark:from-cyan-950 dark:to-teal-950">
-                                    <TableRow>
-                                      <TableHead className="font-bold text-xs uppercase tracking-wide !px-3 !py-2 text-center bg-cyan-100 dark:bg-cyan-900 min-w-[70px]">
-                                        Day
+                                  <TableHeader className="sticky top-0 z-10">
+                                    <TableRow className="bg-gradient-to-r from-teal-600 via-cyan-600 to-teal-700">
+                                      <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center text-white border-r border-teal-500/50 min-w-[70px]">
+                                        Days
                                       </TableHead>
                                       {Object.keys(
                                         lpcdRegionComparisonData.data,
                                       ).map((region) => (
                                         <TableHead
                                           key={region}
-                                          className="font-bold text-xs uppercase tracking-wide !px-3 !py-2 text-center bg-cyan-50 dark:bg-cyan-950 min-w-[100px]"
+                                          className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center text-white border-r border-teal-500/30 last:border-r-0 min-w-[110px]"
                                         >
                                           {region}
                                         </TableHead>
@@ -6665,12 +6665,12 @@ const DetailedChlorinePage = () => {
                                       return (
                                         <TableRow
                                           key={day}
-                                          className={`hover:bg-cyan-50/50 dark:hover:bg-cyan-900/10 ${day % 2 === 0 ? "bg-gray-50/50 dark:bg-gray-800/20" : ""}`}
+                                          className={`transition-colors hover:bg-teal-50 dark:hover:bg-teal-950/30 ${day % 2 === 0 ? "bg-slate-50 dark:bg-slate-900/50" : "bg-white dark:bg-slate-900"}`}
                                           data-testid={`row-lpcd-comparison-day-${day}`}
                                         >
-                                          <TableCell className="!px-3 !py-2 text-center">
-                                            <div className="w-7 h-7 mx-auto rounded-full bg-gradient-to-br from-cyan-100 to-teal-200 dark:from-cyan-800 dark:to-teal-900 flex items-center justify-center shadow-sm">
-                                              <span className="text-xs font-bold text-cyan-700 dark:text-cyan-300">
+                                          <TableCell className="!px-4 !py-2.5 text-center bg-teal-50 dark:bg-teal-950/40 border-r border-teal-100 dark:border-teal-900">
+                                            <div className="w-8 h-8 mx-auto rounded-lg bg-gradient-to-br from-teal-500 to-cyan-600 flex items-center justify-center shadow-md">
+                                              <span className="text-xs font-bold text-white">
                                                 {day}
                                               </span>
                                             </div>
@@ -6759,10 +6759,10 @@ const DetailedChlorinePage = () => {
                                       );
                                     })}
                                     {/* Totals Row */}
-                                    <TableRow className="bg-gradient-to-r from-cyan-100 to-teal-100 dark:from-cyan-900/50 dark:to-teal-900/50 font-bold border-t-2 border-cyan-300 dark:border-cyan-700">
-                                      <TableCell className="!px-3 !py-3 text-center">
-                                        <div className="w-8 h-8 mx-auto rounded-full bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center shadow-md">
-                                          <span className="!text-[12px] font-bold text-white">
+                                    <TableRow className="bg-gradient-to-r from-teal-100 via-cyan-100 to-teal-100 dark:from-teal-900/60 dark:via-cyan-900/60 dark:to-teal-900/60 font-bold border-t-2 border-teal-300 dark:border-teal-700">
+                                      <TableCell className="!px-4 !py-3 text-center bg-teal-200/50 dark:bg-teal-900/50 border-r border-teal-200 dark:border-teal-800">
+                                        <div className="w-10 h-8 mx-auto rounded-lg bg-gradient-to-br from-teal-600 to-cyan-700 flex items-center justify-center shadow-md">
+                                          <span className="text-[10px] font-bold text-white uppercase">
                                             Total
                                           </span>
                                         </div>
@@ -6812,18 +6812,18 @@ const DetailedChlorinePage = () => {
                                         return (
                                           <TableCell
                                             key={region}
-                                            className="!px-3 !py-3"
+                                            className="!px-4 !py-3"
                                           >
                                             <div className="flex items-center gap-2">
-                                              <div className="flex-1 h-4 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden min-w-[40px]">
+                                              <div className="flex-1 h-5 bg-teal-100 dark:bg-teal-900/50 rounded-lg overflow-hidden min-w-[50px] border border-teal-200/50 dark:border-teal-800/50">
                                                 <div
-                                                  className={`h-full bg-gradient-to-r ${colorClass} rounded-full transition-all`}
+                                                  className={`h-full bg-gradient-to-r ${colorClass} rounded-lg transition-all shadow-sm`}
                                                   style={{
                                                     width: `${barWidth}%`,
                                                   }}
                                                 ></div>
                                               </div>
-                                              <span className="text-sm font-bold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                              <span className="text-sm font-bold text-teal-900 dark:text-teal-100 w-10 text-right tabular-nums">
                                                 {total}
                                               </span>
                                             </div>
@@ -6923,17 +6923,17 @@ const DetailedChlorinePage = () => {
                               </div>
                             ) : schemeLpcdDayWiseAllRegions &&
                               Object.keys(schemeLpcdDayWiseAllRegions.data || {}).length > 0 ? (
-                              <div className="overflow-x-auto rounded-lg border border-purple-200 dark:border-purple-800 shadow-sm">
+                              <div className="overflow-x-auto rounded-xl border-2 border-emerald-200 dark:border-emerald-800 shadow-lg">
                                 <Table>
-                                  <TableHeader className="bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-950 dark:to-indigo-950">
-                                    <TableRow>
-                                      <TableHead className="font-bold text-xs uppercase tracking-wide !px-3 !py-2 text-center bg-purple-100 dark:bg-purple-900 min-w-[70px]">
+                                  <TableHeader className="sticky top-0 z-10">
+                                    <TableRow className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700">
+                                      <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center text-white border-r border-emerald-500/50 min-w-[70px]">
                                         Days
                                       </TableHead>
                                       {Object.keys(schemeLpcdDayWiseAllRegions.data).map((region) => (
                                         <TableHead
                                           key={region}
-                                          className="font-bold text-xs uppercase tracking-wide !px-3 !py-2 text-center bg-purple-50 dark:bg-purple-950 min-w-[100px]"
+                                          className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center text-white border-r border-emerald-500/30 last:border-r-0 min-w-[110px]"
                                         >
                                           {region}
                                         </TableHead>
@@ -6953,11 +6953,15 @@ const DetailedChlorinePage = () => {
                                       return (
                                         <TableRow
                                           key={day}
-                                          className={day % 2 === 0 ? "bg-gray-50/50 dark:bg-gray-800/50" : ""}
+                                          className={`transition-colors hover:bg-emerald-50 dark:hover:bg-emerald-950/30 ${day % 2 === 0 ? "bg-slate-50 dark:bg-slate-900/50" : "bg-white dark:bg-slate-900"}`}
                                           data-testid={`row-scheme-lpcd-comparison-day-${day}`}
                                         >
-                                          <TableCell className="font-bold text-center !px-3 !py-2 bg-purple-50/70 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300">
-                                            {day}
+                                          <TableCell className="!px-4 !py-2.5 text-center bg-emerald-50 dark:bg-emerald-950/40 border-r border-emerald-100 dark:border-emerald-900">
+                                            <div className="w-8 h-8 mx-auto rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md">
+                                              <span className="text-xs font-bold text-white">
+                                                {day}
+                                              </span>
+                                            </div>
                                           </TableCell>
                                           {regions.map((region) => {
                                             const dayData = schemeLpcdDayWiseAllRegions.data[region]?.find((d) => d.days === day);
@@ -7022,9 +7026,13 @@ const DetailedChlorinePage = () => {
                                       );
                                     })}
                                     {/* Totals Row */}
-                                    <TableRow className="bg-purple-100 dark:bg-purple-900/50 font-bold border-t-2 border-purple-300 dark:border-purple-700">
-                                      <TableCell className="text-center !px-3 !py-3 text-purple-800 dark:text-purple-200 font-bold">
-                                        Total
+                                    <TableRow className="bg-gradient-to-r from-emerald-100 via-teal-100 to-emerald-100 dark:from-emerald-900/60 dark:via-teal-900/60 dark:to-emerald-900/60 font-bold border-t-2 border-emerald-300 dark:border-emerald-700">
+                                      <TableCell className="!px-4 !py-3 text-center bg-emerald-200/50 dark:bg-emerald-900/50 border-r border-emerald-200 dark:border-emerald-800">
+                                        <div className="w-10 h-8 mx-auto rounded-lg bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center shadow-md">
+                                          <span className="text-[10px] font-bold text-white uppercase">
+                                            Total
+                                          </span>
+                                        </div>
                                       </TableCell>
                                       {Object.keys(schemeLpcdDayWiseAllRegions.data).map((region) => {
                                         const total = schemeLpcdDayWiseAllRegions.data[region]?.reduce(
@@ -7051,15 +7059,15 @@ const DetailedChlorinePage = () => {
                                                 : "from-gray-500 to-gray-700";
 
                                         return (
-                                          <TableCell key={region} className="!px-3 !py-3">
+                                          <TableCell key={region} className="!px-4 !py-3">
                                             <div className="flex items-center gap-2">
-                                              <div className="flex-1 h-4 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden min-w-[40px]">
+                                              <div className="flex-1 h-5 bg-emerald-100 dark:bg-emerald-900/50 rounded-lg overflow-hidden min-w-[50px] border border-emerald-200/50 dark:border-emerald-800/50">
                                                 <div
-                                                  className={`h-full bg-gradient-to-r ${colorClass} rounded-full transition-all`}
+                                                  className={`h-full bg-gradient-to-r ${colorClass} rounded-lg transition-all shadow-sm`}
                                                   style={{ width: `${barWidth}%` }}
                                                 ></div>
                                               </div>
-                                              <span className="text-sm font-bold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                              <span className="text-sm font-bold text-emerald-900 dark:text-emerald-100 w-10 text-right tabular-nums">
                                                 {total}
                                               </span>
                                             </div>
@@ -7163,19 +7171,19 @@ const DetailedChlorinePage = () => {
                             ) : pressureRegionComparisonData &&
                               Object.keys(pressureRegionComparisonData.data)
                                 .length > 0 ? (
-                              <div className="overflow-x-auto rounded-lg border border-orange-200 dark:border-orange-800 shadow-sm">
+                              <div className="overflow-x-auto rounded-xl border-2 border-orange-200 dark:border-orange-800 shadow-lg">
                                 <Table>
-                                  <TableHeader className="bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-950 dark:to-amber-950">
-                                    <TableRow>
-                                      <TableHead className="font-bold text-xs uppercase tracking-wide !px-3 !py-2 text-center bg-orange-100 dark:bg-orange-900 min-w-[70px]">
-                                        Day
+                                  <TableHeader className="sticky top-0 z-10">
+                                    <TableRow className="bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700">
+                                      <TableHead className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center text-white border-r border-orange-500/50 min-w-[70px]">
+                                        Days
                                       </TableHead>
                                       {Object.keys(
                                         pressureRegionComparisonData.data,
                                       ).map((region) => (
                                         <TableHead
                                           key={region}
-                                          className="font-bold text-xs uppercase tracking-wide !px-3 !py-2 text-center bg-orange-50 dark:bg-orange-950 min-w-[100px]"
+                                          className="font-bold text-xs uppercase tracking-wide !px-4 !py-3 text-center text-white border-r border-orange-500/30 last:border-r-0 min-w-[110px]"
                                         >
                                           {region}
                                         </TableHead>
@@ -7207,14 +7215,14 @@ const DetailedChlorinePage = () => {
                                       return (
                                         <TableRow
                                           key={day}
-                                          className={
-                                            day % 2 === 0
-                                              ? "bg-gray-50/50 dark:bg-gray-800/50"
-                                              : ""
-                                          }
+                                          className={`transition-colors hover:bg-orange-50 dark:hover:bg-orange-950/30 ${day % 2 === 0 ? "bg-slate-50 dark:bg-slate-900/50" : "bg-white dark:bg-slate-900"}`}
                                         >
-                                          <TableCell className="font-bold text-center !px-3 !py-2 bg-orange-50/70 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300">
-                                            {day}
+                                          <TableCell className="!px-4 !py-2.5 text-center bg-orange-50 dark:bg-orange-950/40 border-r border-orange-100 dark:border-orange-900">
+                                            <div className="w-8 h-8 mx-auto rounded-lg bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-md">
+                                              <span className="text-xs font-bold text-white">
+                                                {day}
+                                              </span>
+                                            </div>
                                           </TableCell>
                                           {regions.map((region) => {
                                             const dayData =
@@ -7281,9 +7289,13 @@ const DetailedChlorinePage = () => {
                                       );
                                     })}
                                     {/* Totals Row */}
-                                    <TableRow className="bg-orange-100 dark:bg-orange-900/50 font-bold border-t-2 border-orange-300 dark:border-orange-700">
-                                      <TableCell className="text-center !px-3 !py-3 text-orange-800 dark:text-orange-200 font-bold">
-                                        Total
+                                    <TableRow className="bg-gradient-to-r from-orange-100 via-amber-100 to-orange-100 dark:from-orange-900/60 dark:via-amber-900/60 dark:to-orange-900/60 font-bold border-t-2 border-orange-300 dark:border-orange-700">
+                                      <TableCell className="!px-4 !py-3 text-center bg-orange-200/50 dark:bg-orange-900/50 border-r border-orange-200 dark:border-orange-800">
+                                        <div className="w-10 h-8 mx-auto rounded-lg bg-gradient-to-br from-orange-600 to-amber-700 flex items-center justify-center shadow-md">
+                                          <span className="text-[10px] font-bold text-white uppercase">
+                                            Total
+                                          </span>
+                                        </div>
                                       </TableCell>
                                       {Object.keys(
                                         pressureRegionComparisonData.data,
@@ -7332,18 +7344,18 @@ const DetailedChlorinePage = () => {
                                         return (
                                           <TableCell
                                             key={region}
-                                            className="!px-3 !py-3"
+                                            className="!px-4 !py-3"
                                           >
                                             <div className="flex items-center gap-2">
-                                              <div className="flex-1 h-4 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden min-w-[40px]">
+                                              <div className="flex-1 h-5 bg-orange-100 dark:bg-orange-900/50 rounded-lg overflow-hidden min-w-[50px] border border-orange-200/50 dark:border-orange-800/50">
                                                 <div
-                                                  className={`h-full bg-gradient-to-r ${colorClass} rounded-full transition-all`}
+                                                  className={`h-full bg-gradient-to-r ${colorClass} rounded-lg transition-all shadow-sm`}
                                                   style={{
                                                     width: `${barWidth}%`,
                                                   }}
                                                 ></div>
                                               </div>
-                                              <span className="text-sm font-bold text-gray-900 dark:text-white w-8 text-right tabular-nums">
+                                              <span className="text-sm font-bold text-orange-900 dark:text-orange-100 w-10 text-right tabular-nums">
                                                 {total}
                                               </span>
                                             </div>
