@@ -52,9 +52,9 @@ export default function UserLoginPage() {
     refetchOnWindowFocus: false,
   });
   
-  // Redirect to home if already logged in
+  // Redirect to dashboard if already logged in
   if (authStatusQuery.data?.isLoggedIn) {
-    window.location.href = '/home';
+    window.location.href = '/dashboard';
     return null;
   }
 
@@ -101,8 +101,8 @@ export default function UserLoginPage() {
         description: 'You are now logged in',
       });
       setLoginError(null);
-      // Redirect to home
-      window.location.href = '/home';
+      // Redirect to dashboard
+      window.location.href = '/dashboard';
     },
     onError: (error: Error) => {
       setLoginError(error.message);
@@ -233,7 +233,7 @@ export default function UserLoginPage() {
             <CardFooter className="bg-blue-50/50 border-t border-blue-100 py-3 flex justify-center">
               <a href="/" className="text-sm text-blue-700 hover:text-blue-900 font-medium hover:underline flex items-center">
                 <ArrowLeft className="h-4 w-4 mr-1" />
-                Back to Login Selection
+                Back to Home
               </a>
             </CardFooter>
           </Card>

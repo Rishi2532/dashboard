@@ -2,8 +2,8 @@ import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import Header from "@/components/dashboard/header";
 import { useQuery } from "@tanstack/react-query";
+import { Shield, LogIn } from "lucide-react";
 import {
   Droplets,
   Activity,
@@ -202,7 +202,44 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <Header />
+      {/* Header with Login Buttons */}
+      <header className="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <img
+                src="/images/jal-jeevan-mission-logo.png"
+                alt="Har Ghar Jal - Jal Jeevan Mission"
+                className="h-12 md:h-14"
+                data-testid="img-header-logo"
+              />
+              <div className="hidden md:block">
+                <h1 className="text-lg font-bold text-slate-800">Maharashtra Water Infrastructure</h1>
+                <p className="text-xs text-slate-500">Jal Jeevan Mission Initiative</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <Button
+                variant="outline"
+                className="border-blue-600 text-blue-600 hover:bg-blue-50"
+                onClick={() => setLocation("/admin")}
+                data-testid="button-admin-login"
+              >
+                <Shield className="w-4 h-4 mr-2" />
+                Admin Login
+              </Button>
+              <Button
+                className="bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white"
+                onClick={() => setLocation("/user-login")}
+                data-testid="button-user-login"
+              >
+                <LogIn className="w-4 h-4 mr-2" />
+                User Login
+              </Button>
+            </div>
+          </div>
+        </div>
+      </header>
 
       {/* Image Carousel */}
       <div className="relative w-full aspect-[16/6] max-h-[400px] overflow-hidden">

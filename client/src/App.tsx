@@ -125,7 +125,7 @@ function App() {
 
                   <Switch>
                     {/* Public routes */}
-                    <Route path="/" component={LoginPage} />
+                    <Route path="/" component={HomePage} />
                     <Route path="/login" component={LoginPage} />
                     <Route path="/user-login" component={UserLoginPage} />
                     <Route path="/register" component={RegisterPage} />
@@ -136,11 +136,6 @@ function App() {
                     <Route path="/admin" component={AdminLoginPage} />
 
                     {/* User protected routes */}
-                    <Route path="/home">
-                      <ProtectedRoute>
-                        <HomePage />
-                      </ProtectedRoute>
-                    </Route>
                     <Route path="/dashboard">
                       <ProtectedRoute>
                         <Dashboard />
