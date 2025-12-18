@@ -128,30 +128,30 @@ export default function AdminPage() {
       {/* Content */}
       <div className="relative z-10 min-h-screen flex flex-col">
         {/* Header Logo */}
-        <div className="absolute top-4 left-4 md:top-6 md:left-6">
+        <div className="absolute top-3 left-3 sm:top-4 sm:left-4 md:top-6 md:left-6">
           <img
             src="/images/jal-jeevan-mission-logo.png"
             alt="Har Ghar Jal - Jal Jeevan Mission"
-            className="h-16 md:h-20 drop-shadow-2xl"
+            className="h-12 sm:h-16 md:h-20 drop-shadow-2xl"
           />
         </div>
 
-        <div className="flex-1 flex items-center justify-center px-4">
+        <div className="flex-1 flex items-center justify-center px-3 sm:px-4 py-16 sm:py-4">
           <Card className="w-full max-w-md shadow-2xl border border-white/40 bg-white/95 backdrop-blur-lg">
-            <CardHeader className="space-y-1">
+            <CardHeader className="space-y-1 p-4 sm:p-6">
               <div className="flex items-center justify-center mb-2">
-                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-900 to-blue-700 flex items-center justify-center shadow-xl">
-                  <LockIcon className="w-8 h-8 text-white" />
+                <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-blue-900 to-blue-700 flex items-center justify-center shadow-xl">
+                  <LockIcon className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
                 </div>
               </div>
-              <CardTitle className="text-2xl font-bold text-center text-blue-900">
+              <CardTitle className="text-xl sm:text-2xl font-bold text-center text-blue-900">
                 Admin Login
               </CardTitle>
-              <CardDescription className="text-center text-blue-700">
+              <CardDescription className="text-center text-blue-700 text-sm">
                 Enter your credentials to access the admin dashboard
               </CardDescription>
             </CardHeader>
-            <CardContent className="pt-6">
+            <CardContent className="pt-4 sm:pt-6 px-4 sm:px-6">
               {loginError && (
                 <Alert variant="destructive" className="mb-4">
                   <AlertCircle className="h-4 w-4" />
