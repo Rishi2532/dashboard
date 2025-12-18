@@ -235,7 +235,7 @@ export default function HomePage() {
         {carouselImages.map((image, index) => (
           <div
             key={index}
-            className={`absolute inset-0 transition-all duration-1000 ease-out ${index === currentSlide ? "opacity-100 scale-100" : "opacity-0 scale-105"}`}
+            className={`absolute inset-0 transition-all duration-[2500ms] ease-in-out ${index === currentSlide ? "opacity-100 scale-100" : "opacity-0 scale-105"}`}
           >
             <img
               src={image.url}
