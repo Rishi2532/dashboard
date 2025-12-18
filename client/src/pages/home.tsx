@@ -25,6 +25,9 @@ import {
   Layers,
   Users,
   ExternalLink,
+  BarChart2,
+  MapPin,
+  GitBranchPlus,
 } from "lucide-react";
 
 interface RegionSummary {
@@ -314,6 +317,42 @@ export default function HomePage() {
                   <div className="hidden md:block w-px h-12 bg-gray-300 ml-6" />
                 )}
               </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Important Links Section - Small Images */}
+      <div className="bg-white py-12 border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4">
+          <div className="text-center mb-8">
+            <h3 className="text-2xl md:text-3xl font-bold text-gray-800 mb-2">
+              Important Links
+            </h3>
+            <p className="text-sm text-gray-600">Quick access to key monitoring features</p>
+          </div>
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-4">
+            {[
+              { icon: BarChart2, label: "Dashboard", path: "/dashboard", color: "bg-blue-600" },
+              { icon: MapPin, label: "Regions", path: "/regions", color: "bg-green-600" },
+              { icon: GitBranchPlus, label: "Schemes", path: "/schemes", color: "bg-orange-600" },
+              { icon: TrendingUp, label: "Reports", path: "/reports", color: "bg-purple-600" },
+              { icon: Waves, label: "Water", path: "/water-consumption", color: "bg-cyan-600" },
+              { icon: Droplets, label: "Chlorine", path: "/chlorine", color: "bg-emerald-600" },
+            ].map((link, index) => (
+              <button
+                key={index}
+                onClick={() => setLocation(link.path)}
+                className="flex flex-col items-center justify-center gap-2 p-3 rounded-lg hover:shadow-md transition-all hover:scale-105 group"
+                data-testid={`link-${link.label.toLowerCase()}`}
+              >
+                <div className={`${link.color} p-4 rounded-lg group-hover:shadow-lg transition-all`}>
+                  <link.icon className="w-6 h-6 text-white" />
+                </div>
+                <span className="text-xs md:text-sm font-semibold text-gray-700 text-center">
+                  {link.label}
+                </span>
+              </button>
             ))}
           </div>
         </div>
