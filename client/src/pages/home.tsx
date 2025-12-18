@@ -632,28 +632,32 @@ export default function HomePage() {
       <div className="bg-gradient-to-b from-gray-50 to-white py-12 border-t border-gray-200">
         <div className="max-w-7xl mx-auto px-4">
           <div className="text-center mb-10">
-            <h3 className="text-2xl md:text-3xl font-bold text-gray-800 mb-2">Important Links</h3>
-            <p className="text-sm text-gray-600">Access key government water management portals</p>
+            <h3 className="text-2xl md:text-3xl font-bold text-gray-800 mb-2">
+              Important Links
+            </h3>
+            <p className="text-sm text-gray-600">
+              Access key government water management portals
+            </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
             {[
               {
-                label: "Jal Jeevan Mission",
-                description: "National water mission portal",
-                href: "https://jaljeevanmission.gov.in/",
-                imageUrl: "/images/water_supply_rural_i_c1f6fdf7.jpg",
+                label: "Pi Vision ",
+                description: "SWSM Real Time Dashboard",
+                href: "https://mahajaliot.in/PIVision/#/Displays/10102/CEREBULB_JJM_MAHARASHTRA_ENTERPRISE_LEVEL_DASHBOARD?hidetoolbar=true&hidesidebar=true&mode=kiosk",
+                imageUrl: "/images/Screenshot 2025-12-18 123327.png",
               },
               {
-                label: "eJalShakti Platform",
-                description: "Water resources management system",
-                href: "https://ejalshakti.gov.in/",
-                imageUrl: "/images/water_resources_mana_7f370c74.jpg",
+                label: "GIS Application",
+                description: "SWSM GIS Application",
+                href: "https://gis.mahajaliot.in/iot/",
+                imageUrl: "/images/Screenshot 2025-12-18 123801.png",
               },
               {
-                label: "SWSM Maharashtra",
+                label: "MQTT Dashboard",
                 description: "State water sanitation mission",
                 href: "https://swsm.maharashtra.gov.in/",
-                imageUrl: "/images/government_office_wa_9b75e72f.jpg",
+                imageUrl: "/images/image (2).png",
               },
             ].map((link, i) => (
               <a
@@ -666,18 +670,22 @@ export default function HomePage() {
               >
                 {/* Image Background */}
                 <div className="absolute inset-0 overflow-hidden">
-                  <img 
-                    src={link.imageUrl} 
+                  <img
+                    src={link.imageUrl}
                     alt={link.label}
                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                   />
                   <div className="absolute inset-0 bg-gradient-to-b from-black/40 to-black/70 group-hover:from-black/50 group-hover:to-black/80 transition-all duration-300" />
                 </div>
-                
+
                 {/* Content Overlay */}
-                <div className="relative z-10 h-full flex flex-col items-center justify-center text-white p-6 text-center">
-                  <h4 className="text-xl md:text-2xl font-bold mb-2 drop-shadow-lg">{link.label}</h4>
-                  <p className="text-sm opacity-90 mb-4 drop-shadow">{link.description}</p>
+                <div className="relative z-10 h-full flex flex-col items-center justify-center p-6 text-center">
+                  <h4 className="text-xl md:text-2xl font-bold mb-2 text-white drop-shadow-lg">
+                    {link.label}
+                  </h4>
+                  <p className="text-sm text-white mb-4 drop-shadow-lg">
+                    {link.description}
+                  </p>
                   <div className="flex items-center justify-center gap-2 text-sm font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-white/20 px-4 py-2 rounded-lg backdrop-blur-sm">
                     <span>Visit Portal</span>
                     <ExternalLink className="w-4 h-4" />
