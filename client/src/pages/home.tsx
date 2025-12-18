@@ -25,9 +25,6 @@ import {
   Layers,
   Users,
   ExternalLink,
-  BarChart2,
-  MapPin,
-  GitBranchPlus,
 } from "lucide-react";
 
 interface RegionSummary {
@@ -43,29 +40,22 @@ interface RegionSummary {
 
 const carouselImages = [
   {
-    url: "https://images.unsplash.com/photo-1504297050568-910d24c426d3?w=1200&h=400&fit=crop",
-    title: "Smart Water Monitoring",
-    subtitle: "IoT-enabled water supply management for Maharashtra",
+    url: "/images/merged-image-2025-12-16T10-48-08_processed_by_imagy.png",
   },
   {
-    url: "https://images.unsplash.com/photo-1581244277943-fe4a9c777189?w=1200&h=400&fit=crop",
-    title: "Jal Jeevan Mission",
-    subtitle: "Har Ghar Jal - Ensuring water for every household",
+    url: "/images/unnamed.jpg",
   },
   {
-    url: "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=1200&h=400&fit=crop",
-    title: "Rural Infrastructure",
-    subtitle: "Building sustainable water supply systems",
+    url: "https://cdnbbsr.s3waas.gov.in/s3347665597cbfaef834886adbb848011f/uploads/2025/08/202508041754914286.jpg",
   },
   {
-    url: "https://images.unsplash.com/photo-1600880292203-757bb62b4baf?w=1200&h=400&fit=crop",
-    title: "Real-time Monitoring",
-    subtitle: "24/7 surveillance of water quality and quantity",
+    url: "images/WhatsApp Image 2025-12-16 at 11.37.33.jpeg",
+    title: "Real-time Monitoring at Integrated command and Control Centre",
+    subtitle: " surveillance of water quality and quantity",
+    titleClass: "text-xs",
   },
   {
     url: "https://images.unsplash.com/photo-1518173946687-a4c036bc0a7a?w=1200&h=400&fit=crop",
-    title: "Clean Water Access",
-    subtitle: "55 LPCD safe drinking water for all",
   },
 ];
 
@@ -241,7 +231,7 @@ export default function HomePage() {
       </header>
 
       {/* Image Carousel */}
-      <div className="relative w-full aspect-[16/6] max-h-[380px] overflow-hidden">
+      <div className="relative w-full aspect-[16/6] max-h-[500px] overflow-hidden">
         {carouselImages.map((image, index) => (
           <div
             key={index}
@@ -256,7 +246,7 @@ export default function HomePage() {
             <div className="absolute bottom-0 left-0 right-0 p-8 md:p-12">
               <div className="max-w-7xl mx-auto">
                 <h2
-                  className="text-2xl md:text-4xl font-bold text-white mb-2 drop-shadow-lg"
+                  className={`${image.titleClass ?? "text-2xl md:text-4xl"} font-bold text-white mb-2 drop-shadow-lg`}
                   data-testid="text-carousel-title"
                 >
                   {image.title}
@@ -308,7 +298,9 @@ export default function HomePage() {
                   <stat.icon className={`w-6 h-6 ${stat.color}`} />
                 </div>
                 <div>
-                  <div className={`text-2xl md:text-3xl font-bold ${stat.color}`}>
+                  <div
+                    className={`text-2xl md:text-3xl font-bold ${stat.color}`}
+                  >
                     {stat.value}
                   </div>
                   <div className="text-xs text-gray-500">{stat.label}</div>
@@ -399,12 +391,16 @@ export default function HomePage() {
                 <div className="bg-gray-50 rounded-lg p-4">
                   <div className="text-xs text-gray-500 mb-1">MJP Coverage</div>
                   <div className="text-xl font-bold text-gray-800">389 MVS</div>
-                  <div className="text-xs text-green-600 mt-0.5">6,094 villages</div>
+                  <div className="text-xs text-green-600 mt-0.5">
+                    6,094 villages
+                  </div>
                 </div>
                 <div className="bg-gray-50 rounded-lg p-4">
                   <div className="text-xs text-gray-500 mb-1">ZP Coverage</div>
                   <div className="text-xl font-bold text-gray-800">617 MVS</div>
-                  <div className="text-xs text-green-600 mt-0.5">1,736 villages</div>
+                  <div className="text-xs text-green-600 mt-0.5">
+                    1,736 villages
+                  </div>
                 </div>
               </div>
             </CardContent>
@@ -445,7 +441,9 @@ export default function HomePage() {
                       <layer.icon className="w-5 h-5 text-white" />
                     </div>
                     <div>
-                      <span className="text-xs text-gray-400 uppercase tracking-wide">Layer {index + 1}</span>
+                      <span className="text-xs text-gray-400 uppercase tracking-wide">
+                        Layer {index + 1}
+                      </span>
                       <h3 className="font-bold text-gray-800">{layer.title}</h3>
                     </div>
                   </div>
@@ -487,7 +485,11 @@ export default function HomePage() {
                   visualization software.
                 </p>
                 <div className="flex flex-wrap gap-2 mb-6">
-                  {["State-wide View", "Real-time Analytics", "24/7 Monitoring"].map((tag, i) => (
+                  {[
+                    "State-wide View",
+                    "Real-time Analytics",
+                    "24/7 Monitoring",
+                  ].map((tag, i) => (
                     <span
                       key={i}
                       className="bg-blue-50 text-blue-700 px-3 py-1.5 rounded-full text-sm border border-blue-200"
@@ -501,7 +503,9 @@ export default function HomePage() {
                 <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
                   <div className="grid grid-cols-2 gap-3 text-sm">
                     <div className="flex items-center justify-between p-3 bg-white rounded border border-gray-100">
-                      <span className="text-gray-500">Fully Completed Schemes</span>
+                      <span className="text-gray-500">
+                        Fully Completed Schemes
+                      </span>
                       <span className="text-green-600 font-bold">
                         {fullyCompletedSchemes.toLocaleString()}
                       </span>
@@ -513,7 +517,9 @@ export default function HomePage() {
                       </span>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-white rounded border border-gray-100">
-                      <span className="text-gray-500">Fully Completed Villages</span>
+                      <span className="text-gray-500">
+                        Fully Completed Villages
+                      </span>
                       <span className="text-green-600 font-bold">
                         {fullyCompletedVillages.toLocaleString()}
                       </span>
@@ -529,16 +535,38 @@ export default function HomePage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 {[
-                  { icon: Mail, label: "Email Alerts", color: "text-orange-500", bg: "bg-orange-50" },
-                  { icon: MessageSquare, label: "SMS Notifications", color: "text-green-600", bg: "bg-green-50" },
-                  { icon: Bell, label: "In-App Alerts", color: "text-blue-600", bg: "bg-blue-50" },
-                  { icon: TrendingUp, label: "Escalation Matrix", color: "text-orange-600", bg: "bg-orange-50" },
+                  {
+                    icon: Mail,
+                    label: "Email Alerts",
+                    color: "text-orange-500",
+                    bg: "bg-orange-50",
+                  },
+                  {
+                    icon: MessageSquare,
+                    label: "SMS Notifications",
+                    color: "text-green-600",
+                    bg: "bg-green-50",
+                  },
+                  {
+                    icon: Bell,
+                    label: "In-App Alerts",
+                    color: "text-blue-600",
+                    bg: "bg-blue-50",
+                  },
+                  {
+                    icon: TrendingUp,
+                    label: "Escalation Matrix",
+                    color: "text-orange-600",
+                    bg: "bg-orange-50",
+                  },
                 ].map((item, i) => (
                   <div
                     key={i}
                     className={`${item.bg} rounded-lg p-5 text-center border border-gray-100`}
                   >
-                    <item.icon className={`w-6 h-6 ${item.color} mx-auto mb-2`} />
+                    <item.icon
+                      className={`w-6 h-6 ${item.color} mx-auto mb-2`}
+                    />
                     <div className="text-sm font-medium text-gray-700">
                       {item.label}
                     </div>
@@ -600,24 +628,62 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Important Links - Light */}
-      <div className="bg-gray-50 py-6 border-t border-gray-200">
+      {/* Important Links - Creative Cards with Images */}
+      <div className="bg-gradient-to-b from-gray-50 to-white py-12 border-t border-gray-200">
         <div className="max-w-7xl mx-auto px-4">
-          <h3 className="font-semibold text-gray-700 mb-4">Important Links</h3>
-          <div className="flex flex-wrap gap-3">
+          <div className="text-center mb-10">
+            <h3 className="text-2xl md:text-3xl font-bold text-gray-800 mb-2">Important Links</h3>
+            <p className="text-sm text-gray-600">Access key government water management portals</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
             {[
-              { href: "https://jaljeevanmission.gov.in/", label: "JJM Portal" },
-              { href: "https://ejalshakti.gov.in/", label: "eJalShakti" },
-              { href: "https://swsm.maharashtra.gov.in/", label: "SWSM Maharashtra" },
+              {
+                label: "Jal Jeevan Mission",
+                description: "National water mission portal",
+                href: "https://jaljeevanmission.gov.in/",
+                bgColor: "bg-gradient-to-br from-blue-400 to-blue-600",
+                icon: "🌊",
+              },
+              {
+                label: "eJalShakti Platform",
+                description: "Water resources management system",
+                href: "https://ejalshakti.gov.in/",
+                bgColor: "bg-gradient-to-br from-cyan-400 to-cyan-600",
+                icon: "💧",
+              },
+              {
+                label: "SWSM Maharashtra",
+                description: "State water sanitation mission",
+                href: "https://swsm.maharashtra.gov.in/",
+                bgColor: "bg-gradient-to-br from-green-400 to-green-600",
+                icon: "🏛️",
+              },
             ].map((link, i) => (
               <a
                 key={i}
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800 bg-white px-4 py-2.5 rounded-lg shadow-sm hover:shadow transition-all border border-gray-200"
+                className="group relative overflow-hidden rounded-xl shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer"
+                data-testid={`link-${link.label.toLowerCase().replace(/\s+/g, "-")}`}
               >
-                <ExternalLink className="w-4 h-4" /> {link.label}
+                <div className={`${link.bgColor} p-8 h-full flex flex-col items-center justify-center text-white relative z-10 min-h-[220px]`}>
+                  {/* Animated background effect */}
+                  <div className="absolute inset-0 opacity-0 group-hover:opacity-10 bg-white transition-opacity duration-300" />
+                  
+                  {/* Content */}
+                  <div className="relative z-20 text-center">
+                    <div className="text-5xl mb-4 transform group-hover:scale-110 transition-transform duration-300">
+                      {link.icon}
+                    </div>
+                    <h4 className="text-lg md:text-xl font-bold mb-2">{link.label}</h4>
+                    <p className="text-sm opacity-90 mb-4">{link.description}</p>
+                    <div className="flex items-center justify-center gap-2 text-sm font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                      <span>Visit Portal</span>
+                      <ExternalLink className="w-4 h-4" />
+                    </div>
+                  </div>
+                </div>
               </a>
             ))}
           </div>
