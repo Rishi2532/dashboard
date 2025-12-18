@@ -668,10 +668,7 @@ export default function HomePage() {
                 data-testid={`link-${link.label.toLowerCase().replace(/\s+/g, "-")}`}
               >
                 <div className={`${link.bgColor} p-8 h-full flex flex-col items-center justify-center text-white relative z-10 min-h-[220px]`}>
-                  {/* Animated background effect */}
                   <div className="absolute inset-0 opacity-0 group-hover:opacity-10 bg-white transition-opacity duration-300" />
-                  
-                  {/* Content */}
                   <div className="relative z-20 text-center">
                     <div className="text-5xl mb-4 transform group-hover:scale-110 transition-transform duration-300">
                       {link.icon}
