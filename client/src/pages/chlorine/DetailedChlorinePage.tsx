@@ -734,12 +734,16 @@ const DetailedChlorinePage = () => {
         clickedLpcdDayWiseCell?.metric,
         clickedLpcdDayWiseCell?.days,
         lpcdDayWiseRegion,
+        fullyCompletedFilter,
       ],
       enabled: !!clickedLpcdDayWiseCell,
       queryFn: async () => {
         const params = new URLSearchParams();
         if (lpcdDayWiseRegion && lpcdDayWiseRegion !== "All Regions") {
           params.append("region", lpcdDayWiseRegion);
+        }
+        if (fullyCompletedFilter === "Fully Completed") {
+          params.append("fullyCompleted", "true");
         }
         const response = await fetch(
           `/api/chlorine/lpcd/day-wise-villages/${clickedLpcdDayWiseCell?.metric}/${clickedLpcdDayWiseCell?.days}?${params.toString()}`,
@@ -763,12 +767,16 @@ const DetailedChlorinePage = () => {
       clickedLpcdRegionComparisonCell?.category,
       clickedLpcdRegionComparisonCell?.day,
       clickedLpcdRegionComparisonCell?.region,
+      fullyCompletedFilter,
     ],
     enabled: !!clickedLpcdRegionComparisonCell,
     queryFn: async () => {
       const params = new URLSearchParams();
       if (clickedLpcdRegionComparisonCell?.region) {
         params.append("region", clickedLpcdRegionComparisonCell.region);
+      }
+      if (fullyCompletedFilter === "Fully Completed") {
+        params.append("fullyCompleted", "true");
       }
       const response = await fetch(
         `/api/chlorine/lpcd/day-wise-villages/${clickedLpcdRegionComparisonCell?.category}/${clickedLpcdRegionComparisonCell?.day}?${params.toString()}`,
@@ -790,12 +798,16 @@ const DetailedChlorinePage = () => {
         clickedDayWiseCell?.metric,
         clickedDayWiseCell?.days,
         dayWiseRegion,
+        fullyCompletedFilter,
       ],
       enabled: !!clickedDayWiseCell,
       queryFn: async () => {
         const params = new URLSearchParams();
         if (dayWiseRegion && dayWiseRegion !== "All Regions") {
           params.append("region", dayWiseRegion);
+        }
+        if (fullyCompletedFilter === "Fully Completed") {
+          params.append("fullyCompleted", "true");
         }
 
         const response = await fetch(
@@ -973,12 +985,16 @@ const DetailedChlorinePage = () => {
         "/api/chlorine/overall-region-comparison/details",
         clickedComparisonCell?.category,
         clickedComparisonCell?.region,
+        fullyCompletedFilter,
       ],
       enabled: !!clickedComparisonCell,
       queryFn: async () => {
         const params = new URLSearchParams();
         if (clickedComparisonCell?.region) {
           params.append("region", clickedComparisonCell.region);
+        }
+        if (fullyCompletedFilter === "Fully Completed") {
+          params.append("fullyCompleted", "true");
         }
 
         const response = await fetch(
@@ -1021,12 +1037,16 @@ const DetailedChlorinePage = () => {
       "/api/chlorine/lpcd/details",
       clickedLPCDCell?.statisticType,
       clickedLPCDCell?.region,
+      fullyCompletedFilter,
     ],
     enabled: !!clickedLPCDCell,
     queryFn: async () => {
       const params = new URLSearchParams();
       if (clickedLPCDCell?.region && clickedLPCDCell.region !== "All Regions") {
         params.append("region", clickedLPCDCell.region);
+      }
+      if (fullyCompletedFilter === "Fully Completed") {
+        params.append("fullyCompleted", "true");
       }
 
       const response = await fetch(
@@ -1071,12 +1091,16 @@ const DetailedChlorinePage = () => {
       "/api/chlorine/scheme-lpcd/details",
       clickedSchemeLPCDCell?.statisticType,
       clickedSchemeLPCDCell?.region,
+      fullyCompletedFilter,
     ],
     enabled: !!clickedSchemeLPCDCell,
     queryFn: async () => {
       const params = new URLSearchParams();
       if (clickedSchemeLPCDCell?.region && clickedSchemeLPCDCell.region !== "All Regions") {
         params.append("region", clickedSchemeLPCDCell.region);
+      }
+      if (fullyCompletedFilter === "Fully Completed") {
+        params.append("fullyCompleted", "true");
       }
 
       const response = await fetch(
@@ -1307,12 +1331,15 @@ const DetailedChlorinePage = () => {
       data: PressureDayWiseBreakdown[];
       region: string;
     }>({
-      queryKey: ["/api/pressure/day-wise-breakdown", pressureDayWiseRegion],
+      queryKey: ["/api/pressure/day-wise-breakdown", pressureDayWiseRegion, fullyCompletedFilter],
       enabled: mainTab === "pressure" && !!pressureDayWiseRegion,
       queryFn: async () => {
         const params = new URLSearchParams();
         if (pressureDayWiseRegion && pressureDayWiseRegion !== "All Regions") {
           params.append("region", pressureDayWiseRegion);
+        }
+        if (fullyCompletedFilter === "Fully Completed") {
+          params.append("fullyCompleted", "true");
         }
         const response = await fetch(
           `/api/pressure/day-wise-breakdown?${params.toString()}`,
@@ -1334,6 +1361,7 @@ const DetailedChlorinePage = () => {
     queryKey: [
       "/api/pressure/day-wise-breakdown/all-regions",
       pressureRegionalStats,
+      fullyCompletedFilter,
     ],
     enabled: mainTab === "pressure" && pressureRegionalStats.length > 0,
     queryFn: async () => {
@@ -1342,8 +1370,13 @@ const DetailedChlorinePage = () => {
 
       await Promise.all(
         regions.map(async (region) => {
+          const params = new URLSearchParams();
+          params.append("region", encodeURIComponent(region));
+          if (fullyCompletedFilter === "Fully Completed") {
+            params.append("fullyCompleted", "true");
+          }
           const response = await fetch(
-            `/api/pressure/day-wise-breakdown?region=${encodeURIComponent(region)}`,
+            `/api/pressure/day-wise-breakdown?${params.toString()}`,
           );
           if (response.ok) {
             const data = await response.json();
@@ -1386,12 +1419,16 @@ const DetailedChlorinePage = () => {
       clickedPressureRegionComparisonCell?.category,
       clickedPressureRegionComparisonCell?.day,
       clickedPressureRegionComparisonCell?.region,
+      fullyCompletedFilter,
     ],
     enabled: !!clickedPressureRegionComparisonCell,
     queryFn: async () => {
       const params = new URLSearchParams();
       if (clickedPressureRegionComparisonCell?.region) {
         params.append("region", clickedPressureRegionComparisonCell.region);
+      }
+      if (fullyCompletedFilter === "Fully Completed") {
+        params.append("fullyCompleted", "true");
       }
 
       const response = await fetch(
