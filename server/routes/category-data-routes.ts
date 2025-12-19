@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { getDB } from "../db";
-import { eq, and, sql, isNotNull, ilike } from "drizzle-orm";
+import { eq, and, sql, isNotNull, ilike, inArray } from "drizzle-orm";
 import { waterSchemeData, chlorineData, pressureData, waterConsumption, schemeStatuses, villages, regions, waterSchemeDataHistory, chlorineHistory, pressureHistory } from "@shared/schema";
 import ExcelJS from "exceljs";
 
