@@ -461,7 +461,18 @@ const DetailedChlorinePage = () => {
     error,
     refetch,
   } = useQuery<RegionalChlorineStats[]>({
-    queryKey: ["/api/chlorine/regional-stats"],
+    queryKey: ["/api/chlorine/regional-stats", fullyCompletedFilter],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (fullyCompletedFilter === "Fully Completed") {
+        params.append("fullyCompleted", "true");
+      }
+      const queryString = params.toString();
+      const url = `/api/chlorine/regional-stats${queryString ? `?${queryString}` : ""}`;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Failed to fetch chlorine regional statistics");
+      return response.json();
+    },
   });
 
   // Filter stats based on fully completed filter
@@ -1481,6 +1492,7 @@ const DetailedChlorinePage = () => {
       queryKey: [
         "/api/pressure/division-wise-summary",
         pressureDivisionWiseRegion,
+        fullyCompletedFilter,
       ],
       enabled: mainTab === "pressure",
       queryFn: async () => {
@@ -1490,6 +1502,9 @@ const DetailedChlorinePage = () => {
           pressureDivisionWiseRegion !== "All Regions"
         ) {
           params.append("region", pressureDivisionWiseRegion);
+        }
+        if (fullyCompletedFilter === "Fully Completed") {
+          params.append("fullyCompleted", "true");
         }
         const response = await fetch(
           `/api/pressure/division-wise-summary?${params.toString()}`,
@@ -1519,10 +1534,16 @@ const DetailedChlorinePage = () => {
     success: boolean;
     data: PressureOverallComparison[];
   }>({
-    queryKey: ["/api/pressure/overall-region-comparison"],
+    queryKey: ["/api/pressure/overall-region-comparison", fullyCompletedFilter],
     enabled: mainTab === "pressure",
     queryFn: async () => {
-      const response = await fetch("/api/pressure/overall-region-comparison");
+      const params = new URLSearchParams();
+      if (fullyCompletedFilter === "Fully Completed") {
+        params.append("fullyCompleted", "true");
+      }
+      const queryString = params.toString();
+      const url = `/api/pressure/overall-region-comparison${queryString ? `?${queryString}` : ""}`;
+      const response = await fetch(url);
       if (!response.ok)
         throw new Error("Failed to fetch pressure overall comparison");
       return response.json();
@@ -1539,6 +1560,7 @@ const DetailedChlorinePage = () => {
         "/api/pressure/details",
         clickedPressureCell?.statisticType,
         clickedPressureCell?.region,
+        fullyCompletedFilter,
       ],
       enabled: !!clickedPressureCell,
       queryFn: async () => {
@@ -1548,6 +1570,9 @@ const DetailedChlorinePage = () => {
           clickedPressureCell.region !== "All Regions"
         ) {
           params.append("region", clickedPressureCell.region);
+        }
+        if (fullyCompletedFilter === "Fully Completed") {
+          params.append("fullyCompleted", "true");
         }
         const response = await fetch(
           `/api/pressure/details/${clickedPressureCell?.statisticType}?${params.toString()}`,
@@ -1573,12 +1598,16 @@ const DetailedChlorinePage = () => {
       "/api/pressure/overall-region-comparison/details",
       clickedPressureComparisonCell?.category,
       clickedPressureComparisonCell?.region,
+      fullyCompletedFilter,
     ],
     enabled: !!clickedPressureComparisonCell,
     queryFn: async () => {
       const params = new URLSearchParams();
       if (clickedPressureComparisonCell?.region) {
         params.append("region", clickedPressureComparisonCell.region);
+      }
+      if (fullyCompletedFilter === "Fully Completed") {
+        params.append("fullyCompleted", "true");
       }
       const response = await fetch(
         `/api/pressure/overall-region-comparison/details/${clickedPressureComparisonCell?.category}?${params.toString()}`,
@@ -1606,6 +1635,7 @@ const DetailedChlorinePage = () => {
       clickedPressureDivisionCell?.division,
       clickedPressureDivisionCell?.metric,
       pressureDivisionWiseRegion,
+      fullyCompletedFilter,
     ],
     enabled: !!clickedPressureDivisionCell,
     queryFn: async () => {
@@ -1617,6 +1647,9 @@ const DetailedChlorinePage = () => {
         pressureDivisionWiseRegion !== "All Regions"
       ) {
         params.append("region", pressureDivisionWiseRegion);
+      }
+      if (fullyCompletedFilter === "Fully Completed") {
+        params.append("fullyCompleted", "true");
       }
       const response = await fetch(
         `/api/pressure/division-sensors?${params.toString()}`,
@@ -1644,6 +1677,7 @@ const DetailedChlorinePage = () => {
       clickedPressureDayWiseCell?.metric,
       clickedPressureDayWiseCell?.days,
       pressureDayWiseRegion,
+      fullyCompletedFilter,
     ],
     enabled: !!clickedPressureDayWiseCell,
     queryFn: async () => {
@@ -1652,6 +1686,9 @@ const DetailedChlorinePage = () => {
       const params = new URLSearchParams();
       if (pressureDayWiseRegion && pressureDayWiseRegion !== "All Regions") {
         params.append("region", pressureDayWiseRegion);
+      }
+      if (fullyCompletedFilter === "Fully Completed") {
+        params.append("fullyCompleted", "true");
       }
       const response = await fetch(
         `/api/pressure/day-wise-sensors/${metric}/${days}?${params.toString()}`,
