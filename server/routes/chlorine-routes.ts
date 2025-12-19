@@ -8,7 +8,8 @@ import { getDB } from "../db";
 import * as XLSX from 'xlsx';
 import ExcelJS from 'exceljs';
 import pg from 'pg';
-import { sql } from "drizzle-orm";
+import { sql, and, eq } from "drizzle-orm";
+import { schemeStatuses } from "@shared/schema";
 
 const router = express.Router();
 
@@ -191,9 +192,29 @@ router.get("/with-water-sensors", async (req, res) => {
 // Get regional chlorine sensor statistics
 router.get("/regional-stats", async (req, res) => {
   try {
-    console.log("Fetching regional chlorine sensor statistics");
+    const { fullyCompleted } = req.query;
+    console.log("Fetching regional chlorine sensor statistics", { fullyCompleted });
     
-    const regionalStats = await storage.getRegionalChlorineStats();
+    let regionalStats = await storage.getRegionalChlorineStats();
+    
+    // Filter by fully completed schemes if requested
+    if (fullyCompleted === "true") {
+      const db = await getDB();
+      const fullyCompletedSchemeIds = (await db
+        .select({ scheme_id: schemeStatuses.scheme_id })
+        .from(schemeStatuses)
+        .where(
+          sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+            LOWER('Completed'), 
+            LOWER('Fully-Completed'), 
+            LOWER('Fully Completed'), 
+            LOWER('fully completed')
+          )`
+        )).map(r => r.scheme_id);
+      
+      const schemeIdSet = new Set(fullyCompletedSchemeIds);
+      regionalStats = regionalStats.filter((stat: any) => schemeIdSet.has(stat.scheme_id));
+    }
     
     res.json(regionalStats);
   } catch (error) {
@@ -208,10 +229,33 @@ router.get("/regional-stats", async (req, res) => {
 // Get chlorine division-wise summary 
 router.get("/division-wise-summary", async (req, res) => {
   try {
-    const { region } = req.query;
-    console.log(`Fetching chlorine division-wise summary for region: ${region || 'all'}`);
+    const { region, fullyCompleted } = req.query;
+    console.log(`Fetching chlorine division-wise summary for region: ${region || 'all'}`, { fullyCompleted });
     
     const db = await getDB();
+    
+    // Get fully completed scheme IDs if filter is enabled
+    let schemeIdFilter = "";
+    if (fullyCompleted === "true") {
+      const fullyCompletedSchemeIds = (await db
+        .select({ scheme_id: schemeStatuses.scheme_id })
+        .from(schemeStatuses)
+        .where(
+          sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+            LOWER('Completed'), 
+            LOWER('Fully-Completed'), 
+            LOWER('Fully Completed'), 
+            LOWER('fully completed')
+          )`
+        )).map(r => r.scheme_id);
+      
+      if (fullyCompletedSchemeIds.length > 0) {
+        const ids = fullyCompletedSchemeIds.map(id => `'${id}'`).join(',');
+        schemeIdFilter = `AND scheme_id IN (${ids})`;
+      } else {
+        schemeIdFilter = "AND scheme_id IN (NULL)";
+      }
+    }
     
     // Build SQL query to aggregate chlorine data by division
     const result = await db.execute(sql`
@@ -234,6 +278,7 @@ router.get("/division-wise-summary", async (req, res) => {
       FROM chlorine_data
       WHERE chlorine_value_7 IS NOT NULL
       ${region && region !== 'All Regions' ? sql`AND LOWER(region) = LOWER(${region})` : sql``}
+      ${sql.raw(schemeIdFilter)}
       GROUP BY region, division
       ORDER BY region, division
     `);
@@ -458,10 +503,29 @@ router.get("/division-sensors-export", async (req, res) => {
 // Get day-wise breakdown for chlorine sensors
 router.get("/day-wise-breakdown", async (req, res) => {
   try {
-    const { region } = req.query;
-    console.log(`Fetching day-wise breakdown for region: ${region || 'all'}`);
+    const { region, fullyCompleted } = req.query;
+    console.log(`Fetching day-wise breakdown for region: ${region || 'all'}`, { fullyCompleted });
     
-    const breakdown = await storage.getChlorineDayWiseBreakdown(region as string | undefined);
+    let breakdown = await storage.getChlorineDayWiseBreakdown(region as string | undefined);
+    
+    // Filter by fully completed schemes if requested
+    if (fullyCompleted === "true") {
+      const db = await getDB();
+      const fullyCompletedSchemeIds = (await db
+        .select({ scheme_id: schemeStatuses.scheme_id })
+        .from(schemeStatuses)
+        .where(
+          sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+            LOWER('Completed'), 
+            LOWER('Fully-Completed'), 
+            LOWER('Fully Completed'), 
+            LOWER('fully completed')
+          )`
+        )).map(r => r.scheme_id);
+      
+      const schemeIdSet = new Set(fullyCompletedSchemeIds);
+      breakdown = breakdown.filter((item: any) => schemeIdSet.has(item.scheme_id));
+    }
     
     res.json({
       success: true,
@@ -3020,7 +3084,8 @@ router.get("/lpcd/day-wise-villages-export/:metric/:days", async (req, res) => {
 // Get LPCD regional statistics (for flow meters)
 router.get("/lpcd/regional-stats", async (req, res) => {
   try {
-    console.log("Fetching LPCD regional statistics");
+    const { fullyCompleted } = req.query;
+    console.log("Fetching LPCD regional statistics", { fullyCompleted });
 
     const pool = new pg.Pool({
       connectionString: process.env.DATABASE_URL,
@@ -3028,6 +3093,30 @@ router.get("/lpcd/regional-stats", async (req, res) => {
     const client = await pool.connect();
 
     try {
+      // Get fully completed scheme IDs if filter is enabled
+      let schemeIdFilter = "";
+      if (fullyCompleted === "true") {
+        const db = await getDB();
+        const fullyCompletedSchemeIds = (await db
+          .select({ scheme_id: schemeStatuses.scheme_id })
+          .from(schemeStatuses)
+          .where(
+            sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+              LOWER('Completed'), 
+              LOWER('Fully-Completed'), 
+              LOWER('Fully Completed'), 
+              LOWER('fully completed')
+            )`
+          )).map(r => r.scheme_id);
+        
+        if (fullyCompletedSchemeIds.length > 0) {
+          const ids = fullyCompletedSchemeIds.map(id => `'${id}'`).join(',');
+          schemeIdFilter = `AND ws.scheme_id IN (${ids})`;
+        } else {
+          schemeIdFilter = "AND ws.scheme_id IN (NULL)";
+        }
+      }
+
       const query = `
         WITH flow_meter_stats AS (
           SELECT 
@@ -3071,6 +3160,7 @@ router.get("/lpcd/regional-stats", async (req, res) => {
             END) as villages_no_water
           FROM water_scheme_data ws
           WHERE ws.region IS NOT NULL
+          ${schemeIdFilter}
           GROUP BY ws.region
         ),
         history_stats AS (
@@ -3536,7 +3626,8 @@ router.get("/lpcd/export/:statisticType", async (req, res) => {
 // Get Scheme LPCD regional statistics (for Region Comparison and Regional Overview tabs)
 router.get("/scheme-lpcd/regional-stats", async (req, res) => {
   try {
-    console.log("Fetching Scheme LPCD regional statistics");
+    const { fullyCompleted } = req.query;
+    console.log("Fetching Scheme LPCD regional statistics", { fullyCompleted });
 
     const pool = new pg.Pool({
       connectionString: process.env.DATABASE_URL,
@@ -3544,6 +3635,30 @@ router.get("/scheme-lpcd/regional-stats", async (req, res) => {
     const client = await pool.connect();
 
     try {
+      // Get fully completed scheme IDs if filter is enabled
+      let schemeIdFilter = "";
+      if (fullyCompleted === "true") {
+        const db = await getDB();
+        const fullyCompletedSchemeIds = (await db
+          .select({ scheme_id: schemeStatuses.scheme_id })
+          .from(schemeStatuses)
+          .where(
+            sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+              LOWER('Completed'), 
+              LOWER('Fully-Completed'), 
+              LOWER('Fully Completed'), 
+              LOWER('fully completed')
+            )`
+          )).map(r => r.scheme_id);
+        
+        if (fullyCompletedSchemeIds.length > 0) {
+          const ids = fullyCompletedSchemeIds.map(id => `'${id}'`).join(',');
+          schemeIdFilter = `AND scheme_id IN (${ids})`;
+        } else {
+          schemeIdFilter = "AND scheme_id IN (NULL)";
+        }
+      }
+
       // Get latest data date first
       const latestDateResult = await client.query(`
         SELECT MAX(data_date) as latest_date FROM scheme_lpcd_data_history
@@ -3581,6 +3696,7 @@ router.get("/scheme-lpcd/regional-stats", async (req, res) => {
             END) as schemes_no_supply
           FROM latest_scheme_data
           WHERE region IS NOT NULL
+          ${schemeIdFilter}
           GROUP BY region
         ),
         history_stats AS (
@@ -3948,9 +4064,9 @@ router.get("/scheme-lpcd/details-export/:statisticType", async (req, res) => {
 // Get Scheme LPCD division summary
 router.get("/scheme-lpcd/division-summary", async (req, res) => {
   try {
-    const { region } = req.query;
+    const { region, fullyCompleted } = req.query;
 
-    console.log(`Fetching Scheme LPCD division summary for region: ${region || 'all'}`);
+    console.log(`Fetching Scheme LPCD division summary for region: ${region || 'all'}`, { fullyCompleted });
 
     const pool = new pg.Pool({
       connectionString: process.env.DATABASE_URL,
@@ -3958,6 +4074,30 @@ router.get("/scheme-lpcd/division-summary", async (req, res) => {
     const client = await pool.connect();
 
     try {
+      // Get fully completed scheme IDs if filter is enabled
+      let schemeIdFilter = "";
+      if (fullyCompleted === "true") {
+        const db = await getDB();
+        const fullyCompletedSchemeIds = (await db
+          .select({ scheme_id: schemeStatuses.scheme_id })
+          .from(schemeStatuses)
+          .where(
+            sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+              LOWER('Completed'), 
+              LOWER('Fully-Completed'), 
+              LOWER('Fully Completed'), 
+              LOWER('fully completed')
+            )`
+          )).map(r => r.scheme_id);
+        
+        if (fullyCompletedSchemeIds.length > 0) {
+          const ids = fullyCompletedSchemeIds.map(id => `'${id}'`).join(',');
+          schemeIdFilter = `AND scheme_id IN (${ids})`;
+        } else {
+          schemeIdFilter = "AND scheme_id IN (NULL)";
+        }
+      }
+
       const latestDateResult = await client.query(`
         SELECT MAX(data_date) as latest_date FROM scheme_lpcd_data_history
       `);
@@ -4001,6 +4141,7 @@ router.get("/scheme-lpcd/division-summary", async (req, res) => {
           END) as schemes_below_55
         FROM latest_scheme_data
         WHERE region IS NOT NULL AND division IS NOT NULL
+        ${schemeIdFilter}
         GROUP BY region, division
         ORDER BY region, division
       `;
