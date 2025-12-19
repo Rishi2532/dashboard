@@ -1171,12 +1171,15 @@ const DetailedChlorinePage = () => {
       success: boolean;
       data: { days: number; below_55: number; above_55: number; no_water: number; with_water: number }[];
     }>({
-      queryKey: ["/api/chlorine/scheme-lpcd/day-wise-breakdown", schemeLpcdDayWiseRegion],
+      queryKey: ["/api/chlorine/scheme-lpcd/day-wise-breakdown", schemeLpcdDayWiseRegion, fullyCompletedFilter],
       enabled: mainTab === "lpcd" && lpcdSubTab === "scheme" && categoryTab === "daywise",
       queryFn: async () => {
         const params = new URLSearchParams();
         if (schemeLpcdDayWiseRegion && schemeLpcdDayWiseRegion !== "All Regions") {
           params.append("region", schemeLpcdDayWiseRegion);
+        }
+        if (fullyCompletedFilter === "Fully Completed") {
+          params.append("fullyCompleted", "true");
         }
         const response = await fetch(`/api/chlorine/scheme-lpcd/day-wise-breakdown?${params.toString()}`);
         if (!response.ok) throw new Error("Failed to fetch Scheme LPCD day-wise breakdown");
@@ -1318,10 +1321,16 @@ const DetailedChlorinePage = () => {
     data: pressureRegionalStats = [],
     isLoading: isLoadingPressureRegional,
   } = useQuery<PressureRegionalStats[]>({
-    queryKey: ["/api/pressure/regional-stats"],
+    queryKey: ["/api/pressure/regional-stats", fullyCompletedFilter],
     enabled: mainTab === "pressure",
     queryFn: async () => {
-      const response = await fetch("/api/pressure/regional-stats");
+      const params = new URLSearchParams();
+      if (fullyCompletedFilter === "Fully Completed") {
+        params.append("fullyCompleted", "true");
+      }
+      const queryString = params.toString();
+      const url = `/api/pressure/regional-stats${queryString ? `?${queryString}` : ""}`;
+      const response = await fetch(url);
       if (!response.ok)
         throw new Error("Failed to fetch pressure regional statistics");
       return response.json();
