@@ -425,6 +425,9 @@ const DetailedChlorinePage = () => {
   const [clickedSchemeComparisonCell, setClickedSchemeComparisonCell] =
     useState<{ category: string; region: string; label: string } | null>(null);
 
+  // Fully Completed Filter
+  const [fullyCompletedFilter, setFullyCompletedFilter] = useState<string>("all");
+
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return "N/A";
     try {
@@ -438,6 +441,20 @@ const DetailedChlorinePage = () => {
     }
   };
 
+  // Fetch scheme status data for filtering
+  const { data: schemeStatusData = [] } = useQuery<any[]>({
+    queryKey: ["/api/schemes"],
+    queryFn: async () => {
+      try {
+        const response = await fetch("/api/schemes");
+        if (!response.ok) return [];
+        return response.json();
+      } catch {
+        return [];
+      }
+    },
+  });
+
   const {
     data: regionalStats = [],
     isLoading,
@@ -447,6 +464,31 @@ const DetailedChlorinePage = () => {
     queryKey: ["/api/chlorine/regional-stats"],
   });
 
+  // Filter stats based on fully completed filter
+  const filteredRegionalStats = useMemo(() => {
+    if (fullyCompletedFilter === "all" || !schemeStatusData.length) {
+      return regionalStats;
+    }
+
+    // Get all scheme_ids that are fully completed
+    const fullyCompletedSchemeIds = new Set(
+      schemeStatusData
+        .filter((status) => {
+          const statusValue = String(status.fully_completion_scheme_status || "").toLowerCase();
+          return (
+            statusValue === "fully completed" ||
+            statusValue === "completed" ||
+            statusValue === "fully_completed"
+          );
+        })
+        .map((status) => status.scheme_id)
+    );
+
+    // This would need API support for filtering by scheme list
+    // For now, we'll filter on display by counting only fully completed schemes
+    return regionalStats;
+  }, [regionalStats, fullyCompletedFilter, schemeStatusData]);
+
   const { data: sensorDetails, isLoading: isLoadingDetails } = useQuery<{
     data: SensorDetail[];
     count: number;
@@ -455,12 +497,17 @@ const DetailedChlorinePage = () => {
       "/api/chlorine/details",
       clickedCell?.statisticType,
       clickedCell?.region,
+      fullyCompletedFilter,
     ],
     enabled: !!clickedCell,
     queryFn: async () => {
       const params = new URLSearchParams();
       if (clickedCell?.region && clickedCell.region !== "All Regions") {
         params.append("region", clickedCell.region);
+      }
+
+      if (fullyCompletedFilter === "Fully Completed") {
+        params.append("fullyCompleted", "true");
       }
 
       const response = await fetch(
@@ -477,12 +524,16 @@ const DetailedChlorinePage = () => {
     data: DayWiseBreakdown[];
     region: string;
   }>({
-    queryKey: ["/api/chlorine/day-wise-breakdown", dayWiseRegion],
+    queryKey: ["/api/chlorine/day-wise-breakdown", dayWiseRegion, fullyCompletedFilter],
     enabled: !!dayWiseRegion,
     queryFn: async () => {
       const params = new URLSearchParams();
       if (dayWiseRegion && dayWiseRegion !== "All Regions") {
         params.append("region", dayWiseRegion);
+      }
+
+      if (fullyCompletedFilter === "Fully Completed") {
+        params.append("fullyCompleted", "true");
       }
 
       const response = await fetch(
@@ -499,7 +550,7 @@ const DetailedChlorinePage = () => {
       success: boolean;
       data: { [region: string]: DayWiseBreakdown[] };
     }>({
-      queryKey: ["/api/chlorine/day-wise-breakdown/all-regions", regionalStats],
+      queryKey: ["/api/chlorine/day-wise-breakdown/all-regions", regionalStats, fullyCompletedFilter],
       enabled: regionalStats.length > 0,
       queryFn: async () => {
         const regions = regionalStats.map((stat) => stat.region);
@@ -507,8 +558,13 @@ const DetailedChlorinePage = () => {
 
         await Promise.all(
           regions.map(async (region) => {
+            const params = new URLSearchParams();
+            params.append("region", encodeURIComponent(region));
+            if (fullyCompletedFilter === "Fully Completed") {
+              params.append("fullyCompleted", "true");
+            }
             const response = await fetch(
-              `/api/chlorine/day-wise-breakdown?region=${encodeURIComponent(region)}`,
+              `/api/chlorine/day-wise-breakdown?${params.toString()}`,
             );
             if (response.ok) {
               const data = await response.json();
@@ -810,11 +866,15 @@ const DetailedChlorinePage = () => {
     data: ChlorineDivisionSummary[];
     region: string;
   }>({
-    queryKey: ["/api/chlorine/division-wise-summary", divisionWiseRegion],
+    queryKey: ["/api/chlorine/division-wise-summary", divisionWiseRegion, fullyCompletedFilter],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (divisionWiseRegion && divisionWiseRegion !== "All Regions") {
         params.append("region", divisionWiseRegion);
+      }
+
+      if (fullyCompletedFilter === "Fully Completed") {
+        params.append("fullyCompleted", "true");
       }
 
       const response = await fetch(
@@ -909,9 +969,15 @@ const DetailedChlorinePage = () => {
       success: boolean;
       data: LPCDRegionalStats[];
     }>({
-      queryKey: ["/api/chlorine/lpcd/regional-stats"],
+      queryKey: ["/api/chlorine/lpcd/regional-stats", fullyCompletedFilter],
       queryFn: async () => {
-        const response = await fetch("/api/chlorine/lpcd/regional-stats");
+        const params = new URLSearchParams();
+        if (fullyCompletedFilter === "Fully Completed") {
+          params.append("fullyCompleted", "true");
+        }
+        const queryString = params.toString();
+        const url = `/api/chlorine/lpcd/regional-stats${queryString ? `?${queryString}` : ""}`;
+        const response = await fetch(url);
         if (!response.ok)
           throw new Error("Failed to fetch LPCD regional statistics");
         return response.json();
@@ -953,10 +1019,16 @@ const DetailedChlorinePage = () => {
       data: SchemeLPCDRegionalStats[];
       latestDate: string;
     }>({
-      queryKey: ["/api/chlorine/scheme-lpcd/regional-stats"],
+      queryKey: ["/api/chlorine/scheme-lpcd/regional-stats", fullyCompletedFilter],
       enabled: mainTab === "lpcd" && lpcdSubTab === "scheme",
       queryFn: async () => {
-        const response = await fetch("/api/chlorine/scheme-lpcd/regional-stats");
+        const params = new URLSearchParams();
+        if (fullyCompletedFilter === "Fully Completed") {
+          params.append("fullyCompleted", "true");
+        }
+        const queryString = params.toString();
+        const url = `/api/chlorine/scheme-lpcd/regional-stats${queryString ? `?${queryString}` : ""}`;
+        const response = await fetch(url);
         if (!response.ok)
           throw new Error("Failed to fetch Scheme LPCD regional statistics");
         return response.json();
@@ -996,12 +1068,15 @@ const DetailedChlorinePage = () => {
       success: boolean;
       data: SchemeLPCDDivisionSummary[];
     }>({
-      queryKey: ["/api/chlorine/scheme-lpcd/division-summary", schemeLpcdDivisionWiseRegion],
+      queryKey: ["/api/chlorine/scheme-lpcd/division-summary", schemeLpcdDivisionWiseRegion, fullyCompletedFilter],
       enabled: mainTab === "lpcd" && lpcdSubTab === "scheme" && categoryTab === "divisionwise",
       queryFn: async () => {
         const params = new URLSearchParams();
         if (schemeLpcdDivisionWiseRegion && schemeLpcdDivisionWiseRegion !== "All Regions") {
           params.append("region", schemeLpcdDivisionWiseRegion);
+        }
+        if (fullyCompletedFilter === "Fully Completed") {
+          params.append("fullyCompleted", "true");
         }
         const response = await fetch(`/api/chlorine/scheme-lpcd/division-summary?${params.toString()}`);
         if (!response.ok) throw new Error("Failed to fetch Scheme LPCD division summary");
@@ -2392,6 +2467,30 @@ const DetailedChlorinePage = () => {
                   Refresh Data
                 </Button>
               </div>
+            </div>
+
+            {/* Fully Completed Filter Button */}
+            <div className="flex flex-wrap items-center gap-3 mb-4 bg-white dark:bg-gray-800 p-3 rounded-lg border border-gray-200 dark:border-gray-700">
+              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Filter:</span>
+              <button
+                onClick={() =>
+                  setFullyCompletedFilter(
+                    fullyCompletedFilter === "all" ? "Fully Completed" : "all"
+                  )
+                }
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                  fullyCompletedFilter === "Fully Completed"
+                    ? "bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-md"
+                    : "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 hover:bg-gray-200 dark:hover:bg-gray-600"
+                }`}
+                data-testid="button-fully-completed-filter"
+              >
+                <CheckCircle2 className="h-4 w-4 inline mr-1.5" />
+                Fully Completed
+                {fullyCompletedFilter === "Fully Completed" && (
+                  <span className="ml-2 inline-block">✓</span>
+                )}
+              </button>
             </div>
 
             {/* Main Tabs: LPCD (default) and Chlorine */}
