@@ -676,11 +676,14 @@ const DetailedChlorinePage = () => {
     data: LpcdDayWiseBreakdown[];
     region: string;
   }>({
-    queryKey: ["/api/chlorine/lpcd/day-wise-breakdown", lpcdDayWiseRegion],
+    queryKey: ["/api/chlorine/lpcd/day-wise-breakdown", lpcdDayWiseRegion, fullyCompletedFilter],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (lpcdDayWiseRegion && lpcdDayWiseRegion !== "All Regions") {
         params.append("region", lpcdDayWiseRegion);
+      }
+      if (fullyCompletedFilter === "Fully Completed") {
+        params.append("fullyCompleted", "true");
       }
       const response = await fetch(
         `/api/chlorine/lpcd/day-wise-breakdown?${params.toString()}`,
@@ -701,12 +704,17 @@ const DetailedChlorinePage = () => {
     queryKey: [
       "/api/chlorine/lpcd/day-wise-breakdown/all-regions",
       regionalStats,
+      fullyCompletedFilter,
     ],
     enabled: regionalStats.length > 0,
     queryFn: async () => {
-      const response = await fetch(
-        `/api/chlorine/lpcd/day-wise-breakdown/all-regions`,
-      );
+      const params = new URLSearchParams();
+      if (fullyCompletedFilter === "Fully Completed") {
+        params.append("fullyCompleted", "true");
+      }
+      const queryString = params.toString();
+      const url = `/api/chlorine/lpcd/day-wise-breakdown/all-regions${queryString ? `?${queryString}` : ""}`;
+      const response = await fetch(url);
       if (!response.ok)
         throw new Error(
           "Failed to fetch LPCD day-wise breakdown for all regions",
@@ -928,9 +936,15 @@ const DetailedChlorinePage = () => {
       success: boolean;
       data: RegionComparisonData[];
     }>({
-      queryKey: ["/api/chlorine/overall-region-comparison"],
+      queryKey: ["/api/chlorine/overall-region-comparison", fullyCompletedFilter],
       queryFn: async () => {
-        const response = await fetch("/api/chlorine/overall-region-comparison");
+        const params = new URLSearchParams();
+        if (fullyCompletedFilter === "Fully Completed") {
+          params.append("fullyCompleted", "true");
+        }
+        const queryString = params.toString();
+        const url = `/api/chlorine/overall-region-comparison${queryString ? `?${queryString}` : ""}`;
+        const response = await fetch(url);
         if (!response.ok)
           throw new Error("Failed to fetch overall region comparison");
         return response.json();
@@ -1164,10 +1178,16 @@ const DetailedChlorinePage = () => {
       data: { region: string; total_schemes: number; above_55: number; below_55: number; with_water: number; no_water: number }[];
       latestDate: string;
     }>({
-      queryKey: ["/api/chlorine/scheme-lpcd/region-comparison"],
+      queryKey: ["/api/chlorine/scheme-lpcd/region-comparison", fullyCompletedFilter],
       enabled: mainTab === "lpcd" && lpcdSubTab === "scheme" && categoryTab === "overall-comparison",
       queryFn: async () => {
-        const response = await fetch("/api/chlorine/scheme-lpcd/region-comparison");
+        const params = new URLSearchParams();
+        if (fullyCompletedFilter === "Fully Completed") {
+          params.append("fullyCompleted", "true");
+        }
+        const queryString = params.toString();
+        const url = `/api/chlorine/scheme-lpcd/region-comparison${queryString ? `?${queryString}` : ""}`;
+        const response = await fetch(url);
         if (!response.ok) throw new Error("Failed to fetch Scheme LPCD region comparison");
         return response.json();
       },
@@ -1185,10 +1205,16 @@ const DetailedChlorinePage = () => {
     success: boolean;
     data: { [region: string]: { days: number; below_55: number; above_55: number; with_water: number; no_water: number }[] };
   }>({
-    queryKey: ["/api/chlorine/scheme-lpcd/day-wise-breakdown/all-regions"],
+    queryKey: ["/api/chlorine/scheme-lpcd/day-wise-breakdown/all-regions", fullyCompletedFilter],
     enabled: mainTab === "lpcd" && lpcdSubTab === "scheme" && categoryTab === "daywise" && dayWiseSubTab === "region-comparison",
     queryFn: async () => {
-      const response = await fetch("/api/chlorine/scheme-lpcd/day-wise-breakdown/all-regions");
+      const params = new URLSearchParams();
+      if (fullyCompletedFilter === "Fully Completed") {
+        params.append("fullyCompleted", "true");
+      }
+      const queryString = params.toString();
+      const url = `/api/chlorine/scheme-lpcd/day-wise-breakdown/all-regions${queryString ? `?${queryString}` : ""}`;
+      const response = await fetch(url);
       if (!response.ok) throw new Error("Failed to fetch Scheme LPCD day-wise breakdown for all regions");
       return response.json();
     },
