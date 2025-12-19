@@ -3338,7 +3338,7 @@ export class PostgresStorage implements IStorage {
             CASE WHEN ch.chlorine_value > 0.5 THEN 1 ELSE 0 END as is_above,
             CASE WHEN ch.chlorine_value >= 0.2 AND ch.chlorine_value <= 0.5 THEN 1 ELSE 0 END as is_optimal
           FROM chlorine_history ch
-          WHERE TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY') >= CURRENT_DATE - INTERVAL '30 days'
+          WHERE TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY') >= CURRENT_DATE - INTERVAL '365 days'
             AND TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY') <= CURRENT_DATE
             AND ch.chlorine_value IS NOT NULL
             ${regionName ? sql`AND ch.region = ${regionName}` : sql``}
@@ -3563,7 +3563,7 @@ export class PostgresStorage implements IStorage {
               ) as rn,
               CASE WHEN ${chlorineCondition} THEN 1 ELSE 0 END as meets_condition
             FROM chlorine_history ch
-            WHERE TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY') >= CURRENT_DATE - INTERVAL '30 days'
+            WHERE TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY') >= CURRENT_DATE - INTERVAL '365 days'
               AND TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY') <= CURRENT_DATE
               AND ch.chlorine_value IS NOT NULL
               ${regionName ? sql`AND ch.region = ${regionName}` : sql``}
