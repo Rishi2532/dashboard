@@ -348,7 +348,7 @@ export interface IStorage {
       offlineSince3Days: number;
     }>
   >;
-  getChlorineDayWiseBreakdown(regionName?: string): Promise<
+  getChlorineDayWiseBreakdown(regionName?: string, fullyCompletedSchemeIds?: Set<string>): Promise<
     Array<{
       days: number;
       offline: number;
@@ -3288,12 +3288,13 @@ export class PostgresStorage implements IStorage {
     }
   }
 
-  async getChlorineDayWiseBreakdown(regionName?: string): Promise<
+  async getChlorineDayWiseBreakdown(regionName?: string, fullyCompletedSchemeIds?: Set<string>): Promise<
     Array<{
       days: number;
       offline: number;
       below_0_2: number;
       above_0_5: number;
+      optimal_0_2_0_5: number;
     }>
   > {
     await this.initialized;
@@ -3306,6 +3307,10 @@ export class PostgresStorage implements IStorage {
 
       const regionFilter = regionName
         ? sql`AND cs.region = ${regionName}`
+        : sql``;
+      
+      const schemeFilter = fullyCompletedSchemeIds && fullyCompletedSchemeIds.size > 0
+        ? sql`AND cs.scheme_id = ANY(${Array.from(fullyCompletedSchemeIds)})`
         : sql``;
 
       const query = sql`
@@ -3324,6 +3329,7 @@ export class PostgresStorage implements IStorage {
           FROM communication_status cs
           WHERE cs.chlorine_connected = 'Connected'
             ${regionFilter}
+            ${schemeFilter}
         ),
         -- Calculate consecutive days below 0.2 and above 0.5 from chlorine_history
         ranked_history AS (
@@ -3342,6 +3348,7 @@ export class PostgresStorage implements IStorage {
             AND TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY') <= CURRENT_DATE
             AND ch.chlorine_value IS NOT NULL
             ${regionName ? sql`AND ch.region = ${regionName}` : sql``}
+            ${fullyCompletedSchemeIds && fullyCompletedSchemeIds.size > 0 ? sql`AND ch.scheme_id = ANY(${Array.from(fullyCompletedSchemeIds)})` : sql``}
         ),
         chlorine_consecutive AS (
           SELECT 

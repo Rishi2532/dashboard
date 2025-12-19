@@ -543,12 +543,12 @@ router.get("/day-wise-breakdown", async (req, res) => {
     const { region, fullyCompleted } = req.query;
     console.log(`Fetching day-wise breakdown for region: ${region || 'all'}`, { fullyCompleted });
     
-    let breakdown = await storage.getChlorineDayWiseBreakdown(region as string | undefined);
+    let fullyCompletedSchemeIds: Set<string> | undefined;
     
-    // Filter by fully completed schemes if requested
+    // Get fully completed schemes if requested
     if (fullyCompleted === "true") {
       const db = await getDB();
-      const fullyCompletedSchemeIds = (await db
+      const schemeIds = (await db
         .select({ scheme_id: schemeStatuses.scheme_id })
         .from(schemeStatuses)
         .where(
@@ -560,9 +560,13 @@ router.get("/day-wise-breakdown", async (req, res) => {
           )`
         )).map(r => r.scheme_id);
       
-      const schemeIdSet = new Set(fullyCompletedSchemeIds);
-      breakdown = breakdown.filter((item: any) => schemeIdSet.has(item.scheme_id));
+      fullyCompletedSchemeIds = new Set(schemeIds);
     }
+    
+    const breakdown = await storage.getChlorineDayWiseBreakdown(
+      region as string | undefined,
+      fullyCompletedSchemeIds
+    );
     
     res.json({
       success: true,
