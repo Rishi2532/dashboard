@@ -1146,12 +1146,16 @@ const DetailedChlorinePage = () => {
         clickedSchemeDivisionCell?.division,
         clickedSchemeDivisionCell?.metric,
         clickedSchemeDivisionCell?.region,
+        fullyCompletedFilter,
       ],
       enabled: !!clickedSchemeDivisionCell,
       queryFn: async () => {
         const params = new URLSearchParams();
         if (clickedSchemeDivisionCell?.region && clickedSchemeDivisionCell.region !== "All Regions") {
           params.append("region", clickedSchemeDivisionCell.region);
+        }
+        if (fullyCompletedFilter === "Fully Completed") {
+          params.append("fullyCompleted", "true");
         }
         const response = await fetch(
           `/api/chlorine/scheme-lpcd/division-details/${encodeURIComponent(clickedSchemeDivisionCell?.division || '')}/${clickedSchemeDivisionCell?.metric}?${params.toString()}`,
@@ -1192,12 +1196,16 @@ const DetailedChlorinePage = () => {
         clickedSchemeDayWiseCell?.metric,
         clickedSchemeDayWiseCell?.days,
         clickedSchemeDayWiseCell?.region,
+        fullyCompletedFilter,
       ],
       enabled: !!clickedSchemeDayWiseCell,
       queryFn: async () => {
         const params = new URLSearchParams();
         if (clickedSchemeDayWiseCell?.region && clickedSchemeDayWiseCell.region !== "All Regions") {
           params.append("region", clickedSchemeDayWiseCell.region);
+        }
+        if (fullyCompletedFilter === "Fully Completed") {
+          params.append("fullyCompleted", "true");
         }
         const response = await fetch(
           `/api/chlorine/scheme-lpcd/day-wise-schemes/${clickedSchemeDayWiseCell?.metric}/${clickedSchemeDayWiseCell?.days}?${params.toString()}`,
@@ -1267,12 +1275,16 @@ const DetailedChlorinePage = () => {
         "/api/chlorine/scheme-lpcd/region-comparison-schemes",
         clickedSchemeComparisonCell?.category,
         clickedSchemeComparisonCell?.region,
+        fullyCompletedFilter,
       ],
       enabled: !!clickedSchemeComparisonCell,
       queryFn: async () => {
         const params = new URLSearchParams();
         if (clickedSchemeComparisonCell?.region && clickedSchemeComparisonCell.region !== "All Regions") {
           params.append("region", clickedSchemeComparisonCell.region);
+        }
+        if (fullyCompletedFilter === "Fully Completed") {
+          params.append("fullyCompleted", "true");
         }
         const response = await fetch(
           `/api/chlorine/scheme-lpcd/region-comparison-schemes/${clickedSchemeComparisonCell?.category}?${params.toString()}`,
