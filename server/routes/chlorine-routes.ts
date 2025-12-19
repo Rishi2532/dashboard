@@ -4177,143 +4177,118 @@ router.get("/scheme-lpcd/details-export/:statisticType", async (req, res) => {
   }
 });
 
-// Get Scheme LPCD division summary - counts VILLAGES (matching EnhancedLpcdPage logic)
+// Get Scheme LPCD division summary
 router.get("/scheme-lpcd/division-summary", async (req, res) => {
   try {
     const { region, fullyCompleted } = req.query;
 
     console.log(`Fetching Scheme LPCD division summary for region: ${region || 'all'}`, { fullyCompleted });
 
-    const db = await getDB();
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
 
-    // Get fully completed scheme IDs if filter is enabled
-    let fullyCompletedSchemeIds: string[] = [];
-    if (fullyCompleted === "true") {
-      fullyCompletedSchemeIds = (await db
-        .select({ scheme_id: schemeStatuses.scheme_id })
-        .from(schemeStatuses)
-        .where(
-          sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
-            LOWER('Completed'), 
-            LOWER('Fully-Completed'), 
-            LOWER('Fully Completed'), 
-            LOWER('fully completed')
-          )`
-        )).map(r => r.scheme_id);
-      
-      if (fullyCompletedSchemeIds.length === 0) {
-        return res.json({
-          success: true,
-          data: []
-        });
-      }
-    }
-
-    // Build WHERE conditions
-    const whereConditions: any[] = [];
-    
-    if (region && region !== "All Regions") {
-      whereConditions.push(ilike(waterSchemeData.region, region as string));
-    }
-
-    if (fullyCompletedSchemeIds.length > 0) {
-      whereConditions.push(inArray(waterSchemeData.scheme_id, fullyCompletedSchemeIds));
-    }
-
-    // Query to get all villages with their data
-    const query = db
-      .select({
-        region: waterSchemeData.region,
-        division: waterSchemeData.division,
-        village_name: waterSchemeData.village_name,
-        scheme_id: waterSchemeData.scheme_id,
-        lpcd_value_day7: waterSchemeData.lpcd_value_day7,
-        water_value_day7: waterSchemeData.water_value_day7,
-      })
-      .from(waterSchemeData)
-      .where(whereConditions.length > 0 ? and(...whereConditions) : undefined);
-
-    const villages = await query;
-
-    // Aggregate data by division
-    const divisionMap = new Map<string, {
-      region: string;
-      division: string;
-      totalVillages: number;
-      villagesWithWater: number;
-      villagesNoWater: number;
-      villagesAbove55: number;
-      villagesBelow55: number;
-    }>();
-
-    // Use a Set to track unique villages per division
-    const uniqueVillages = new Map<string, Set<string>>();
-
-    villages.forEach((village: any) => {
-      const divisionKey = `${village.region}|||${village.division}`;
-      const villageKey = `${village.scheme_id}-${village.village_name}`;
-
-      // Initialize division if not exists
-      if (!divisionMap.has(divisionKey)) {
-        divisionMap.set(divisionKey, {
-          region: village.region || "",
-          division: village.division || "Unknown",
-          totalVillages: 0,
-          villagesWithWater: 0,
-          villagesNoWater: 0,
-          villagesAbove55: 0,
-          villagesBelow55: 0,
-        });
-        uniqueVillages.set(divisionKey, new Set());
-      }
-
-      const villageSet = uniqueVillages.get(divisionKey)!;
-      const divisionData = divisionMap.get(divisionKey)!;
-
-      // Only count unique villages
-      if (!villageSet.has(villageKey)) {
-        villageSet.add(villageKey);
-        divisionData.totalVillages++;
-
-        // Check water status
-        const hasWater = village.water_value_day7 && village.water_value_day7 > 0;
-        if (hasWater) {
-          divisionData.villagesWithWater++;
-          
-          // Only count LPCD for villages that have water
-          const lpcdValue = village.lpcd_value_day7;
-          if (lpcdValue !== null && lpcdValue !== undefined) {
-            if (lpcdValue >= 55) {
-              divisionData.villagesAbove55++;
-            } else if (lpcdValue > 0 && lpcdValue < 55) {
-              divisionData.villagesBelow55++;
-            }
-          }
-        } else {
-          divisionData.villagesNoWater++;
+    try {
+      // Get fully completed scheme IDs if filter is enabled
+      let schemeIdFilter = "";
+      if (fullyCompleted === "true") {
+        const db = await getDB();
+        const fullyCompletedSchemeIds = (await db
+          .select({ scheme_id: schemeStatuses.scheme_id })
+          .from(schemeStatuses)
+          .where(
+            sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+              LOWER('Completed'), 
+              LOWER('Fully-Completed'), 
+              LOWER('Fully Completed'), 
+              LOWER('fully completed')
+            )`
+          )).map(r => r.scheme_id);
+        
+        if (fullyCompletedSchemeIds.length === 0) {
+          return res.json({
+            success: true,
+            data: []
+          });
         }
+        
+        const ids = fullyCompletedSchemeIds.map(id => `'${id}'`).join(',');
+        schemeIdFilter = `AND scheme_id IN (${ids})`;
       }
-    });
 
-    // Convert map to array and sort by region and division
-    const divisionSummary = Array.from(divisionMap.values()).sort((a, b) => {
-      if (a.region !== b.region) {
-        return a.region.localeCompare(b.region);
-      }
-      return a.division.localeCompare(b.division);
-    });
+      const latestDateResult = await client.query(`
+        SELECT MAX(data_date) as latest_date FROM scheme_lpcd_data_history
+      `);
+      const latestDate = latestDateResult.rows[0]?.latest_date;
 
-    res.json({
-      success: true,
-      data: divisionSummary,
-      region: region || "All Regions",
-    });
-  } catch (error: any) {
+      const params: any[] = [latestDate];
+      let paramIndex = 2;
+      const regionFilter = region && region !== 'All Regions' 
+        ? `AND region = $${paramIndex++}` 
+        : '';
+      if (region && region !== 'All Regions') params.push(region);
+
+      const query = `
+        WITH latest_scheme_data AS (
+          SELECT DISTINCT ON (region, scheme_id, block)
+            region, division, scheme_id, block, lpcd_value, water_value
+          FROM scheme_lpcd_data_history
+          WHERE data_date = $1
+            ${regionFilter}
+          ORDER BY region, scheme_id, block, uploaded_at DESC
+        )
+        SELECT 
+          region,
+          division,
+          COUNT(DISTINCT scheme_id || '-' || COALESCE(block, '')) as total_schemes,
+          COUNT(DISTINCT CASE 
+            WHEN water_value IS NOT NULL AND water_value::numeric > 0 
+            THEN scheme_id || '-' || COALESCE(block, '')
+          END) as schemes_with_water,
+          COUNT(DISTINCT CASE 
+            WHEN water_value IS NULL OR water_value::numeric = 0 
+            THEN scheme_id || '-' || COALESCE(block, '')
+          END) as schemes_no_water,
+          COUNT(DISTINCT CASE 
+            WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric > 55 
+            THEN scheme_id || '-' || COALESCE(block, '')
+          END) as schemes_above_55,
+          COUNT(DISTINCT CASE 
+            WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric > 0 AND lpcd_value::numeric <= 55 
+            THEN scheme_id || '-' || COALESCE(block, '')
+          END) as schemes_below_55
+        FROM latest_scheme_data
+        WHERE region IS NOT NULL AND division IS NOT NULL
+        ${schemeIdFilter}
+        GROUP BY region, division
+        ORDER BY region, division
+      `;
+
+      const result = await client.query(query, params);
+
+      res.json({
+        success: true,
+        data: result.rows.map((row: any) => ({
+          region: row.region,
+          division: row.division,
+          totalSchemes: parseInt(row.total_schemes) || 0,
+          schemesWithWater: parseInt(row.schemes_with_water) || 0,
+          schemesNoWater: parseInt(row.schemes_no_water) || 0,
+          schemesAbove55: parseInt(row.schemes_above_55) || 0,
+          schemesBelow55: parseInt(row.schemes_below_55) || 0,
+        }))
+      });
+    } finally {
+      client.release();
+      pool.end();
+    }
+  } catch (error) {
     console.error("Error fetching Scheme LPCD division summary:", error);
     res.status(500).json({
       success: false,
       error: "Failed to fetch Scheme LPCD division summary",
-      details: error.message,
+      message: error instanceof Error ? error.message : String(error)
     });
   }
 });
