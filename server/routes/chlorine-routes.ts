@@ -249,12 +249,17 @@ router.get("/division-wise-summary", async (req, res) => {
           )`
         )).map(r => r.scheme_id);
       
-      if (fullyCompletedSchemeIds.length > 0) {
-        const ids = fullyCompletedSchemeIds.map(id => `'${id}'`).join(',');
-        schemeIdFilter = `AND scheme_id IN (${ids})`;
-      } else {
-        schemeIdFilter = "AND scheme_id IN (NULL)";
+      if (fullyCompletedSchemeIds.length === 0) {
+        // No fully completed schemes found, return empty result
+        return res.json({
+          success: true,
+          data: [],
+          region: region || 'All Regions'
+        });
       }
+      
+      const ids = fullyCompletedSchemeIds.map(id => `'${id}'`).join(',');
+      schemeIdFilter = `AND scheme_id IN (${ids})`;
     }
     
     // Build SQL query to aggregate chlorine data by division
@@ -337,12 +342,20 @@ router.get("/division-sensors", async (req, res) => {
           )`
         )).map(r => r.scheme_id);
       
-      if (fullyCompletedSchemeIds.length > 0) {
-        const ids = fullyCompletedSchemeIds.map(id => `'${id}'`).join(',');
-        schemeIdFilter = `AND scheme_id IN (${ids})`;
-      } else {
-        schemeIdFilter = "AND scheme_id IN (NULL)";
+      if (fullyCompletedSchemeIds.length === 0) {
+        // No fully completed schemes found, return empty result
+        return res.json({
+          success: true,
+          data: [],
+          count: 0,
+          division,
+          metric,
+          region: region || 'All Regions'
+        });
       }
+      
+      const ids = fullyCompletedSchemeIds.map(id => `'${id}'`).join(',');
+      schemeIdFilter = `AND scheme_id IN (${ids})`;
     }
     
     // Build the WHERE clause based on metric
