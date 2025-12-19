@@ -190,14 +190,12 @@ router.get("/regional-stats", async (req, res) => {
   try {
     const { fullyCompleted } = req.query;
     console.log("Fetching regional pressure sensor statistics", { fullyCompleted });
-    
+
     const db = await getDB();
-    
-    let schemeFilter = sql``;
-    
-    // Get fully completed schemes if requested
+
+    let schemeIdFilter = "";
     if (fullyCompleted === "true") {
-      const schemeIds = (await db
+      const fullyCompletedSchemeIds = (await db
         .select({ scheme_id: schemeStatuses.scheme_id })
         .from(schemeStatuses)
         .where(
@@ -209,186 +207,78 @@ router.get("/regional-stats", async (req, res) => {
           )`
         )).map(r => r.scheme_id);
       
-      if (schemeIds.length > 0) {
-        schemeFilter = sql`AND cs.scheme_id = ANY(${schemeIds})`;
+      if (fullyCompletedSchemeIds.length > 0) {
+        const ids = fullyCompletedSchemeIds.map(id => `'${id}'`).join(',');
+        schemeIdFilter = `AND cs.scheme_id IN (${ids})`;
+      } else {
+        schemeIdFilter = "AND cs.scheme_id IN (NULL)";
       }
     }
-    
-    // Get all unique regions from communication status
-    const regionsResult = await db.execute(sql`
-      SELECT DISTINCT region 
-      FROM communication_status 
-      WHERE region IS NOT NULL 
-        ${schemeFilter}
-      ORDER BY region
-    `);
-    const regions = (regionsResult.rows || []).map((row: any) => row.region);
 
-    console.log(`Found ${regions.length} regions to process for pressure stats`);
+    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+    const client = await pool.connect();
 
-    // Calculate statistics for each region
-    const regionalStats = await Promise.all(
-      regions.map(async (region: string) => {
-        const statsQuery = sql`
-          SELECT 
-            COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' THEN cs.id END) as total_connected,
-            COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' AND cs.pressure_status = 'Online' THEN cs.id END) as total_online,
-            COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' AND cs.pressure_status = 'Offline' THEN cs.id END) as total_offline,
-            COUNT(DISTINCT CASE 
-              WHEN cs.pressure_connected = 'Connected' 
-                AND cs.pressure_status = 'Online' 
-                AND wc.water_value_day7 IS NOT NULL 
-                AND CAST(wc.water_value_day7 AS text) != '0'
-                AND CAST(wc.water_value_day7 AS text) != '0.0'
-                AND CAST(wc.water_value_day7 AS text) != '0.00'
-                AND wc.water_value_day7 > 0
-              THEN cs.id 
-            END) as online_with_water,
-            COUNT(DISTINCT CASE 
-              WHEN cs.pressure_connected = 'Connected' 
-                AND cs.pressure_status = 'Online' 
-                AND (wc.water_value_day7 IS NULL 
-                  OR CAST(wc.water_value_day7 AS text) = '0'
-                  OR CAST(wc.water_value_day7 AS text) = '0.0'
-                  OR CAST(wc.water_value_day7 AS text) = '0.00'
-                  OR wc.water_value_day7 = 0)
-              THEN cs.id 
-            END) as online_without_water,
-            COUNT(DISTINCT CASE 
-              WHEN cs.pressure_connected = 'Connected' 
-                AND cs.pressure_status = 'Online' 
-                AND wc.water_value_day7 IS NOT NULL 
-                AND wc.water_value_day7 > 0
-                AND pd.pressure_value_7 IS NOT NULL 
-                AND pd.pressure_value_7 >= 0.2 
-                AND pd.pressure_value_7 <= 0.7
-              THEN cs.id 
-            END) as online_with_water_pressure_optimal,
-            COUNT(DISTINCT CASE 
-              WHEN cs.pressure_connected = 'Connected' 
-                AND cs.pressure_status = 'Online' 
-                AND wc.water_value_day7 IS NOT NULL 
-                AND wc.water_value_day7 > 0
-                AND pd.pressure_value_7 IS NOT NULL 
-                AND pd.pressure_value_7 > 0.7
-              THEN cs.id 
-            END) as online_with_water_pressure_above,
-            COUNT(DISTINCT CASE 
-              WHEN cs.pressure_connected = 'Connected' 
-                AND cs.pressure_status = 'Online' 
-                AND wc.water_value_day7 IS NOT NULL 
-                AND wc.water_value_day7 > 0
-                AND pd.pressure_value_7 IS NOT NULL 
-                AND pd.pressure_value_7 < 0.2
-              THEN cs.id 
-            END) as online_with_water_pressure_below,
-            COUNT(DISTINCT CASE 
-              WHEN cs.pressure_connected = 'Connected' 
-                AND cs.pressure_status = 'Online' 
-                AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)
-                AND pd.pressure_value_7 IS NOT NULL 
-                AND pd.pressure_value_7 >= 0.2 
-                AND pd.pressure_value_7 <= 0.7
-              THEN cs.id 
-            END) as online_without_water_pressure_optimal,
-            COUNT(DISTINCT CASE 
-              WHEN cs.pressure_connected = 'Connected' 
-                AND cs.pressure_status = 'Online' 
-                AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)
-                AND pd.pressure_value_7 IS NOT NULL 
-                AND pd.pressure_value_7 > 0.7
-              THEN cs.id 
-            END) as online_without_water_pressure_above,
-            COUNT(DISTINCT CASE 
-              WHEN cs.pressure_connected = 'Connected' 
-                AND cs.pressure_status = 'Online' 
-                AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)
-                AND pd.pressure_value_7 IS NOT NULL 
-                AND pd.pressure_value_7 < 0.2
-              THEN cs.id 
-            END) as online_without_water_pressure_below,
-            COUNT(DISTINCT CASE 
-              WHEN cs.pressure_connected = 'Connected' 
-                AND cs.pressure_status = 'Offline' 
-                AND cs.pressure_last_seen IS NOT NULL
-                AND CURRENT_TIMESTAMP - cs.pressure_last_seen >= INTERVAL '7 days'
-              THEN cs.id 
-            END) as offline_since_7days,
-            COUNT(DISTINCT CASE 
-              WHEN cs.pressure_connected = 'Connected' 
-                AND cs.pressure_status = 'Offline' 
-                AND cs.pressure_last_seen IS NOT NULL
-                AND CURRENT_TIMESTAMP - cs.pressure_last_seen >= INTERVAL '30 days'
-              THEN cs.id 
-            END) as offline_since_30days,
-            COUNT(DISTINCT CASE 
-              WHEN cs.pressure_connected = 'Connected' 
-                AND cs.pressure_status = 'Offline' 
-                AND cs.pressure_last_seen IS NOT NULL
-                AND CURRENT_TIMESTAMP - cs.pressure_last_seen >= INTERVAL '3 days'
-              THEN cs.id 
-            END) as offline_since_3days
-          FROM communication_status cs
-          LEFT JOIN water_consumption wc ON (
-            cs.region = wc.region AND
-            cs.circle = wc.circle AND
-            cs.division = wc.division AND
-            cs.sub_division = wc.sub_division AND
-            cs.block = wc.block AND
-            cs.scheme_id = wc.scheme_id AND
-            cs.scheme_name = wc.scheme_name AND
-            cs.village_name = wc.village_name AND
-            cs.esr_name = wc.esr_name
-          )
-          LEFT JOIN pressure_data pd ON (
-            cs.region = pd.region AND
-            cs.circle = pd.circle AND
-            cs.division = pd.division AND
-            cs.sub_division = pd.sub_division AND
-            cs.block = pd.block AND
-            cs.scheme_id = pd.scheme_id AND
-            cs.scheme_name = pd.scheme_name AND
-            cs.village_name = pd.village_name AND
-            cs.esr_name = pd.esr_name
-          )
-          WHERE cs.region = ${region}
-              ${schemeFilter}
-        `;
+    try {
+      const regionsResult = await client.query(`
+        SELECT DISTINCT region FROM communication_status WHERE region IS NOT NULL ${schemeIdFilter} ORDER BY region
+      `);
+      const regions = regionsResult.rows.map((row: any) => row.region);
+      console.log(`Found ${regions.length} regions`);
 
-        const result = await db.execute(statsQuery);
-        const row = result.rows?.[0] || {};
+      const regionalStats = await Promise.all(
+        regions.map(async (region: string) => {
+          const statsResult = await client.query(`
+            SELECT 
+              COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' THEN cs.id END) as total_connected,
+              COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' AND cs.pressure_status = 'Online' THEN cs.id END) as total_online,
+              COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' AND cs.pressure_status = 'Offline' THEN cs.id END) as total_offline,
+              COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' AND cs.pressure_status = 'Online' AND wc.water_value_day7 > 0 THEN cs.id END) as online_with_water,
+              COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' AND cs.pressure_status = 'Online' AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0) THEN cs.id END) as online_without_water,
+              COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' AND cs.pressure_status = 'Online' AND wc.water_value_day7 > 0 AND pd.pressure_value_7 BETWEEN 0.2 AND 0.7 THEN cs.id END) as online_with_water_pressure_optimal,
+              COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' AND cs.pressure_status = 'Online' AND wc.water_value_day7 > 0 AND pd.pressure_value_7 > 0.7 THEN cs.id END) as online_with_water_pressure_above,
+              COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' AND cs.pressure_status = 'Online' AND wc.water_value_day7 > 0 AND pd.pressure_value_7 < 0.2 THEN cs.id END) as online_with_water_pressure_below,
+              COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' AND cs.pressure_status = 'Online' AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0) AND pd.pressure_value_7 BETWEEN 0.2 AND 0.7 THEN cs.id END) as online_without_water_pressure_optimal,
+              COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' AND cs.pressure_status = 'Online' AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0) AND pd.pressure_value_7 > 0.7 THEN cs.id END) as online_without_water_pressure_above,
+              COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' AND cs.pressure_status = 'Online' AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0) AND pd.pressure_value_7 < 0.2 THEN cs.id END) as online_without_water_pressure_below,
+              COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' AND cs.pressure_status = 'Offline' AND CURRENT_TIMESTAMP - cs.pressure_last_seen >= INTERVAL '7 days' THEN cs.id END) as offline_since_7days,
+              COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' AND cs.pressure_status = 'Offline' AND CURRENT_TIMESTAMP - cs.pressure_last_seen >= INTERVAL '30 days' THEN cs.id END) as offline_since_30days,
+              COUNT(DISTINCT CASE WHEN cs.pressure_connected = 'Connected' AND cs.pressure_status = 'Offline' AND CURRENT_TIMESTAMP - cs.pressure_last_seen >= INTERVAL '3 days' THEN cs.id END) as offline_since_3days
+            FROM communication_status cs
+            LEFT JOIN water_consumption wc ON (cs.scheme_id = wc.scheme_id AND cs.village_name = wc.village_name)
+            LEFT JOIN pressure_data pd ON (cs.scheme_id = pd.scheme_id AND cs.village_name = pd.village_name)
+            WHERE cs.region = $1 ${schemeIdFilter}
+          `, [region]);
 
-        const onlineWithWater = Number(row.online_with_water) || 0;
-        const onlineWithWaterPressureOptimal = Number(row.online_with_water_pressure_optimal) || 0;
-        const onlineWithWaterPressureAbove = Number(row.online_with_water_pressure_above) || 0;
-        const onlineWithWaterPressureBelow = Number(row.online_with_water_pressure_below) || 0;
-        
-        const sumRanges = onlineWithWaterPressureOptimal + onlineWithWaterPressureAbove + onlineWithWaterPressureBelow;
-        const onlineWithWaterNoPressureData = Math.max(onlineWithWater - sumRanges, 0);
+          const row = statsResult.rows[0] || {};
+          const onlineWithWater = Number(row.online_with_water) || 0;
+          const sumRanges = (Number(row.online_with_water_pressure_optimal) || 0) + (Number(row.online_with_water_pressure_above) || 0) + (Number(row.online_with_water_pressure_below) || 0);
+          
+          return {
+            region,
+            totalConnected: Number(row.total_connected) || 0,
+            totalOnline: Number(row.total_online) || 0,
+            onlineWithWater,
+            onlineWithWaterPressureOptimal: Number(row.online_with_water_pressure_optimal) || 0,
+            onlineWithWaterPressureAbove: Number(row.online_with_water_pressure_above) || 0,
+            onlineWithWaterPressureBelow: Number(row.online_with_water_pressure_below) || 0,
+            onlineWithWaterNoPressureData: Math.max(onlineWithWater - sumRanges, 0),
+            onlineWithoutWater: Number(row.online_without_water) || 0,
+            onlineWithoutWaterPressureOptimal: Number(row.online_without_water_pressure_optimal) || 0,
+            onlineWithoutWaterPressureAbove: Number(row.online_without_water_pressure_above) || 0,
+            onlineWithoutWaterPressureBelow: Number(row.online_without_water_pressure_below) || 0,
+            totalOffline: Number(row.total_offline) || 0,
+            offlineSince7Days: Number(row.offline_since_7days) || 0,
+            offlineSince30Days: Number(row.offline_since_30days) || 0,
+            offlineSince3Days: Number(row.offline_since_3days) || 0,
+          };
+        })
+      );
 
-        return {
-          region,
-          totalConnected: Number(row.total_connected) || 0,
-          totalOnline: Number(row.total_online) || 0,
-          onlineWithWater,
-          onlineWithWaterPressureOptimal,
-          onlineWithWaterPressureAbove,
-          onlineWithWaterPressureBelow,
-          onlineWithWaterNoPressureData,
-          onlineWithoutWater: Number(row.online_without_water) || 0,
-          onlineWithoutWaterPressureOptimal: Number(row.online_without_water_pressure_optimal) || 0,
-          onlineWithoutWaterPressureAbove: Number(row.online_without_water_pressure_above) || 0,
-          onlineWithoutWaterPressureBelow: Number(row.online_without_water_pressure_below) || 0,
-          totalOffline: Number(row.total_offline) || 0,
-          offlineSince7Days: Number(row.offline_since_7days) || 0,
-          offlineSince30Days: Number(row.offline_since_30days) || 0,
-          offlineSince3Days: Number(row.offline_since_3days) || 0,
-        };
-      }),
-    );
-
-    console.log(`Calculated pressure statistics for ${regionalStats.length} regions`);
-    res.json(regionalStats);
+      res.json(regionalStats);
+    } finally {
+      client.release();
+      pool.end();
+    }
   } catch (error) {
     console.error("Error getting regional pressure sensor statistics:", error);
     res.status(500).json({ 

@@ -194,13 +194,13 @@ router.get("/regional-stats", async (req, res) => {
   try {
     const { fullyCompleted } = req.query;
     console.log("Fetching regional chlorine sensor statistics", { fullyCompleted });
-    
-    let fullyCompletedSchemeIds: Set<string> | undefined;
-    
-    // Get fully completed schemes if requested
+
+    const db = await getDB();
+
+    // Get fully completed scheme IDs if filter is enabled
+    let schemeIdFilter = "";
     if (fullyCompleted === "true") {
-      const db = await getDB();
-      const schemeIds = (await db
+      const fullyCompletedSchemeIds = (await db
         .select({ scheme_id: schemeStatuses.scheme_id })
         .from(schemeStatuses)
         .where(
@@ -212,11 +212,179 @@ router.get("/regional-stats", async (req, res) => {
           )`
         )).map(r => r.scheme_id);
       
-      fullyCompletedSchemeIds = new Set(schemeIds);
+      if (fullyCompletedSchemeIds.length > 0) {
+        const ids = fullyCompletedSchemeIds.map(id => `'${id}'`).join(',');
+        schemeIdFilter = `AND cs.scheme_id IN (${ids})`;
+      } else {
+        schemeIdFilter = "AND cs.scheme_id IN (NULL)";
+      }
     }
-    
-    const regionalStats = await storage.getRegionalChlorineStats(fullyCompletedSchemeIds);
-    res.json(regionalStats);
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+    });
+    const client = await pool.connect();
+
+    try {
+      // Get all unique regions from communication status
+      const regionsResult = await client.query(`
+        SELECT DISTINCT region 
+        FROM communication_status 
+        WHERE region IS NOT NULL 
+        ${schemeIdFilter}
+        ORDER BY region
+      `);
+      const regions = regionsResult.rows.map((row: any) => row.region);
+
+      console.log(`Found ${regions.length} regions to process`);
+
+      // Calculate statistics for each region
+      const regionalStats = await Promise.all(
+        regions.map(async (region: string) => {
+          const statsResult = await client.query(`
+            SELECT 
+              COUNT(DISTINCT CASE WHEN cs.chlorine_connected = 'Connected' THEN cs.id END) as total_connected,
+              COUNT(DISTINCT CASE WHEN cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Online' THEN cs.id END) as total_online,
+              COUNT(DISTINCT CASE WHEN cs.chlorine_connected = 'Connected' AND cs.chlorine_status = 'Offline' THEN cs.id END) as total_offline,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Online' 
+                  AND wc.water_value_day7 IS NOT NULL 
+                  AND CAST(wc.water_value_day7 AS text) != '0'
+                  AND wc.water_value_day7 > 0
+                THEN cs.id 
+              END) as online_with_water,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Online' 
+                  AND (wc.water_value_day7 IS NULL OR CAST(wc.water_value_day7 AS text) = '0' OR wc.water_value_day7 = 0)
+                THEN cs.id 
+              END) as online_without_water,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Online' 
+                  AND wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0
+                  AND cd.chlorine_value_7 IS NOT NULL 
+                  AND cd.chlorine_value_7 >= 0.2 AND cd.chlorine_value_7 <= 0.5
+                THEN cs.id 
+              END) as online_with_water_chlorine_optimal,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Online' 
+                  AND wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0
+                  AND cd.chlorine_value_7 IS NOT NULL AND cd.chlorine_value_7 > 0.5
+                THEN cs.id 
+              END) as online_with_water_chlorine_above,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Online' 
+                  AND wc.water_value_day7 IS NOT NULL AND wc.water_value_day7 > 0
+                  AND cd.chlorine_value_7 IS NOT NULL AND cd.chlorine_value_7 < 0.2
+                THEN cs.id 
+              END) as online_with_water_chlorine_below,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Online' 
+                  AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)
+                  AND cd.chlorine_value_7 IS NOT NULL 
+                  AND cd.chlorine_value_7 >= 0.2 AND cd.chlorine_value_7 <= 0.5
+                THEN cs.id 
+              END) as online_without_water_chlorine_optimal,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Online' 
+                  AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)
+                  AND cd.chlorine_value_7 IS NOT NULL AND cd.chlorine_value_7 > 0.5
+                THEN cs.id 
+              END) as online_without_water_chlorine_above,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Online' 
+                  AND (wc.water_value_day7 IS NULL OR wc.water_value_day7 = 0)
+                  AND cd.chlorine_value_7 IS NOT NULL AND cd.chlorine_value_7 < 0.2
+                THEN cs.id 
+              END) as online_without_water_chlorine_below,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Offline' 
+                  AND cs.last_seen IS NOT NULL
+                  AND CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '7 days'
+                THEN cs.id 
+              END) as offline_since_7days,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Offline' 
+                  AND cs.last_seen IS NOT NULL
+                  AND CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '30 days'
+                THEN cs.id 
+              END) as offline_since_30days,
+              COUNT(DISTINCT CASE 
+                WHEN cs.chlorine_connected = 'Connected' 
+                  AND cs.chlorine_status = 'Offline' 
+                  AND cs.last_seen IS NOT NULL
+                  AND CURRENT_TIMESTAMP - cs.last_seen >= INTERVAL '3 days'
+                THEN cs.id 
+              END) as offline_since_3days
+            FROM communication_status cs
+            LEFT JOIN water_consumption wc ON (
+              cs.region = wc.region AND
+              cs.circle = wc.circle AND
+              cs.division = wc.division AND
+              cs.sub_division = wc.sub_division AND
+              cs.block = wc.block AND
+              cs.scheme_id = wc.scheme_id AND
+              cs.scheme_name = wc.scheme_name AND
+              cs.village_name = wc.village_name AND
+              cs.esr_name = wc.esr_name
+            )
+            LEFT JOIN chlorine_data cd ON (
+              cs.region = cd.region AND
+              cs.circle = cd.circle AND
+              cs.division = cd.division AND
+              cs.sub_division = cd.sub_division AND
+              cs.block = cd.block AND
+              cs.scheme_id = cd.scheme_id AND
+              cs.scheme_name = cd.scheme_name AND
+              cs.village_name = cd.village_name AND
+              cs.esr_name = cd.esr_name
+            )
+            WHERE cs.region = $1 ${schemeIdFilter}
+          `, [region]);
+
+          const row = statsResult.rows[0] || {};
+          const onlineWithWater = Number(row.online_with_water) || 0;
+          const onlineWithWaterChlorineOptimal = Number(row.online_with_water_chlorine_optimal) || 0;
+          const onlineWithWaterChlorineAbove = Number(row.online_with_water_chlorine_above) || 0;
+          const onlineWithWaterChlorineBelow = Number(row.online_with_water_chlorine_below) || 0;
+          const sumRanges = onlineWithWaterChlorineOptimal + onlineWithWaterChlorineAbove + onlineWithWaterChlorineBelow;
+          const onlineWithWaterNoChlorineData = Math.max(onlineWithWater - sumRanges, 0);
+
+          return {
+            region,
+            totalConnected: Number(row.total_connected) || 0,
+            totalOnline: Number(row.total_online) || 0,
+            onlineWithWater,
+            onlineWithWaterChlorineOptimal,
+            onlineWithWaterChlorineAbove,
+            onlineWithWaterChlorineBelow,
+            onlineWithWaterNoChlorineData,
+            onlineWithoutWater: Number(row.online_without_water) || 0,
+            onlineWithoutWaterChlorineOptimal: Number(row.online_without_water_chlorine_optimal) || 0,
+            onlineWithoutWaterChlorineAbove: Number(row.online_without_water_chlorine_above) || 0,
+            onlineWithoutWaterChlorineBelow: Number(row.online_without_water_chlorine_below) || 0,
+            totalOffline: Number(row.total_offline) || 0,
+            offlineSince7Days: Number(row.offline_since_7days) || 0,
+            offlineSince30Days: Number(row.offline_since_30days) || 0,
+            offlineSince3Days: Number(row.offline_since_3days) || 0,
+          };
+        })
+      );
+
+      res.json(regionalStats);
+    } finally {
+      client.release();
+      pool.end();
+    }
   } catch (error) {
     console.error("Error getting regional chlorine sensor statistics:", error);
     res.status(500).json({ 
