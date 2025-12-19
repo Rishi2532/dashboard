@@ -229,7 +229,7 @@ router.get("/regional-stats", async (req, res) => {
       // Get all unique regions from communication status
       const regionsResult = await client.query(`
         SELECT DISTINCT region 
-        FROM communication_status 
+        FROM communication_status cs
         WHERE region IS NOT NULL 
         ${schemeIdFilter}
         ORDER BY region

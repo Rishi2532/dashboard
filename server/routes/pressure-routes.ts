@@ -220,7 +220,7 @@ router.get("/regional-stats", async (req, res) => {
 
     try {
       const regionsResult = await client.query(`
-        SELECT DISTINCT region FROM communication_status WHERE region IS NOT NULL ${schemeIdFilter} ORDER BY region
+        SELECT DISTINCT region FROM communication_status cs WHERE region IS NOT NULL ${schemeIdFilter} ORDER BY region
       `);
       const regions = regionsResult.rows.map((row: any) => row.region);
       console.log(`Found ${regions.length} regions`);
