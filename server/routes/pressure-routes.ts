@@ -575,11 +575,11 @@ router.get("/day-wise-breakdown", async (req, res) => {
       : sql``;
       
     const schemeFilter = fullyCompletedSchemeIds && fullyCompletedSchemeIds.size > 0
-      ? sql`AND cs.scheme_id = ANY(${Array.from(fullyCompletedSchemeIds)})`
+      ? sql.raw(`AND cs.scheme_id IN (${Array.from(fullyCompletedSchemeIds).map(id => `'${id}'`).join(',')})`)
       : sql``;
       
     const pressureSchemeFilter = fullyCompletedSchemeIds && fullyCompletedSchemeIds.size > 0
-      ? sql`AND ph.scheme_id = ANY(${Array.from(fullyCompletedSchemeIds)})`
+      ? sql.raw(`AND ph.scheme_id IN (${Array.from(fullyCompletedSchemeIds).map(id => `'${id}'`).join(',')})`)
       : sql``;
 
     const query = sql`

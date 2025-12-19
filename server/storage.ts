@@ -3316,7 +3316,11 @@ export class PostgresStorage implements IStorage {
         : sql``;
       
       const schemeFilter = fullyCompletedSchemeIds && fullyCompletedSchemeIds.size > 0
-        ? sql`AND cs.scheme_id = ANY(${Array.from(fullyCompletedSchemeIds)})`
+        ? sql.raw(`AND cs.scheme_id IN (${Array.from(fullyCompletedSchemeIds).map(id => `'${id}'`).join(',')})`)
+        : sql``;
+
+      const schemeHistoryFilter = fullyCompletedSchemeIds && fullyCompletedSchemeIds.size > 0
+        ? sql.raw(`AND ch.scheme_id IN (${Array.from(fullyCompletedSchemeIds).map(id => `'${id}'`).join(',')})`)
         : sql``;
 
       const query = sql`
@@ -3354,7 +3358,7 @@ export class PostgresStorage implements IStorage {
             AND TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY') <= CURRENT_DATE
             AND ch.chlorine_value IS NOT NULL
             ${regionName ? sql`AND ch.region = ${regionName}` : sql``}
-            ${fullyCompletedSchemeIds && fullyCompletedSchemeIds.size > 0 ? sql`AND ch.scheme_id = ANY(${Array.from(fullyCompletedSchemeIds)})` : sql``}
+            ${schemeHistoryFilter}
         ),
         chlorine_consecutive AS (
           SELECT 
