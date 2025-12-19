@@ -2,7 +2,7 @@ import express from "express";
 import multer from "multer";
 import { storage } from "../storage";
 import { ZodError } from "zod";
-import { insertPressureDataSchema, updatePressureDataSchema, appState } from "@shared/schema";
+import { insertPressureDataSchema, updatePressureDataSchema, appState, schemeStatuses } from "@shared/schema";
 import { getDB } from "../db";
 import { eq, sql } from "drizzle-orm";
 import * as XLSX from 'xlsx';
@@ -605,10 +605,29 @@ router.get("/division-sensors-export", async (req, res) => {
 // Get day-wise breakdown for pressure sensors
 router.get("/day-wise-breakdown", async (req, res) => {
   try {
-    const { region } = req.query;
-    console.log(`Fetching pressure day-wise breakdown for region: ${region || 'all'}`);
+    const { region, fullyCompleted } = req.query;
+    console.log(`Fetching pressure day-wise breakdown for region: ${region || 'all'}`, { fullyCompleted });
     
     const db = await getDB();
+    
+    let fullyCompletedSchemeIds: Set<string> | undefined;
+    
+    // Get fully completed schemes if requested
+    if (fullyCompleted === "true") {
+      const schemeIds = (await db
+        .select({ scheme_id: schemeStatuses.scheme_id })
+        .from(schemeStatuses)
+        .where(
+          sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+            LOWER('Completed'), 
+            LOWER('Fully-Completed'), 
+            LOWER('Fully Completed'), 
+            LOWER('fully completed')
+          )`
+        )).map(r => r.scheme_id);
+      
+      fullyCompletedSchemeIds = new Set(schemeIds);
+    }
     
     const regionFilter = region && region !== 'All Regions'
       ? sql`AND cs.region = ${region}`
@@ -616,6 +635,14 @@ router.get("/day-wise-breakdown", async (req, res) => {
     
     const pressureRegionFilter = region && region !== 'All Regions'
       ? sql`AND ph.region = ${region}`
+      : sql``;
+      
+    const schemeFilter = fullyCompletedSchemeIds && fullyCompletedSchemeIds.size > 0
+      ? sql`AND cs.scheme_id = ANY(${Array.from(fullyCompletedSchemeIds)})`
+      : sql``;
+      
+    const pressureSchemeFilter = fullyCompletedSchemeIds && fullyCompletedSchemeIds.size > 0
+      ? sql`AND ph.scheme_id = ANY(${Array.from(fullyCompletedSchemeIds)})`
       : sql``;
 
     const query = sql`
@@ -633,6 +660,7 @@ router.get("/day-wise-breakdown", async (req, res) => {
         FROM communication_status cs
         WHERE cs.pressure_connected = 'Connected'
           ${regionFilter}
+          ${schemeFilter}
       ),
       ranked_history AS (
         SELECT 
@@ -646,10 +674,11 @@ router.get("/day-wise-breakdown", async (req, res) => {
           CASE WHEN ph.pressure_value > 0.7 THEN 1 ELSE 0 END as is_above,
           CASE WHEN ph.pressure_value >= 0.2 AND ph.pressure_value <= 0.7 THEN 1 ELSE 0 END as is_optimal
         FROM pressure_history ph
-        WHERE TO_DATE(ph.pressure_date, 'DD-Mon-YY') >= CURRENT_DATE - INTERVAL '30 days'
+        WHERE TO_DATE(ph.pressure_date, 'DD-Mon-YY') >= CURRENT_DATE - INTERVAL '365 days'
           AND TO_DATE(ph.pressure_date, 'DD-Mon-YY') <= CURRENT_DATE
           AND ph.pressure_value IS NOT NULL
           ${pressureRegionFilter}
+          ${pressureSchemeFilter}
       ),
       pressure_consecutive AS (
         SELECT 
