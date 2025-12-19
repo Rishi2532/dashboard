@@ -3907,127 +3907,81 @@ export class PostgresStorage implements IStorage {
       const regionCondition =
         regionName && regionName !== "all" ? regionName : undefined;
 
-      // Get total count - only sensors from villages with water supply
+      // Get total count - all sensors with chlorine data
       const totalResult = await db
         .select({
           count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})`,
         })
         .from(chlorineData)
-        .leftJoin(
-          waterSchemeData,
-          and(
-            eq(chlorineData.scheme_id, waterSchemeData.scheme_id),
-            eq(chlorineData.village_name, waterSchemeData.village_name),
-            eq(chlorineData.esr_name, waterSchemeData.esr_name),
-          ),
-        )
         .where(
-          and(
-            regionCondition
-              ? eq(chlorineData.region, regionCondition)
-              : undefined,
-            sql`${waterSchemeData.water_value_day7} > 0`,
-          ),
+          regionCondition
+            ? eq(chlorineData.region, regionCondition)
+            : undefined,
         );
 
       const totalSensors = Number(totalResult[0]?.count || 0);
       console.log("Total sensors with water:", totalSensors);
 
-      // Get below 0.2 mg/l count - only sensors from villages with water supply
+      // Get below 0.2 mg/l count - all sensors with below range chlorine
       const belowRangeResult = await db
         .select({
           count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})`,
         })
         .from(chlorineData)
-        .leftJoin(
-          waterSchemeData,
-          and(
-            eq(chlorineData.scheme_id, waterSchemeData.scheme_id),
-            eq(chlorineData.village_name, waterSchemeData.village_name),
-            eq(chlorineData.esr_name, waterSchemeData.esr_name),
-          ),
-        )
         .where(
           and(
             regionCondition
               ? eq(chlorineData.region, regionCondition)
               : undefined,
             sql`${chlorineData.chlorine_value_7} < 0.2 AND ${chlorineData.chlorine_value_7} >= 0`,
-            sql`${waterSchemeData.water_value_day7} > 0`,
           ),
         );
 
       const belowRangeSensors = Number(belowRangeResult[0]?.count || 0);
       console.log("Below range sensors with water:", belowRangeSensors);
 
-      // Get optimal range (0.2-0.5 mg/l) count - only sensors from villages with water supply
+      // Get optimal range (0.2-0.5 mg/l) count - all sensors with optimal chlorine
       const optimalRangeResult = await db
         .select({
           count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})`,
         })
         .from(chlorineData)
-        .leftJoin(
-          waterSchemeData,
-          and(
-            eq(chlorineData.scheme_id, waterSchemeData.scheme_id),
-            eq(chlorineData.village_name, waterSchemeData.village_name),
-            eq(chlorineData.esr_name, waterSchemeData.esr_name),
-          ),
-        )
         .where(
           and(
             regionCondition
               ? eq(chlorineData.region, regionCondition)
               : undefined,
             sql`${chlorineData.chlorine_value_7} >= 0.2 AND ${chlorineData.chlorine_value_7} <= 0.5`,
-            sql`${waterSchemeData.water_value_day7} > 0`,
           ),
         );
 
       const optimalRangeSensors = Number(optimalRangeResult[0]?.count || 0);
       console.log("Optimal range sensors with water:", optimalRangeSensors);
 
-      // Get above 0.5 mg/l count - only sensors from villages with water supply
+      // Get above 0.5 mg/l count - all sensors with above range chlorine
       const aboveRangeResult = await db
         .select({
           count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})`,
         })
         .from(chlorineData)
-        .leftJoin(
-          waterSchemeData,
-          and(
-            eq(chlorineData.scheme_id, waterSchemeData.scheme_id),
-            eq(chlorineData.village_name, waterSchemeData.village_name),
-            eq(chlorineData.esr_name, waterSchemeData.esr_name),
-          ),
-        )
         .where(
           and(
             regionCondition
               ? eq(chlorineData.region, regionCondition)
               : undefined,
             sql`${chlorineData.chlorine_value_7} > 0.5`,
-            sql`${waterSchemeData.water_value_day7} > 0`,
           ),
         );
 
       const aboveRangeSensors = Number(aboveRangeResult[0]?.count || 0);
       console.log("Above range sensors with water:", aboveRangeSensors);
 
-      // Get sensors with consistent zero readings for 7 days - only from villages with water supply
+      // Get sensors with consistent zero readings for 7 days
       const consistentZeroResult = await db
         .select({
           count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})`,
         })
         .from(chlorineData)
-        .leftJoin(
-          waterSchemeData,
-          and(
-            eq(chlorineData.scheme_id, waterSchemeData.scheme_id),
-            eq(chlorineData.village_name, waterSchemeData.village_name),
-            eq(chlorineData.esr_name, waterSchemeData.esr_name),
-          ),
-        )
         .where(
           and(
             regionCondition
@@ -4040,27 +3994,18 @@ export class PostgresStorage implements IStorage {
                 ${chlorineData.chlorine_value_5} = 0 AND 
                 ${chlorineData.chlorine_value_6} = 0 AND 
                 ${chlorineData.chlorine_value_7} = 0`,
-            sql`${waterSchemeData.water_value_day7} > 0`,
           ),
         );
 
       const consistentZeroSensors = Number(consistentZeroResult[0]?.count || 0);
       console.log("Consistent zero sensors with water:", consistentZeroSensors);
 
-      // Get sensors with consistently below range readings (>0 and <0.2) for 7 days - only from villages with water supply
+      // Get sensors with consistently below range readings (>0 and <0.2) for 7 days
       const consistentBelowRangeResult = await db
         .select({
           count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})`,
         })
         .from(chlorineData)
-        .leftJoin(
-          waterSchemeData,
-          and(
-            eq(chlorineData.scheme_id, waterSchemeData.scheme_id),
-            eq(chlorineData.village_name, waterSchemeData.village_name),
-            eq(chlorineData.esr_name, waterSchemeData.esr_name),
-          ),
-        )
         .where(
           and(
             regionCondition
@@ -4073,7 +4018,6 @@ export class PostgresStorage implements IStorage {
                 ${chlorineData.chlorine_value_5} > 0 AND ${chlorineData.chlorine_value_5} < 0.2 AND 
                 ${chlorineData.chlorine_value_6} > 0 AND ${chlorineData.chlorine_value_6} < 0.2 AND 
                 ${chlorineData.chlorine_value_7} > 0 AND ${chlorineData.chlorine_value_7} < 0.2`,
-            sql`${waterSchemeData.water_value_day7} > 0`,
           ),
         );
 
@@ -4085,20 +4029,12 @@ export class PostgresStorage implements IStorage {
         consistentBelowRangeSensors,
       );
 
-      // Get sensors with consistently optimal range readings (0.2-0.5) for 7 days - only from villages with water supply
+      // Get sensors with consistently optimal range readings (0.2-0.5) for 7 days
       const consistentOptimalResult = await db
         .select({
           count: sql<number>`count(DISTINCT ${chlorineData.scheme_id} || '_' || ${chlorineData.village_name} || '_' || ${chlorineData.esr_name})`,
         })
         .from(chlorineData)
-        .leftJoin(
-          waterSchemeData,
-          and(
-            eq(chlorineData.scheme_id, waterSchemeData.scheme_id),
-            eq(chlorineData.village_name, waterSchemeData.village_name),
-            eq(chlorineData.esr_name, waterSchemeData.esr_name),
-          ),
-        )
         .where(
           and(
             regionCondition
