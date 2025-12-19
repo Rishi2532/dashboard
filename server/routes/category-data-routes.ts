@@ -2311,13 +2311,34 @@ router.get("/esr-capacity", async (req, res) => {
 // Note: This route must be defined BEFORE the generic /:category handler to avoid route conflicts
 router.get("/division-wise-summary", async (req, res) => {
   try {
-    const { region } = req.query;
+    const { region, fullyCompleted } = req.query;
     const db = await getDB();
 
     // Build WHERE conditions based on region filter
     const whereConditions: any[] = [];
     if (region && region !== "All Regions") {
       whereConditions.push(ilike(waterSchemeData.region, region as string));
+    }
+
+    // Get fully completed scheme IDs if filter is enabled
+    if (fullyCompleted === "true") {
+      const fullyCompletedSchemeIds = (await db
+        .select({ scheme_id: schemeStatuses.scheme_id })
+        .from(schemeStatuses)
+        .where(
+          sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+            LOWER('Completed'), 
+            LOWER('Fully-Completed'), 
+            LOWER('Fully Completed'), 
+            LOWER('fully completed')
+          )`
+        )).map(r => r.scheme_id);
+      
+      if (fullyCompletedSchemeIds.length > 0) {
+        whereConditions.push(inArray(waterSchemeData.scheme_id, fullyCompletedSchemeIds));
+      } else {
+        whereConditions.push(sql`1=0`);
+      }
     }
 
     // Query to get all villages with their data
@@ -2426,7 +2447,7 @@ router.get("/division-wise-summary", async (req, res) => {
 // Note: This route must be defined BEFORE the generic /:category handler to avoid route conflicts
 router.get("/division-villages", async (req, res) => {
   try {
-    const { region, division, metric } = req.query;
+    const { region, division, metric, fullyCompleted } = req.query;
     
     if (!division) {
       return res.status(400).json({
@@ -2444,6 +2465,27 @@ router.get("/division-villages", async (req, res) => {
 
     if (region && region !== "All Regions") {
       whereConditions.push(ilike(waterSchemeData.region, region as string));
+    }
+
+    // Get fully completed scheme IDs if filter is enabled
+    if (fullyCompleted === "true") {
+      const fullyCompletedSchemeIds = (await db
+        .select({ scheme_id: schemeStatuses.scheme_id })
+        .from(schemeStatuses)
+        .where(
+          sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+            LOWER('Completed'), 
+            LOWER('Fully-Completed'), 
+            LOWER('Fully Completed'), 
+            LOWER('fully completed')
+          )`
+        )).map(r => r.scheme_id);
+      
+      if (fullyCompletedSchemeIds.length > 0) {
+        whereConditions.push(inArray(waterSchemeData.scheme_id, fullyCompletedSchemeIds));
+      } else {
+        whereConditions.push(sql`1=0`);
+      }
     }
 
     // Add metric-specific conditions

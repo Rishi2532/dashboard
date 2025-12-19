@@ -816,11 +816,15 @@ const DetailedChlorinePage = () => {
       queryKey: [
         "/api/category-data/division-wise-summary",
         divisionWiseRegion,
+        fullyCompletedFilter,
       ],
       queryFn: async () => {
         const params = new URLSearchParams();
         if (divisionWiseRegion && divisionWiseRegion !== "All Regions") {
           params.append("region", divisionWiseRegion);
+        }
+        if (fullyCompletedFilter === "Fully Completed") {
+          params.append("fullyCompleted", "true");
         }
 
         const response = await fetch(
@@ -844,6 +848,7 @@ const DetailedChlorinePage = () => {
         clickedDivisionCell?.division,
         clickedDivisionCell?.region,
         clickedDivisionCell?.metric,
+        fullyCompletedFilter,
       ],
       enabled: !!clickedDivisionCell,
       queryFn: async () => {
@@ -856,6 +861,9 @@ const DetailedChlorinePage = () => {
           params.append("region", clickedDivisionCell.region);
         }
         params.append("metric", clickedDivisionCell!.metric);
+        if (fullyCompletedFilter === "Fully Completed") {
+          params.append("fullyCompleted", "true");
+        }
 
         const response = await fetch(
           `/api/category-data/division-villages?${params.toString()}`,
@@ -908,6 +916,7 @@ const DetailedChlorinePage = () => {
       clickedChlorineDivisionCell?.division,
       clickedChlorineDivisionCell?.region,
       clickedChlorineDivisionCell?.metric,
+      fullyCompletedFilter,
     ],
     enabled: !!clickedChlorineDivisionCell,
     queryFn: async () => {
@@ -920,6 +929,9 @@ const DetailedChlorinePage = () => {
         params.append("region", clickedChlorineDivisionCell.region);
       }
       params.append("metric", clickedChlorineDivisionCell!.metric);
+      if (fullyCompletedFilter === "Fully Completed") {
+        params.append("fullyCompleted", "true");
+      }
 
       const response = await fetch(
         `/api/chlorine/division-sensors?${params.toString()}`,

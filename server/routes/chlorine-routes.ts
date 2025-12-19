@@ -310,7 +310,7 @@ router.get("/division-wise-summary", async (req, res) => {
 // Get chlorine sensors by division and metric
 router.get("/division-sensors", async (req, res) => {
   try {
-    const { region, division, metric } = req.query;
+    const { region, division, metric, fullyCompleted } = req.query;
     
     if (!division) {
       return res.status(400).json({
@@ -318,9 +318,32 @@ router.get("/division-sensors", async (req, res) => {
       });
     }
     
-    console.log(`Fetching chlorine sensors for division: ${division}, metric: ${metric}, region: ${region || 'all'}`);
+    console.log(`Fetching chlorine sensors for division: ${division}, metric: ${metric}, region: ${region || 'all'}`, { fullyCompleted });
     
     const db = await getDB();
+    
+    // Get fully completed scheme IDs if filter is enabled
+    let schemeIdFilter = "";
+    if (fullyCompleted === "true") {
+      const fullyCompletedSchemeIds = (await db
+        .select({ scheme_id: schemeStatuses.scheme_id })
+        .from(schemeStatuses)
+        .where(
+          sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+            LOWER('Completed'), 
+            LOWER('Fully-Completed'), 
+            LOWER('Fully Completed'), 
+            LOWER('fully completed')
+          )`
+        )).map(r => r.scheme_id);
+      
+      if (fullyCompletedSchemeIds.length > 0) {
+        const ids = fullyCompletedSchemeIds.map(id => `'${id}'`).join(',');
+        schemeIdFilter = `AND scheme_id IN (${ids})`;
+      } else {
+        schemeIdFilter = "AND scheme_id IN (NULL)";
+      }
+    }
     
     // Build the WHERE clause based on metric
     let metricCondition;
@@ -359,6 +382,7 @@ router.get("/division-sensors", async (req, res) => {
       WHERE LOWER(division) = LOWER(${division})
       ${regionCondition}
       ${metricCondition}
+      ${sql.raw(schemeIdFilter)}
       ORDER BY region, division, village_name
     `);
     
