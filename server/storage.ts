@@ -3332,14 +3332,14 @@ export class PostgresStorage implements IStorage {
             ch.village_name,
             ch.esr_name,
             ch.chlorine_value,
-            TO_DATE(ch.chlorine_date, 'DD-Mon-YY') as date_val,
-            ROW_NUMBER() OVER (PARTITION BY ch.scheme_id, ch.village_name, ch.esr_name ORDER BY TO_DATE(ch.chlorine_date, 'DD-Mon-YY') DESC) as rn,
+            TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY') as date_val,
+            ROW_NUMBER() OVER (PARTITION BY ch.scheme_id, ch.village_name, ch.esr_name ORDER BY TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY') DESC) as rn,
             CASE WHEN ch.chlorine_value < 0.2 THEN 1 ELSE 0 END as is_below,
             CASE WHEN ch.chlorine_value > 0.5 THEN 1 ELSE 0 END as is_above,
             CASE WHEN ch.chlorine_value >= 0.2 AND ch.chlorine_value <= 0.5 THEN 1 ELSE 0 END as is_optimal
           FROM chlorine_history ch
-          WHERE TO_DATE(ch.chlorine_date, 'DD-Mon-YY') >= CURRENT_DATE - INTERVAL '30 days'
-            AND TO_DATE(ch.chlorine_date, 'DD-Mon-YY') <= CURRENT_DATE
+          WHERE TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY') >= CURRENT_DATE - INTERVAL '30 days'
+            AND TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY') <= CURRENT_DATE
             AND ch.chlorine_value IS NOT NULL
             ${regionName ? sql`AND ch.region = ${regionName}` : sql``}
         ),
@@ -3556,15 +3556,15 @@ export class PostgresStorage implements IStorage {
               ch.esr_name,
               ch.chlorine_value,
               ch.chlorine_date,
-              TO_DATE(ch.chlorine_date, 'DD-Mon-YY') as date_val,
+              TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY') as date_val,
               ROW_NUMBER() OVER (
                 PARTITION BY ch.scheme_id, ch.village_name, ch.esr_name 
-                ORDER BY TO_DATE(ch.chlorine_date, 'DD-Mon-YY') DESC
+                ORDER BY TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY') DESC
               ) as rn,
               CASE WHEN ${chlorineCondition} THEN 1 ELSE 0 END as meets_condition
             FROM chlorine_history ch
-            WHERE TO_DATE(ch.chlorine_date, 'DD-Mon-YY') >= CURRENT_DATE - INTERVAL '30 days'
-              AND TO_DATE(ch.chlorine_date, 'DD-Mon-YY') <= CURRENT_DATE
+            WHERE TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY') >= CURRENT_DATE - INTERVAL '30 days'
+              AND TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY') <= CURRENT_DATE
               AND ch.chlorine_value IS NOT NULL
               ${regionName ? sql`AND ch.region = ${regionName}` : sql``}
           ),
