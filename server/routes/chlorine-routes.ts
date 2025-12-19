@@ -195,12 +195,12 @@ router.get("/regional-stats", async (req, res) => {
     const { fullyCompleted } = req.query;
     console.log("Fetching regional chlorine sensor statistics", { fullyCompleted });
     
-    let regionalStats = await storage.getRegionalChlorineStats();
+    let fullyCompletedSchemeIds: Set<string> | undefined;
     
-    // Filter by fully completed schemes if requested
+    // Get fully completed schemes if requested
     if (fullyCompleted === "true") {
       const db = await getDB();
-      const fullyCompletedSchemeIds = (await db
+      const schemeIds = (await db
         .select({ scheme_id: schemeStatuses.scheme_id })
         .from(schemeStatuses)
         .where(
@@ -212,10 +212,10 @@ router.get("/regional-stats", async (req, res) => {
           )`
         )).map(r => r.scheme_id);
       
-      const schemeIdSet = new Set(fullyCompletedSchemeIds);
-      regionalStats = regionalStats.filter((stat: any) => schemeIdSet.has(stat.scheme_id));
+      fullyCompletedSchemeIds = new Set(schemeIds);
     }
     
+    const regionalStats = await storage.getRegionalChlorineStats(fullyCompletedSchemeIds);
     res.json(regionalStats);
   } catch (error) {
     console.error("Error getting regional chlorine sensor statistics:", error);

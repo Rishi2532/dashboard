@@ -188,15 +188,38 @@ router.get("/with-water-sensors", async (req, res) => {
 // Get regional pressure sensor statistics
 router.get("/regional-stats", async (req, res) => {
   try {
-    console.log("Fetching regional pressure sensor statistics");
+    const { fullyCompleted } = req.query;
+    console.log("Fetching regional pressure sensor statistics", { fullyCompleted });
     
     const db = await getDB();
+    
+    let schemeFilter = sql``;
+    
+    // Get fully completed schemes if requested
+    if (fullyCompleted === "true") {
+      const schemeIds = (await db
+        .select({ scheme_id: schemeStatuses.scheme_id })
+        .from(schemeStatuses)
+        .where(
+          sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+            LOWER('Completed'), 
+            LOWER('Fully-Completed'), 
+            LOWER('Fully Completed'), 
+            LOWER('fully completed')
+          )`
+        )).map(r => r.scheme_id);
+      
+      if (schemeIds.length > 0) {
+        schemeFilter = sql`AND cs.scheme_id = ANY(${schemeIds})`;
+      }
+    }
     
     // Get all unique regions from communication status
     const regionsResult = await db.execute(sql`
       SELECT DISTINCT region 
       FROM communication_status 
       WHERE region IS NOT NULL 
+        ${schemeFilter}
       ORDER BY region
     `);
     const regions = (regionsResult.rows || []).map((row: any) => row.region);
@@ -329,6 +352,7 @@ router.get("/regional-stats", async (req, res) => {
             cs.esr_name = pd.esr_name
           )
           WHERE cs.region = ${region}
+              ${schemeFilter}
         `;
 
         const result = await db.execute(statsQuery);

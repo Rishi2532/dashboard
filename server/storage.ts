@@ -328,7 +328,7 @@ export interface IStorage {
       chlorine_connected: string | null;
     }>;
   }>;
-  getRegionalChlorineStats(): Promise<
+  getRegionalChlorineStats(fullyCompletedSchemeIds?: Set<string>): Promise<
     Array<{
       region: string;
       totalConnected: number;
@@ -3077,7 +3077,7 @@ export class PostgresStorage implements IStorage {
     }
   }
 
-  async getRegionalChlorineStats(): Promise<
+  async getRegionalChlorineStats(fullyCompletedSchemeIds?: Set<string>): Promise<
     Array<{
       region: string;
       totalConnected: number;
@@ -3102,12 +3102,17 @@ export class PostgresStorage implements IStorage {
 
     try {
       console.log("Calculating regional chlorine sensor statistics...");
+      
+      const schemeFilter = fullyCompletedSchemeIds && fullyCompletedSchemeIds.size > 0
+        ? sql`AND cs.scheme_id = ANY(${Array.from(fullyCompletedSchemeIds)})`
+        : sql``;
 
       // Get all unique regions from communication status
       const regionsQuery = sql`
         SELECT DISTINCT region 
         FROM communication_status 
         WHERE region IS NOT NULL 
+          ${schemeFilter}
         ORDER BY region
       `;
       const regionsResult = await db.execute(regionsQuery);
@@ -3242,6 +3247,7 @@ export class PostgresStorage implements IStorage {
               cs.esr_name = cd.esr_name
             )
             WHERE cs.region = ${region}
+              ${schemeFilter}
           `;
 
           const result = await db.execute(statsQuery);
