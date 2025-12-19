@@ -4206,12 +4206,15 @@ router.get("/scheme-lpcd/division-summary", async (req, res) => {
             )`
           )).map(r => r.scheme_id);
         
-        if (fullyCompletedSchemeIds.length > 0) {
-          const ids = fullyCompletedSchemeIds.map(id => `'${id}'`).join(',');
-          schemeIdFilter = `AND scheme_id IN (${ids})`;
-        } else {
-          schemeIdFilter = "AND scheme_id IN (NULL)";
+        if (fullyCompletedSchemeIds.length === 0) {
+          return res.json({
+            success: true,
+            data: []
+          });
         }
+        
+        const ids = fullyCompletedSchemeIds.map(id => `'${id}'`).join(',');
+        schemeIdFilter = `AND scheme_id IN (${ids})`;
       }
 
       const latestDateResult = await client.query(`
@@ -4304,6 +4307,35 @@ router.get("/scheme-lpcd/division-details/:division/:metric", async (req, res) =
     const client = await pool.connect();
 
     try {
+      // Get fully completed scheme IDs if filter is enabled
+      let fullyCompletedFilter = '';
+      const { fullyCompleted } = req.query;
+      if (fullyCompleted === "true") {
+        const db = await getDB();
+        const fullyCompletedSchemeIds = (await db
+          .select({ scheme_id: schemeStatuses.scheme_id })
+          .from(schemeStatuses)
+          .where(
+            sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+              LOWER('Completed'), 
+              LOWER('Fully-Completed'), 
+              LOWER('Fully Completed'), 
+              LOWER('fully completed')
+            )`
+          )).map(r => r.scheme_id);
+        
+        if (fullyCompletedSchemeIds.length === 0) {
+          return res.json({
+            success: true,
+            data: [],
+            count: 0
+          });
+        }
+        
+        const ids = fullyCompletedSchemeIds.map(id => `'${id}'`).join(',');
+        fullyCompletedFilter = `AND scheme_id IN (${ids})`;
+      }
+
       const latestDateResult = await client.query(`
         SELECT MAX(data_date) as latest_date FROM scheme_lpcd_data_history
       `);
@@ -4343,6 +4375,7 @@ router.get("/scheme-lpcd/division-details/:division/:metric", async (req, res) =
           AND division = $2
           ${regionFilter}
           ${metricFilter}
+          ${fullyCompletedFilter}
         ORDER BY region, scheme_id, block, uploaded_at DESC
       `;
 

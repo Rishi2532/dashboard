@@ -2588,6 +2588,27 @@ router.get("/division-villages/export", async (req, res) => {
       whereConditions.push(ilike(waterSchemeData.region, region as string));
     }
 
+    // Get fully completed scheme IDs if filter is enabled
+    if (fullyCompleted === "true") {
+      const fullyCompletedSchemeIds = (await db
+        .select({ scheme_id: schemeStatuses.scheme_id })
+        .from(schemeStatuses)
+        .where(
+          sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+            LOWER('Completed'), 
+            LOWER('Fully-Completed'), 
+            LOWER('Fully Completed'), 
+            LOWER('fully completed')
+          )`
+        )).map(r => r.scheme_id);
+      
+      if (fullyCompletedSchemeIds.length > 0) {
+        whereConditions.push(inArray(waterSchemeData.scheme_id, fullyCompletedSchemeIds));
+      } else {
+        whereConditions.push(sql`1=0`);
+      }
+    }
+
     // Add metric-specific conditions
     if (metric === "withWater") {
       whereConditions.push(
@@ -2763,6 +2784,28 @@ router.get("/division-wise-summary/export", async (req, res) => {
 
     if (region && region !== "All Regions") {
       whereConditions.push(ilike(waterSchemeData.region, region as string));
+    }
+
+    // Get fully completed scheme IDs if filter is enabled
+    const { fullyCompleted } = req.query;
+    if (fullyCompleted === "true") {
+      const fullyCompletedSchemeIds = (await db
+        .select({ scheme_id: schemeStatuses.scheme_id })
+        .from(schemeStatuses)
+        .where(
+          sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+            LOWER('Completed'), 
+            LOWER('Fully-Completed'), 
+            LOWER('Fully Completed'), 
+            LOWER('fully completed')
+          )`
+        )).map(r => r.scheme_id);
+      
+      if (fullyCompletedSchemeIds.length > 0) {
+        whereConditions.push(inArray(waterSchemeData.scheme_id, fullyCompletedSchemeIds));
+      } else {
+        whereConditions.push(sql`1=0`);
+      }
     }
 
     // Fetch all data
