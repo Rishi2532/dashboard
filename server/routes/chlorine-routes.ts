@@ -4552,9 +4552,9 @@ router.get("/scheme-lpcd/division-details-export/:division/:metric", async (req,
 // Get Scheme LPCD day-wise breakdown - OPTIMIZED with window functions
 router.get("/scheme-lpcd/day-wise-breakdown", async (req, res) => {
   try {
-    const { region } = req.query;
+    const { region, fullyCompleted } = req.query;
 
-    console.log(`Fetching Scheme LPCD day-wise breakdown for region: ${region || 'all'}`);
+    console.log(`Fetching Scheme LPCD day-wise breakdown for region: ${region || 'all'}`, { fullyCompleted });
 
     const pool = new pg.Pool({
       connectionString: process.env.DATABASE_URL,
@@ -4562,6 +4562,30 @@ router.get("/scheme-lpcd/day-wise-breakdown", async (req, res) => {
     const client = await pool.connect();
 
     try {
+      // Get fully completed scheme IDs if filter is enabled
+      let schemeIdFilter = "";
+      if (fullyCompleted === "true") {
+        const db = await getDB();
+        const fullyCompletedSchemeIds = (await db
+          .select({ scheme_id: schemeStatuses.scheme_id })
+          .from(schemeStatuses)
+          .where(
+            sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+              LOWER('Completed'), 
+              LOWER('Fully-Completed'), 
+              LOWER('Fully Completed'), 
+              LOWER('fully completed')
+            )`
+          )).map(r => r.scheme_id);
+        
+        if (fullyCompletedSchemeIds.length > 0) {
+          const ids = fullyCompletedSchemeIds.map(id => `'${id}'`).join(',');
+          schemeIdFilter = `AND h.scheme_id IN (${ids})`;
+        } else {
+          schemeIdFilter = "AND h.scheme_id IN (NULL)";
+        }
+      }
+
       const regionFilter = region && region !== 'All Regions' ? `AND h.region = $1` : '';
       const params = region && region !== 'All Regions' ? [region] : [];
 
@@ -4583,6 +4607,7 @@ router.get("/scheme-lpcd/day-wise-breakdown", async (req, res) => {
           WHERE data_date IS NOT NULL
             AND lpcd_value IS NOT NULL
             ${regionFilter}
+            ${schemeIdFilter}
           ORDER BY scheme_id, COALESCE(block, ''), data_date, uploaded_at DESC NULLS LAST
         ),
         ranked AS (
