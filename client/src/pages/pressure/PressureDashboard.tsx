@@ -1751,7 +1751,7 @@ const PressureDashboard: React.FC = () => {
             pressureValues.push(
               value !== null && value !== undefined && !isNaN(Number(value))
                 ? Number(value).toFixed(2)
-                : "N/A",
+                : "",
             );
           }
 
@@ -1811,7 +1811,9 @@ const PressureDashboard: React.FC = () => {
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
       // Ensure proper .xlsx extension
-      link.download = filename.endsWith('.xlsx') ? filename : `${filename}.xlsx`;
+      link.download = filename.endsWith(".xlsx")
+        ? filename
+        : `${filename}.xlsx`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -2525,7 +2527,9 @@ const PressureDashboard: React.FC = () => {
                           {calculateWithWaterRangeStats.noData}
                         </span>{" "}
                         sensor
-                        {calculateWithWaterRangeStats.noData !== 1 ? "s" : ""}{" "}
+                        {calculateWithWaterRangeStats.noData !== 1
+                          ? "s"
+                          : ""}{" "}
                         with no pressure data
                       </p>
                       <p className="text-xs text-gray-500 mt-0.5">

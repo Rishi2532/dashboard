@@ -1671,37 +1671,37 @@ const ChlorineDashboard: React.FC = () => {
             item.chlorine_value_1 !== null &&
             item.chlorine_value_1 !== undefined
               ? Number(item.chlorine_value_1).toFixed(2)
-              : "N/A",
+              : "",
           [`Chlorine (${date2}) mg/l`]:
             item.chlorine_value_2 !== null &&
             item.chlorine_value_2 !== undefined
               ? Number(item.chlorine_value_2).toFixed(2)
-              : "N/A",
+              : "",
           [`Chlorine (${date3}) mg/l`]:
             item.chlorine_value_3 !== null &&
             item.chlorine_value_3 !== undefined
               ? Number(item.chlorine_value_3).toFixed(2)
-              : "N/A",
+              : "",
           [`Chlorine (${date4}) mg/l`]:
             item.chlorine_value_4 !== null &&
             item.chlorine_value_4 !== undefined
               ? Number(item.chlorine_value_4).toFixed(2)
-              : "N/A",
+              : "",
           [`Chlorine (${date5}) mg/l`]:
             item.chlorine_value_5 !== null &&
             item.chlorine_value_5 !== undefined
               ? Number(item.chlorine_value_5).toFixed(2)
-              : "N/A",
+              : "",
           [`Chlorine (${date6}) mg/l`]:
             item.chlorine_value_6 !== null &&
             item.chlorine_value_6 !== undefined
               ? Number(item.chlorine_value_6).toFixed(2)
-              : "N/A",
+              : "",
           [`Chlorine (${date7}) mg/l`]:
             item.chlorine_value_7 !== null &&
             item.chlorine_value_7 !== undefined
               ? Number(item.chlorine_value_7).toFixed(2)
-              : "N/A",
+              : "",
 
           // Analysis data
           "Days Below Range (<0.2 mg/l)": item.chlorine_less_than_02_mgl || 0,
