@@ -561,7 +561,7 @@ const DetailedChlorinePage = () => {
       success: boolean;
       data: { [region: string]: DayWiseBreakdown[] };
     }>({
-      queryKey: ["/api/chlorine/day-wise-breakdown/all-regions", regionalStats, fullyCompletedFilter],
+      queryKey: ["/api/chlorine/day-wise-breakdown/all-regions", regionalStats.map((stat) => stat.region).join(","), fullyCompletedFilter],
       enabled: regionalStats.length > 0,
       queryFn: async () => {
         const regions = regionalStats.map((stat) => stat.region);
@@ -714,7 +714,7 @@ const DetailedChlorinePage = () => {
   }>({
     queryKey: [
       "/api/chlorine/lpcd/day-wise-breakdown/all-regions",
-      regionalStats,
+      regionalStats.map((stat) => stat.region).join(","),
       fullyCompletedFilter,
     ],
     enabled: regionalStats.length > 0,
@@ -1392,7 +1392,7 @@ const DetailedChlorinePage = () => {
   }>({
     queryKey: [
       "/api/pressure/day-wise-breakdown/all-regions",
-      pressureRegionalStats,
+      pressureRegionalStats.map((stat) => stat.region).join(","),
       fullyCompletedFilter,
     ],
     enabled: mainTab === "pressure" && pressureRegionalStats.length > 0,
