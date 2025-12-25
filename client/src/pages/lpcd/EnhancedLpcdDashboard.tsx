@@ -686,7 +686,7 @@ const EnhancedLpcdDashboard = () => {
       case "above55":
         filtered = filtered.filter((scheme) => {
           const lpcdValue = getLatestLpcdValue(scheme);
-          return lpcdValue !== null && lpcdValue > 55;
+          return lpcdValue !== null && lpcdValue >= 55;
         });
         break;
       case "below55":
@@ -842,7 +842,7 @@ const EnhancedLpcdDashboard = () => {
 
       // Count all entries into above/below categories
       // If lpcdValue > 55, it's above55, otherwise (null, 0, or < 55) it's below55
-      if (lpcdValue !== null && lpcdValue > 55) {
+      if (lpcdValue !== null && lpcdValue >= 55) {
         counts.above55++;
         counts.above55Population += population;
       } else {
