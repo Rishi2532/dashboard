@@ -112,6 +112,7 @@ export interface WaterSchemeData {
   mjp_commissioned?: string;
   mjp_fully_completed?: string;
   fully_completion_scheme_status?: string;
+  water_supply?: string;
 }
 
 export interface RegionData {
@@ -641,8 +642,10 @@ const EnhancedLpcdDashboard = () => {
     // Apply commissioned status filter
     if (commissionedFilter !== "all") {
       filtered = filtered.filter((scheme) => {
-        // Get scheme status from the map using scheme_id
         const status = schemeStatusMap.get(scheme.scheme_id);
+        if (commissionedFilter === "Water Supply") {
+          return status && status.water_supply === "Yes";
+        }
         return status && status.mjp_commissioned === commissionedFilter;
       });
     }
@@ -1854,9 +1857,10 @@ const EnhancedLpcdDashboard = () => {
                   <SelectValue placeholder="Commissioned Status" />
                 </SelectTrigger>
                 <SelectContent className="border border-blue-100">
-                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="all">Scheme Readiness</SelectItem>
                   <SelectItem value="Yes">Commissioned</SelectItem>
                   <SelectItem value="No">Not Commissioned</SelectItem>
+                  <SelectItem value="Water Supply">Water Supply</SelectItem>
                 </SelectContent>
               </Select>
 

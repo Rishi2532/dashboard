@@ -604,18 +604,130 @@ router.get("/day-wise-breakdown", async (req, res) => {
           ph.scheme_id,
           ph.village_name,
           ph.esr_name,
-          ph.pressure_value,
-          TO_DATE(ph.pressure_date, 'DD-Mon-YY') as date_val,
-          ROW_NUMBER() OVER (PARTITION BY ph.scheme_id, ph.village_name, ph.esr_name ORDER BY TO_DATE(ph.pressure_date, 'DD-Mon-YY') DESC) as rn,
-          CASE WHEN ph.pressure_value < 0.2 THEN 1 ELSE 0 END as is_below,
-          CASE WHEN ph.pressure_value > 0.7 THEN 1 ELSE 0 END as is_above,
-          CASE WHEN ph.pressure_value >= 0.2 AND ph.pressure_value <= 0.7 THEN 1 ELSE 0 END as is_optimal
+          AVG(ph.pressure_value) as pressure_value,
+          CASE 
+            WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YYYY')
+            WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}$' THEN 
+              make_date(
+                CASE 
+                  WHEN EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon')) > EXTRACT(MONTH FROM ph.uploaded_at)
+                  THEN EXTRACT(YEAR FROM ph.uploaded_at)::int - 1
+                  ELSE EXTRACT(YEAR FROM ph.uploaded_at)::int
+                END,
+                EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int,
+                EXTRACT(DAY FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int
+              )
+            WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YY')
+            WHEN ph.pressure_date ~ '^[0-9]{2}/[0-9]{2}/[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD/MM/YYYY')
+            WHEN ph.pressure_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'YYYY-MM-DD')
+            ELSE NULL
+          END as date_val,
+          
+          -- Calculate Previous Date (chronologically next because of DESC sort) for gap detection
+          LAG(
+            CASE 
+                WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YYYY')
+                WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}$' THEN 
+                  make_date(
+                    CASE 
+                      WHEN EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon')) > EXTRACT(MONTH FROM ph.uploaded_at)
+                      THEN EXTRACT(YEAR FROM ph.uploaded_at)::int - 1
+                      ELSE EXTRACT(YEAR FROM ph.uploaded_at)::int
+                    END,
+                    EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int,
+                    EXTRACT(DAY FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int
+                  )
+                WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YY')
+                WHEN ph.pressure_date ~ '^[0-9]{2}/[0-9]{2}/[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD/MM/YYYY')
+                WHEN ph.pressure_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'YYYY-MM-DD')
+                ELSE NULL
+            END
+          ) OVER (
+            PARTITION BY ph.scheme_id, ph.village_name, ph.esr_name 
+            ORDER BY 
+              CASE 
+                WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YYYY')
+                WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}$' THEN 
+                  make_date(
+                    CASE 
+                      WHEN EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon')) > EXTRACT(MONTH FROM ph.uploaded_at)
+                      THEN EXTRACT(YEAR FROM ph.uploaded_at)::int - 1
+                      ELSE EXTRACT(YEAR FROM ph.uploaded_at)::int
+                    END,
+                    EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int,
+                    EXTRACT(DAY FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int
+                  )
+                WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YY')
+                WHEN ph.pressure_date ~ '^[0-9]{2}/[0-9]{2}/[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD/MM/YYYY')
+                WHEN ph.pressure_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'YYYY-MM-DD')
+                ELSE NULL
+              END DESC NULLS LAST
+          ) as prev_date_val,
+
+          ROW_NUMBER() OVER (
+            PARTITION BY ph.scheme_id, ph.village_name, ph.esr_name 
+            ORDER BY 
+              CASE 
+                WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YYYY')
+                WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}$' THEN 
+                  make_date(
+                    CASE 
+                      WHEN EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon')) > EXTRACT(MONTH FROM ph.uploaded_at)
+                      THEN EXTRACT(YEAR FROM ph.uploaded_at)::int - 1
+                      ELSE EXTRACT(YEAR FROM ph.uploaded_at)::int
+                    END,
+                    EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int,
+                    EXTRACT(DAY FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int
+                  )
+                WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YY')
+                WHEN ph.pressure_date ~ '^[0-9]{2}/[0-9]{2}/[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD/MM/YYYY')
+                WHEN ph.pressure_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'YYYY-MM-DD')
+                ELSE NULL
+              END DESC NULLS LAST
+          ) as rn,
+          CASE WHEN AVG(ph.pressure_value) < 0.2 THEN 1 ELSE 0 END as is_below,
+          CASE WHEN AVG(ph.pressure_value) > 0.7 THEN 1 ELSE 0 END as is_above,
+          CASE WHEN AVG(ph.pressure_value) >= 0.2 AND AVG(ph.pressure_value) <= 0.7 THEN 1 ELSE 0 END as is_optimal
         FROM pressure_history ph
-        WHERE TO_DATE(ph.pressure_date, 'DD-Mon-YY') >= CURRENT_DATE - INTERVAL '365 days'
-          AND TO_DATE(ph.pressure_date, 'DD-Mon-YY') <= CURRENT_DATE
-          AND ph.pressure_value IS NOT NULL
+        WHERE ph.pressure_value IS NOT NULL
           ${pressureRegionFilter}
           ${pressureSchemeFilter}
+        GROUP BY 
+          ph.scheme_id, 
+          ph.village_name, 
+          ph.esr_name,
+          CASE 
+            WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YYYY')
+            WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}$' THEN 
+              make_date(
+                CASE 
+                  WHEN EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon')) > EXTRACT(MONTH FROM ph.uploaded_at)
+                  THEN EXTRACT(YEAR FROM ph.uploaded_at)::int - 1
+                  ELSE EXTRACT(YEAR FROM ph.uploaded_at)::int
+                END,
+                EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int,
+                EXTRACT(DAY FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int
+              )
+            WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YY')
+            WHEN ph.pressure_date ~ '^[0-9]{2}/[0-9]{2}/[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD/MM/YYYY')
+            WHEN ph.pressure_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'YYYY-MM-DD')
+            ELSE NULL
+          END
+      ),
+      valid_history AS (
+        SELECT *,
+          -- Gap detection: if previous date (which is chronologically later/newer or equal because of DESC sort... wait, prev_date_val is from LAG, which looks at the ROW BEFORE. 
+          -- In DESC sort (latest first): Row 1 (Today), Row 2 (Yesterday). 
+          -- LAG() at Row 2 gets Row 1 (Today). 
+          -- So prev_date_val is NEWER than date_val.
+          -- Gap = prev_date_val - date_val > 1.
+          CASE 
+            WHEN prev_date_val IS NOT NULL AND (prev_date_val - date_val) > 1 THEN 1 
+            ELSE 0 
+          END as is_gap
+        FROM ranked_history 
+        WHERE date_val >= CURRENT_DATE - INTERVAL '365 days'
+          AND date_val <= CURRENT_DATE
       ),
       pressure_consecutive AS (
         SELECT 
@@ -624,56 +736,56 @@ router.get("/day-wise-breakdown", async (req, res) => {
           rh1.esr_name,
           COALESCE((
             SELECT COUNT(*)
-            FROM ranked_history rh2
+            FROM valid_history rh2
             WHERE rh2.scheme_id = rh1.scheme_id
               AND rh2.village_name = rh1.village_name
               AND rh2.esr_name = rh1.esr_name
               AND rh2.rn <= (
                 SELECT COALESCE(MIN(rh3.rn) - 1, 30)
-                FROM ranked_history rh3
+                FROM valid_history rh3
                 WHERE rh3.scheme_id = rh1.scheme_id
                   AND rh3.village_name = rh1.village_name
                   AND rh3.esr_name = rh1.esr_name
-                  AND rh3.is_below = 0
+                  AND (rh3.is_below = 0 OR rh3.is_gap = 1) -- Stop if status changes or gap found
                   AND rh3.rn > 0
               )
               AND rh2.is_below = 1
           ), 0) as consecutive_below_0_2,
           COALESCE((
             SELECT COUNT(*)
-            FROM ranked_history rh2
+            FROM valid_history rh2
             WHERE rh2.scheme_id = rh1.scheme_id
               AND rh2.village_name = rh1.village_name
               AND rh2.esr_name = rh1.esr_name
               AND rh2.rn <= (
                 SELECT COALESCE(MIN(rh3.rn) - 1, 30)
-                FROM ranked_history rh3
+                FROM valid_history rh3
                 WHERE rh3.scheme_id = rh1.scheme_id
                   AND rh3.village_name = rh1.village_name
                   AND rh3.esr_name = rh1.esr_name
-                  AND rh3.is_above = 0
+                  AND (rh3.is_above = 0 OR rh3.is_gap = 1) -- Stop if status changes or gap found
                   AND rh3.rn > 0
               )
               AND rh2.is_above = 1
           ), 0) as consecutive_above_0_7,
           COALESCE((
             SELECT COUNT(*)
-            FROM ranked_history rh2
+            FROM valid_history rh2
             WHERE rh2.scheme_id = rh1.scheme_id
               AND rh2.village_name = rh1.village_name
               AND rh2.esr_name = rh1.esr_name
               AND rh2.rn <= (
                 SELECT COALESCE(MIN(rh3.rn) - 1, 30)
-                FROM ranked_history rh3
+                FROM valid_history rh3
                 WHERE rh3.scheme_id = rh1.scheme_id
                   AND rh3.village_name = rh1.village_name
                   AND rh3.esr_name = rh1.esr_name
-                  AND rh3.is_optimal = 0
+                  AND (rh3.is_optimal = 0 OR rh3.is_gap = 1) -- Stop if status changes or gap found
                   AND rh3.rn > 0
               )
               AND rh2.is_optimal = 1
           ), 0) as consecutive_optimal
-        FROM (SELECT DISTINCT scheme_id, village_name, esr_name FROM ranked_history) rh1
+        FROM (SELECT DISTINCT scheme_id, village_name, esr_name FROM valid_history) rh1
       ),
       day_counts AS (
         SELECT 
@@ -741,9 +853,11 @@ router.get("/day-wise-breakdown", async (req, res) => {
 });
 
 // Get sensors by day-wise criteria for pressure
-router.get("/day-wise-sensors/:metric/:days", async (req, res) => {
+router.get(["/day-wise-sensors/:metric/:days", "/day-wise-sensors"], async (req, res) => {
   try {
-    const { metric, days } = req.params;
+    let { metric, days } = req.params;
+    if (!metric) metric = req.query.metric as string;
+    if (!days) days = req.query.days as string;
     const { region, fullyCompleted } = req.query;
     
     console.log(`Fetching pressure sensors for metric: ${metric}, days: ${days}, region: ${region || 'all'}`, { fullyCompleted });
@@ -784,7 +898,7 @@ router.get("/day-wise-sensors/:metric/:days", async (req, res) => {
       : sql``;
 
     const schemeFilter = fullyCompletedSchemeIds && fullyCompletedSchemeIds.size > 0
-      ? sql`AND cs.scheme_id = ANY(${Array.from(fullyCompletedSchemeIds)})`
+      ? sql.raw(`AND cs.scheme_id IN (${Array.from(fullyCompletedSchemeIds).map(id => `'${id}'`).join(',')})`)
       : sql``;
 
     if (metric === 'offline') {
@@ -838,75 +952,155 @@ router.get("/day-wise-sensors/:metric/:days", async (req, res) => {
     } else {
       const pressureCondition =
         metric === 'below_0_2'
-          ? sql`ph.pressure_value < 0.2`
+          ? sql`CASE WHEN AVG(ph.pressure_value) < 0.2 THEN 1 ELSE 0 END as is_metric_match`
           : metric === 'above_0_7'
-          ? sql`ph.pressure_value > 0.7`
-          : sql`ph.pressure_value >= 0.2 AND ph.pressure_value <= 0.7`;
+          ? sql`CASE WHEN AVG(ph.pressure_value) > 0.7 THEN 1 ELSE 0 END as is_metric_match`
+          : sql`CASE WHEN AVG(ph.pressure_value) >= 0.2 AND AVG(ph.pressure_value) <= 0.7 THEN 1 ELSE 0 END as is_metric_match`;
 
       const pressureRegionFilter = region && region !== 'All Regions'
         ? sql`AND ph.region = ${region}`
         : sql``;
 
+      const pressureSchemeFilter = fullyCompletedSchemeIds && fullyCompletedSchemeIds.size > 0
+        ? sql.raw(`AND ph.scheme_id IN (${Array.from(fullyCompletedSchemeIds).map(id => `'${id}'`).join(',')})`)
+        : sql``;
+
       const query = sql`
         WITH ranked_history AS (
           SELECT 
-            ph.region,
             ph.scheme_id,
             ph.village_name,
             ph.esr_name,
-            ph.pressure_value,
-            TO_DATE(ph.pressure_date, 'DD-Mon-YY') as date_val,
-            ROW_NUMBER() OVER (PARTITION BY ph.scheme_id, ph.village_name, ph.esr_name ORDER BY TO_DATE(ph.pressure_date, 'DD-Mon-YY') DESC) as rn
+            ph.region,
+            CASE 
+              WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YYYY')
+              WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}$' THEN 
+                make_date(
+                  CASE 
+                    WHEN EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon')) > EXTRACT(MONTH FROM ph.uploaded_at)
+                    THEN EXTRACT(YEAR FROM ph.uploaded_at)::int - 1
+                    ELSE EXTRACT(YEAR FROM ph.uploaded_at)::int
+                  END,
+                  EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int,
+                  EXTRACT(DAY FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int
+                )
+              WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YY')
+              WHEN ph.pressure_date ~ '^[0-9]{2}/[0-9]{2}/[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD/MM/YYYY')
+              WHEN ph.pressure_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'YYYY-MM-DD')
+              ELSE NULL
+            END as date_val,
+            ROW_NUMBER() OVER (
+              PARTITION BY ph.scheme_id, ph.village_name, ph.esr_name 
+              ORDER BY 
+                CASE 
+                  WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YYYY')
+                  WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}$' THEN 
+                    make_date(
+                      CASE 
+                        WHEN EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon')) > EXTRACT(MONTH FROM ph.uploaded_at)
+                        THEN EXTRACT(YEAR FROM ph.uploaded_at)::int - 1
+                        ELSE EXTRACT(YEAR FROM ph.uploaded_at)::int
+                      END,
+                      EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int,
+                      EXTRACT(DAY FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int
+                    )
+                  WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YY')
+                  WHEN ph.pressure_date ~ '^[0-9]{2}/[0-9]{2}/[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD/MM/YYYY')
+                  WHEN ph.pressure_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'YYYY-MM-DD')
+                  ELSE NULL
+                END DESC NULLS LAST
+            ) as rn,
+            ${pressureCondition}
           FROM pressure_history ph
-          WHERE TO_DATE(ph.pressure_date, 'DD-Mon-YY') >= CURRENT_DATE - INTERVAL '30 days'
-            AND TO_DATE(ph.pressure_date, 'DD-Mon-YY') <= CURRENT_DATE
-            AND ph.pressure_value IS NOT NULL
-            AND ${pressureCondition}
+          WHERE ph.pressure_value IS NOT NULL
             ${pressureRegionFilter}
+            ${pressureSchemeFilter}
+          GROUP BY 
+            ph.scheme_id, 
+            ph.village_name, 
+            ph.esr_name,
+            ph.region,
+            CASE 
+              WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YYYY')
+              WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}$' THEN 
+                make_date(
+                  CASE 
+                    WHEN EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon')) > EXTRACT(MONTH FROM ph.uploaded_at)
+                    THEN EXTRACT(YEAR FROM ph.uploaded_at)::int - 1
+                    ELSE EXTRACT(YEAR FROM ph.uploaded_at)::int
+                  END,
+                  EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int,
+                  EXTRACT(DAY FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int
+                )
+              WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YY')
+              WHEN ph.pressure_date ~ '^[0-9]{2}/[0-9]{2}/[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD/MM/YYYY')
+              WHEN ph.pressure_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'YYYY-MM-DD')
+              ELSE NULL
+            END
         ),
-        consecutive_counts AS (
+        valid_history AS (
+          SELECT * FROM ranked_history 
+          WHERE date_val >= CURRENT_DATE - INTERVAL '365 days'
+            AND date_val <= CURRENT_DATE
+        ),
+        pressure_consecutive AS (
           SELECT 
-            scheme_id,
-            village_name,
-            esr_name,
-            region,
-            COUNT(*) as consecutive_days
-          FROM ranked_history
-          WHERE rn <= ${daysNum}
-          GROUP BY scheme_id, village_name, esr_name, region
-          HAVING COUNT(*) = ${daysNum}
+            rh1.scheme_id,
+            rh1.village_name,
+            rh1.esr_name,
+            rh1.region,
+            COALESCE((
+              SELECT COUNT(*)
+              FROM valid_history rh2
+              WHERE rh2.scheme_id = rh1.scheme_id
+                AND rh2.village_name = rh1.village_name
+                AND rh2.esr_name = rh1.esr_name
+                AND rh2.rn <= (
+                  SELECT COALESCE(MIN(rh3.rn) - 1, 30)
+                  FROM valid_history rh3
+                  WHERE rh3.scheme_id = rh1.scheme_id
+                    AND rh3.village_name = rh1.village_name
+                    AND rh3.esr_name = rh1.esr_name
+                    AND rh3.is_metric_match = 0
+                    AND rh3.rn > 0
+                )
+                AND rh2.is_metric_match = 1
+            ), 0) as consecutive_days
+          FROM (SELECT DISTINCT scheme_id, village_name, esr_name, region FROM valid_history) rh1
         )
         SELECT 
-          cc.region,
+          pc.region,
           cs.circle,
           cs.division,
           cs.sub_division,
           cs.block,
-          cc.scheme_id,
+          pc.scheme_id,
           cs.scheme_name,
-          cc.village_name,
-          cc.esr_name,
+          pc.village_name,
+          pc.esr_name,
           cs.pressure_connected,
           cs.pressure_status,
           cs.pressure_last_seen,
-          cc.consecutive_days,
+          pc.consecutive_days,
           pd.pressure_value_7 as latest_pressure_value,
           pd.pressure_date_day_7 as latest_pressure_date
-        FROM consecutive_counts cc
+        FROM pressure_consecutive pc
         LEFT JOIN communication_status cs ON (
-          cc.scheme_id = cs.scheme_id AND
-          cc.village_name = cs.village_name AND
-          cc.esr_name = cs.esr_name
+          pc.scheme_id = cs.scheme_id AND
+          pc.village_name = cs.village_name AND
+          pc.esr_name = cs.esr_name
         )
         LEFT JOIN pressure_data pd ON (
-          cc.scheme_id = pd.scheme_id AND
-          cc.village_name = pd.village_name AND
-          cc.esr_name = pd.esr_name
+           pc.scheme_id = pd.scheme_id AND
+           pc.village_name = pd.village_name AND
+           pc.esr_name = pd.esr_name
         )
-        ORDER BY cc.region, cc.scheme_id, cc.village_name, cc.esr_name
+        WHERE ${daysNum === 30 ? sql`pc.consecutive_days >= 30` : sql`pc.consecutive_days = ${daysNum}`}
+        ORDER BY pc.region, pc.scheme_id, pc.village_name, pc.esr_name
       `;
 
       const result = await db.execute(query);
+      console.log(`[PressureDetail] Found ${result.rows?.length || 0} rows for metric=${metric}, days=${daysNum}`);
       res.json({
         success: true,
         data: (result.rows || []).map((row: any) => ({
@@ -942,12 +1136,14 @@ router.get("/day-wise-sensors/:metric/:days", async (req, res) => {
 });
 
 // Export pressure sensors by day-wise criteria to Excel
-router.get("/day-wise-sensors-export/:metric/:days", async (req, res) => {
+router.get(["/day-wise-sensors-export/:metric/:days", "/day-wise-sensors-export"], async (req, res) => {
   try {
-    const { metric, days } = req.params;
-    const { region } = req.query;
+    let { metric, days } = req.params;
+    if (!metric) metric = req.query.metric as string;
+    if (!days) days = req.query.days as string;
+    const { region, fullyCompleted } = req.query;
     
-    console.log(`Exporting pressure sensors for metric: ${metric}, days: ${days}, region: ${region || 'all'}`);
+    console.log(`Exporting pressure sensors for metric: ${metric}, days: ${days}, region: ${region || 'all'}`, { fullyCompleted });
     
     if (!['offline', 'below_0_2', 'above_0_7', 'optimal_0_2_0_7'].includes(metric)) {
       return res.status(400).json({ 
@@ -963,9 +1159,29 @@ router.get("/day-wise-sensors-export/:metric/:days", async (req, res) => {
     }
     
     const db = await getDB();
+
+    let fullyCompletedSchemeIds: Set<string> | undefined;
+    if (fullyCompleted === "true") {
+      const schemeIds = (await db
+        .select({ scheme_id: schemeStatuses.scheme_id })
+        .from(schemeStatuses)
+        .where(
+          sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+            LOWER('Completed'), 
+            LOWER('Fully-Completed'), 
+            LOWER('Fully Completed'), 
+            LOWER('fully completed')
+          )`
+        )).map(r => r.scheme_id);
+      fullyCompletedSchemeIds = new Set(schemeIds);
+    }
     
     const regionFilter = region && region !== 'All Regions'
       ? sql`AND cs.region = ${region}`
+      : sql``;
+
+    const schemeFilter = fullyCompletedSchemeIds && fullyCompletedSchemeIds.size > 0
+      ? sql.raw(`AND cs.scheme_id IN (${Array.from(fullyCompletedSchemeIds).map(id => `'${id}'`).join(',')})`)
       : sql``;
 
     let data: any[] = [];
@@ -1014,75 +1230,155 @@ router.get("/day-wise-sensors-export/:metric/:days", async (req, res) => {
     } else {
       const pressureCondition =
         metric === 'below_0_2'
-          ? sql`ph.pressure_value < 0.2`
+          ? sql`CASE WHEN ph.pressure_value < 0.2 THEN 1 ELSE 0 END as is_metric_match`
           : metric === 'above_0_7'
-          ? sql`ph.pressure_value > 0.7`
-          : sql`ph.pressure_value >= 0.2 AND ph.pressure_value <= 0.7`;
+          ? sql`CASE WHEN ph.pressure_value > 0.7 THEN 1 ELSE 0 END as is_metric_match`
+          : sql`CASE WHEN ph.pressure_value >= 0.2 AND ph.pressure_value <= 0.7 THEN 1 ELSE 0 END as is_metric_match`;
 
       const pressureRegionFilter = region && region !== 'All Regions'
         ? sql`AND ph.region = ${region}`
         : sql``;
 
+      const pressureSchemeFilter = fullyCompletedSchemeIds && fullyCompletedSchemeIds.size > 0
+        ? sql.raw(`AND ph.scheme_id IN (${Array.from(fullyCompletedSchemeIds).map(id => `'${id}'`).join(',')})`)
+        : sql``;
+
       const query = sql`
         WITH ranked_history AS (
           SELECT 
-            ph.region,
             ph.scheme_id,
             ph.village_name,
             ph.esr_name,
-            ph.pressure_value,
-            TO_DATE(ph.pressure_date, 'DD-Mon-YY') as date_val,
-            ROW_NUMBER() OVER (PARTITION BY ph.scheme_id, ph.village_name, ph.esr_name ORDER BY TO_DATE(ph.pressure_date, 'DD-Mon-YY') DESC) as rn
+            ph.region,
+            CASE 
+              WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YYYY')
+              WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}$' THEN 
+                make_date(
+                  CASE 
+                    WHEN EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon')) > EXTRACT(MONTH FROM ph.uploaded_at)
+                    THEN EXTRACT(YEAR FROM ph.uploaded_at)::int - 1
+                    ELSE EXTRACT(YEAR FROM ph.uploaded_at)::int
+                  END,
+                  EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int,
+                  EXTRACT(DAY FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int
+                )
+              WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YY')
+              WHEN ph.pressure_date ~ '^[0-9]{2}/[0-9]{2}/[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD/MM/YYYY')
+              WHEN ph.pressure_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'YYYY-MM-DD')
+              ELSE NULL
+            END as date_val,
+            ROW_NUMBER() OVER (
+              PARTITION BY ph.scheme_id, ph.village_name, ph.esr_name 
+              ORDER BY 
+                CASE 
+                  WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YYYY')
+                  WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}$' THEN 
+                    make_date(
+                      CASE 
+                        WHEN EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon')) > EXTRACT(MONTH FROM ph.uploaded_at)
+                        THEN EXTRACT(YEAR FROM ph.uploaded_at)::int - 1
+                        ELSE EXTRACT(YEAR FROM ph.uploaded_at)::int
+                      END,
+                      EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int,
+                      EXTRACT(DAY FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int
+                    )
+                  WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YY')
+                  WHEN ph.pressure_date ~ '^[0-9]{2}/[0-9]{2}/[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD/MM/YYYY')
+                  WHEN ph.pressure_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'YYYY-MM-DD')
+                  ELSE NULL
+                END DESC NULLS LAST
+            ) as rn,
+            ${pressureCondition}
           FROM pressure_history ph
-          WHERE TO_DATE(ph.pressure_date, 'DD-Mon-YY') >= CURRENT_DATE - INTERVAL '30 days'
-            AND TO_DATE(ph.pressure_date, 'DD-Mon-YY') <= CURRENT_DATE
-            AND ph.pressure_value IS NOT NULL
-            AND ${pressureCondition}
+          WHERE ph.pressure_value IS NOT NULL
             ${pressureRegionFilter}
+            ${pressureSchemeFilter}
+          GROUP BY 
+            ph.scheme_id, 
+            ph.village_name, 
+            ph.esr_name,
+            ph.region,
+            CASE 
+              WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YYYY')
+              WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}$' THEN 
+                make_date(
+                  CASE 
+                    WHEN EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon')) > EXTRACT(MONTH FROM ph.uploaded_at)
+                    THEN EXTRACT(YEAR FROM ph.uploaded_at)::int - 1
+                    ELSE EXTRACT(YEAR FROM ph.uploaded_at)::int
+                  END,
+                  EXTRACT(MONTH FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int,
+                  EXTRACT(DAY FROM TO_DATE(ph.pressure_date, 'DD-Mon'))::int
+                )
+              WHEN ph.pressure_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'DD-Mon-YY')
+              WHEN ph.pressure_date ~ '^[0-9]{2}/[0-9]{2}/[0-9]{4}$' THEN TO_DATE(ph.pressure_date, 'DD/MM/YYYY')
+              WHEN ph.pressure_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ph.pressure_date, 'YYYY-MM-DD')
+              ELSE NULL
+            END
         ),
-        consecutive_counts AS (
+        valid_history AS (
+          SELECT * FROM ranked_history 
+          WHERE date_val >= CURRENT_DATE - INTERVAL '365 days'
+            AND date_val <= CURRENT_DATE
+        ),
+        pressure_consecutive AS (
           SELECT 
-            scheme_id,
-            village_name,
-            esr_name,
-            region,
-            COUNT(*) as consecutive_days
-          FROM ranked_history
-          WHERE rn <= ${daysNum}
-          GROUP BY scheme_id, village_name, esr_name, region
-          HAVING COUNT(*) = ${daysNum}
+            rh1.scheme_id,
+            rh1.village_name,
+            rh1.esr_name,
+            rh1.region,
+            COALESCE((
+              SELECT COUNT(*)
+              FROM valid_history rh2
+              WHERE rh2.scheme_id = rh1.scheme_id
+                AND rh2.village_name = rh1.village_name
+                AND rh2.esr_name = rh1.esr_name
+                AND rh2.rn <= (
+                  SELECT COALESCE(MIN(rh3.rn) - 1, 30)
+                  FROM valid_history rh3
+                  WHERE rh3.scheme_id = rh1.scheme_id
+                    AND rh3.village_name = rh1.village_name
+                    AND rh3.esr_name = rh1.esr_name
+                    AND rh3.is_metric_match = 0
+                    AND rh3.rn > 0
+                )
+                AND rh2.is_metric_match = 1
+            ), 0) as consecutive_days
+          FROM (SELECT DISTINCT scheme_id, village_name, esr_name, region FROM valid_history) rh1
         )
         SELECT 
-          cc.region,
+          pc.region,
           cs.circle,
           cs.division,
           cs.sub_division,
           cs.block,
-          cc.scheme_id,
+          pc.scheme_id,
           cs.scheme_name,
-          cc.village_name,
-          cc.esr_name,
+          pc.village_name,
+          pc.esr_name,
           cs.pressure_connected,
           cs.pressure_status,
           cs.pressure_last_seen,
-          cc.consecutive_days,
+          pc.consecutive_days,
           pd.pressure_value_7 as latest_pressure_value,
           pd.pressure_date_day_7 as latest_pressure_date
-        FROM consecutive_counts cc
+        FROM pressure_consecutive pc
         LEFT JOIN communication_status cs ON (
-          cc.scheme_id = cs.scheme_id AND
-          cc.village_name = cs.village_name AND
-          cc.esr_name = cs.esr_name
+          pc.scheme_id = cs.scheme_id AND
+          pc.village_name = cs.village_name AND
+          pc.esr_name = cs.esr_name
         )
         LEFT JOIN pressure_data pd ON (
-          cc.scheme_id = pd.scheme_id AND
-          cc.village_name = pd.village_name AND
-          cc.esr_name = pd.esr_name
+           pc.scheme_id = pd.scheme_id AND
+           pc.village_name = pd.village_name AND
+           pc.esr_name = pd.esr_name
         )
-        ORDER BY cc.region, cc.scheme_id, cc.village_name, cc.esr_name
+        WHERE ${daysNum === 30 ? sql`pc.consecutive_days >= 30` : sql`pc.consecutive_days = ${daysNum}`}
+        ORDER BY pc.region, pc.scheme_id, pc.village_name, pc.esr_name
       `;
 
       const result = await db.execute(query);
+      console.log(`[PressureExport] Found ${result.rows?.length || 0} rows for metric=${metric}, days=${daysNum}`);
       data = (result.rows || []).map((row: any) => ({
         Region: row.region,
         Circle: row.circle,

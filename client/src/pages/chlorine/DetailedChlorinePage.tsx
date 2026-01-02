@@ -236,8 +236,10 @@ interface RegionComparisonData {
   consistent_above_0_5: number;
   above_55: number;
   below_55: number;
+  no_water: number;
   consistent_above_55: number;
   consistent_below_55: number;
+  consistent_no_water: number;
 }
 
 interface ClickedComparisonCell {
@@ -1473,7 +1475,6 @@ const DetailedChlorinePage = () => {
     },
   });
 
-  // Pressure Division-Wise Summary Query
   interface PressureDivisionSummary {
     region: string;
     division: string;
@@ -6478,8 +6479,200 @@ const DetailedChlorinePage = () => {
                                 </p>
                               </div>
                             )}
+
+                            {/* Pressure Day-Wise Detail Card */}
+                            {clickedPressureDayWiseCell && (
+                              <Card className="mt-4 border-2 border-orange-200 dark:border-orange-800 shadow-lg">
+                                <CardHeader className="bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-950 dark:to-amber-950 border-b border-orange-200 dark:border-orange-800 py-3">
+                                  <CardTitle className="flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                      <div className="p-1.5 bg-gradient-to-br from-orange-500 to-amber-700 rounded-lg shadow-sm">
+                                        <Gauge className="h-4 w-4 text-white" />
+                                      </div>
+                                      <div>
+                                        <div className="text-base font-bold text-gray-900 dark:text-white">
+                                          {clickedPressureDayWiseCell.label}
+                                        </div>
+                                        <div className="!text-[12px] font-normal text-gray-600 dark:text-gray-400">
+                                          {pressureDayWiseRegion === "All Regions"
+                                            ? "All Regions"
+                                            : pressureDayWiseRegion}
+                                        </div>
+                                      </div>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      <Button
+                                        onClick={() => {
+                                          const params = new URLSearchParams();
+                                          if (pressureDayWiseRegion && pressureDayWiseRegion !== "All Regions") {
+                                            params.append("region", pressureDayWiseRegion);
+                                          }
+                                          if (fullyCompletedFilter === "Fully Completed") {
+                                            params.append("fullyCompleted", "true");
+                                          }
+                                          const url = `/api/pressure/day-wise-sensors-export/${clickedPressureDayWiseCell.metric}/${clickedPressureDayWiseCell.days}?${params.toString()}`;
+                                          window.open(url, "_blank");
+                                        }}
+                                        variant="outline"
+                                        size="sm"
+                                        className="h-7 px-2 text-[12px] gap-1 hover:bg-green-100 hover:text-green-700 hover:border-green-200 dark:hover:bg-green-900/30 dark:hover:text-green-400 dark:hover:border-green-800"
+                                      >
+                                        <Download className="h-3 w-3" />
+                                        Export
+                                      </Button>
+                                      <Button
+                                        onClick={() =>
+                                          setClickedPressureDayWiseCell(null)
+                                        }
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-7 w-7 p-0 hover:bg-orange-100 dark:hover:bg-orange-900"
+                                      >
+                                        <X className="h-4 w-4" />
+                                      </Button>
+                                    </div>
+                                  </CardTitle>
+                                </CardHeader>
+                                <CardContent className="p-4">
+                                  {isLoadingPressureDayWiseSensors ? (
+                                    <div className="space-y-2">
+                                      <Skeleton className="h-10 w-full" />
+                                      <Skeleton className="h-10 w-full" />
+                                      <Skeleton className="h-10 w-full" />
+                                    </div>
+                                  ) : pressureDayWiseSensors?.data &&
+                                    pressureDayWiseSensors.data.length > 0 ? (
+                                    <div className="overflow-x-auto">
+                                      <Table>
+                                        <TableHeader>
+                                          <TableRow className="bg-slate-800 dark:bg-slate-900">
+                                            <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-3 !py-2.5">
+                                              Region
+                                            </TableHead>
+                                            <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-3 !py-2.5">
+                                              Circle
+                                            </TableHead>
+                                            <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-3 !py-2.5">
+                                              Division
+                                            </TableHead>
+                                            <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-3 !py-2.5">
+                                              Sub Division
+                                            </TableHead>
+                                            <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-3 !py-2.5">
+                                              Block
+                                            </TableHead>
+                                            <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-3 !py-2.5">
+                                              Scheme ID
+                                            </TableHead>
+                                            <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-3 !py-2.5">
+                                              Village
+                                            </TableHead>
+                                            <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-3 !py-2.5">
+                                              ESR Name
+                                            </TableHead>
+                                            {clickedPressureDayWiseCell.metric !==
+                                              "offline" && (
+                                              <>
+                                                <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-3 !py-2.5">
+                                                  Pressure (bar)
+                                                </TableHead>
+                                                <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-3 !py-2.5">
+                                                  Date
+                                                </TableHead>
+                                              </>
+                                            )}
+                                            <TableHead className="font-semibold text-[11px] uppercase tracking-wider text-slate-100 !px-3 !py-2.5">
+                                              {clickedPressureDayWiseCell.metric ===
+                                              "offline"
+                                                ? "Last Seen"
+                                                : "Consecutive Days"}
+                                            </TableHead>
+                                          </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                          {pressureDayWiseSensors.data.map(
+                                            (sensor: any, index: number) => (
+                                              <TableRow
+                                                key={index}
+                                                className="hover:bg-orange-50 dark:hover:bg-orange-950/30"
+                                              >
+                                                <TableCell className="!px-3 !py-2 text-[12px]">
+                                                  {sensor.region}
+                                                </TableCell>
+                                                <TableCell className="!px-3 !py-2 text-[12px]">
+                                                  {sensor.circle}
+                                                </TableCell>
+                                                <TableCell className="!px-3 !py-2 text-[12px]">
+                                                  {sensor.division}
+                                                </TableCell>
+                                                <TableCell className="!px-3 !py-2 text-[12px]">
+                                                  {sensor.sub_division}
+                                                </TableCell>
+                                                <TableCell className="!px-3 !py-2 text-[12px]">
+                                                  {sensor.block}
+                                                </TableCell>
+                                                <TableCell className="!px-3 !py-2 text-[12px]">
+                                                  {sensor.scheme_id}
+                                                </TableCell>
+                                                <TableCell className="!px-3 !py-2 text-[12px]">
+                                                  {sensor.village_name}
+                                                </TableCell>
+                                                <TableCell className="!px-3 !py-2 text-[12px]">
+                                                  {sensor.esr_name}
+                                                </TableCell>
+                                                {clickedPressureDayWiseCell.metric !==
+                                                  "offline" && (
+                                                  <>
+                                                    <TableCell className="!px-3 !py-2 text-[12px]">
+                                                      {sensor.latest_pressure_value !==
+                                                        null &&
+                                                      sensor.latest_pressure_value !==
+                                                        undefined
+                                                        ? Number(
+                                                            sensor.latest_pressure_value,
+                                                          ).toFixed(2)
+                                                        : "N/A"}
+                                                    </TableCell>
+                                                    <TableCell className="!px-3 !py-2 text-[12px]">
+                                                      {sensor.latest_pressure_date ||
+                                                        "N/A"}
+                                                    </TableCell>
+                                                  </>
+                                                )}
+                                                <TableCell className="!px-3 !py-2 text-[12px]">
+                                                  {clickedPressureDayWiseCell.metric ===
+                                                  "offline"
+                                                    ? sensor.last_seen || "N/A"
+                                                    : sensor.consecutive_days ||
+                                                      0}
+                                                </TableCell>
+                                              </TableRow>
+                                            ),
+                                          )}
+                                        </TableBody>
+                                      </Table>
+                                      <div className="mt-3 text-sm text-gray-600 dark:text-gray-400">
+                                        Total: {pressureDayWiseSensors.count}{" "}
+                                        sensor
+                                        {pressureDayWiseSensors.count !== 1
+                                          ? "s"
+                                          : ""}
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div className="text-center py-8">
+                                      <Gauge className="h-10 w-10 text-gray-300 mx-auto mb-2" />
+                                      <p className="text-sm text-gray-500">
+                                        No sensors found for this criteria
+                                      </p>
+                                    </div>
+                                  )}
+                                </CardContent>
+                              </Card>
+                            )}
                           </>
                         )}
+
 
                       {/* Chlorine Region Comparison View */}
                       {dayWiseSubTab === "region-comparison" &&
@@ -8366,8 +8559,13 @@ const DetailedChlorinePage = () => {
                                   lpcdDayWiseRegion === "All Regions"
                                     ? ""
                                     : lpcdDayWiseRegion;
+                                const params = new URLSearchParams();
+                                params.append("region", region);
+                                if (fullyCompletedFilter === "Fully Completed") {
+                                  params.append("fullyCompleted", "true");
+                                }
                                 window.open(
-                                  `/api/chlorine/lpcd/day-wise-villages-export/${clickedLpcdDayWiseCell.metric}/${clickedLpcdDayWiseCell.days}?region=${encodeURIComponent(region)}`,
+                                  `/api/chlorine/lpcd/day-wise-villages-export/${clickedLpcdDayWiseCell.metric}/${clickedLpcdDayWiseCell.days}?${params.toString()}`,
                                   "_blank",
                                 );
                               }}
@@ -9159,13 +9357,19 @@ const DetailedChlorinePage = () => {
                                   divisionVillages.data.length > 0 && (
                                     <button
                                       onClick={() => {
+                                        const params = new URLSearchParams();
+                                        params.append("division", clickedDivisionCell.division);
                                         const region =
-                                          clickedDivisionCell.region ===
-                                          "All Regions"
+                                          clickedDivisionCell.region === "All Regions"
                                             ? ""
                                             : clickedDivisionCell.region;
+                                        if (region) params.append("region", region);
+                                        params.append("metric", clickedDivisionCell.metric);
+                                        if (fullyCompletedFilter === "Fully Completed") {
+                                          params.append("fullyCompleted", "true");
+                                        }
                                         window.open(
-                                          `/api/category-data/division-villages/export?division=${clickedDivisionCell.division}&region=${region}&metric=${clickedDivisionCell.metric}`,
+                                          `/api/category-data/division-villages/export?${params.toString()}`,
                                           "_blank",
                                         );
                                       }}
@@ -9562,6 +9766,9 @@ const DetailedChlorinePage = () => {
                                     const params = new URLSearchParams();
                                     if (clickedSchemeDivisionCell.region && clickedSchemeDivisionCell.region !== "All Regions") {
                                       params.append("region", clickedSchemeDivisionCell.region);
+                                    }
+                                    if (fullyCompletedFilter === "Fully Completed") {
+                                      params.append("fullyCompleted", "true");
                                     }
                                     window.open(
                                       `/api/chlorine/scheme-lpcd/division-details-export/${encodeURIComponent(clickedSchemeDivisionCell.division)}/${clickedSchemeDivisionCell.metric}?${params.toString()}`,
@@ -10555,6 +10762,8 @@ const DetailedChlorinePage = () => {
 
                               {/* Current Day Metrics */}
                               <div className="bg-white dark:bg-gray-900">
+
+
                                 {/* >55 LPCD (Good) Row */}
                                 <div
                                   className="grid border-b border-violet-100 dark:border-violet-900 hover:bg-violet-50/50 dark:hover:bg-violet-950/30 transition-colors"
@@ -10645,6 +10854,51 @@ const DetailedChlorinePage = () => {
                                   </div>
                                 </div>
 
+                                {/* No Water Row */}
+                                <div
+                                  className="grid border-b border-violet-100 dark:border-violet-900 hover:bg-violet-50/50 dark:hover:bg-violet-950/30 transition-colors"
+                                  style={{
+                                    gridTemplateColumns: `180px repeat(${overallComparisonData.data.length + 1}, 1fr)`,
+                                  }}
+                                >
+                                  <div className="px-3 py-2.5 text-xs font-medium text-gray-700 dark:text-gray-300 border-r-2 border-violet-200 dark:border-violet-800 flex items-center">
+                                    <span className="w-2 h-2 rounded-full bg-rose-500 mr-2"></span>
+                                    No Water
+                                  </div>
+                                  {overallComparisonData.data.map(
+                                    (regionData, idx) => (
+                                      <div
+                                        key={`nowater-${regionData.region}`}
+                                        className="px-2 py-2.5 flex items-center justify-center border-r border-violet-100 dark:border-violet-900"
+                                      >
+                                        <button
+                                          onClick={() =>
+                                            regionData.no_water > 0 &&
+                                            setClickedComparisonCell({
+                                              category: "no_water",
+                                              region: regionData.region,
+                                              label: `Villages No Water - ${regionData.region}`,
+                                              isLpcd: true,
+                                            })
+                                          }
+                                          className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${regionData.no_water > 0 ? "bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-400 hover:bg-rose-200 dark:hover:bg-rose-900/60 cursor-pointer shadow-sm" : "text-gray-400 dark:text-gray-600"}`}
+                                          data-testid={`btn-nowater-${regionData.region}`}
+                                        >
+                                          {regionData.no_water}
+                                        </button>
+                                      </div>
+                                    ),
+                                  )}
+                                  <div className="px-2 py-2.5 flex items-center justify-center bg-violet-50/50 dark:bg-violet-950/30">
+                                    <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-rose-200 dark:bg-rose-800 text-rose-800 dark:text-rose-200">
+                                      {overallComparisonData.data.reduce(
+                                        (sum, r) => sum + r.no_water,
+                                        0,
+                                      )}
+                                    </span>
+                                  </div>
+                                </div>
+
                                 {/* Current Day TOTAL Row - Placed after current day metrics */}
                                 <div
                                   className="grid bg-gradient-to-r from-violet-50 to-purple-50 dark:from-violet-950/50 dark:to-purple-950/50 border-b-2 border-violet-200 dark:border-violet-800"
@@ -10660,7 +10914,8 @@ const DetailedChlorinePage = () => {
                                     (regionData, idx) => {
                                       const currentDayTotal =
                                         regionData.above_55 +
-                                        regionData.below_55;
+                                        regionData.below_55 +
+                                        regionData.no_water;
                                       return (
                                         <div
                                           key={`lpcd-current-total-${regionData.region}`}
@@ -10677,7 +10932,10 @@ const DetailedChlorinePage = () => {
                                     <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-violet-200 dark:bg-violet-800 text-dark-800 dark:text-violet-200">
                                       {overallComparisonData.data.reduce(
                                         (sum, r) =>
-                                          sum + r.above_55 + r.below_55,
+                                          sum +
+                                          r.above_55 +
+                                          r.below_55 +
+                                          r.no_water,
                                         0,
                                       )}
                                     </span>
@@ -10690,6 +10948,8 @@ const DetailedChlorinePage = () => {
                                     7-Day Consistent
                                   </span>
                                 </div>
+
+
 
                                 {/* Consistent >55 LPCD Row */}
                                 <div
@@ -10783,6 +11043,52 @@ const DetailedChlorinePage = () => {
                                   </div>
                                 </div>
 
+                                {/* Consistent No Water Row */}
+                                <div
+                                  className="grid border-b border-violet-100 dark:border-violet-900 hover:bg-violet-50/50 dark:hover:bg-violet-950/30 transition-colors"
+                                  style={{
+                                    gridTemplateColumns: `180px repeat(${overallComparisonData.data.length + 1}, 1fr)`,
+                                  }}
+                                >
+                                  <div className="px-3 py-2.5 text-xs font-medium text-gray-600 dark:text-gray-400 border-r-2 border-violet-200 dark:border-violet-800 flex items-center pl-6">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-rose-400 mr-2"></span>
+                                    No Water
+                                  </div>
+                                  {overallComparisonData.data.map(
+                                    (regionData, idx) => (
+                                      <div
+                                        key={`consistent-nowater-${regionData.region}`}
+                                        className="px-2 py-2.5 flex items-center justify-center border-r border-violet-100 dark:border-violet-900"
+                                      >
+                                        <button
+                                          onClick={() =>
+                                            regionData.consistent_no_water > 0 &&
+                                            setClickedComparisonCell({
+                                              category: "consistent_no_water",
+                                              region: regionData.region,
+                                              label: `Consistent No Water (7 Days) - ${regionData.region}`,
+                                              isLpcd: true,
+                                            })
+                                          }
+                                          className={`min-w-[40px] px-2 py-1 rounded-md text-xs font-bold transition-all ${regionData.consistent_no_water > 0 ? "bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/40 cursor-pointer shadow-sm" : "text-gray-400 dark:text-gray-600"}`}
+                                          data-testid={`btn-consistent-nowater-${regionData.region}`}
+                                        >
+                                          {regionData.consistent_no_water}
+                                        </button>
+                                      </div>
+                                    ),
+                                  )}
+                                  <div className="px-2 py-2.5 flex items-center justify-center bg-violet-50/50 dark:bg-violet-950/30">
+                                    <span className="min-w-[40px] px-2 py-1 rounded-md text-xs font-bold bg-rose-100 dark:bg-rose-800 text-rose-700 dark:text-rose-200">
+                                      {overallComparisonData.data.reduce(
+                                        (sum, r) =>
+                                          sum + r.consistent_no_water,
+                                        0,
+                                      )}
+                                    </span>
+                                  </div>
+                                </div>
+
                                 {/* 7-Day Consistent TOTAL Row */}
                                 <div
                                   className="grid bg-gradient-to-r from-violet-100 to-purple-100 dark:from-violet-900/50 dark:to-purple-900/50"
@@ -10798,7 +11104,8 @@ const DetailedChlorinePage = () => {
                                     (regionData, idx) => {
                                       const consistentTotal =
                                         regionData.consistent_above_55 +
-                                        regionData.consistent_below_55;
+                                        regionData.consistent_below_55 +
+                                        regionData.consistent_no_water;
                                       return (
                                         <div
                                           key={`lpcd-consistent-total-${regionData.region}`}
@@ -10817,7 +11124,8 @@ const DetailedChlorinePage = () => {
                                         (sum, r) =>
                                           sum +
                                           r.consistent_above_55 +
-                                          r.consistent_below_55,
+                                          r.consistent_below_55 +
+                                          r.consistent_no_water,
                                         0,
                                       )}
                                     </span>
@@ -12174,7 +12482,7 @@ const DetailedChlorinePage = () => {
                                           >
                                             {item.lpcd_value !== undefined
                                               ? Number(item.lpcd_value).toFixed(
-                                                  1,
+                                                  2,
                                                 )
                                               : "N/A"}
                                           </span>

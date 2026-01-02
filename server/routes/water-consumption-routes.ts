@@ -248,7 +248,13 @@ router.get('/historical', async (req, res) => {
           dashboard_url
         FROM water_consumption_history 
         WHERE water_value IS NOT NULL
-          AND TO_DATE(data_date || '-' || EXTRACT(YEAR FROM uploaded_at), 'DD-Mon-YYYY') 
+          AND TO_DATE(data_date || '-' || 
+            CASE 
+              WHEN EXTRACT(MONTH FROM TO_DATE(data_date, 'DD-Mon')) > EXTRACT(MONTH FROM uploaded_at) 
+              THEN EXTRACT(YEAR FROM uploaded_at) - 1
+              ELSE EXTRACT(YEAR FROM uploaded_at)
+            END, 
+            'DD-Mon-YYYY') 
               BETWEEN TO_DATE('${startDate}', 'YYYY-MM-DD') 
               AND TO_DATE('${endDate}', 'YYYY-MM-DD')
       `;
@@ -326,7 +332,13 @@ router.get('/download/water-consumption-history', async (req, res) => {
           dashboard_url
         FROM water_consumption_history 
         WHERE water_value IS NOT NULL
-          AND TO_DATE(data_date || '-' || EXTRACT(YEAR FROM uploaded_at), 'DD-Mon-YYYY') 
+          AND TO_DATE(data_date || '-' || 
+            CASE 
+              WHEN EXTRACT(MONTH FROM TO_DATE(data_date, 'DD-Mon')) > EXTRACT(MONTH FROM uploaded_at) 
+              THEN EXTRACT(YEAR FROM uploaded_at) - 1
+              ELSE EXTRACT(YEAR FROM uploaded_at)
+            END, 
+            'DD-Mon-YYYY') 
               BETWEEN TO_DATE('${startDate}', 'YYYY-MM-DD') 
               AND TO_DATE('${endDate}', 'YYYY-MM-DD')
       `;

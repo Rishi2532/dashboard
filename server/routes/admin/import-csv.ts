@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { storage } from "../../storage";
 import { parse } from "csv-parse/sync";
 import { updateRegionSummaries } from "../../db";
-import { type InsertSchemeStatus, type SchemeStatus } from "@shared/schema";
+import { type InsertSchemeStatus, type SchemeStatus, type InsertRegion } from "@shared/schema";
 import { generateDashboardUrl } from "../../auto-generate-dashboard-urls";
 
 /**
@@ -40,6 +40,7 @@ export async function importCsvHandler(req: Request, res: Response) {
     console.log(
       `Importing CSV with delimiter: '${delimiter}', hasHeader: ${hasHeader}, tableName: ${tableName}`,
     );
+    console.log(`[Import Request] Column Mappings (Raw):`, columnMappings);
 
     // Parse CSV data according to mappings and options
     const parsedData = parseCsvData(
@@ -201,6 +202,8 @@ function parseFieldValue(fieldName: string, value: string): any {
     return String(value).trim();
   } else if (fieldName === "mjp_fully_completed") {
     // For MJP columns, use exactly the values from the CSV without normalizing
+    return String(value).trim();
+  } else if (fieldName === "water_supply") {
     return String(value).trim();
   } else if (fieldName.includes("date")) {
     // Try to parse as date if it looks like a date
@@ -399,8 +402,13 @@ async function updateDatabaseRecords(
             item.fully_completion_scheme_status || undefined,
           mjp_commissioned: item.mjp_commissioned || undefined,
           mjp_fully_completed: item.mjp_fully_completed || undefined,
+          water_supply: item.water_supply || undefined,
           dashboard_url: generateDashboardUrl(item) || item.dashboard_url || undefined,
         };
+
+        if (item.water_supply) {
+           console.log(`[Import Debug] Found water_supply for scheme ${schemeData.scheme_id}:`, item.water_supply);
+        }
 
         schemesToUpsert.push(schemeData);
       } catch (itemError) {

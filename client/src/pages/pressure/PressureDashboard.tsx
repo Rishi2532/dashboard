@@ -99,6 +99,7 @@ interface PressureData {
   pressure_greater_than_10_bar?: number | null;
   // Dashboard URL for PI Vision integration
   dashboard_url?: string;
+  water_supply?: string;
 }
 
 interface RegionData {
@@ -1043,6 +1044,9 @@ const PressureDashboard: React.FC = () => {
       filtered = filtered.filter((item) => {
         // Get scheme status from the map using scheme_id
         const status = schemeStatusMap.get(item.scheme_id);
+        if (commissionedFilter === "Water Supply") {
+          return status && status.water_supply === "Yes";
+        }
         return status && status.mjp_commissioned === commissionedFilter;
       });
     }
@@ -1111,6 +1115,9 @@ const PressureDashboard: React.FC = () => {
       filtered = filtered.filter((item) => {
         // Get scheme status from the map using scheme_id
         const status = schemeStatusMap.get(item.scheme_id);
+        if (commissionedFilter === "Water Supply") {
+          return status && status.water_supply === "Yes";
+        }
         return status && status.mjp_commissioned === commissionedFilter;
       });
     }
@@ -1726,6 +1733,7 @@ const PressureDashboard: React.FC = () => {
         "Block",
         "Village Name",
         "ESR Name",
+        "Water Supply",
         ...dateHeaders.map((date, idx) => `Pressure ${date}`),
         "Latest Pressure Value (bar)",
         "Status",
@@ -1765,6 +1773,7 @@ const PressureDashboard: React.FC = () => {
             item.block || "N/A",
             item.village_name || "N/A",
             item.esr_name || "N/A",
+            (schemeStatusMap.get(item.scheme_id)?.water_supply) || "No",
             ...pressureValues,
             latestPressure !== null ? latestPressure.toFixed(2) : "No data",
             statusText,
@@ -1980,9 +1989,10 @@ const PressureDashboard: React.FC = () => {
                 <SelectValue placeholder="Scheme Readiness" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All</SelectItem>
+                <SelectItem value="all">Scheme Readiness</SelectItem>
                 <SelectItem value="Yes">Commissioned</SelectItem>
                 <SelectItem value="No">Not Commissioned</SelectItem>
+                <SelectItem value="Water Supply">Water Supply</SelectItem>
               </SelectContent>
             </Select>
           </div>

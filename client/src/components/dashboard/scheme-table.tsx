@@ -127,7 +127,9 @@ export default function SchemeTable({
 
     const matchesCommissionedFilter =
       commissionedFilter === "all" ||
-      scheme.mjp_commissioned === commissionedFilter;
+      (commissionedFilter === "Water Supply"
+        ? scheme.water_supply === "Yes"
+        : scheme.mjp_commissioned === commissionedFilter);
 
     const matchesFullyCompletedFilter =
       fullyCompletedFilter === "all" ||
@@ -298,6 +300,7 @@ export default function SchemeTable({
                   <SelectItem value="all">Scheme Readiness</SelectItem>
                   <SelectItem value="Yes">Commissioned</SelectItem>
                   <SelectItem value="No">Not Commissioned</SelectItem>
+                  <SelectItem value="Water Supply">Water Supply</SelectItem>
                 </SelectContent>
               </Select>
 

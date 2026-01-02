@@ -110,6 +110,7 @@ export interface SchemeLpcdData {
   mjp_fully_completed?: string;
   fully_completion_scheme_status?: string;
   dashboard_url?: string;
+  water_supply?: string;
 }
 
 export interface RegionData {
@@ -134,7 +135,8 @@ type LpcdRange =
   | "75-80"
   | "above80"
   | "mjpYes"
-  | "mjpNo";
+  | "mjpNo"
+  | "waterSupply";
 
 const SchemeLpcdDashboard = () => {
   const { toast } = useToast();
@@ -571,6 +573,15 @@ const SchemeLpcdDashboard = () => {
             : scheme.mjp_commissioned === "No";
         });
         break;
+      case "waterSupply":
+        filtered = filtered.filter((scheme) => {
+          // Get scheme status from the map
+          const status = schemeStatusMap.get(scheme.scheme_id);
+          return status
+            ? status.water_supply === "Yes"
+            : scheme.water_supply === "Yes";
+        });
+        break;
     }
 
     // Remove duplicate scheme names from filtered results
@@ -617,6 +628,9 @@ const SchemeLpcdDashboard = () => {
       filtered = filtered.filter((scheme) => {
         // Get scheme status from the map
         const status = schemeStatusMap.get(scheme.scheme_id);
+        if (commissionedFilter === "Water Supply") {
+          return status && status.water_supply === "Yes";
+        }
         return status && status.mjp_commissioned === commissionedFilter;
       });
     }
@@ -682,6 +696,7 @@ const SchemeLpcdDashboard = () => {
       below55Population: 0,
       mjpCommissioned: 0,
       mjpNotCommissioned: 0,
+      waterSupply: 0,
       ranges: {
         "45to55": 0,
         "35to45": 0,
@@ -712,6 +727,11 @@ const SchemeLpcdDashboard = () => {
         counts.mjpCommissioned++;
       } else {
         counts.mjpNotCommissioned++;
+      }
+
+      // Count water supply schemes
+      if (scheme.water_supply === "Yes") {
+        counts.waterSupply++;
       }
 
       // Count all entries into above/below categories
@@ -969,6 +989,7 @@ const SchemeLpcdDashboard = () => {
           [`Water ${formatDateForHeader(scheme.water_date_day6)}`]: scheme.total_water_day6 || 0,
           [`Water ${formatDateForHeader(scheme.water_date_day7)}`]: scheme.total_water_day7 || 0,
           "MJP Commissioned": scheme.mjp_commissioned || "No",
+          "Water Supply": scheme.water_supply || "No",
           "MJP Fully Completed": scheme.mjp_fully_completed || "In Progress",
           "Scheme Status": scheme.fully_completion_scheme_status || "Unknown",
         };
@@ -1483,6 +1504,14 @@ const SchemeLpcdDashboard = () => {
             >
               MJP Not Commissioned ({filterCounts.mjpNotCommissioned})
             </Button>
+            <Button
+              variant={currentFilter === "waterSupply" ? "default" : "outline"}
+              size="sm"
+              onClick={() => handleFilterChange("waterSupply")}
+              className="whitespace-nowrap"
+            >
+              Water Supply ({filterCounts.waterSupply})
+            </Button>
           </div>
         </div>
       </div>
@@ -1567,12 +1596,13 @@ const SchemeLpcdDashboard = () => {
             }}
           >
             <SelectTrigger className="w-[180px] bg-white border border-blue-200 shadow-sm">
-              <SelectValue placeholder="Commissioned Status" />
+              <SelectValue placeholder="Scheme Readiness" />
             </SelectTrigger>
             <SelectContent className="border border-blue-100">
-              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="all">Scheme Readiness</SelectItem>
               <SelectItem value="Yes">Commissioned</SelectItem>
               <SelectItem value="No">Not Commissioned</SelectItem>
+              <SelectItem value="Water Supply">Water Supply</SelectItem>
             </SelectContent>
           </Select>
 
@@ -1828,12 +1858,16 @@ const SchemeLpcdDashboard = () => {
                             <TableCell>
                               <Badge
                                 className={`${
-                                  scheme.mjp_commissioned === "Yes"
-                                    ? "bg-green-100 text-green-800 hover:bg-green-200"
-                                    : "bg-amber-100 text-amber-800 hover:bg-amber-200"
+                                  scheme.water_supply === "Yes"
+                                    ? "bg-blue-100 text-blue-800 hover:bg-blue-200"
+                                    : scheme.mjp_commissioned === "Yes"
+                                      ? "bg-green-100 text-green-800 hover:bg-green-200"
+                                      : "bg-amber-100 text-amber-800 hover:bg-amber-200"
                                 }`}
                               >
-                                {scheme.mjp_commissioned || "Unknown"}
+                                {scheme.water_supply === "Yes"
+                                  ? "Water Supply"
+                                  : scheme.mjp_commissioned || "Unknown"}
                               </Badge>
                             </TableCell>
                             <TableCell>

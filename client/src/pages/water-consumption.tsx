@@ -102,6 +102,7 @@ interface WaterConsumptionRecord {
   mjp_commissioned?: string;
   mjp_fully_completed?: string;
   fully_completion_scheme_status?: string;
+  water_supply?: string;
 }
 
 // Define interface for region data
@@ -185,6 +186,32 @@ const WaterConsumptionPage: React.FC = () => {
   const { data: regionsData = [] } = useQuery<RegionData[]>({
     queryKey: ["/api/regions"],
   });
+
+  // Fetch scheme status data for filtering (like other dashboards)
+  const { data: schemeStatusData = [], isLoading: isLoadingSchemeStatus } =
+    useQuery<any[]>({
+      queryKey: ["/api/schemes", selectedRegion],
+      queryFn: async () => {
+        const params = new URLSearchParams();
+
+        if (selectedRegion && selectedRegion !== "all") {
+          params.append("region", selectedRegion);
+        }
+
+        const queryString = params.toString();
+        const url = `/api/schemes${queryString ? `?${queryString}` : ""}`;
+
+        console.log("Fetching scheme status data with URL:", url);
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error("Failed to fetch scheme status data");
+        }
+
+        const data = await response.json();
+        console.log(`Received ${data.length} scheme status records`);
+        return data;
+      },
+    });
 
   // Listen for chatbot events
   useEffect(() => {
@@ -421,25 +448,41 @@ const WaterConsumptionPage: React.FC = () => {
       );
     }
 
-    // Apply MJP commissioned filter - check mjp_commissioned field from scheme_status table
+    // Create a map of scheme IDs to their scheme status data for filtering (frontend join)
+    const schemeStatusMap = new Map();
+    if (schemeStatusData && schemeStatusData.length > 0) {
+      schemeStatusData.forEach((status) => {
+        schemeStatusMap.set(status.scheme_id, status);
+      });
+    }
+
+    // Apply MJP commissioned filter - use frontend join with schemeStatusData
     if (commissionedFilter !== "all") {
       filtered = filtered.filter((record) => {
-        if (commissionedFilter === "Yes") {
-          return record.mjp_commissioned === "Yes";
+        // Get scheme status from the map using scheme_id
+        const status = schemeStatusMap.get(record.scheme_id);
+        
+        if (commissionedFilter === "Water Supply") {
+          return status && status.water_supply === "Yes";
+        } else if (commissionedFilter === "Yes") {
+          return status && status.mjp_commissioned === "Yes";
         } else if (commissionedFilter === "No") {
-          return record.mjp_commissioned === "No" || !record.mjp_commissioned;
+          return status && status.mjp_commissioned === "No";
         }
         return true;
       });
     }
 
-    // Apply MJP fully completed filter - check mjp_fully_completed field from scheme_status table
+    // Apply MJP fully completed filter - use frontend join with schemeStatusData
     if (fullyCompletedFilter !== "all") {
       filtered = filtered.filter((record) => {
+        // Get scheme status from the map using scheme_id
+        const status = schemeStatusMap.get(record.scheme_id);
+        
         if (fullyCompletedFilter === "Fully Completed") {
-          return record.mjp_fully_completed === "Fully Completed";
+          return status && status.mjp_fully_completed === "Fully Completed";
         } else if (fullyCompletedFilter === "In Progress") {
-          return record.mjp_fully_completed === "In Progress";
+          return status && status.mjp_fully_completed === "In Progress";
         }
         return true;
       });
@@ -467,6 +510,7 @@ const WaterConsumptionPage: React.FC = () => {
     commissionedFilter,
     fullyCompletedFilter,
     iotStatus,
+    schemeStatusData,
   ]);
 
   // Apply consumption filters for table display (global filters + consumption filter)
@@ -869,6 +913,7 @@ const WaterConsumptionPage: React.FC = () => {
           "% of ESR Capacity (Latest)": esrCapacityPercentage !== null 
             ? `${esrCapacityPercentage.toFixed(2)}%` 
             : "N/A",
+          "Water Supply": record.water_supply || "No",
         };
       });
 
@@ -1566,6 +1611,7 @@ const WaterConsumptionPage: React.FC = () => {
                           <SelectItem value="all">All Status</SelectItem>
                           <SelectItem value="Yes">Commissioned</SelectItem>
                           <SelectItem value="No">Not Commissioned</SelectItem>
+                          <SelectItem value="Water Supply">Water Supply</SelectItem>
                         </SelectContent>
                       </Select>
 

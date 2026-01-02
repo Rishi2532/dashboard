@@ -1720,7 +1720,9 @@ export class PostgresStorage implements IStorage {
           const dbFormatDate = convertToDbDateFormat(
             d.toISOString().split("T")[0],
           );
+          // Add both formats to handle data consistency issues (DB may store YYYY-MM-DD or DD-MMM-YY)
           dates.push(dbFormatDate);
+          dates.push(d.toISOString().split("T")[0]);
         }
 
         // Create IN clause for exact matches
@@ -3348,17 +3350,100 @@ export class PostgresStorage implements IStorage {
             ch.village_name,
             ch.esr_name,
             ch.chlorine_value,
-            TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY') as date_val,
-            ROW_NUMBER() OVER (PARTITION BY ch.scheme_id, ch.village_name, ch.esr_name ORDER BY TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY') DESC) as rn,
+            TO_DATE(
+              CASE 
+                WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN ch.chlorine_date
+                WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN ch.chlorine_date
+                ELSE NULL 
+              END, 
+              CASE 
+                WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN 'DD-Mon-YYYY'
+                WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN 'YYYY-MM-DD'
+                ELSE 'DD-Mon-YYYY' -- fallback, though input will be NULL so result is NULL
+              END
+            ) as date_val,
+            
+            -- Calculate Previous Date (chronologically next because of DESC sort) for gap detection
+            LAG(
+              TO_DATE(
+                CASE 
+                  WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN ch.chlorine_date
+                  WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN ch.chlorine_date
+                  ELSE NULL 
+                END, 
+                CASE 
+                  WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN 'DD-Mon-YYYY'
+                  WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN 'YYYY-MM-DD'
+                  ELSE 'DD-Mon-YYYY'
+                END
+              )
+            ) OVER (
+              PARTITION BY ch.scheme_id, ch.village_name, ch.esr_name 
+              ORDER BY TO_DATE(
+                CASE 
+                  WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN ch.chlorine_date
+                  WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN ch.chlorine_date
+                  ELSE NULL 
+                END,
+                CASE 
+                  WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN 'DD-Mon-YYYY'
+                  WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN 'YYYY-MM-DD'
+                  ELSE 'DD-Mon-YYYY'
+                END
+              ) DESC
+            ) as prev_date_val,
+
+            ROW_NUMBER() OVER (PARTITION BY ch.scheme_id, ch.village_name, ch.esr_name ORDER BY TO_DATE(
+              CASE 
+                WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN ch.chlorine_date
+                WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN ch.chlorine_date
+                ELSE NULL 
+              END,
+              CASE 
+                WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN 'DD-Mon-YYYY'
+                WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN 'YYYY-MM-DD'
+                ELSE 'DD-Mon-YYYY'
+              END
+            ) DESC) as rn,
             CASE WHEN ch.chlorine_value < 0.2 THEN 1 ELSE 0 END as is_below,
             CASE WHEN ch.chlorine_value > 0.5 THEN 1 ELSE 0 END as is_above,
             CASE WHEN ch.chlorine_value >= 0.2 AND ch.chlorine_value <= 0.5 THEN 1 ELSE 0 END as is_optimal
           FROM chlorine_history ch
-          WHERE TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY') >= CURRENT_DATE - INTERVAL '365 days'
-            AND TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY') <= CURRENT_DATE
+          WHERE TO_DATE(
+              CASE 
+                WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN ch.chlorine_date
+                WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN ch.chlorine_date
+                ELSE NULL 
+              END,
+              CASE 
+                WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN 'DD-Mon-YYYY'
+                WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN 'YYYY-MM-DD'
+                ELSE 'DD-Mon-YYYY'
+              END
+            ) >= CURRENT_DATE - INTERVAL '365 days'
+            AND TO_DATE(
+              CASE 
+                WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN ch.chlorine_date
+                WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN ch.chlorine_date
+                ELSE NULL 
+              END,
+              CASE 
+                WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN 'DD-Mon-YYYY'
+                WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN 'YYYY-MM-DD'
+                ELSE 'DD-Mon-YYYY'
+              END
+            ) <= CURRENT_DATE
             AND ch.chlorine_value IS NOT NULL
             ${regionName ? sql`AND ch.region = ${regionName}` : sql``}
             ${schemeHistoryFilter}
+        ),
+        valid_history AS (
+          SELECT *,
+            CASE 
+              WHEN prev_date_val IS NOT NULL AND (prev_date_val - date_val) > 1 THEN 1 
+              ELSE 0 
+            END as is_gap
+          FROM ranked_history
         ),
         chlorine_consecutive AS (
           SELECT 
@@ -3367,56 +3452,56 @@ export class PostgresStorage implements IStorage {
             rh1.esr_name,
             COALESCE((
               SELECT COUNT(*)
-              FROM ranked_history rh2
+              FROM valid_history rh2
               WHERE rh2.scheme_id = rh1.scheme_id
                 AND rh2.village_name = rh1.village_name
                 AND rh2.esr_name = rh1.esr_name
                 AND rh2.rn <= (
                   SELECT COALESCE(MIN(rh3.rn) - 1, 30)
-                  FROM ranked_history rh3
+                  FROM valid_history rh3
                   WHERE rh3.scheme_id = rh1.scheme_id
                     AND rh3.village_name = rh1.village_name
                     AND rh3.esr_name = rh1.esr_name
-                    AND rh3.is_below = 0
+                    AND (rh3.is_below = 0 OR rh3.is_gap = 1)
                     AND rh3.rn > 0
                 )
                 AND rh2.is_below = 1
             ), 0) as consecutive_below_0_2,
             COALESCE((
               SELECT COUNT(*)
-              FROM ranked_history rh2
+              FROM valid_history rh2
               WHERE rh2.scheme_id = rh1.scheme_id
                 AND rh2.village_name = rh1.village_name
                 AND rh2.esr_name = rh1.esr_name
                 AND rh2.rn <= (
                   SELECT COALESCE(MIN(rh3.rn) - 1, 30)
-                  FROM ranked_history rh3
+                  FROM valid_history rh3
                   WHERE rh3.scheme_id = rh1.scheme_id
                     AND rh3.village_name = rh1.village_name
                     AND rh3.esr_name = rh1.esr_name
-                    AND rh3.is_above = 0
+                    AND (rh3.is_above = 0 OR rh3.is_gap = 1)
                     AND rh3.rn > 0
                 )
                 AND rh2.is_above = 1
             ), 0) as consecutive_above_0_5,
             COALESCE((
               SELECT COUNT(*)
-              FROM ranked_history rh2
+              FROM valid_history rh2
               WHERE rh2.scheme_id = rh1.scheme_id
                 AND rh2.village_name = rh1.village_name
                 AND rh2.esr_name = rh1.esr_name
                 AND rh2.rn <= (
                   SELECT COALESCE(MIN(rh3.rn) - 1, 30)
-                  FROM ranked_history rh3
+                  FROM valid_history rh3
                   WHERE rh3.scheme_id = rh1.scheme_id
                     AND rh3.village_name = rh1.village_name
                     AND rh3.esr_name = rh1.esr_name
-                    AND rh3.is_optimal = 0
+                    AND (rh3.is_optimal = 0 OR rh3.is_gap = 1)
                     AND rh3.rn > 0
                 )
                 AND rh2.is_optimal = 1
             ), 0) as consecutive_optimal_0_2_0_5
-          FROM (SELECT DISTINCT scheme_id, village_name, esr_name FROM ranked_history) rh1
+          FROM (SELECT DISTINCT scheme_id, village_name, esr_name FROM valid_history) rh1
         ),
         -- Combine all metrics
         day_counts AS (
@@ -6419,6 +6504,7 @@ export class PostgresStorage implements IStorage {
           mjp_fully_completed: schemeStatuses.mjp_fully_completed,
           fully_completion_scheme_status:
             schemeStatuses.fully_completion_scheme_status,
+          water_supply: schemeStatuses.water_supply,
         })
         .from(waterConsumption)
         .leftJoin(
@@ -7883,16 +7969,32 @@ export class PostgresStorage implements IStorage {
     const dashboardUrl = this.generateDashboardUrl(scheme);
 
     // Add the dashboard URL to the scheme data
-    const schemeWithUrl = {
+    const schemeData = {
       ...scheme,
       dashboard_url: dashboardUrl,
     };
 
-    const result = await db
-      .insert(schemeStatuses)
-      .values(schemeWithUrl)
-      .returning();
-    return result[0];
+    const result = await db.execute(sql`
+      INSERT INTO scheme_status (
+        scheme_id, scheme_name, region, sr_no, circle, division, sub_division, block, agency,
+        number_of_village, total_villages_integrated, no_of_functional_village, no_of_partial_village,
+        no_of_non_functional_village, fully_completed_villages, total_number_of_esr, scheme_functional_status,
+        total_esr_integrated, no_fully_completed_esr, balance_to_complete_esr, flow_meters_connected,
+        pressure_transmitter_connected, residual_chlorine_analyzer_connected, fully_completion_scheme_status,
+        mjp_commissioned, mjp_fully_completed, dashboard_url, water_supply, active
+      ) VALUES (
+        ${schemeData.scheme_id}, ${schemeData.scheme_name}, ${schemeData.region}, ${schemeData.sr_no},
+        ${schemeData.circle}, ${schemeData.division}, ${schemeData.sub_division}, ${schemeData.block}, ${schemeData.agency},
+        ${schemeData.number_of_village}, ${schemeData.total_villages_integrated}, ${schemeData.no_of_functional_village}, ${schemeData.no_of_partial_village},
+        ${schemeData.no_of_non_functional_village}, ${schemeData.fully_completed_villages}, ${schemeData.total_number_of_esr}, ${schemeData.scheme_functional_status},
+        ${schemeData.total_esr_integrated}, ${schemeData.no_fully_completed_esr}, ${schemeData.balance_to_complete_esr}, ${schemeData.flow_meters_connected},
+        ${schemeData.pressure_transmitter_connected}, ${schemeData.residual_chlorine_analyzer_connected}, ${schemeData.fully_completion_scheme_status},
+        ${schemeData.mjp_commissioned}, ${schemeData.mjp_fully_completed}, ${schemeData.dashboard_url}, ${schemeData.water_supply}, ${schemeData.active ?? true}
+      )
+      RETURNING *
+    `);
+
+    return result[0] as unknown as SchemeStatus;
   }
 
   async updateScheme(scheme: SchemeStatus): Promise<SchemeStatus> {
@@ -7927,35 +8029,34 @@ export class PostgresStorage implements IStorage {
     }
 
     // FIXED: Update based on both scheme_id AND block to preserve block-specific data
-    await db
-      .update(schemeStatuses)
-      .set({
-        scheme_name: scheme.scheme_name,
-        region: scheme.region,
-        number_of_village: scheme.number_of_village,
-        no_of_functional_village: scheme.no_of_functional_village,
-        no_of_partial_village: scheme.no_of_partial_village,
-        no_of_non_functional_village: scheme.no_of_non_functional_village,
-        fully_completed_villages: scheme.fully_completed_villages,
-        total_villages_integrated: scheme.total_villages_integrated,
-        total_number_of_esr: scheme.total_number_of_esr,
-        total_esr_integrated: scheme.total_esr_integrated,
-        scheme_functional_status: scheme.scheme_functional_status,
-        no_fully_completed_esr: scheme.no_fully_completed_esr,
-        balance_to_complete_esr: scheme.balance_to_complete_esr,
-        flow_meters_connected: scheme.flow_meters_connected,
-        pressure_transmitter_connected: scheme.pressure_transmitter_connected,
-        residual_chlorine_analyzer_connected:
-          scheme.residual_chlorine_analyzer_connected,
-        fully_completion_scheme_status: scheme.fully_completion_scheme_status,
-        dashboard_url: scheme.dashboard_url,
-      })
-      .where(
-        and(
-          eq(schemeStatuses.scheme_id, scheme.scheme_id),
-          sql`${schemeStatuses.block} IS NOT DISTINCT FROM ${scheme.block}`,
-        ),
-      );
+    await db.execute(sql`
+      UPDATE scheme_status SET
+        scheme_name = ${scheme.scheme_name},
+        region = ${scheme.region},
+        number_of_village = ${scheme.number_of_village},
+        no_of_functional_village = ${scheme.no_of_functional_village},
+        no_of_partial_village = ${scheme.no_of_partial_village},
+        no_of_non_functional_village = ${scheme.no_of_non_functional_village},
+        fully_completed_villages = ${scheme.fully_completed_villages},
+        total_villages_integrated = ${scheme.total_villages_integrated},
+        total_number_of_esr = ${scheme.total_number_of_esr},
+        total_esr_integrated = ${scheme.total_esr_integrated},
+        scheme_functional_status = ${scheme.scheme_functional_status},
+        no_fully_completed_esr = ${scheme.no_fully_completed_esr},
+        balance_to_complete_esr = ${scheme.balance_to_complete_esr},
+        flow_meters_connected = ${scheme.flow_meters_connected},
+        pressure_transmitter_connected = ${scheme.pressure_transmitter_connected},
+        residual_chlorine_analyzer_connected = ${scheme.residual_chlorine_analyzer_connected},
+        fully_completion_scheme_status = ${scheme.fully_completion_scheme_status},
+        mjp_commissioned = ${scheme.mjp_commissioned},
+        mjp_fully_completed = ${scheme.mjp_fully_completed},
+        water_supply = ${scheme.water_supply},
+        dashboard_url = ${scheme.dashboard_url},
+        active = ${scheme.active ?? true}
+      WHERE 
+        scheme_id = ${scheme.scheme_id} 
+        AND block IS NOT DISTINCT FROM ${scheme.block}
+    `);
 
     return scheme;
   }
@@ -8097,43 +8198,61 @@ export class PostgresStorage implements IStorage {
             mjp_commissioned: getStringOrExisting(scheme.mjp_commissioned, existingRecord?.mjp_commissioned) || '',
             mjp_fully_completed: getStringOrExisting(scheme.mjp_fully_completed, existingRecord?.mjp_fully_completed) || '',
             dashboard_url: dashboardUrl || existingRecord?.dashboard_url || null,
+            water_supply: getStringOrExisting(scheme.water_supply, existingRecord?.water_supply),
           };
 
+          if (scheme.water_supply) {
+             console.log(`[Storage Debug] Upserting scheme ${mergedScheme.scheme_id} with water_supply:`, mergedScheme.water_supply);
+          }
+
           try {
-            // Use PostgreSQL's INSERT ... ON CONFLICT for efficient upsert
-            const result = await db
-              .insert(schemeStatuses)
-              .values(mergedScheme)
-              .onConflictDoUpdate({
-                target: [schemeStatuses.scheme_id, schemeStatuses.block],
-                set: {
-                  scheme_name: mergedScheme.scheme_name,
-                  region: mergedScheme.region,
-                  circle: mergedScheme.circle,
-                  division: mergedScheme.division,
-                  sub_division: mergedScheme.sub_division,
-                  agency: mergedScheme.agency,
-                  number_of_village: mergedScheme.number_of_village,
-                  total_villages_integrated: mergedScheme.total_villages_integrated,
-                  no_of_functional_village: mergedScheme.no_of_functional_village,
-                  no_of_partial_village: mergedScheme.no_of_partial_village,
-                  no_of_non_functional_village: mergedScheme.no_of_non_functional_village,
-                  fully_completed_villages: mergedScheme.fully_completed_villages,
-                  total_number_of_esr: mergedScheme.total_number_of_esr,
-                  total_esr_integrated: mergedScheme.total_esr_integrated,
-                  no_fully_completed_esr: mergedScheme.no_fully_completed_esr,
-                  balance_to_complete_esr: mergedScheme.balance_to_complete_esr,
-                  flow_meters_connected: mergedScheme.flow_meters_connected,
-                  pressure_transmitter_connected: mergedScheme.pressure_transmitter_connected,
-                  residual_chlorine_analyzer_connected: mergedScheme.residual_chlorine_analyzer_connected,
-                  scheme_functional_status: mergedScheme.scheme_functional_status,
-                  fully_completion_scheme_status: mergedScheme.fully_completion_scheme_status,
-                  mjp_commissioned: mergedScheme.mjp_commissioned,
-                  mjp_fully_completed: mergedScheme.mjp_fully_completed,
-                  dashboard_url: mergedScheme.dashboard_url,
-                },
-              })
-              .returning({ scheme_id: schemeStatuses.scheme_id });
+            // Use Raw SQL for efficient upsert to avoid Drizzle scanner errors
+            const result = await db.execute(sql`
+              INSERT INTO scheme_status (
+                scheme_id, scheme_name, region, sr_no, circle, division, sub_division, block, agency,
+                number_of_village, total_villages_integrated, no_of_functional_village, no_of_partial_village,
+                no_of_non_functional_village, fully_completed_villages, total_number_of_esr, scheme_functional_status,
+                total_esr_integrated, no_fully_completed_esr, balance_to_complete_esr, flow_meters_connected,
+                pressure_transmitter_connected, residual_chlorine_analyzer_connected, fully_completion_scheme_status,
+                mjp_commissioned, mjp_fully_completed, dashboard_url, water_supply
+              ) VALUES (
+                ${mergedScheme.scheme_id}, ${mergedScheme.scheme_name}, ${mergedScheme.region}, ${mergedScheme.sr_no},
+                ${mergedScheme.circle}, ${mergedScheme.division}, ${mergedScheme.sub_division}, ${mergedScheme.block}, ${mergedScheme.agency},
+                ${mergedScheme.number_of_village}, ${mergedScheme.total_villages_integrated}, ${mergedScheme.no_of_functional_village}, ${mergedScheme.no_of_partial_village},
+                ${mergedScheme.no_of_non_functional_village}, ${mergedScheme.fully_completed_villages}, ${mergedScheme.total_number_of_esr}, ${mergedScheme.scheme_functional_status},
+                ${mergedScheme.total_esr_integrated}, ${mergedScheme.no_fully_completed_esr}, ${mergedScheme.balance_to_complete_esr}, ${mergedScheme.flow_meters_connected},
+                ${mergedScheme.pressure_transmitter_connected}, ${mergedScheme.residual_chlorine_analyzer_connected}, ${mergedScheme.fully_completion_scheme_status},
+                ${mergedScheme.mjp_commissioned}, ${mergedScheme.mjp_fully_completed}, ${mergedScheme.dashboard_url}, ${mergedScheme.water_supply}
+              )
+              ON CONFLICT (scheme_id, block) DO UPDATE SET
+                scheme_name = EXCLUDED.scheme_name,
+                region = EXCLUDED.region,
+                circle = EXCLUDED.circle,
+                division = EXCLUDED.division,
+                sub_division = EXCLUDED.sub_division,
+                agency = EXCLUDED.agency,
+                number_of_village = EXCLUDED.number_of_village,
+                total_villages_integrated = EXCLUDED.total_villages_integrated,
+                no_of_functional_village = EXCLUDED.no_of_functional_village,
+                no_of_partial_village = EXCLUDED.no_of_partial_village,
+                no_of_non_functional_village = EXCLUDED.no_of_non_functional_village,
+                fully_completed_villages = EXCLUDED.fully_completed_villages,
+                total_number_of_esr = EXCLUDED.total_number_of_esr,
+                total_esr_integrated = EXCLUDED.total_esr_integrated,
+                no_fully_completed_esr = EXCLUDED.no_fully_completed_esr,
+                balance_to_complete_esr = EXCLUDED.balance_to_complete_esr,
+                flow_meters_connected = EXCLUDED.flow_meters_connected,
+                pressure_transmitter_connected = EXCLUDED.pressure_transmitter_connected,
+                residual_chlorine_analyzer_connected = EXCLUDED.residual_chlorine_analyzer_connected,
+                scheme_functional_status = EXCLUDED.scheme_functional_status,
+                fully_completion_scheme_status = EXCLUDED.fully_completion_scheme_status,
+                mjp_commissioned = EXCLUDED.mjp_commissioned,
+                mjp_fully_completed = EXCLUDED.mjp_fully_completed,
+                dashboard_url = EXCLUDED.dashboard_url,
+                water_supply = EXCLUDED.water_supply
+              RETURNING scheme_id
+            `);
+
 
             if (result.length > 0) {
               if (isUpdate) {
@@ -11064,6 +11183,7 @@ export class PostgresStorage implements IStorage {
           measurement_date: pressureHistory.pressure_date,
           pressure_value: pressureHistory.pressure_value,
           dashboard_url: pressureHistory.dashboard_url,
+          uploaded_at: pressureHistory.uploaded_at,
         })
         .from(pressureHistory);
 
@@ -11111,11 +11231,47 @@ export class PostgresStorage implements IStorage {
         ...baseConditions,
         sql`(
           CASE 
+            WHEN ${pressureHistory.pressure_date} ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$'
+            THEN (
+              EXTRACT(YEAR FROM TO_DATE(${pressureHistory.pressure_date}, 'DD-Mon-YYYY')) * 10000 + 
+              EXTRACT(MONTH FROM TO_DATE(${pressureHistory.pressure_date}, 'DD-Mon-YYYY')) * 100 + 
+              EXTRACT(DAY FROM TO_DATE(${pressureHistory.pressure_date}, 'DD-Mon-YYYY'))
+            ) >= (
+              EXTRACT(YEAR FROM TO_DATE(${filter.startDate}, 'YYYY-MM-DD')) * 10000 + 
+              EXTRACT(MONTH FROM TO_DATE(${filter.startDate}, 'YYYY-MM-DD')) * 100 + 
+              EXTRACT(DAY FROM TO_DATE(${filter.startDate}, 'YYYY-MM-DD'))
+            )
+            WHEN ${pressureHistory.pressure_date} ~ '^[0-9]{2}-[A-Za-z]{3}$'
+            THEN (
+              (
+                CASE 
+                  WHEN EXTRACT(MONTH FROM TO_DATE(${pressureHistory.pressure_date}, 'DD-Mon')) > EXTRACT(MONTH FROM ${pressureHistory.uploaded_at})
+                  THEN EXTRACT(YEAR FROM ${pressureHistory.uploaded_at}) - 1
+                  ELSE EXTRACT(YEAR FROM ${pressureHistory.uploaded_at})
+                END
+              ) * 10000 + 
+              EXTRACT(MONTH FROM TO_DATE(${pressureHistory.pressure_date}, 'DD-Mon')) * 100 + 
+              EXTRACT(DAY FROM TO_DATE(${pressureHistory.pressure_date}, 'DD-Mon'))
+            ) >= (
+              EXTRACT(YEAR FROM TO_DATE(${filter.startDate}, 'YYYY-MM-DD')) * 10000 + 
+              EXTRACT(MONTH FROM TO_DATE(${filter.startDate}, 'YYYY-MM-DD')) * 100 + 
+              EXTRACT(DAY FROM TO_DATE(${filter.startDate}, 'YYYY-MM-DD'))
+            )
             WHEN ${pressureHistory.pressure_date} ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{2}$'
             THEN (
               EXTRACT(YEAR FROM TO_DATE(${pressureHistory.pressure_date}, 'DD-Mon-YY')) * 10000 + 
               EXTRACT(MONTH FROM TO_DATE(${pressureHistory.pressure_date}, 'DD-Mon-YY')) * 100 + 
               EXTRACT(DAY FROM TO_DATE(${pressureHistory.pressure_date}, 'DD-Mon-YY'))
+            ) >= (
+              EXTRACT(YEAR FROM TO_DATE(${filter.startDate}, 'YYYY-MM-DD')) * 10000 + 
+              EXTRACT(MONTH FROM TO_DATE(${filter.startDate}, 'YYYY-MM-DD')) * 100 + 
+              EXTRACT(DAY FROM TO_DATE(${filter.startDate}, 'YYYY-MM-DD'))
+            )
+            WHEN ${pressureHistory.pressure_date} ~ '^[0-9]{2}/[0-9]{2}/[0-9]{4}$'
+            THEN (
+              EXTRACT(YEAR FROM TO_DATE(${pressureHistory.pressure_date}, 'DD/MM/YYYY')) * 10000 + 
+              EXTRACT(MONTH FROM TO_DATE(${pressureHistory.pressure_date}, 'DD/MM/YYYY')) * 100 + 
+              EXTRACT(DAY FROM TO_DATE(${pressureHistory.pressure_date}, 'DD/MM/YYYY'))
             ) >= (
               EXTRACT(YEAR FROM TO_DATE(${filter.startDate}, 'YYYY-MM-DD')) * 10000 + 
               EXTRACT(MONTH FROM TO_DATE(${filter.startDate}, 'YYYY-MM-DD')) * 100 + 
@@ -11128,11 +11284,47 @@ export class PostgresStorage implements IStorage {
         )`,
         sql`(
           CASE 
+            WHEN ${pressureHistory.pressure_date} ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$'
+            THEN (
+              EXTRACT(YEAR FROM TO_DATE(${pressureHistory.pressure_date}, 'DD-Mon-YYYY')) * 10000 + 
+              EXTRACT(MONTH FROM TO_DATE(${pressureHistory.pressure_date}, 'DD-Mon-YYYY')) * 100 + 
+              EXTRACT(DAY FROM TO_DATE(${pressureHistory.pressure_date}, 'DD-Mon-YYYY'))
+            ) <= (
+              EXTRACT(YEAR FROM TO_DATE(${filter.endDate}, 'YYYY-MM-DD')) * 10000 + 
+              EXTRACT(MONTH FROM TO_DATE(${filter.endDate}, 'YYYY-MM-DD')) * 100 + 
+              EXTRACT(DAY FROM TO_DATE(${filter.endDate}, 'YYYY-MM-DD'))
+            )
+            WHEN ${pressureHistory.pressure_date} ~ '^[0-9]{2}-[A-Za-z]{3}$'
+            THEN (
+              (
+                CASE 
+                  WHEN EXTRACT(MONTH FROM TO_DATE(${pressureHistory.pressure_date}, 'DD-Mon')) > EXTRACT(MONTH FROM ${pressureHistory.uploaded_at})
+                  THEN EXTRACT(YEAR FROM ${pressureHistory.uploaded_at}) - 1
+                  ELSE EXTRACT(YEAR FROM ${pressureHistory.uploaded_at})
+                END
+              ) * 10000 + 
+              EXTRACT(MONTH FROM TO_DATE(${pressureHistory.pressure_date}, 'DD-Mon')) * 100 + 
+              EXTRACT(DAY FROM TO_DATE(${pressureHistory.pressure_date}, 'DD-Mon'))
+            ) <= (
+              EXTRACT(YEAR FROM TO_DATE(${filter.endDate}, 'YYYY-MM-DD')) * 10000 + 
+              EXTRACT(MONTH FROM TO_DATE(${filter.endDate}, 'YYYY-MM-DD')) * 100 + 
+              EXTRACT(DAY FROM TO_DATE(${filter.endDate}, 'YYYY-MM-DD'))
+            )
             WHEN ${pressureHistory.pressure_date} ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{2}$'
             THEN (
               EXTRACT(YEAR FROM TO_DATE(${pressureHistory.pressure_date}, 'DD-Mon-YY')) * 10000 + 
               EXTRACT(MONTH FROM TO_DATE(${pressureHistory.pressure_date}, 'DD-Mon-YY')) * 100 + 
               EXTRACT(DAY FROM TO_DATE(${pressureHistory.pressure_date}, 'DD-Mon-YY'))
+            ) <= (
+              EXTRACT(YEAR FROM TO_DATE(${filter.endDate}, 'YYYY-MM-DD')) * 10000 + 
+              EXTRACT(MONTH FROM TO_DATE(${filter.endDate}, 'YYYY-MM-DD')) * 100 + 
+              EXTRACT(DAY FROM TO_DATE(${filter.endDate}, 'YYYY-MM-DD'))
+            )
+            WHEN ${pressureHistory.pressure_date} ~ '^[0-9]{2}/[0-9]{2}/[0-9]{4}$'
+            THEN (
+              EXTRACT(YEAR FROM TO_DATE(${pressureHistory.pressure_date}, 'DD/MM/YYYY')) * 10000 + 
+              EXTRACT(MONTH FROM TO_DATE(${pressureHistory.pressure_date}, 'DD/MM/YYYY')) * 100 + 
+              EXTRACT(DAY FROM TO_DATE(${pressureHistory.pressure_date}, 'DD/MM/YYYY'))
             ) <= (
               EXTRACT(YEAR FROM TO_DATE(${filter.endDate}, 'YYYY-MM-DD')) * 10000 + 
               EXTRACT(MONTH FROM TO_DATE(${filter.endDate}, 'YYYY-MM-DD')) * 100 + 
@@ -11183,7 +11375,39 @@ export class PostgresStorage implements IStorage {
         scheme_name: row.scheme_name || "",
         village_name: row.village_name || "",
         esr_name: row.esr_name || "",
-        measurement_date: row.measurement_date || "",
+        measurement_date: ((dateStr: string) => {
+          if (!dateStr) return "";
+          
+          // Check for DD/MM/YYYY format and convert to YYYY-MM-DD
+          if (/^\d{2}\/\d{2}\/\d{4}$/.test(dateStr)) {
+            const [day, month, year] = dateStr.split('/');
+            return `${year}-${month}-${day}`;
+          }
+          
+          // Check for DD-Mon format (e.g., 29-Dec) and infer year
+          if (/^\d{2}-[A-Za-z]{3}$/.test(dateStr) && row.uploaded_at) {
+            const months: {[key: string]: number} = {
+              'Jan': 0, 'Feb': 1, 'Mar': 2, 'Apr': 3, 'May': 4, 'Jun': 5,
+              'Jul': 6, 'Aug': 7, 'Sep': 8, 'Oct': 9, 'Nov': 10, 'Dec': 11
+            };
+            const [day, mon] = dateStr.split('-');
+            const monthIndex = months[mon];
+            if (monthIndex !== undefined) {
+              const uploadDate = new Date(row.uploaded_at);
+              let year = uploadDate.getFullYear();
+              
+              // If data month is > upload month, it's from previous year
+              if (monthIndex > uploadDate.getMonth()) {
+                year = year - 1;
+              }
+              
+              const monthNum = (monthIndex + 1).toString().padStart(2, '0');
+              return `${year}-${monthNum}-${day}`;
+            }
+          }
+          
+          return dateStr;
+        })(row.measurement_date || ""),
         pressure_value: parseFloat(row.pressure_value?.toString() || "0"),
         dashboard_url: row.dashboard_url || undefined,
       }));

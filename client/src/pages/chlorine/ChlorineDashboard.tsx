@@ -95,6 +95,7 @@ interface ChlorineData {
   chlorine_greater_than_05_mgl?: number | null;
   // Dashboard URL for PI Vision integration
   dashboard_url?: string;
+  water_supply?: string;
 }
 
 interface RegionData {
@@ -779,6 +780,9 @@ const ChlorineDashboard: React.FC = () => {
       filtered = filtered.filter((item) => {
         // Get scheme status from the map using scheme_id
         const status = schemeStatusMap.get(item.scheme_id);
+        if (commissionedFilter === "Water Supply") {
+          return status && status.water_supply === "Yes";
+        }
         return status && status.mjp_commissioned === commissionedFilter;
       });
     }
@@ -1660,6 +1664,7 @@ const ChlorineDashboard: React.FC = () => {
           Region: item.region || "N/A",
           "Village Name": item.village_name || "N/A",
           "ESR Name": item.esr_name || "N/A",
+          "Water Supply": item.water_supply || "No",
 
           // Latest chlorine value
           "Latest Chlorine Value (mg/l)":
@@ -1912,7 +1917,7 @@ const ChlorineDashboard: React.FC = () => {
           {/* Commissioned Status Filter */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Commissioned Status
+              Scheme Readiness
             </label>
             <Select
               value={commissionedFilter}
@@ -1920,12 +1925,13 @@ const ChlorineDashboard: React.FC = () => {
               data-testid="select-commissioned-status"
             >
               <SelectTrigger className="bg-white border border-blue-200 shadow-sm h-11">
-                <SelectValue placeholder="All Status" />
+                <SelectValue placeholder="Scheme Readiness" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="all">Scheme Readiness</SelectItem>
                 <SelectItem value="Yes">Commissioned</SelectItem>
                 <SelectItem value="No">Not Commissioned</SelectItem>
+                <SelectItem value="Water Supply">Water Supply</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -2856,7 +2862,9 @@ const ChlorineDashboard: React.FC = () => {
                   <div className="border px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-medium">
                     {commissionedFilter === "Yes"
                       ? "Commissioned"
-                      : "Not Commissioned"}
+                      : commissionedFilter === "Water Supply"
+                        ? "Water Supply"
+                        : "Not Commissioned"}
                     :
                     <span className="font-bold ml-1">
                       {

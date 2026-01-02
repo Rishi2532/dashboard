@@ -3422,6 +3422,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             "Fully completion Scheme Status",
             "fully_completion_scheme_status",
           ],
+          mjp_commissioned: ["MJP Commissioned", "mjp_commissioned"],
+          mjp_fully_completed: ["MJP Fully Completed", "mjp_fully_completed"],
+          water_supply: ["Water Supply", "water_supply"],
         };
 
         // Region name patterns for detection
@@ -3582,6 +3585,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             residual_chlorine_analyzer_connected:
               "Residual Chlorine Analyzer Connected",
             fully_completion_scheme_status: "Fully completion Scheme Status",
+            mjp_commissioned: "MJP Commissioned",
+            mjp_fully_completed: "MJP Fully Completed",
+            water_supply: "Water Supply",
           };
 
           // Add variant spellings to ensure we catch all possible column headers
@@ -3635,6 +3641,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             20: "pressure_transmitter_connected", // Pressure Transmitters Connected
             21: "residual_chlorine_analyzer_connected", // Residual Chlorine Analyzers
             22: "fully_completion_scheme_status", // Fully Completion Scheme Status
+            23: "mjp_commissioned",
+            24: "mjp_fully_completed",
+            25: "water_supply",
           };
 
           // First try direct mapping from Excel column headers to database fields
@@ -4475,6 +4484,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
                       record.scheme_functional_status as string | undefined,
                     no_of_functional_village:
                       record.no_of_functional_village as number | undefined,
+                    water_supply: record.water_supply as string | undefined,
+                    mjp_commissioned: record.mjp_commissioned as string | undefined,
+                    mjp_fully_completed: record.mjp_fully_completed as string | undefined,
                   };
 
                   const newScheme = await storage.createScheme(schemeData);

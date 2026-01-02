@@ -690,7 +690,10 @@ router.get("/division-sensors-export", async (req, res) => {
     });
     
     // Set response headers
-    const fileName = `Chlorine_${metricLabel.replace(/\s+/g, '_')}_${division}_${region || 'All'}_${new Date().toISOString().split('T')[0]}.xlsx`;
+    // Sanitize filename to remove invalid characters (like <, >, spaces, parens)
+    const sanitizedLabel = metricLabel.replace(/[^a-zA-Z0-9-_]/g, '_');
+    const sanitizedRegion = (region || 'All').replace(/[^a-zA-Z0-9-_]/g, '_');
+    const fileName = `${sanitizedLabel}_${sanitizedRegion}_${new Date().toISOString().split('T')[0]}.xlsx`;
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
     
@@ -754,9 +757,9 @@ router.get("/day-wise-breakdown", async (req, res) => {
 router.get("/day-wise-sensors/:metric/:days", async (req, res) => {
   try {
     const { metric, days } = req.params;
-    const { region } = req.query;
+    const { region, fullyCompleted } = req.query;
     
-    console.log(`Fetching sensors for metric: ${metric}, days: ${days}, region: ${region || 'all'}`);
+    console.log(`Fetching sensors for metric: ${metric}, days: ${days}, region: ${region || 'all'}`, { fullyCompleted });
     
     // Validate metric
     if (!['offline', 'below_0_2', 'above_0_5', 'optimal_0_2_0_5'].includes(metric)) {
@@ -772,21 +775,254 @@ router.get("/day-wise-sensors/:metric/:days", async (req, res) => {
         error: "Invalid days. Must be a number between 1 and 30" 
       });
     }
+
+    const db = await getDB();
     
-    const sensors = await storage.getChlorineSensorsByDayWiseCriteria(
-      metric as 'offline' | 'below_0_2' | 'above_0_5' | 'optimal_0_2_0_5',
-      daysNum,
-      region as string | undefined
-    );
-    
-    res.json({
-      success: true,
-      data: sensors,
-      count: sensors.length,
-      metric,
-      days: daysNum,
-      region: region || 'all'
-    });
+    let fullyCompletedSchemeIds: Set<string> | undefined;
+    if (fullyCompleted === "true") {
+      const schemeIds = (await db
+        .select({ scheme_id: schemeStatuses.scheme_id })
+        .from(schemeStatuses)
+        .where(
+          sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+            LOWER('Completed'), 
+            LOWER('Fully-Completed'), 
+            LOWER('Fully Completed'), 
+            LOWER('fully completed')
+          )`
+        )).map(r => r.scheme_id);
+      
+      fullyCompletedSchemeIds = new Set(schemeIds);
+    }
+
+    if (metric === 'offline') {
+      const regionFilter = region && region !== 'All Regions'
+        ? sql`AND cs.region = ${region}`
+        : sql``;
+
+      // Use IN clause directly for Scheme IDs to match Summary logic
+      const schemeFilter = fullyCompletedSchemeIds && fullyCompletedSchemeIds.size > 0
+        ? sql.raw(`AND cs.scheme_id IN (${Array.from(fullyCompletedSchemeIds).map(id => `'${id}'`).join(',')})`)
+        : sql``;
+
+      const query = sql`
+        SELECT 
+          cs.region,
+          cs.circle,
+          cs.division,
+          cs.sub_division,
+          cs.block,
+          cs.scheme_id,
+          cs.scheme_name,
+          cs.village_name,
+          cs.esr_name,
+          cs.chlorine_connected,
+          cs.chlorine_status,
+          cs.last_seen,
+          EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer as consecutive_days
+        FROM communication_status cs
+        WHERE cs.chlorine_connected = 'Connected'
+          AND cs.chlorine_status = 'Offline'
+          AND cs.last_seen IS NOT NULL
+          AND EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer = ${daysNum}
+          ${regionFilter}
+          ${schemeFilter}
+        ORDER BY cs.region, cs.scheme_id, cs.village_name, cs.esr_name
+      `;
+
+      const result = await db.execute(query);
+      res.json({
+        success: true,
+        data: (result.rows || []).map((row: any) => ({
+          region: row.region,
+          circle: row.circle,
+          division: row.division,
+          sub_division: row.sub_division,
+          block: row.block,
+          scheme_id: row.scheme_id,
+          scheme_name: row.scheme_name,
+          village_name: row.village_name,
+          esr_name: row.esr_name,
+          chlorine_connected: row.chlorine_connected,
+          chlorine_status: row.chlorine_status,
+          last_seen: row.last_seen,
+          consecutive_days: Number(row.consecutive_days) || 0,
+        })),
+        count: result.rows?.length || 0,
+        metric,
+        days: daysNum,
+        region: region || 'all'
+      });
+    } else {
+      // Logic for chlorine values (below_0_2, above_0_5, optimal_0_2_0_5)
+      const chlorineCondition =
+        metric === 'below_0_2'
+          ? sql`CASE WHEN ch.chlorine_value < 0.2 THEN 1 ELSE 0 END as is_metric_match`
+          : metric === 'above_0_5'
+          ? sql`CASE WHEN ch.chlorine_value > 0.5 THEN 1 ELSE 0 END as is_metric_match`
+          : sql`CASE WHEN ch.chlorine_value >= 0.2 AND ch.chlorine_value <= 0.5 THEN 1 ELSE 0 END as is_metric_match`;
+
+      const chlorineRegionFilter = region && region !== 'All Regions'
+        ? sql`AND ch.region = ${region}`
+        : sql``;
+
+      const chlorineSchemeFilter = fullyCompletedSchemeIds && fullyCompletedSchemeIds.size > 0
+        ? sql.raw(`AND ch.scheme_id IN (${Array.from(fullyCompletedSchemeIds).map(id => `'${id}'`).join(',')})`)
+        : sql``;
+
+      const query = sql`
+        WITH ranked_history AS (
+          SELECT 
+            ch.scheme_id,
+            ch.village_name,
+            ch.esr_name,
+            ch.region,
+            CASE 
+              WHEN regexp_replace(ch.chlorine_date, '\\s', '', 'g') ~ '^[0-9.]+$' AND length(regexp_replace(ch.chlorine_date, '\\s', '', 'g')) <= 7 THEN (DATE '1899-12-30' + (regexp_replace(ch.chlorine_date, '\\s', '', 'g')::numeric)::integer)
+              WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY')
+              WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ch.chlorine_date, 'YYYY-MM-DD')
+              ELSE NULL 
+            END as date_val,
+            
+            -- Calculate Previous Date (chronologically next because of DESC sort) for gap detection
+            LAG(
+              CASE 
+                WHEN regexp_replace(ch.chlorine_date, '\\s', '', 'g') ~ '^[0-9.]+$' AND length(regexp_replace(ch.chlorine_date, '\\s', '', 'g')) <= 7 THEN (DATE '1899-12-30' + (regexp_replace(ch.chlorine_date, '\\s', '', 'g')::numeric)::integer)
+                WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY')
+                WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ch.chlorine_date, 'YYYY-MM-DD')
+                ELSE NULL 
+              END
+            ) OVER (
+              PARTITION BY ch.scheme_id, ch.village_name, ch.esr_name 
+              ORDER BY 
+              CASE 
+                WHEN regexp_replace(ch.chlorine_date, '\\s', '', 'g') ~ '^[0-9.]+$' AND length(regexp_replace(ch.chlorine_date, '\\s', '', 'g')) <= 7 THEN (DATE '1899-12-30' + (regexp_replace(ch.chlorine_date, '\\s', '', 'g')::numeric)::integer)
+                WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY')
+                WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ch.chlorine_date, 'YYYY-MM-DD')
+                ELSE NULL 
+              END DESC NULLS LAST
+            ) as prev_date_val,
+
+            ROW_NUMBER() OVER (
+              PARTITION BY ch.scheme_id, ch.village_name, ch.esr_name 
+              ORDER BY 
+              CASE 
+                WHEN regexp_replace(ch.chlorine_date, '\\s', '', 'g') ~ '^[0-9.]+$' AND length(regexp_replace(ch.chlorine_date, '\\s', '', 'g')) <= 7 THEN (DATE '1899-12-30' + (regexp_replace(ch.chlorine_date, '\\s', '', 'g')::numeric)::integer)
+                WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY')
+                WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ch.chlorine_date, 'YYYY-MM-DD')
+                ELSE NULL 
+              END DESC NULLS LAST
+            ) as rn,
+            ${chlorineCondition}
+          FROM chlorine_history ch
+          WHERE 
+            CASE 
+              WHEN regexp_replace(ch.chlorine_date, '\\s', '', 'g') ~ '^[0-9.]+$' AND length(regexp_replace(ch.chlorine_date, '\\s', '', 'g')) <= 7 THEN (DATE '1899-12-30' + (regexp_replace(ch.chlorine_date, '\\s', '', 'g')::numeric)::integer)
+              WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY')
+              WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ch.chlorine_date, 'YYYY-MM-DD')
+              ELSE NULL 
+            END >= CURRENT_DATE - INTERVAL '365 days'
+            AND 
+            CASE 
+              WHEN regexp_replace(ch.chlorine_date, '\\s', '', 'g') ~ '^[0-9.]+$' AND length(regexp_replace(ch.chlorine_date, '\\s', '', 'g')) <= 7 THEN (DATE '1899-12-30' + (regexp_replace(ch.chlorine_date, '\\s', '', 'g')::numeric)::integer)
+              WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY')
+              WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ch.chlorine_date, 'YYYY-MM-DD')
+              ELSE NULL 
+            END <= CURRENT_DATE
+            AND ch.chlorine_value IS NOT NULL
+            ${chlorineRegionFilter}
+            ${chlorineSchemeFilter}
+        ),
+        valid_history AS (
+          SELECT *,
+            CASE 
+              WHEN prev_date_val IS NOT NULL AND (prev_date_val - date_val) > 1 THEN 1 
+              ELSE 0 
+            END as is_gap
+          FROM ranked_history
+        ),
+        chlorine_consecutive AS (
+          SELECT 
+            rh1.scheme_id,
+            rh1.village_name,
+            rh1.esr_name,
+            rh1.region,
+            COALESCE((
+              SELECT COUNT(*)
+              FROM valid_history rh2
+              WHERE rh2.scheme_id = rh1.scheme_id
+                AND rh2.village_name = rh1.village_name
+                AND rh2.esr_name = rh1.esr_name
+                AND rh2.rn <= (
+                  SELECT COALESCE(MIN(rh3.rn) - 1, 30)
+                  FROM valid_history rh3
+                  WHERE rh3.scheme_id = rh1.scheme_id
+                    AND rh3.village_name = rh1.village_name
+                    AND rh3.esr_name = rh1.esr_name
+                    AND (rh3.is_metric_match = 0 OR rh3.is_gap = 1)
+                    AND rh3.rn > 0
+                )
+                AND rh2.is_metric_match = 1
+            ), 0) as consecutive_days
+          FROM (SELECT DISTINCT scheme_id, village_name, esr_name, region FROM valid_history) rh1
+        )
+        SELECT 
+          pc.region,
+          cs.circle,
+          cs.division,
+          cs.sub_division,
+          cs.block,
+          pc.scheme_id,
+          cs.scheme_name,
+          pc.village_name,
+          pc.esr_name,
+          cs.chlorine_connected,
+          cs.chlorine_status,
+          cs.last_seen,
+          pc.consecutive_days,
+          cd.chlorine_value_7 as latest_chlorine_value,
+          cd.chlorine_date_day_7 as latest_chlorine_date
+        FROM chlorine_consecutive pc
+        LEFT JOIN communication_status cs ON (
+          pc.scheme_id = cs.scheme_id AND
+          pc.village_name = cs.village_name AND
+          pc.esr_name = cs.esr_name
+        )
+        LEFT JOIN chlorine_data cd ON (
+           pc.scheme_id = cd.scheme_id AND
+           pc.village_name = cd.village_name AND
+           pc.esr_name = cd.esr_name
+        )
+        WHERE ${daysNum === 30 ? sql`pc.consecutive_days >= 30` : sql`pc.consecutive_days = ${daysNum}`}
+        ORDER BY pc.region, pc.scheme_id, pc.village_name, pc.esr_name
+      `;
+
+      const result = await db.execute(query);
+      res.json({
+        success: true,
+        data: (result.rows || []).map((row: any) => ({
+          region: row.region,
+          circle: row.circle,
+          division: row.division,
+          sub_division: row.sub_division,
+          block: row.block,
+          scheme_id: row.scheme_id,
+          scheme_name: row.scheme_name,
+          village_name: row.village_name,
+          esr_name: row.esr_name,
+          chlorine_connected: row.chlorine_connected,
+          chlorine_status: row.chlorine_status,
+          last_seen: row.last_seen,
+          consecutive_days: Number(row.consecutive_days) || 0,
+          latest_chlorine_value: row.latest_chlorine_value !== null ? Number(row.latest_chlorine_value) : null,
+          latest_chlorine_date: row.latest_chlorine_date,
+        })),
+        count: result.rows?.length || 0,
+        metric,
+        days: daysNum,
+        region: region || 'all'
+      });
+    }
   } catch (error) {
     console.error("Error getting sensors by day-wise criteria:", error);
     res.status(500).json({ 
@@ -797,12 +1033,14 @@ router.get("/day-wise-sensors/:metric/:days", async (req, res) => {
 });
 
 // Export day-wise sensors to Excel
-router.get("/day-wise-sensors-export/:metric/:days", async (req, res) => {
+router.get(["/day-wise-sensors-export/:metric/:days", "/day-wise-sensors-export"], async (req, res) => {
   try {
-    const { metric, days } = req.params;
-    const { region } = req.query;
+    let { metric, days } = req.params;
+    if (!metric) metric = req.query.metric as string;
+    if (!days) days = req.query.days as string;
+    const { region, fullyCompleted } = req.query;
     
-    console.log(`Exporting sensors for metric: ${metric}, days: ${days}, region: ${region || 'all'}`);
+    console.log(`Exporting sensors for metric: ${metric}, days: ${days}, region: ${region || 'all'}`, { fullyCompleted });
     
     // Validate metric
     if (!['offline', 'below_0_2', 'above_0_5', 'optimal_0_2_0_5'].includes(metric)) {
@@ -818,12 +1056,239 @@ router.get("/day-wise-sensors-export/:metric/:days", async (req, res) => {
         error: "Invalid days. Must be a number between 1 and 30" 
       });
     }
+
+    const db = await getDB();
     
-    const sensors = await storage.getChlorineSensorsByDayWiseCriteria(
-      metric as 'offline' | 'below_0_2' | 'above_0_5' | 'optimal_0_2_0_5',
-      daysNum,
-      region as string | undefined
-    );
+    let fullyCompletedSchemeIds: Set<string> | undefined;
+    if (fullyCompleted === "true") {
+      const schemeIds = (await db
+        .select({ scheme_id: schemeStatuses.scheme_id })
+        .from(schemeStatuses)
+        .where(
+          sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+            LOWER('Completed'), 
+            LOWER('Fully-Completed'), 
+            LOWER('Fully Completed'), 
+            LOWER('fully completed')
+          )`
+        )).map(r => r.scheme_id);
+      
+      fullyCompletedSchemeIds = new Set(schemeIds);
+    }
+    
+    // Logic for Data Fetching adapted from direct SQL (similar to above)
+    let sensors = [];
+
+    if (metric === 'offline') {
+      const regionFilter = region && region !== 'All Regions'
+        ? sql`AND cs.region = ${region}`
+        : sql``;
+
+       const schemeFilter = fullyCompletedSchemeIds && fullyCompletedSchemeIds.size > 0
+        ? sql.raw(`AND cs.scheme_id IN (${Array.from(fullyCompletedSchemeIds).map(id => `'${id}'`).join(',')})`)
+        : sql``;
+
+      const query = sql`
+        SELECT 
+          cs.region,
+          cs.circle,
+          cs.division,
+          cs.sub_division,
+          cs.block,
+          cs.scheme_id,
+          cs.scheme_name,
+          cs.village_name,
+          cs.esr_name,
+          cs.chlorine_connected,
+          cs.chlorine_status,
+          cs.last_seen,
+          EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer as consecutive_days
+        FROM communication_status cs
+        WHERE cs.chlorine_connected = 'Connected'
+          AND cs.chlorine_status = 'Offline'
+          AND cs.last_seen IS NOT NULL
+          AND EXTRACT(DAY FROM (CURRENT_TIMESTAMP - cs.last_seen))::integer = ${daysNum}
+          ${regionFilter}
+          ${schemeFilter}
+        ORDER BY cs.region, cs.scheme_id, cs.village_name, cs.esr_name
+      `;
+
+      const result = await db.execute(query);
+      sensors = (result.rows || []).map((row: any) => ({
+        region: row.region,
+        circle: row.circle,
+        division: row.division,
+        sub_division: row.sub_division,
+        block: row.block,
+        scheme_id: row.scheme_id,
+        scheme_name: row.scheme_name,
+        village_name: row.village_name,
+        esr_name: row.esr_name,
+        chlorine_connected: row.chlorine_connected,
+        chlorine_status: row.chlorine_status,
+        last_seen: row.last_seen,
+        consecutive_days: Number(row.consecutive_days) || 0,
+      }));
+    } else {
+        const chlorineCondition =
+        metric === 'below_0_2'
+          ? sql`CASE WHEN ch.chlorine_value < 0.2 THEN 1 ELSE 0 END as is_metric_match`
+          : metric === 'above_0_5'
+          ? sql`CASE WHEN ch.chlorine_value > 0.5 THEN 1 ELSE 0 END as is_metric_match`
+          : sql`CASE WHEN ch.chlorine_value >= 0.2 AND ch.chlorine_value <= 0.5 THEN 1 ELSE 0 END as is_metric_match`;
+
+      const chlorineRegionFilter = region && region !== 'All Regions'
+        ? sql`AND ch.region = ${region}`
+        : sql``;
+
+      const chlorineSchemeFilter = fullyCompletedSchemeIds && fullyCompletedSchemeIds.size > 0
+        ? sql.raw(`AND ch.scheme_id IN (${Array.from(fullyCompletedSchemeIds).map(id => `'${id}'`).join(',')})`)
+        : sql``;
+
+      const query = sql`
+        WITH ranked_history AS (
+          SELECT 
+            ch.scheme_id,
+            ch.village_name,
+            ch.esr_name,
+            ch.region,
+            CASE 
+              WHEN regexp_replace(ch.chlorine_date, '\\s', '', 'g') ~ '^[0-9.]+$' AND length(regexp_replace(ch.chlorine_date, '\\s', '', 'g')) <= 7 THEN (DATE '1899-12-30' + (regexp_replace(ch.chlorine_date, '\\s', '', 'g')::numeric)::integer)
+              WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY')
+              WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ch.chlorine_date, 'YYYY-MM-DD')
+              ELSE NULL 
+            END as date_val,
+            
+            -- Calculate Previous Date (chronologically next because of DESC sort) for gap detection
+             LAG(
+              CASE 
+                WHEN regexp_replace(ch.chlorine_date, '\\s', '', 'g') ~ '^[0-9.]+$' AND length(regexp_replace(ch.chlorine_date, '\\s', '', 'g')) <= 7 THEN (DATE '1899-12-30' + (regexp_replace(ch.chlorine_date, '\\s', '', 'g')::numeric)::integer)
+                WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY')
+                WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ch.chlorine_date, 'YYYY-MM-DD')
+                ELSE NULL 
+              END
+            ) OVER (
+              PARTITION BY ch.scheme_id, ch.village_name, ch.esr_name 
+              ORDER BY 
+              CASE 
+                WHEN regexp_replace(ch.chlorine_date, '\\s', '', 'g') ~ '^[0-9.]+$' AND length(regexp_replace(ch.chlorine_date, '\\s', '', 'g')) <= 7 THEN (DATE '1899-12-30' + (regexp_replace(ch.chlorine_date, '\\s', '', 'g')::numeric)::integer)
+                WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY')
+                WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ch.chlorine_date, 'YYYY-MM-DD')
+                ELSE NULL 
+              END DESC NULLS LAST
+            ) as prev_date_val,
+
+            ROW_NUMBER() OVER (
+              PARTITION BY ch.scheme_id, ch.village_name, ch.esr_name 
+              ORDER BY 
+              CASE 
+                WHEN regexp_replace(ch.chlorine_date, '\\s', '', 'g') ~ '^[0-9.]+$' AND length(regexp_replace(ch.chlorine_date, '\\s', '', 'g')) <= 7 THEN (DATE '1899-12-30' + (regexp_replace(ch.chlorine_date, '\\s', '', 'g')::numeric)::integer)
+                WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY')
+                WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ch.chlorine_date, 'YYYY-MM-DD')
+                ELSE NULL 
+              END DESC NULLS LAST
+            ) as rn,
+            ${chlorineCondition}
+          FROM chlorine_history ch
+          WHERE 
+            CASE 
+              WHEN regexp_replace(ch.chlorine_date, '\\s', '', 'g') ~ '^[0-9.]+$' AND length(regexp_replace(ch.chlorine_date, '\\s', '', 'g')) <= 7 THEN (DATE '1899-12-30' + (regexp_replace(ch.chlorine_date, '\\s', '', 'g')::numeric)::integer)
+              WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY')
+              WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ch.chlorine_date, 'YYYY-MM-DD')
+              ELSE NULL 
+            END >= CURRENT_DATE - INTERVAL '365 days'
+            AND 
+            CASE 
+              WHEN regexp_replace(ch.chlorine_date, '\\s', '', 'g') ~ '^[0-9.]+$' AND length(regexp_replace(ch.chlorine_date, '\\s', '', 'g')) <= 7 THEN (DATE '1899-12-30' + (regexp_replace(ch.chlorine_date, '\\s', '', 'g')::numeric)::integer)
+              WHEN ch.chlorine_date ~ '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN TO_DATE(ch.chlorine_date, 'DD-Mon-YYYY')
+              WHEN ch.chlorine_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN TO_DATE(ch.chlorine_date, 'YYYY-MM-DD')
+              ELSE NULL 
+            END <= CURRENT_DATE
+            AND ch.chlorine_value IS NOT NULL
+            ${chlorineRegionFilter}
+            ${chlorineSchemeFilter}
+        ),
+        valid_history AS (
+          SELECT *,
+            CASE 
+              WHEN prev_date_val IS NOT NULL AND (prev_date_val - date_val) > 1 THEN 1 
+              ELSE 0 
+            END as is_gap
+          FROM ranked_history
+        ),
+        chlorine_consecutive AS (
+          SELECT 
+            rh1.scheme_id,
+            rh1.village_name,
+            rh1.esr_name,
+            rh1.region,
+            COALESCE((
+              SELECT COUNT(*)
+              FROM valid_history rh2
+              WHERE rh2.scheme_id = rh1.scheme_id
+                AND rh2.village_name = rh1.village_name
+                AND rh2.esr_name = rh1.esr_name
+                AND rh2.rn <= (
+                  SELECT COALESCE(MIN(rh3.rn) - 1, 30)
+                  FROM valid_history rh3
+                  WHERE rh3.scheme_id = rh1.scheme_id
+                    AND rh3.village_name = rh1.village_name
+                    AND rh3.esr_name = rh1.esr_name
+                    AND (rh3.is_metric_match = 0 OR rh3.is_gap = 1)
+                    AND rh3.rn > 0
+                )
+                AND rh2.is_metric_match = 1
+            ), 0) as consecutive_days
+          FROM (SELECT DISTINCT scheme_id, village_name, esr_name, region FROM valid_history) rh1
+        )
+        SELECT 
+          pc.region,
+          cs.circle,
+          cs.division,
+          cs.sub_division,
+          cs.block,
+          pc.scheme_id,
+          cs.scheme_name,
+          pc.village_name,
+          pc.esr_name,
+          cs.chlorine_connected,
+          cs.chlorine_status,
+          cs.last_seen,
+          pc.consecutive_days,
+          cd.chlorine_value_7 as latest_chlorine_value,
+          cd.chlorine_date_day_7 as latest_chlorine_date
+        FROM chlorine_consecutive pc
+        LEFT JOIN communication_status cs ON (
+          pc.scheme_id = cs.scheme_id AND
+          pc.village_name = cs.village_name AND
+          pc.esr_name = cs.esr_name
+        )
+        LEFT JOIN chlorine_data cd ON (
+           pc.scheme_id = cd.scheme_id AND
+           pc.village_name = cd.village_name AND
+           pc.esr_name = cd.esr_name
+        )
+        WHERE ${daysNum === 30 ? sql`pc.consecutive_days >= 30` : sql`pc.consecutive_days = ${daysNum}`}
+        ORDER BY pc.region, pc.scheme_id, pc.village_name, pc.esr_name
+      `;
+      
+      const result = await db.execute(query);
+      sensors = (result.rows || []).map((row: any) => ({
+        region: row.region,
+        circle: row.circle,
+        division: row.division,
+        sub_division: row.sub_division,
+        block: row.block,
+        scheme_id: row.scheme_id,
+        scheme_name: row.scheme_name,
+        village_name: row.village_name,
+        esr_name: row.esr_name,
+        chlorine_status: row.chlorine_status,
+        consecutive_days: Number(row.consecutive_days) || 0,
+        latest_chlorine_value: row.latest_chlorine_value,
+        latest_chlorine_date: row.latest_chlorine_date,
+      }));
+    }
     
     // Create Excel workbook
     const workbook = new ExcelJS.Workbook();
@@ -868,7 +1333,7 @@ router.get("/day-wise-sensors-export/:metric/:days", async (req, res) => {
     worksheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
     
     // Add data rows
-    sensors.forEach((sensor) => {
+    sensors.forEach((sensor: any) => {
       worksheet.addRow({
         region: sensor.region,
         circle: sensor.circle,
@@ -881,13 +1346,16 @@ router.get("/day-wise-sensors-export/:metric/:days", async (req, res) => {
         esr_name: sensor.esr_name,
         chlorine_status: sensor.chlorine_status,
         consecutive_days: sensor.consecutive_days,
-        latest_chlorine_value: sensor.latest_chlorine_value !== null ? Number(sensor.latest_chlorine_value).toFixed(2) : 'N/A',
+        latest_chlorine_value: sensor.latest_chlorine_value !== null && sensor.latest_chlorine_value !== undefined ? Number(sensor.latest_chlorine_value).toFixed(2) : 'N/A',
         latest_chlorine_date: sensor.latest_chlorine_date || 'N/A',
       });
     });
     
     // Set response headers
-    const fileName = `${metricLabel.replace(/\s+/g, '_')}_${region || 'All'}_${new Date().toISOString().split('T')[0]}.xlsx`;
+    // Sanitize filename to remove invalid characters (like <, >, spaces, parens)
+    const sanitizedLabel = metricLabel.replace(/[^a-zA-Z0-9-_]/g, '_');
+    const sanitizedRegion = (region || 'All').replace(/[^a-zA-Z0-9-_]/g, '_');
+    const fileName = `${sanitizedLabel}_${sanitizedRegion}_${new Date().toISOString().split('T')[0]}.xlsx`;
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
     
@@ -2112,7 +2580,8 @@ router.get("/overall-region-comparison", async (req, res) => {
         const lpcdQuery = `
           SELECT 
             SUM(CASE WHEN lpcd_value_day7 IS NOT NULL AND lpcd_value_day7 >= 55 THEN 1 ELSE 0 END) as above_55,
-            SUM(CASE WHEN lpcd_value_day7 IS NOT NULL AND lpcd_value_day7 < 55 THEN 1 ELSE 0 END) as below_55
+            SUM(CASE WHEN lpcd_value_day7 IS NOT NULL AND lpcd_value_day7::numeric > 0 AND lpcd_value_day7::numeric < 55 THEN 1 ELSE 0 END) as below_55,
+            SUM(CASE WHEN lpcd_value_day7 IS NULL OR lpcd_value_day7::numeric = 0 THEN 1 ELSE 0 END) as no_water
           FROM water_scheme_data
           WHERE region = $1
           ${schemeIdFilter}
@@ -2133,14 +2602,23 @@ router.get("/overall-region-comparison", async (req, res) => {
               lpcd_value_day7 IS NOT NULL AND lpcd_value_day7 >= 55
             THEN 1 ELSE 0 END) as consistent_above_55,
             SUM(CASE WHEN 
-              lpcd_value_day1 IS NOT NULL AND lpcd_value_day1 < 55 AND
-              lpcd_value_day2 IS NOT NULL AND lpcd_value_day2 < 55 AND
-              lpcd_value_day3 IS NOT NULL AND lpcd_value_day3 < 55 AND
-              lpcd_value_day4 IS NOT NULL AND lpcd_value_day4 < 55 AND
-              lpcd_value_day5 IS NOT NULL AND lpcd_value_day5 < 55 AND
-              lpcd_value_day6 IS NOT NULL AND lpcd_value_day6 < 55 AND
-              lpcd_value_day7 IS NOT NULL AND lpcd_value_day7 < 55
-            THEN 1 ELSE 0 END) as consistent_below_55
+              lpcd_value_day1 IS NOT NULL AND lpcd_value_day1::numeric > 0 AND lpcd_value_day1::numeric < 55 AND
+              lpcd_value_day2 IS NOT NULL AND lpcd_value_day2::numeric > 0 AND lpcd_value_day2::numeric < 55 AND
+              lpcd_value_day3 IS NOT NULL AND lpcd_value_day3::numeric > 0 AND lpcd_value_day3::numeric < 55 AND
+              lpcd_value_day4 IS NOT NULL AND lpcd_value_day4::numeric > 0 AND lpcd_value_day4::numeric < 55 AND
+              lpcd_value_day5 IS NOT NULL AND lpcd_value_day5::numeric > 0 AND lpcd_value_day5::numeric < 55 AND
+              lpcd_value_day6 IS NOT NULL AND lpcd_value_day6::numeric > 0 AND lpcd_value_day6::numeric < 55 AND
+              lpcd_value_day7 IS NOT NULL AND lpcd_value_day7::numeric > 0 AND lpcd_value_day7::numeric < 55
+            THEN 1 ELSE 0 END) as consistent_below_55,
+            SUM(CASE WHEN 
+              (lpcd_value_day1 IS NULL OR lpcd_value_day1::numeric = 0) AND
+              (lpcd_value_day2 IS NULL OR lpcd_value_day2::numeric = 0) AND
+              (lpcd_value_day3 IS NULL OR lpcd_value_day3::numeric = 0) AND
+              (lpcd_value_day4 IS NULL OR lpcd_value_day4::numeric = 0) AND
+              (lpcd_value_day5 IS NULL OR lpcd_value_day5::numeric = 0) AND
+              (lpcd_value_day6 IS NULL OR lpcd_value_day6::numeric = 0) AND
+              (lpcd_value_day7 IS NULL OR lpcd_value_day7::numeric = 0)
+            THEN 1 ELSE 0 END) as consistent_no_water
           FROM water_scheme_data
           WHERE region = $1
         `;
@@ -2150,16 +2628,18 @@ router.get("/overall-region-comparison", async (req, res) => {
         comparisonData.push({
           region,
           offline: offline,
-          below_0_2: parseInt(chlorineRow.below_0_2 || '0'),
-          optimal_0_2_0_5: parseInt(chlorineRow.optimal_0_2_0_5 || '0'),
-          above_0_5: parseInt(chlorineRow.above_0_5 || '0'),
-          consistent_below_0_2: parseInt(consistentChlorineRow.consistent_below_0_2 || '0'),
-          consistent_optimal: parseInt(consistentChlorineRow.consistent_optimal || '0'),
-          consistent_above_0_5: parseInt(consistentChlorineRow.consistent_above_0_5 || '0'),
-          above_55: parseInt(lpcdRow.above_55 || '0'),
-          below_55: parseInt(lpcdRow.below_55 || '0'),
-          consistent_above_55: parseInt(consistentLpcdRow.consistent_above_55 || '0'),
-          consistent_below_55: parseInt(consistentLpcdRow.consistent_below_55 || '0'),
+          below_0_2: Number(chlorineRow.below_0_2 || 0),
+          optimal_0_2_0_5: Number(chlorineRow.optimal_0_2_0_5 || 0),
+          above_0_5: Number(chlorineRow.above_0_5 || 0),
+          consistent_below_0_2: Number(consistentChlorineRow.consistent_below_0_2 || 0),
+          consistent_optimal: Number(consistentChlorineRow.consistent_optimal || 0),
+          consistent_above_0_5: Number(consistentChlorineRow.consistent_above_0_5 || 0),
+          above_55: Number(lpcdRow.above_55 || 0),
+          below_55: Number(lpcdRow.below_55 || 0),
+          no_water: Number(lpcdRow.no_water || 0),
+          consistent_above_55: Number(consistentLpcdRow.consistent_above_55 || 0),
+          consistent_below_55: Number(consistentLpcdRow.consistent_below_55 || 0),
+          consistent_no_water: Number(consistentLpcdRow.consistent_no_water || 0),
         });
       }
 
@@ -2339,7 +2819,7 @@ router.get("/overall-region-comparison/details/:category", async (req, res) => {
               ws.population, ws.lpcd_value_day7 as lpcd_value, ws.lpcd_date_day7 as lpcd_date,
               ws.water_value_day7, ws.water_date_day7
             FROM water_scheme_data ws
-            WHERE ws.lpcd_value_day7 IS NOT NULL AND ws.lpcd_value_day7 < 55
+            WHERE ws.lpcd_value_day7 IS NOT NULL AND ws.lpcd_value_day7::numeric > 0 AND ws.lpcd_value_day7::numeric < 55
             ${region ? 'AND ws.region = $1' : ''}
             ORDER BY ws.region, ws.division, ws.village_name
           `;
@@ -2375,13 +2855,49 @@ router.get("/overall-region-comparison/details/:category", async (req, res) => {
               ws.population, ws.lpcd_value_day7 as lpcd_value, ws.lpcd_date_day7 as lpcd_date,
               ws.water_value_day7, ws.water_date_day7
             FROM water_scheme_data ws
-            WHERE ws.lpcd_value_day1 IS NOT NULL AND ws.lpcd_value_day1 < 55
-              AND ws.lpcd_value_day2 IS NOT NULL AND ws.lpcd_value_day2 < 55
-              AND ws.lpcd_value_day3 IS NOT NULL AND ws.lpcd_value_day3 < 55
-              AND ws.lpcd_value_day4 IS NOT NULL AND ws.lpcd_value_day4 < 55
-              AND ws.lpcd_value_day5 IS NOT NULL AND ws.lpcd_value_day5 < 55
-              AND ws.lpcd_value_day6 IS NOT NULL AND ws.lpcd_value_day6 < 55
-              AND ws.lpcd_value_day7 IS NOT NULL AND ws.lpcd_value_day7 < 55
+            WHERE ws.lpcd_value_day1 IS NOT NULL AND ws.lpcd_value_day1::numeric > 0 AND ws.lpcd_value_day1::numeric < 55
+              AND ws.lpcd_value_day2 IS NOT NULL AND ws.lpcd_value_day2::numeric > 0 AND ws.lpcd_value_day2::numeric < 55
+              AND ws.lpcd_value_day3 IS NOT NULL AND ws.lpcd_value_day3::numeric > 0 AND ws.lpcd_value_day3::numeric < 55
+              AND ws.lpcd_value_day4 IS NOT NULL AND ws.lpcd_value_day4::numeric > 0 AND ws.lpcd_value_day4::numeric < 55
+              AND ws.lpcd_value_day5 IS NOT NULL AND ws.lpcd_value_day5::numeric > 0 AND ws.lpcd_value_day5::numeric < 55
+              AND ws.lpcd_value_day6 IS NOT NULL AND ws.lpcd_value_day6::numeric > 0 AND ws.lpcd_value_day6::numeric < 55
+              AND ws.lpcd_value_day7 IS NOT NULL AND ws.lpcd_value_day7::numeric > 0 AND ws.lpcd_value_day7::numeric < 55
+            ${region ? 'AND ws.region = $1' : ''}
+            ORDER BY ws.region, ws.division, ws.village_name
+          `;
+          if (region) params.push(region);
+          break;
+
+        case 'no_water':
+          query = `
+            SELECT 
+              ws.region, ws.circle, ws.division, ws.sub_division, ws.block,
+              ws.scheme_id, ws.scheme_name, ws.village_name,
+              ws.population, ws.lpcd_value_day7 as lpcd_value, ws.lpcd_date_day7 as lpcd_date,
+              ws.water_value_day7, ws.water_date_day7
+            FROM water_scheme_data ws
+            WHERE (ws.lpcd_value_day7 IS NULL OR ws.lpcd_value_day7 = 0)
+            ${region ? 'AND ws.region = $1' : ''}
+            ORDER BY ws.region, ws.division, ws.village_name
+          `;
+          if (region) params.push(region);
+          break;
+
+        case 'consistent_no_water':
+          query = `
+            SELECT 
+              ws.region, ws.circle, ws.division, ws.sub_division, ws.block,
+              ws.scheme_id, ws.scheme_name, ws.village_name,
+              ws.population, ws.lpcd_value_day7 as lpcd_value, ws.lpcd_date_day7 as lpcd_date,
+              ws.water_value_day7, ws.water_date_day7
+            FROM water_scheme_data ws
+            WHERE (ws.lpcd_value_day1 IS NULL OR ws.lpcd_value_day1 = 0)
+              AND (ws.lpcd_value_day2 IS NULL OR ws.lpcd_value_day2 = 0)
+              AND (ws.lpcd_value_day3 IS NULL OR ws.lpcd_value_day3 = 0)
+              AND (ws.lpcd_value_day4 IS NULL OR ws.lpcd_value_day4 = 0)
+              AND (ws.lpcd_value_day5 IS NULL OR ws.lpcd_value_day5 = 0)
+              AND (ws.lpcd_value_day6 IS NULL OR ws.lpcd_value_day6 = 0)
+              AND (ws.lpcd_value_day7 IS NULL OR ws.lpcd_value_day7 = 0)
             ${region ? 'AND ws.region = $1' : ''}
             ORDER BY ws.region, ws.division, ws.village_name
           `;
@@ -3043,9 +3559,9 @@ router.get("/lpcd/day-wise-breakdown", async (req, res) => {
 router.get("/lpcd/day-wise-villages/:metric/:days", async (req, res) => {
   try {
     const { metric, days } = req.params;
-    const { region } = req.query;
+    const { region, fullyCompleted } = req.query;
 
-    console.log(`Fetching villages for LPCD metric: ${metric}, days: ${days}, region: ${region || 'all'}`);
+    console.log(`Fetching villages for LPCD metric: ${metric}, days: ${days}, region: ${region || 'all'}`, { fullyCompleted });
 
     if (!['below_55', 'above_55', 'with_water', 'no_water'].includes(metric)) {
       return res.status(400).json({
@@ -3058,6 +3574,30 @@ router.get("/lpcd/day-wise-villages/:metric/:days", async (req, res) => {
       return res.status(400).json({
         error: "Invalid days. Must be a number between 1 and 30"
       });
+    }
+
+    // Get fully completed scheme IDs if filter is enabled
+    let schemeIdFilter = "";
+    if (fullyCompleted === "true") {
+      const db = await getDB();
+      const fullyCompletedSchemeIds = (await db
+        .select({ scheme_id: schemeStatuses.scheme_id })
+        .from(schemeStatuses)
+        .where(
+          sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+            LOWER('Completed'), 
+            LOWER('Fully-Completed'), 
+            LOWER('Fully Completed'), 
+            LOWER('fully completed')
+          )`
+        )).map((r: any) => r.scheme_id);
+      
+      if (fullyCompletedSchemeIds.length > 0) {
+        const ids = fullyCompletedSchemeIds.map(id => `'${id}'`).join(',');
+        schemeIdFilter = `AND wh.scheme_id IN (${ids})`;
+      } else {
+        schemeIdFilter = "AND wh.scheme_id IN (NULL)";
+      }
     }
 
     const pool = new pg.Pool({
@@ -3089,6 +3629,7 @@ router.get("/lpcd/day-wise-villages/:metric/:days", async (req, res) => {
           FROM water_scheme_data_history wh
           WHERE data_date IS NOT NULL
             ${regionFilter}
+            ${schemeIdFilter}
           ORDER BY scheme_id, village_name, data_date, uploaded_at DESC NULLS LAST
         ),
         ranked AS (
@@ -3169,9 +3710,9 @@ router.get("/lpcd/day-wise-villages/:metric/:days", async (req, res) => {
 router.get("/lpcd/day-wise-villages-export/:metric/:days", async (req, res) => {
   try {
     const { metric, days } = req.params;
-    const { region } = req.query;
+    const { region, fullyCompleted } = req.query;
 
-    console.log(`Exporting LPCD villages for metric: ${metric}, days: ${days}, region: ${region || 'all'}`);
+    console.log(`Exporting LPCD villages for metric: ${metric}, days: ${days}, region: ${region || 'all'}`, { fullyCompleted });
 
     if (!['below_55', 'above_55', 'with_water', 'no_water'].includes(metric)) {
       return res.status(400).json({
@@ -3186,112 +3727,109 @@ router.get("/lpcd/day-wise-villages-export/:metric/:days", async (req, res) => {
       });
     }
 
+    // Get fully completed scheme IDs if filter is enabled
+    let schemeIdFilter = "";
+    if (fullyCompleted === "true") {
+      const db = await getDB();
+      const fullyCompletedSchemeIds = (await db
+        .select({ scheme_id: schemeStatuses.scheme_id })
+        .from(schemeStatuses)
+        .where(
+          sql`LOWER(${schemeStatuses.fully_completion_scheme_status}) IN (
+            LOWER('Completed'), 
+            LOWER('Fully-Completed'), 
+            LOWER('Fully Completed'), 
+            LOWER('fully completed')
+          )`
+        )).map((r: any) => r.scheme_id);
+      
+      if (fullyCompletedSchemeIds.length > 0) {
+        const ids = fullyCompletedSchemeIds.map(id => `'${id}'`).join(',');
+        schemeIdFilter = `AND wh.scheme_id IN (${ids})`;
+      } else {
+        schemeIdFilter = "AND wh.scheme_id IN (NULL)";
+      }
+    }
+
     const pool = new pg.Pool({
       connectionString: process.env.DATABASE_URL,
     });
     const client = await pool.connect();
 
     try {
-      const regionFilter = region ? `AND wh.region = $2` : '';
+      const regionFilter = region && region !== 'All Regions' ? `AND wh.region = $2` : '';
       const params: any[] = [daysNum];
-      if (region) params.push(region);
+      if (region && region !== 'All Regions') params.push(region);
 
-      const conditionColumn = metric === 'below_55' ? 'is_below_55' :
-                               metric === 'above_55' ? 'is_above_55' :
-                               metric === 'with_water' ? 'has_water' : 'no_water';
-
+      const metricFlag = metric === 'below_55' ? 'is_below_55' :
+                         metric === 'above_55' ? 'is_above_55' :
+                         metric === 'with_water' ? 'has_water' : 'no_water';
+      
+      // OPTIMIZED: Use window functions for consecutive day calculation (SAME AS LIST VIEW)
       const query = `
         WITH 
-        deduplicated_history AS (
-          SELECT 
-            wh.scheme_id,
-            wh.village_name,
-            wh.region,
-            wh.circle,
-            wh.division,
-            wh.sub_division,
-            wh.block,
-            wh.scheme_name,
-            wh.data_date,
-            MAX(wh.population) as population,
-            MAX(wh.lpcd_value) as lpcd_value,
-            MAX(wh.water_value) as water_value
+        deduplicated AS (
+          SELECT DISTINCT ON (scheme_id, village_name, data_date)
+            scheme_id, village_name, region, circle, division, sub_division, block, scheme_name,
+            population, lpcd_value::numeric as lpcd_value, water_value, data_date,
+            CASE 
+              WHEN data_date ~ '^[0-9]+-[A-Za-z]+-[0-9]+$' THEN TO_DATE(data_date, 'DD-Mon-YY')
+              WHEN data_date ~ '^[0-9]+-[A-Za-z]+$' THEN TO_DATE(data_date || '-2025', 'DD-Mon-YYYY')
+              ELSE NULL 
+            END as parsed_date
           FROM water_scheme_data_history wh
-          WHERE wh.data_date IS NOT NULL
+          WHERE data_date IS NOT NULL
             ${regionFilter}
-          GROUP BY wh.scheme_id, wh.village_name, wh.region, wh.circle, wh.division, wh.sub_division, wh.block, wh.scheme_name, wh.data_date
+            ${schemeIdFilter}
+          ORDER BY scheme_id, village_name, data_date, uploaded_at DESC NULLS LAST
         ),
-        ranked_history AS (
+        ranked AS (
           SELECT 
-            dh.scheme_id,
-            dh.village_name,
-            dh.region,
-            dh.circle,
-            dh.division,
-            dh.sub_division,
-            dh.block,
-            dh.scheme_name,
-            dh.population,
-            dh.lpcd_value,
-            dh.water_value,
-            dh.data_date,
-            ROW_NUMBER() OVER (
-              PARTITION BY dh.scheme_id, dh.village_name 
-              ORDER BY 
-                CASE 
-                  WHEN dh.data_date ~ '^[0-9]+-[A-Za-z]+(-[0-9]*)?$' 
-                  THEN TO_DATE(dh.data_date, 'FMDD-Mon')
-                  ELSE NULL 
-                END DESC NULLS LAST,
-                dh.data_date DESC
-            ) as rn,
-            CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
-            CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
-            CASE WHEN dh.lpcd_value IS NOT NULL AND dh.lpcd_value > 0 THEN 1 ELSE 0 END as has_water,
-            CASE WHEN dh.lpcd_value IS NULL OR dh.lpcd_value = 0 THEN 1 ELSE 0 END as no_water
-          FROM deduplicated_history dh
+            scheme_id, village_name, region, circle, division, sub_division, block, scheme_name,
+            population, lpcd_value, water_value, data_date, parsed_date,
+            ROW_NUMBER() OVER (PARTITION BY scheme_id, village_name ORDER BY parsed_date DESC NULLS LAST) as rn,
+            CASE WHEN lpcd_value > 0 AND lpcd_value < 55 THEN 1 ELSE 0 END as is_below_55,
+            CASE WHEN lpcd_value >= 55 THEN 1 ELSE 0 END as is_above_55,
+            CASE WHEN lpcd_value > 0 THEN 1 ELSE 0 END as has_water,
+            CASE WHEN lpcd_value IS NULL OR lpcd_value = 0 THEN 1 ELSE 0 END as no_water
+          FROM deduplicated
+          WHERE parsed_date IS NOT NULL
         ),
-        latest_data AS (
-          SELECT * FROM ranked_history WHERE rn = 1
+        with_groups AS (
+          SELECT *,
+            rn - ROW_NUMBER() OVER (PARTITION BY scheme_id, village_name, ${metricFlag} ORDER BY rn) as grp
+          FROM ranked WHERE rn <= 30
+        ),
+        first_row_groups AS (
+          SELECT scheme_id, village_name, grp
+          FROM with_groups 
+          WHERE rn = 1 AND ${metricFlag} = 1
         ),
         consecutive_counts AS (
           SELECT 
-            rh1.scheme_id,
-            rh1.village_name,
-            COALESCE((
-              SELECT COUNT(*)
-              FROM ranked_history rh2
-              WHERE rh2.scheme_id = rh1.scheme_id
-                AND rh2.village_name = rh1.village_name
-                AND rh2.rn <= (
-                  SELECT COALESCE(MIN(rh3.rn) - 1, 30)
-                  FROM ranked_history rh3
-                  WHERE rh3.scheme_id = rh1.scheme_id
-                    AND rh3.village_name = rh1.village_name
-                    AND rh3.${conditionColumn} = 0
-                    AND rh3.rn > 0
-                )
-                AND rh2.${conditionColumn} = 1
-            ), 0) as consecutive_days
-          FROM (SELECT DISTINCT scheme_id, village_name FROM ranked_history) rh1
+            wg.scheme_id, wg.village_name,
+            COUNT(*) as consecutive_days
+          FROM with_groups wg
+          INNER JOIN first_row_groups frg 
+            ON wg.scheme_id = frg.scheme_id 
+            AND wg.village_name = frg.village_name 
+            AND wg.grp = frg.grp
+          WHERE wg.${metricFlag} = 1
+          GROUP BY wg.scheme_id, wg.village_name
+        ),
+        latest_data AS (
+          SELECT * FROM ranked WHERE rn = 1
         )
         SELECT 
-          ld.region,
-          ld.circle,
-          ld.division,
-          ld.sub_division,
-          ld.block,
-          ld.scheme_id,
-          ld.scheme_name,
-          ld.village_name,
-          ld.population,
+          ld.region, ld.circle, ld.division, ld.sub_division, ld.block,
+          ld.scheme_id, ld.scheme_name, ld.village_name, ld.population,
           ld.lpcd_value as latest_lpcd_value,
           ld.water_value as latest_water_value,
           ld.data_date as latest_date,
-          cc.consecutive_days
-        FROM consecutive_counts cc
-        JOIN latest_data ld ON cc.scheme_id = ld.scheme_id AND cc.village_name = ld.village_name
-        WHERE cc.consecutive_days = $1
+          COALESCE(cc.consecutive_days, 0) as consecutive_days
+        FROM latest_data ld
+        LEFT JOIN consecutive_counts cc ON ld.scheme_id = cc.scheme_id AND ld.village_name = cc.village_name
+        WHERE COALESCE(cc.consecutive_days, 0) >= $1
         ORDER BY ld.region, ld.division, ld.village_name
       `;
 
@@ -3349,7 +3887,12 @@ router.get("/lpcd/day-wise-villages-export/:metric/:days", async (req, res) => {
         });
       });
 
-      const fileName = `${metricLabels[metric].replace(/\s+/g, '_')}_${region || 'All'}_${new Date().toISOString().split('T')[0]}.xlsx`;
+      // Sanitize label to remove <, >, and other special chars
+      const rawLabel = metricLabels[metric] || 'export';
+      const sanitizedLabel = rawLabel.replace(/[^a-zA-Z0-9-_]/g, '_');
+      const sanitizedRegion = (String(region) || 'All').replace(/[^a-zA-Z0-9-_]/g, '_');
+      const fileName = `${sanitizedLabel}_${sanitizedRegion}_${new Date().toISOString().split('T')[0]}.xlsx`;
+      
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
 
@@ -4415,19 +4958,20 @@ router.get("/scheme-lpcd/division-summary", async (req, res) => {
           division,
           COUNT(DISTINCT scheme_id || '-' || COALESCE(block, '')) as total_schemes,
           COUNT(DISTINCT CASE 
-            WHEN water_value IS NOT NULL AND water_value::numeric > 0 
+            WHEN (water_value IS NOT NULL AND water_value::numeric > 0) OR (lpcd_value IS NOT NULL AND lpcd_value::numeric > 0)
             THEN scheme_id || '-' || COALESCE(block, '')
           END) as schemes_with_water,
           COUNT(DISTINCT CASE 
-            WHEN water_value IS NULL OR water_value::numeric = 0 
+            WHEN (water_value IS NULL OR water_value::numeric = 0) AND (lpcd_value IS NULL OR lpcd_value::numeric = 0)
             THEN scheme_id || '-' || COALESCE(block, '')
           END) as schemes_no_water,
           COUNT(DISTINCT CASE 
-            WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric > 55 
+            WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric >= 55 
             THEN scheme_id || '-' || COALESCE(block, '')
           END) as schemes_above_55,
           COUNT(DISTINCT CASE 
-            WHEN lpcd_value IS NOT NULL AND lpcd_value::numeric > 0 AND lpcd_value::numeric <= 55 
+            WHEN ((water_value IS NOT NULL AND water_value::numeric > 0) OR (lpcd_value IS NOT NULL AND lpcd_value::numeric > 0))
+                 AND (lpcd_value IS NULL OR lpcd_value::numeric < 55)
             THEN scheme_id || '-' || COALESCE(block, '')
           END) as schemes_below_55
         FROM latest_scheme_data
@@ -4523,16 +5067,16 @@ router.get("/scheme-lpcd/division-details/:division/:metric", async (req, res) =
       let metricFilter = '';
       switch (metric) {
         case 'withWater':
-          metricFilter = 'AND water_value IS NOT NULL AND water_value::numeric > 0';
+          metricFilter = 'AND ((water_value IS NOT NULL AND water_value::numeric > 0) OR (lpcd_value IS NOT NULL AND lpcd_value::numeric > 0))';
           break;
         case 'noWater':
-          metricFilter = 'AND (water_value IS NULL OR water_value::numeric = 0)';
+          metricFilter = 'AND (water_value IS NULL OR water_value::numeric = 0) AND (lpcd_value IS NULL OR lpcd_value::numeric = 0)';
           break;
         case 'above55':
-          metricFilter = 'AND lpcd_value IS NOT NULL AND lpcd_value::numeric > 55';
+          metricFilter = 'AND lpcd_value IS NOT NULL AND lpcd_value::numeric >= 55';
           break;
         case 'below55':
-          metricFilter = 'AND lpcd_value IS NOT NULL AND lpcd_value::numeric > 0 AND lpcd_value::numeric <= 55';
+          metricFilter = 'AND ((water_value IS NOT NULL AND water_value::numeric > 0) OR (lpcd_value IS NOT NULL AND lpcd_value::numeric > 0)) AND (lpcd_value IS NULL OR lpcd_value::numeric < 55)';
           break;
       }
 
@@ -4593,7 +5137,7 @@ router.get("/scheme-lpcd/division-details/:division/:metric", async (req, res) =
 router.get("/scheme-lpcd/division-details-export/:division/:metric", async (req, res) => {
   try {
     const { division, metric } = req.params;
-    const { region } = req.query;
+    const { region, fullyCompleted } = req.query;
 
     console.log(`Exporting Scheme LPCD division details for division: ${division}, metric: ${metric}`);
 
@@ -4615,6 +5159,16 @@ router.get("/scheme-lpcd/division-details-export/:division/:metric", async (req,
         : '';
       if (region && region !== 'All Regions') params.push(region);
 
+      let fullyCompletedFilter = '';
+      if (fullyCompleted === 'true') {
+        fullyCompletedFilter = `
+          AND scheme_id IN (
+            SELECT scheme_id FROM scheme_status 
+            WHERE LOWER(fully_completion_scheme_status) IN ('completed', 'fully-completed', 'fully completed')
+          )
+        `;
+      }
+
       const metricLabels: Record<string, string> = {
         'withWater': 'With Water',
         'noWater': 'No Water',
@@ -4625,16 +5179,16 @@ router.get("/scheme-lpcd/division-details-export/:division/:metric", async (req,
       let metricFilter = '';
       switch (metric) {
         case 'withWater':
-          metricFilter = 'AND water_value IS NOT NULL AND water_value::numeric > 0';
+          metricFilter = 'AND ((water_value IS NOT NULL AND water_value::numeric > 0) OR (lpcd_value IS NOT NULL AND lpcd_value::numeric > 0))';
           break;
         case 'noWater':
-          metricFilter = 'AND (water_value IS NULL OR water_value::numeric = 0)';
+          metricFilter = 'AND (water_value IS NULL OR water_value::numeric = 0) AND (lpcd_value IS NULL OR lpcd_value::numeric = 0)';
           break;
         case 'above55':
-          metricFilter = 'AND lpcd_value IS NOT NULL AND lpcd_value::numeric > 55';
+          metricFilter = 'AND lpcd_value IS NOT NULL AND lpcd_value::numeric >= 55';
           break;
         case 'below55':
-          metricFilter = 'AND lpcd_value IS NOT NULL AND lpcd_value::numeric > 0 AND lpcd_value::numeric <= 55';
+          metricFilter = 'AND ((water_value IS NOT NULL AND water_value::numeric > 0) OR (lpcd_value IS NOT NULL AND lpcd_value::numeric > 0)) AND (lpcd_value IS NULL OR lpcd_value::numeric < 55)';
           break;
       }
 
@@ -4648,6 +5202,7 @@ router.get("/scheme-lpcd/division-details-export/:division/:metric", async (req,
         WHERE data_date = $1
           AND division = $2
           ${regionFilter}
+          ${fullyCompletedFilter}
           ${metricFilter}
         ORDER BY region, scheme_id, block, uploaded_at DESC
       `;

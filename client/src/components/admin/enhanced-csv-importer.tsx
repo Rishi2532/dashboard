@@ -54,6 +54,9 @@ const schemeFields = [
   { value: "residual_chlorine_analyzer_connected", label: "Residual Chlorine Analyzer Connected", required: false },
   { value: "rca_integrated", label: "RCA Integrated (Alternative)", required: false },
   { value: "fully_completion_scheme_status", label: "Fully completion Scheme Status", required: false },
+  { value: "mjp_commissioned", label: "MJP Commissioned", required: false },
+  { value: "mjp_fully_completed", label: "MJP Fully Completed", required: false },
+  { value: "water_supply", label: "Water Supply", required: false },
 ];
 
 const regionFields = [
